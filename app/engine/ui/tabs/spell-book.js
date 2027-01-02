@@ -12,7 +12,7 @@ import { prepSheet } from '../prep.js';
 import { setPicked } from '../picks.js';
 import { roman } from '../words.js';
 import { copyable, costOf, hasQuill } from '../book.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { openPinned } from './fight.js';
 import { el, btn, useBtn, softBtn, svg, p, note, foot, head, win, go, row, rows, pips, acts, actOf, lvlOf, relabel } from './own-kit.js';
 
@@ -181,7 +181,7 @@ export function spellBook(ctx, cls = booksOf(ctx)[0]) {
     if (deeds.length) box.append(head('Пробуждённая книга'), acts(ctx, 'own.book', deeds));
     if (mc) box.append(row('Колдовать с места разума', pips('manifest-mind-cast', mc), `Осталось ${mc.left} из ${mc.max}. Отмечают в окне самого заклинания, когда разум книги рядом.`));
     top.append(useBtn(() => copyPage(ctx, cls, c), { label: 'Переписать новое' }),
-      softBtn('Подготовить другие', () => (ctx.hero.state?.prepOpen ? prepSheet(ctx, { done: () => spellBook(ctx, cls) }) : prepLater(ctx))),
+      softBtn('Подготовить другие', () => (ctx.hero.state?.prepOpen ? prepSheet(ctx, { cls, done: () => spellBook(ctx, cls) }) : prepLater(ctx))),
       foot(hasQuill(ctx) ? 'Волшебным пером: 50 золотых и 2 минуты за каждый круг.' : 'Переписать стоит 50 золотых и 2 часа за каждый круг.'));
   });
 }
@@ -226,7 +226,7 @@ function copyPage(ctx, cls, lvl) {
     const draw = () => {
       const f = can.filter((s) => (q ? s.n.toLowerCase().includes(q) : s.lvl === c));
       list.replaceChildren(rows(f.map((s) => {
-        const x = row(s.n, `${costOf(ctx, s, cls).gp} зм`, /** @type {any} */ (spellTexts)[s.id]?.s || '', () => { pick = pick === s ? null : s; draw(); }, pick === s ? 'is-on' : '');
+        const x = row(s.n, `${costOf(ctx, s, cls).gp} зм`, textsOf(ctx.rules).spell(s.id)?.s || '', () => { pick = pick === s ? null : s; draw(); }, pick === s ? 'is-on' : '');
         x.dataset.spell = s.id;
         x.setAttribute('aria-pressed', String(pick === s));
         return x;

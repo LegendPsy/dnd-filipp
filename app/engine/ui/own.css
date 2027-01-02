@@ -36,6 +36,8 @@
 .ow-slot.tk-slot.tk-slot b { min-width: 34px; height: auto; box-sizing: border-box; padding: 4px 5px; font: 600 15px/1 var(--f-num); color: var(--rs-slot); text-align: center; white-space: nowrap; }
 .ow-slot.tk-slot .pips { flex: none; display: grid; grid-template-columns: repeat(2, 13px); gap: 4px; justify-content: center; align-content: start; height: auto; min-height: 30px; max-height: none; overflow: visible; }
 .ow-slot .pip.pip.pip { width: 13px; height: 13px; }
+.ow-slot.tk-slot .pips.is-many { grid-template-columns: repeat(3, 11px); gap: 4px 3px; }
+.ow-slot .pips.is-many .pip.pip.pip { width: 11px; height: 11px; }
 .is-slots.so-grid { gap: 6px; }
 .is-slots .so-it.so-it { align-content: start; height: auto; min-height: 106px; padding: 9px 2px; }
 .ow-price { display: inline-flex; gap: 4px; align-items: center; }

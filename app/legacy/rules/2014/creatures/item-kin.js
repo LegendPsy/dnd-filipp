@@ -139,7 +139,7 @@ export const itemKin = [
         traits: [
             { id: 'clay-golem-nonmagic', prop: { nm: { imm: true, but: 'adamantine' } }, n: 'Неуязвимость к простому оружию', note: 'неуязвим к дробящему, колющему и рубящему урону от немагического оружия, кроме адамантинового (говорит мастер)' },
             { id: 'clay-golem-speech', n: 'Без речи', note: 'понимает языки создателя, но не говорит' },
-            { id: 'clay-golem-acid-absorption', n: 'Поглощение кислоты', note: 'кислота не ранит, а лечит на столько же' },
+            { id: 'clay-golem-acid-absorption', prop: { absorb: { t: 'acid' } }, n: 'Поглощение кислоты', note: 'кислота не ранит, а лечит на столько же' },
             { id: 'clay-golem-berserk', n: 'Неистовство', note: 'начал ход с 60 хитами или меньше: 1к6, на 6 звереет и бьёт ближайшего, кого видит, пока не уничтожен или не вылечен полностью' },
             { id: 'clay-golem-immutable', n: 'Неизменная форма', note: 'никакое заклинание или эффект не меняет его облик' },
             { id: 'clay-golem-magic-res', prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
@@ -164,7 +164,7 @@ export const itemKin = [
             { id: 'flesh-golem-berserk', n: 'Неистовство', note: 'начал ход с 40 хитами или меньше: 1к6, на 6 звереет и бьёт ближайшего, кого видит; создатель в 60 футах может успокоить действием: Харизма (Убеждение) Сл 15' },
             { id: 'flesh-golem-aversion-of-fire', n: 'Боится огня', note: 'получив урон огнём, до конца своего следующего хода атакует и проходит проверки с помехой' },
             { id: 'flesh-golem-immutable', n: 'Неизменная форма', note: 'никакое заклинание или эффект не меняет его облик' },
-            { id: 'flesh-golem-lightning-absorption', n: 'Поглощение молний', note: 'электричество не ранит, а лечит на столько же' },
+            { id: 'flesh-golem-lightning-absorption', prop: { absorb: { t: 'elec' } }, n: 'Поглощение молний', note: 'электричество не ранит, а лечит на столько же' },
             { id: 'flesh-golem-magic-res', prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
             { id: 'flesh-golem-magic-weapons', prop: { magicAtk: true }, n: 'Магическое оружие', note: 'его атаки оружием считаются магическими' },
         ],
@@ -180,7 +180,7 @@ export const itemKin = [
         traits: [
             { id: 'iron-golem-nonmagic', prop: { nm: { imm: true, but: 'adamantine' } }, n: 'Неуязвимость к простому оружию', note: 'неуязвим к дробящему, колющему и рубящему урону от немагического оружия, кроме адамантинового (говорит мастер)' },
             { id: 'iron-golem-speech', n: 'Без речи', note: 'понимает языки создателя, но не говорит' },
-            { id: 'iron-golem-fire-absorption', n: 'Поглощение огня', note: 'огонь не ранит, а лечит на столько же' },
+            { id: 'iron-golem-fire-absorption', prop: { absorb: { t: 'fire' } }, n: 'Поглощение огня', note: 'огонь не ранит, а лечит на столько же' },
             { id: 'iron-golem-immutable', n: 'Неизменная форма', note: 'никакое заклинание или эффект не меняет его облик' },
             { id: 'iron-golem-magic-res', prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
             { id: 'iron-golem-magic-weapons', prop: { magicAtk: true }, n: 'Магическое оружие', note: 'его атаки оружием считаются магическими' },
@@ -256,7 +256,7 @@ export const itemKin = [
         ab: { str: 9, dex: 11, con: 9, int: 2, wis: 10, cha: 3 }, res: ['blunt', 'pierce', 'slash'], cimm: ['charmed', 'frightened', 'grappled', 'paralyzed', 'petrified', 'prone', 'restrained', 'stunned'], senses: { darkvision: 30, pp: 10 }, cr: 0.25, xp: 50,
         traits: [
             { id: 'swarm-of-rats-keen', n: 'Острые чувства', mods: [{ k: 'adv.skill-perception', if: 'sense:smell' }], note: 'преимущество на Мудрость (Восприятие), если проверка полагается на нюх' },
-            { id: 'swarm-of-rats-swarm', n: 'Рой', note: 'стоит в пространстве другого существа и проходит всюду, где пролезет крыса; не лечится и не получает временных хитов' },
+            { id: 'swarm-of-rats-swarm', prop: { noHeal: true }, n: 'Рой', note: 'стоит в пространстве другого существа и проходит всюду, где пролезет крыса; не лечится и не получает временных хитов' },
         ],
         actions: [
             { id: 'swarm-of-rats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 2, dmg: [{ d: '2d6', t: 'pierce' }], note: 'только по цели в своём пространстве; хитов осталась половина или меньше — 1к6', onHit: [{ id: 'half', n: 'хитов половина или меньше', dmg: [{ d: '1d6', t: 'pierce' }] }] },
@@ -269,7 +269,7 @@ export const itemKin = [
         traits: [
             { id: 'swarm-of-bats-echo', n: 'Эхолокация', note: 'оглохнув, теряет слепое зрение' },
             { id: 'swarm-of-bats-keen', n: 'Острые чувства', mods: [{ k: 'adv.skill-perception', if: 'sense:hear' }], note: 'преимущество на Мудрость (Восприятие), если проверка полагается на слух' },
-            { id: 'swarm-of-bats-swarm', n: 'Рой', note: 'стоит в пространстве другого существа и проходит всюду, где пролезет летучая мышь; не лечится и не получает временных хитов' },
+            { id: 'swarm-of-bats-swarm', prop: { noHeal: true }, n: 'Рой', note: 'стоит в пространстве другого существа и проходит всюду, где пролезет летучая мышь; не лечится и не получает временных хитов' },
         ],
         actions: [
             { id: 'swarm-of-bats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 4, dmg: [{ d: '2d4', t: 'pierce' }], note: 'только по существу в своём пространстве; хитов осталась половина или меньше — 1к4', onHit: [{ id: 'half', n: 'хитов половина или меньше', dmg: [{ d: '1d4', t: 'pierce' }] }] },
@@ -357,7 +357,7 @@ export const itemKin = [
         ab: { str: 16, dex: 14, con: 18, int: 3, wis: 10, cha: 1 }, imm: ['elec', 'poi'], cimm: ['blinded', 'deafened', 'exhaustion', 'paralyzed', 'petrified', 'poisoned'], senses: { darkvision: 60, pp: 10 }, cr: 5, xp: 1800,
         traits: [
             { id: 'skitterwidget-langs', n: 'Языки', note: 'говорит только на языке своего рода' },
-            { id: 'skitterwidget-lightning-absorption', n: 'Поглощение молний', note: 'электричество не ранит, а лечит на столько же' },
+            { id: 'skitterwidget-lightning-absorption', prop: { absorb: { t: 'elec' } }, n: 'Поглощение молний', note: 'электричество не ранит, а лечит на столько же' },
             { id: 'skitterwidget-nature', n: 'Необычная природа', note: 'ему не нужны воздух, еда, питьё и сон' },
         ],
         actions: [

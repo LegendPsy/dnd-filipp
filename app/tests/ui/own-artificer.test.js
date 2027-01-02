@@ -125,6 +125,8 @@ test('Хранящий предмет: «Улучшение характерис
   assert.equal(await s.text(GO), 'Отметить: минус один раз');
   await s.tap(GO);
   assert.equal(Object.values((await s.state()).res).reduce((/** @type {number} */ a, b) => a + /** @type {number} */ (b), 0), 1);
+  // по книге заклинание в вещи меняют в конце продолжительного отдыха
+  await s.page.evaluate(() => { const A = /** @type {any} */ (window).APP_SHEET; A.ctx.play({ t: 'rest.long' }); A.redraw(); });
   await s.tap('.sheet-pane .ft-card:has-text("Лечение ран")');
   await s.tap(line('Сменить или снять'));
   await s.tap(cell('Кинжал'));

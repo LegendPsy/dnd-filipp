@@ -9,7 +9,7 @@ import { derive } from '../../engine/core/derive.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { asideEntry } from '../../engine/core/level-fit.js';
 import { gainCells } from '../../engine/ui/level-words.js';
-import { C, newHero as make, grownHero } from '../helpers/new-hero.js';
+import { C, newHero as make, grownHero, mixHero } from '../helpers/new-hero.js';
 
 const R = C.rules;
 const L = leveler(R);
@@ -62,7 +62,9 @@ test('список класса с добавкой: колдуну предла
 
   const s = make('sorcerer', { sub: 'divine-soul' });
   const qs = ask(s, L.start(s, 'sorcerer'), 'sorcerer-spells');
-  for (const id of ['cure-wounds', 'bless', 'guiding-bolt']) assert.ok(qs.options.some((/** @type {any} */ o) => o.id === id && o.ok), `${id} из списка жреца`);
+  for (const id of ['healing-word', 'bless', 'guiding-bolt']) assert.ok(qs.options.some((/** @type {any} */ o) => o.id === id && o.ok), `${id} из списка жреца`);
+  // «Лечение ран» уже дала склонность к добру: в списке оно есть, но второй раз его не берут
+  assert.deepEqual(qs.options.filter((/** @type {any} */ o) => o.id === 'cure-wounds').map((/** @type {any} */ o) => [o.ok, o.why]), [[false, 'у вас уже есть']]);
 });
 
 test('чем герой уже владеет, стоит со словами почему и не нажимается: языки, навыки, компетентность без владения', () => {
@@ -365,4 +367,31 @@ test('«Картомант» смотрит на ячейки героя, а н�
   assert.deepEqual(card(two('bard', 'rogue', 3), 'rogue', 'bard'), [1]);
   // ячейки договора тоже ячейки
   assert.deepEqual(card(two('warlock', 'fighter', 3), 'fighter', 'warlock'), [1]);
+});
+
+test('заклинание, которое у класса уже есть насовсем, второй раз не берут: новым уровнем, заменой, первым уровнем второго класса', () => {
+  /** @param {any} h @param {any} d @param {string} q @param {string} id */
+  const at = (h, d, q, id) => { const o = L.questions(h, d).find((x) => x.id === q)?.options.find((x) => x.id === id); return o && [o.ok, o.why]; };
+  const no = [false, 'у вас уже есть'], may = [true, 'у вас уже есть'];
+  const knows = (/** @type {any} */ h, /** @type {string} */ cls) => derive(h, R).spells.filter((/** @type {any} */ x) => x.cls === cls && x.how === 'known' && x.lvl === 1).map((/** @type {any} */ x) => x.id);
+  // «Свет» даёт Домен Света: при создании он закрыт (honest.test.js), дальше так же
+  const light = grownHero(L, { id: 'light-domain', cls: 'cleric' }, 3);
+  light.house = { ...light.house, opt: { ...light.house?.opt, swaps: true } };
+  const d4 = L.start(light, 'cleric');
+  assert.deepEqual(at(light, d4, 'cleric-cantrips', 'light'), no);
+  assert.deepEqual(at(light, d4, 'swap:cleric-cantrips', 'light'), no);
+  const fighter = mixHero(L, [['champion', 1]]);
+  assert.deepEqual(at(fighter, L.answer(fighter, L.start(fighter, 'cleric'), 'sub', 'light-domain'), 'cleric-cantrips', 'light'), no);
+  // «Тайны магии»: своё заклинание барда второй раз ничего не даст
+  const bard = grownHero(L, { id: 'valor', cls: 'bard' }, 9), had = knows(bard, 'bard');
+  assert.ok(had.length);
+  for (const id of had) assert.deepEqual(at(bard, L.start(bard, 'bard'), 'magical-secrets', id), no, id);
+  // знает другой класс: взять можно, у каждого класса заклинание своё
+  const lock = mixHero(L, [['fiend', 3]]), own = knows(lock, 'warlock');
+  const sorc = L.answer(lock, L.start(lock, 'sorcerer'), 'sub', 'wild-magic'), both = own.filter((/** @type {string} */ id) => at(lock, sorc, 'sorcerer-spells', id));
+  assert.ok(both.length, own.join());
+  for (const id of both) assert.deepEqual(at(lock, sorc, 'sorcerer-spells', id), may, id);
+  // раз до отдыха — не «уже есть»: в книгу волшебник такое вписывает
+  const wiz = grownHero(L, { id: 'school-of-transmutation', cls: 'wizard' }, 10);
+  assert.deepEqual(at(wiz, L.start(wiz, 'wizard'), 'wizard-spellbook', 'polymorph')?.[0], true);
 });

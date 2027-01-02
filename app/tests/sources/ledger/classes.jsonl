@@ -29,7 +29,7 @@
 {"k":"class:fighter/indomitable","b":"phb","p":72,"ok":"cef7cfefee","m":"ЕЧУТР"}
 {"k":"class:wizard","b":"phb","p":112,"ok":"56b0fb1c5b","m":"ЕЧУТР"}
 {"k":"class:wizard/spellcasting-wizard","b":"phb","p":112,"ok":"480b79de65","m":"ЕЧУТР"}
-{"k":"class:wizard/arcane-recovery","b":"phb","p":112,"ok":"79aaf17812","m":"ЕЧУТР"}
+{"k":"class:wizard/arcane-recovery","b":"phb","p":112,"ok":"12bafe6159","m":"ЕЧУТР"}
 {"k":"class:wizard/arcane-tradition","b":"phb","p":112,"ok":"641460d478","m":"ЕЧУТР"}
 {"k":"class:wizard/cantrip-formulas","b":"tce","p":75,"ok":"9c7d67e2f1","m":"ЕЧУТР"}
 {"k":"class:wizard/spell-mastery","b":"phb","p":112,"ok":"28b6a071f1","m":"ЕЧУТР"}
@@ -114,7 +114,7 @@
 {"k":"class:barbarian/primal-knowledge","b":"tce","p":24,"ok":"19c744c965","m":"ЕЧУТР"}
 {"k":"class:barbarian/barbarian-extra-attack","b":"phb","p":46,"ok":"8356211866","m":"ЕЧУТР"}
 {"k":"class:barbarian/fast-movement","b":"phb","p":46,"ok":"9d3053624e","m":"ЕЧУТР"}
-{"k":"class:barbarian/feral-instinct","b":"phb","p":46,"s":["состояние incapacitated из книги нет"],"ok":"284a86faf5","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
+{"k":"class:barbarian/feral-instinct","b":"phb","p":46,"s":["состояние incapacitated из книги нет"],"ok":"91318629de","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
 {"k":"class:barbarian/instinctive-pounce","b":"tce","p":24,"s":["в книге bonus, у нас без кнопки"],"ok":"4226f5d4b6","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
 {"k":"class:barbarian/brutal-critical","b":"phb","p":46,"ok":"c6f4f7ec37","m":"ЕЧУТР"}
 {"k":"class:barbarian/relentless-rage","b":"phb","p":46,"ok":"fdf406e533","m":"ЕЧУТР"}
@@ -141,7 +141,7 @@
 {"k":"class:monk/stillness-of-mind","b":"phb","p":76,"ok":"f9eed808a6","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"class:monk/unarmored-movement-improvement","b":"phb","p":76,"ok":"025d3a9c6f","m":"ЕЧУТР"}
 {"k":"class:monk/purity-of-body","b":"phb","p":76,"ok":"494943d2ac","m":"ЕЧУТР"}
-{"k":"class:monk/tongue-of-the-sun-and-moon","b":"phb","p":76,"ok":"e4e15231f9","m":"ЕЧУТР","n":"ведёт мастер: разговор, слухи и помощь людей"}
+{"k":"class:monk/tongue-of-the-sun-and-moon","b":"phb","p":76,"ok":"83c5dee6fa","m":"ЕЧУТР","n":"ведёт мастер: разговор, слухи и помощь людей"}
 {"k":"class:monk/diamond-soul","b":"phb","p":76,"ok":"c3aceb9255","m":"ЕЧУТР"}
 {"k":"class:monk/timeless-body","b":"phb","p":76,"ok":"dd7bde2e3d","m":"ЕЧУТР","n":"ведёт мастер: старение, еда и сон"}
 {"k":"class:monk/empty-body","b":"phb","p":76,"ok":"5352758819","m":"ЕЧУТР"}
@@ -152,7 +152,7 @@
 {"k":"class:bard/bard-instruments","b":"phb","p":51,"ok":"5e49c4f8d3","m":"ЕЧУТР"}
 {"k":"class:bard/bard-extra-spells","b":"tce","pair":0,"ok":"c9e86fecbd","m":"ЕЧУТР"}
 {"k":"class:bard/jack-of-all-trades","b":"phb","p":51,"ok":"e9b19779b5","m":"ЕЧУТР"}
-{"k":"class:bard/song-of-rest","b":"phb","p":51,"w":["кости 1d6 только словами","кости 1d8 только словами","кости 1d10 только словами","кости 1d12 только словами"],"ok":"62a4d8312b","m":"ЕЧУТР"}
+{"k":"class:bard/song-of-rest","b":"phb","p":51,"w":["кости 1d6 только словами","кости 1d8 только словами","кости 1d10 только словами","кости 1d12 только словами"],"ok":"8bda86a20d","m":"ЕЧУТР"}
 {"k":"class:bard/magical-inspiration","b":"tce","p":27,"ok":"bbe43e3cd1","m":"ЕЧУТР"}
 {"k":"class:bard/bard-college","b":"phb","p":51,"ok":"89802e6848","m":"ЕЧУТР"}
 {"k":"class:bard/bard-expertise","b":"phb","p":51,"ok":"996b971463","m":"ЕЧУТР"}

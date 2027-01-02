@@ -8,17 +8,20 @@ import { resPipsEl, leftOf } from '../res.js';
 import { scrollToBook } from '../book.js';
 import { bookOnItem } from './spell-book.js';
 import { DAMAGE, COINS, CONDITIONS } from '../../format/dict.js';
-import { castOf, offered, onClassList } from '../../format/hero.js';
+import { castOf } from '../../format/hero.js';
+import { offered, onList } from '../../format/allow.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { storeOnItem } from './store-item.js';
 import { infuseOnItem } from './infuse.js';
-import { coins, costWords, itemName, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
+import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
+import { itemName } from '../../core/item-name.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
+import { coinBoard, minus } from '../coin-board.js';
 import { tipRow } from '../tips.js';
-import { itemText } from '../../../texts/ru/items/index.js';
+import { itemWords } from '../texts.js';
 import { actRef, descSheet } from '../desc.js';
 import { tileOf, tileEl, wayTile } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
@@ -26,7 +29,7 @@ import { markPlace, wholeWords } from '../place.js';
 import { pickList, setPicked, tray, settle, chooseOne, doneBtn, pickActs } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
-import { chargeBlock, itemSpells } from './charges.js';
+import { chargeBlock, itemSpells, whenLine, daysBack } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
 import { partHead } from '../heads.js';
 import { findBox, stepRow, textField, textArea, stepLine } from '../fields.js';
@@ -35,6 +38,7 @@ import { pickRow, rowList } from '../rows.js';
 import { hideRow } from '../party-mates.js';
 import { giveSheet, canGive } from '../hand-over.js';
 import { itemKey } from '../../core/see.js';
+import { shownBy } from '../../core/says.js';
 import { modeSwitch } from '../modes.js';
 import { sureAsk } from '../ask-box.js';
 import { throwOrUse } from '../throw-card.js';
@@ -244,20 +248,27 @@ export function moneySheet(ctx) {
     title: 'Деньги',
     sub: `всего на ${num(inCopper(ctx.hero.bag?.money) / 100)} в золоте`,
     body: (box) => {
-      say(box, 'Монеты меняются кнопками. Обмен по правилам: 1 платиновая = 10 золотых, 1 золотая = 2 электрумовые = 10 серебряных, 1 серебряная = 10 медных. Пятьдесят любых монет весят фунт, это входит в груз.');
-      const rows = el('div', 'bg-coins');
-      for (const k of ['pp', 'gp', 'ep', 'sp', 'cp']) {
-        const have = ctx.hero.bag?.money?.[k] || 0;
-        const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => {
-          const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -have) || d });
+      /** Лист сразу после обмена: сейчас другой — с тех пор было что-то ещё, и «отменить» вернуло бы не обмен. @type {any} */
+      let made = null;
+      box.append(coinBoard({
+        money: () => ctx.hero.bag?.money || {},
+        hint: '«+» и «−» записывают найденное и потраченное. Пятьдесят любых монет весят фунт, это входит в груз.',
+        steps: (k) => [-10, -1, 1, 10].map((d) => stepBtn(d, () => {
+          const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -(ctx.hero.bag?.money?.[k] || 0)) || d });
           if (r.no) return;
           ctx.redraw();
           show();
-        }, { num: true, off: d < 0 && have === 0 })), num(have), { w: COIN_WORDS[k][2], cls: 'bg-coin' });
-        row.dataset.coin = k;
-        rows.append(row);
-      }
-      box.append(rows);
+        }, { num: true, off: d < 0 && !ctx.hero.bag?.money?.[k] })),
+        // обмен поправили ползунком: прежний отменяем и делаем новый, чтобы «↶» вернула всё одним шагом
+        swap: (now, was) => ctx.stay('обмены делают подряд', () => {
+          const back = !!was && made === ctx.hero;
+          if (back) ctx.play({ t: 'undo', here: true });
+          const d = back ? now : minus(now, was), r = d ? ctx.play({ t: 'money.add', ...d }) : {};
+          made = ctx.hero;
+          ctx.redraw();
+          return r.no ? 'Не получилось обменять, монеты на месте.' : undefined;
+        }),
+      }).el);
     },
   });
   show();
@@ -502,11 +513,12 @@ function usedWords(ctx, a, r, cmd = {}) {
 function useBlock(ctx, box, it, rec, show, out, shown = false) {
   const all = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell);
   // свойства «по событию» (удар посохом с зарядом, реакция кольца) экран «Бой» предложит сам, когда событие случится
-  const auto = all.filter((/** @type {any} */ a) => { const r = ctx.rules.acts.get(a.id)?.a || a; return r.when || r.cost === 'auto'; });
-  const acts = all.filter((/** @type {any} */ a) => !auto.includes(a));
-  if (auto.length) {
-    const names = [...new Set(auto.map((/** @type {any} */ a) => (ctx.rules.acts.get(a.id)?.a || a).n.replace(/: \d.*$/, '')))];
-    say(box, `${names.map((n) => `«${n}»`).join(', ')}: экран «Бой» предложит ${names.length > 1 ? 'их' : 'это'} сам, когда придёт время (после попадания или в ответ на событие).`);
+  // (падение, убитый враг, чужой бросок экрану не видны: у таких свойств обычная кнопка, ОЩ-126)
+  const by = (/** @type {string} */ who) => all.filter((/** @type {any} */ a) => shownBy(ctx.rules.acts.get(a.id)?.a || a) === who);
+  const acts = by('');
+  for (const [who, where] of [['fight', 'экран «Бой»'], ['rest', 'окно «Отдых»']]) {
+    const names = [...new Set(by(who).map((/** @type {any} */ a) => (ctx.rules.acts.get(a.id)?.a || a).n.replace(/: \d.*$/, '')))];
+    if (names.length) say(box, `${names.map((n) => `«${n}»`).join(', ')}: ${where} предложит ${names.length > 1 ? 'их' : 'это'} сам${who === 'rest' ? 'о' : ''}, когда придёт время${who === 'rest' ? '' : ' (после попадания или в ответ на событие)'}.`);
   }
   if (!acts.length || shown) return;
   const wrap = el('div', 'bg-own bg-use');
@@ -514,6 +526,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
   const top = actsOf(box);
   for (const a of acts) {
     const raw = ctx.rules.acts.get(a.id)?.a || a;
+    if (raw.when) wrap.append(el('p', 'drawer-text', whenLine(raw)));
     if (raw.scroll !== undefined && !it.sp) {
       scrollPicker(ctx, wrap, it, raw, show, out);
       continue;
@@ -568,6 +581,8 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
     // что делает кнопка — словами над ней (у вещи может быть несколько свойств), сама кнопка всегда одна и та же
     if (a.n && acts.length > 1) top.append(el('p', 'drawer-foot bg-use-n', a.n));
     top.append(...go);
+    const due = daysBack(ctx, a, show);
+    if (due) top.append(due);
   }
   if (wrap.childNodes.length) box.append(wrap);
 }
@@ -581,9 +596,8 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
   const lvl = raw.scroll;
   wrap.append(el('span', 'tk-field-n', lvl ? `Какое заклинание ${roman(lvl)} круга записано на свитке?` : 'Какой заговор записан на свитке?'));
   say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
-  const tce = ctx.hero.house?.opt?.tce === true;
   const lists = (ctx.sheet.spellcasting || []).map((/** @type {any} */ x) => [castOf(ctx.rules, x.cls, ctx.sheet.subs?.[x.cls])?.list, x.adds]).filter((/** @type {any[]} */ x) => x[0]);
-  const mine = /** @type {any[]} */ (offered(ctx.rules.spells)).filter((s) => s.lvl === lvl && lists.some((/** @type {any[]} */ [l, adds]) => onClassList(s, l, tce, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+  const mine = /** @type {any[]} */ (offered(ctx.rules.spells)).filter((s) => s.lvl === lvl && lists.some((/** @type {any[]} */ [l, adds]) => onList(ctx.hero, s, l, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
   if (!mine.length) { wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.')); return; }
   const acts = pickActs();
   const mark = chooseOne(acts, {
@@ -628,7 +642,7 @@ function curseBlock(ctx, box, it, rec, show, out) {
   const wrap = el('div', 'bg-own bg-curse');
   wrap.append(el('b', 'bg-curse-h', 'Проклятие'));
   // своё описание проклятия (поле c текста вещи) есть только у проклятых вещей и видно лишь после срабатывания
-  const own = itemText(rec.id)?.c;
+  const own = itemWords(rec)?.c;
   if (own) sayItem(wrap, own);
   else say(wrap, cu.note ? cu.note[0].toUpperCase() + cu.note.slice(1) + '.' : 'Что делает проклятие, скажет мастер.');
   const lock = (cu.lock || []).map((/** @type {string} */ k) => LOCK_WORDS[k]).filter(Boolean);
@@ -665,7 +679,7 @@ function sayItem(box, text) {
  */
 export function textBlock(box, it, rec, mean = []) {
   if (!rec || it?.hid) return;
-  const t = itemText(rec.id);
+  const t = itemWords(rec);
   const wrap = el('div', 'bg-text');
   wrap.dataset.text = rec.id;
   const full = t ? t.f || t.s : rec.note ? rec.note[0].toUpperCase() + rec.note.slice(1) + '.' : '';
@@ -963,6 +977,8 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
   }
   const grip = gripOf(ctx, it);
   if (grip) put(grip.n, { t: 'item.wear', uid, slot: grip.slot }, true);
+  // настройка может убить (Палочка демона-повелителя нежити): сказать до кнопки, а не после
+  if (tune && rec.magic.risk) box.append(el('p', 'drawer-text it-risk', rec.magic.risk));
   if (tune) put('Настроиться', { t: 'item.attune', uid, on: true }, soft || !worn && ways.length > 0);
 }
 
@@ -1137,7 +1153,7 @@ function actPrice(a) {
   if (a.use) {
     const on = [].concat(a.use.on);
     const times = a.use.n === 1 ? 'раз' : `${a.use.n} ${plural(a.use.n, 'раз', 'раза', 'раз')}`;
-    return `${times} ${on.includes('never') ? 'всего' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
+    return `${times} ${on.includes('never') ? 'всего' : on.includes('days') ? 'за срок из описания' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
   }
   return 'сколько угодно';
 }

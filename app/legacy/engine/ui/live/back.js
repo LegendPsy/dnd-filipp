@@ -103,7 +103,7 @@ function edge(p) {
 const START = 340, SPREAD = 260, GRIP = 170, COUNT = 300, HOLD = 520, COOL = 1050, SPIN = 620;
 export const back = {
     id: 'ties.undo', undo: true, look: true,
-    when: ({ a, b }) => a.tab === b.tab && alien(a) === alien(b),
+    when: ({ a, b, cmds }) => !cmds.some((c) => c.here) && a.tab === b.tab && alien(a) === alien(b),
     pre: ({ app }) => {
         const pane = (app.querySelector('.sheet-pane')), s = pane && shot(pane);
         if (!pane || !s)

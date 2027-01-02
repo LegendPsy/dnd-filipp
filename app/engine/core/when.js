@@ -24,6 +24,7 @@ export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
  * @property {string} [foe]       цель боя (state.foes), если игрок её назвал: по кому попал (my-hit) или кто бьёт (hit, attacked)
  * @property {string} [roll]      (attack, miss, fail-save, fail-check) бросок к20 из журнала: к нему прибавляют кость (add-to-roll)
  * @property {string} [spell]     (cast) какое заклинание герой только что наложил
+ * @property {string} [cls]       (cast, my-hit, miss) чьё это заклинание, если его знают два класса (whose.js)
  * @property {number} [slot]      (cast, my-dmg, my-heal) какой ячейкой
  * @property {string[]} [rolls]   (my-dmg, my-heal) броски урона или лечения в журнале, к которым ищут умения
  */
@@ -75,6 +76,22 @@ export function whenFits(raw, trig) {
   return whenOf(raw).some((w) => trig.has(w));
 }
 
+/** «выпало 20», «выпало 19 или 20». @param {number} face */
+export const faceWords = (face) => (face === 20 ? 'выпало 20' : face === 19 ? 'выпало 19 или 20' : `выпало ${face} или больше`);
+
+/**
+ * Что выпало на к20 атаки, по которой сейчас бросают урон: последняя атака этим же оружием, урон которой ещё не брошен.
+ * undefined — неизвестно (кубик за столом, «Попал» без броска, крит сказал мастер): тогда спрашиваем игрока.
+ * @param {any[]} log журнал @param {any} row строка атаки @param {boolean} [crit] сказано, что попадание критическое @returns {number|undefined}
+ */
+export function hitNat(log, row, crit) {
+  const mine = (/** @type {any} */ e) => e.of !== undefined && (e.of === row.with || e.of === row.uid);
+  const at = log.findLastIndex((e) => e.kind === 'attack' && !e.sum);
+  const e = log[at];
+  if (!e || !mine(e) || e.nat === undefined || log.slice(at + 1).some((x) => x.kind === 'dmg' && mine(x))) return undefined;
+  return crit && !e.crit && e.nat < 20 ? undefined : e.nat;
+}
+
 /**
  * Строка атаки для броска этим оружием (attack {throw: true}): дальнобойная атака со своими числами из row.throw.
  * Импровизированный бросок (секира) — без свойств оружия. Рука (вторая — бонусное действие) остаётся.
@@ -82,7 +99,7 @@ export function whenFits(raw, trig) {
  */
 export function throwRow(row) {
   const t = row.throw;
-  return { ...row, ...t, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
+  return { ...row, ...t, abBy: t.abBy, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
 }
 
 /**
@@ -241,7 +258,7 @@ const PROP_WORDS = /** @type {Record<string, string>} */ ({
 /** Слова has: что есть у заклинания. */
 const HAS_WORDS = /** @type {Record<string, string>} */ ({
   save: 'заклинание со спасброском', atk: 'заклинание с броском атаки', dmg: 'заклинание с уроном', heal: 'заклинание с лечением', conc: 'заклинание с концентрацией',
-  touch: 'заклинание касанием', range: 'заклинание с дальностью', dur: 'заклинание с длительностью', vs: 'заклинание со словами или жестами', 'one-target': 'заклинание с одной целью',
+  touch: 'заклинание касанием', range: 'заклинание с дальностью', dur: 'заклинание с длительностью', vs: 'заклинание со словами или жестами', 'one-target': 'заклинание с одной целью', voice: 'заклинание со словами',
 });
 const ITEM_WORDS = /** @type {Record<string, string>} */ ({
   magic: 'волшебной вещью', infused: 'вещью с вашим вливанием', alchemist: 'через инструменты алхимика', pact: 'оружием договора', kensei: 'выбранным оружием кэнсэя', monk: 'оружием монаха',
@@ -265,6 +282,12 @@ export function condsText(list, nameOf = (/** @type {string} */ id) => id) {
   }
   return [phrase, ...rest.map((raw) => condText(raw, nameOf))];
 }
+
+/** Минута боя словами игрока: пояснение из dict.IF написано для того, кто пишет правила (ОЩ-207). @type {Record<string, string>} */
+const TURN_WORDS = {
+  own: 'идёт ваш ход', other: 'идёт чужой ход', first: 'идёт ваш первый ход', before: 'бой начался, а ваш первый ход ещё не пришёл',
+  round1: 'идёт первый раунд', fight: 'идёт бой',
+};
 
 /** Имя слова TAGS или вида существа. @param {string} v */
 function tagName(v) {
@@ -299,7 +322,15 @@ export function condText(raw, nameOf = (/** @type {string} */ id) => id) {
     case 'has': return `${not}${or((v) => HAS_WORDS[v] || v)}`;
     case 'moved': return t.val === 'none' ? 'в этот ход не перемещались' : 'в этот ход прошли не больше половины скорости';
     case 'ally': return 'рядом с целью ваш союзник';
+    case 'sense': return `${not}полагается на ${or((v) => ({ sight: 'зрение', hear: 'слух', smell: 'нюх' })[v] || v)}`;
+    case 'terrain': return `${not}${or((v) => ({ water: 'под водой', rocky: 'среди камней', snow: 'на снегу', climb: 'на скалах и деревьях', outdoors: 'под открытым небом', favored: 'на вашей местности' })[v] || v)}`;
+    case 'turn': return `${not}${or((v) => TURN_WORDS[v] || v)}`;
+    case 'hp': return `${not}${or((v) => ({ half: 'осталось не больше половины хитов', under: 'осталось меньше половины хитов', zero: '0 хитов', temp: 'есть временные хиты' })[v] || v)}`;
+    case 'align': return `мировоззрение: ${not}${or((v) => String(/** @type {any} */ (D.ALIGNMENTS)[v] || v).toLowerCase())}`;
+    case 'with': return `атака ${t.neg ? 'другой вещью' : 'этой вещью или этим заклинанием'}`;
+    case 'skill': return `проверка ${t.neg ? 'другого' : 'этого'} навыка`;
     case 'foe': return `цель — ${t.neg ? 'не ' : ''}та, на ком ${or((v) => `«${nameOf(v)}»`)}`;
   }
-  return `${not}${D.IF[t.key]?.n || raw}`;
+  // пояснение из dict.IF написано для того, кто пишет правила: примеры с латиницей игроку не показываем
+  return `${not}${(D.IF[t.key]?.n || 'так, как сказано в описании').split(/ — |;/)[0].replace(/\s*[(:][^а-яё]*[a-z][^)]*\)?.*$/i, '')}`;
 }

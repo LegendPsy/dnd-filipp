@@ -56,3 +56,10 @@ export function usesOf(hero, rules) {
   const old = !list.some((/** @type {any} */ x) => x.rdy !== undefined);
   return list.map((/** @type {any} */ it) => ({ it, on: it.eq !== undefined || !!it.rdy || (old && it.rdy === undefined) }));
 }
+
+/**
+ * Заклинание накладывает вещь: своей кнопкой или кнопкой своего эффекта. Самой вещи может уже не быть (зелье выпито), поэтому
+ * смотреть надо сюда, а не на a.item: окно, плитка и «Бой» обязаны узнавать его одинаково (ОЩ-208).
+ * @param {any} a умение из листа @returns {boolean}
+ */
+export const itemCast = (a) => !!a?.spell && (!!a.item || a.src?.kind === 'item');

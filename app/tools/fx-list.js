@@ -4,23 +4,23 @@
 //   node tools/fx-list.js list <раздел> [--all] [--grp "Варвар"]   что ещё не нарисовано (--all: всё, с причинами «не нужен»)
 //   node tools/fx-list.js find <слово>                    строки с этим словом
 //   node tools/fx-list.js press                           нажать всё у героев всех подклассов и сверить со списком (~минута)
+//   … --table 2024                                        то же для записей 2024 года (tools/table-arg.js)
 //   node tools/fx-list.js json <файл>                     весь список файлом, для страницы Алексея
 //
 // Как список устроен: tools/fx/rows.js; решения «не нужен» и события: tools/fx/tables.js; что нарисовано: tools/fx/now.js.
 // Нарисовали эффект заклинания или умения — в список ничего писать не надо, он видит это по коду эффектов. Нарисовали
 // событие, бросок или окно — сменить у его строки в tables.js gap на has (или 'none' на 'own') и назвать эффект.
 import { writeFileSync } from 'node:fs';
-import { rules2014 } from '../rules/2014/index.js';
-import { makeRules } from '../engine/format/check.js';
+import { tableArg } from './table-arg.js';
 import { BEATS, ENDS, SECS, countOf, drawsLeft, fxRows, glassCount } from './fx/rows.js';
 import { pressAll } from './fx/press.js';
 
-const args = process.argv.slice(2);
+const args = process.argv.slice(2), { bundle, rules } = tableArg(args);
 /** @param {string} name */
 const flag = (name) => { const i = args.indexOf(`--${name}`); if (i >= 0) args.splice(i, 1); return i >= 0; };
 const g = args.indexOf('--grp'), grp = g < 0 ? '' : args.splice(g, 2)[1], all = flag('all');
 const [cmd = 'status', what = ''] = args;
-const bundle = rules2014(), rules = makeRules(bundle), rows = fxRows(bundle, rules);
+const rows = fxRows(bundle, rules);
 const MARK = { done: 'готово', wait: 'ждёт', part: 'общий', todo: 'пусто', no: 'не нужен', as: 'играет другая строка' };
 const GLASS = { own: '', wait: ', материал ждёт вливания', none: ', материала ✗' };
 /** Осталась работа: сцена или материал под стеклом. @param {import('./fx/rows.js').Row} r */

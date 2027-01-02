@@ -33,10 +33,10 @@ export const drunkenMaster = {
         { id: 'drunken-bonus-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: [{ k: 'skill.prof.performance' }, { k: 'prof.tool.brewers-supplies' }] },
         {
             id: 'drunken-technique', n: 'Техника пьяницы', en: 'Drunken Technique',
-            acts: [{ id: 'drunken-technique', n: 'Техника пьяницы', cost: 'free', if: 'turn:own & paid:flurry-of-blows', eff: { id: 'drunken-technique', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'вместе со Шквалом ударов: перемещение не провоцирует атак до конца хода, ходьба +10 футов' }],
+            acts: [{ id: 'drunken-technique', n: 'Техника пьяницы', cost: 'auto', rides: 'flurry-of-blows', eff: { id: 'drunken-technique', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'вместе со Шквалом ударов: перемещение не провоцирует атак до конца хода, ходьба +10 футов' }],
         },
         {
-            id: 'tipsy-sway', n: 'Пьяная походка', en: 'Tipsy Sway',
+            id: 'tipsy-sway', n: 'Пьяная походка', en: 'Tipsy Sway', mods: [{ k: 'stand.cost', v: 5 }],
             acts: [{ id: 'redirect-attack', n: 'Перенаправление атаки', cost: 'reaction', when: 'missed-me', pay: ki(1), note: 'атака попадает по выбранному видимому существу в 5 футах от вас, кроме атакующего' }],
             note: 'Вскочить на ноги: встать из положения лёжа стоит 5 футов перемещения, а не половину скорости',
         },
@@ -199,7 +199,7 @@ export const ascendantDragon = {
             id: 'draconic-disciple', n: 'Ученик дракона', en: 'Draconic Disciple',
             acts: [
                 { id: 'draconic-strike', n: 'Драконий удар', cost: 'free', tgt: { self: 'only' }, eff: { id: 'draconic-strike', dur: 'disp', pick: DRAGON_TYPES.map((t) => ({ id: t, n: DRAGON_WORDS[t], mods: [{ k: `unarmed.type.${t}` }] })) }, note: 'урон ваших безоружных ударов становится этого вида, пока не смените или не снимете' },
-                { id: 'draconic-presence', n: 'Драконье присутствие', hook: 'reroll-fail', cost: 'reaction', when: 'fail-check', ifOk: true, use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' },
+                { id: 'draconic-presence', n: 'Драконье присутствие', hook: 'reroll-fail', cost: 'reaction', when: 'fail-check', kinds: ['intimidation', 'persuasion'], ifOk: true, use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' },
             ],
             choose: [{ id: 'tongue-of-dragons', n: 'Язык драконов', from: { langs: 'any' }, count: 1 }],
             note: 'Драконий удар: урон безоружным ударом можно сменить на кислоту, холод, огонь, электричество или яд',

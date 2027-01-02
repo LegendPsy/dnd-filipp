@@ -91,11 +91,11 @@ export function spellFacts(rec, far, sheet) {
   const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[/** @type {string} */ (own?.time ?? rec.time)] || span(String(rec.time));
   const r = far ?? own?.range ?? rec.range;
   const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
-    : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля' }[/** @type {string} */ (r)] || String(r);
+    : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля', sight: 'пока видите', special: 'по-разному' }[/** @type {string} */ (r)] || String(r);
   const dur = { inst: 'мгновенно', special: 'по-разному' }[/** @type {string} */ (rec.dur)] || span(String(rec.dur));
   // компонент, который умение отменило навсегда (Подкрепление фей: «Призыв духа феи» без материала)
   const free = (sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id)?.alter || []).filter((/** @type {any} */ a) => a.k === 'comp' && !a.if).map((/** @type {any} */ a) => a.v).join('');
-  const comp = [...String(rec.comp || '')].filter((c) => !free.includes(c)).map((c) => ({ V: 'голос', S: 'жесты', M: 'материал' })[/** @type {'V'|'S'|'M'} */ (c)]).filter(Boolean).join(', ');
+  const comp = [...String(rec.comp || '')].filter((c) => !free.includes(c)).map((c) => ({ V: 'голос', S: 'жесты', M: 'материал' })[/** @type {'V'|'S'|'M'} */ (c)]).filter(Boolean).concat(rec.royal === undefined ? [] : rec.royal === 'slot' ? 'сбор 1 зм за круг ячейки' : `сбор ${rec.royal} зм`).join(', ');
   return { time, range, dur, comp };
 }
 
@@ -144,10 +144,3 @@ export function pounds(lb) {
 
 /** Список словами: «руки, лик и торс»; w — «или» вместо «и». @param {string[]} l @param {string} [w] */
 export const listWords = (l, w = 'и') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${w} ${l[l.length - 1]}` : l[0] || '');
-
-/** Название вещи из сумки: у волшебной вещи на разной основе ещё и основа («Оружие +1: рапира»). @param {any} rules @param {any} it */
-export function itemName(rules, it) {
-  const rec = it.id !== undefined ? rules.items.get(it.id) : undefined, n = rec?.n ?? it.name ?? 'Вещь';
-  const b = it.base !== undefined && rec?.base && (rec.base.of?.length ?? 2) > 1 ? rules.items.get(it.base)?.n : undefined;
-  return b ? `${n}: ${b.toLowerCase()}` : n;
-}

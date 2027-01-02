@@ -2,7 +2,7 @@
 // Исходник: engine/ui/eff-words.js
 import { effMods, NOW_MOD } from '../core/gather.js';
 import { condText } from '../core/when.js';
-import { SKILLS, DAMAGE, CONDITIONS } from '../format/dict.js';
+import { SKILLS, DAMAGE, CONDITIONS, SIZES } from '../format/dict.js';
 const AB_GEN = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
 const AB_DAT = ({ str: 'Силе', dex: 'Ловкости', con: 'Телосложению', int: 'Интеллекту', wis: 'Мудрости', cha: 'Харизме' });
 const AB_NOM = ({ str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' });
@@ -17,7 +17,7 @@ function plus(v) {
 }
 const SAID_IF = /^!?(vs|target|near):(?!1$)/;
 function ifWords(cond) {
-    const said = String(cond || '').split('&').map((x) => x.trim()).filter((x) => SAID_IF.test(x))
+    const said = String(cond || '').split('&').map((x) => x.trim()).filter((x) => SAID_IF.test(x) && x !== 'vs:opportunity')
         .map((x) => condText(x).replace(/\s*\([^)]*\)$/, '').replace(/^против: (?=вы )/, 'когда '));
     return said.length ? ` (${said.join(', ')})` : '';
 }
@@ -64,7 +64,7 @@ function sheetWords(m) {
     if (k === 'ac')
         return `${v} к КД`;
     if (k === 'dis.attacked')
-        return 'атаки по вам с помехой';
+        return /vs:opportunity/.test(String(m.if)) ? 'провоцированные атаки по вам с помехой' : 'атаки по вам с помехой';
     if (k === 'adv.attacked')
         return 'атаки по вам с преимуществом';
     if (k === 'noadv.attacked')
@@ -79,6 +79,12 @@ function sheetWords(m) {
         return `${({ fly: 'полёт', swim: 'плавание', climb: 'лазание' })[r[1]]}${n ? ` ${n} футов` : ''}`;
     if (k === 'breathe.water')
         return 'дыхание под водой';
+    if (k === 'size' && n)
+        return 'вы становитесь крупнее на ступень';
+    if (k === 'size' && m.v < 0)
+        return 'вы становитесь мельче на ступень';
+    if (k === 'size.min' && n !== null)
+        return `размер не меньше, чем «${Object.values(SIZES)[n]}»`;
     if (k === 'no.action')
         return 'нельзя совершать действия';
     if (k === 'no.bonus')
@@ -115,8 +121,10 @@ function guards(mods) {
                 by.set(c, [...(by.get(c) || []), n]);
             }
         }
-        for (const [c, list] of by)
-            out.push(`${word}: ${list.join(', ')}${c}`);
+        for (const [c, list] of by) {
+            const not = Object.values(DAMAGE).map((n) => String(n).toLowerCase()).filter((n) => !list.includes(n));
+            out.push(`${word}: ${list.length > 6 && not.length < 4 ? `любой урон, кроме: ${not.join(', ')}` : list.join(', ')}${c}`);
+        }
     }
     return out;
 }

@@ -7,7 +7,7 @@ import { grantOk } from './actions.js';
 
 export { grantOk };
 import { bodyBasic, wornAct } from './forms.js';
-import { fightSpell, turnCost } from './ready.js';
+import { fightSpell, itemCast, turnCost } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
 import { STORED } from './artificer.js';
 
@@ -168,7 +168,7 @@ export function fightMore(sheet, rules, hero = {}) {
     if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost)) continue;
     seen.add(a.id);
     // заклинание из вещи (Свет из шара): поставить можно, само встаёт только боевое
-    out.push({ kind: 'act', act: a, cost: a.cost, ...(a.item && a.spell && !fightSpell(rules.spells.get(a.spell) || {}) ? { calm: true } : {}) });
+    out.push({ kind: 'act', act: a, cost: a.cost, ...(itemCast(a) && !fightSpell(rules.spells.get(a.spell) || {}) ? { calm: true } : {}) });
   }
   return out;
 }
@@ -353,7 +353,7 @@ export function fightPlaces(hero, sheet, rules) {
   const other = armed || atks.some((a) => a.kind === 'spell');
   // удар без оружия первым только у монаха без оружия в руках (кость Боевых искусств) или когда больше бить нечем;
   // у героя с оружием (пусть и не в руках), магией или зубами зверя — после них (шаг 2 доделки: у жреца с булавой был первым)
-  const fist = (/** @type {any} */ a) => ((!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
+  const fist = (/** @type {any} */ a) => (a.nat || (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
   const byId = new Map((sheet.acts || []).map((/** @type {any} */ x) => [x.id, x]));
   for (const a of atks) {
     if (a.kind === 'act' && elsewhere(sheet, rules, a.act)) continue;

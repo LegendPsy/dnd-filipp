@@ -15,6 +15,8 @@ import { heroCard as cardOf } from './hero-card.js';
 import { mountRaise, plan } from './raise.js';
 import { shrink } from '../portrait.js';
 import { aboutOf, gistOf } from './about.js';
+import { OWN } from './desks.js';
+import { tableSheet, deskSay } from '../table.js';
 import { numTile } from '../nums.js';
 import { partHead, stepHead } from '../heads.js';
 import { lvlTitle, pickList, sayCard, setPicked } from '../picks.js';
@@ -37,9 +39,11 @@ const bookName = (b) => { var _a; return (b && ((_a = (D.BOOKS)[b]) === null || 
 export function mountCreate(root, opts) {
     var _a, _b, _c;
     enablePress(document);
-    const c = creator(opts.rules, { quick: opts.quick || {} });
-    const rules = c.rules;
+    const c = creator(opts.rules, { quick: opts.quick || {}, ...(opts.desks ? { desks: opts.desks } : {}) });
+    const known = () => c.rulesOf(d);
     let d = ((_a = opts.saved) === null || _a === void 0 ? void 0 : _a.d) && opts.saved.d.v === 1 ? opts.saved.d : c.start();
+    if (opts.desks && d.desk === undefined && d.cls)
+        d = { ...d, desk: 'book' };
     let cur = ((_b = opts.saved) === null || _b === void 0 ? void 0 : _b.cur) || '';
     let up = ((_c = opts.saved) === null || _c === void 0 ? void 0 : _c.up) || null;
     const aim = () => { var _a; return (_a = d.lvl) !== null && _a !== void 0 ? _a : 1; };
@@ -71,6 +75,18 @@ export function mountCreate(root, opts) {
     };
     fit();
     const drawer = createDrawer(app);
+    const desk = {
+        drawer, draft: true,
+        get rules() { return known(); },
+        get hero() { return { edition: d.edition, house: d.house }; },
+        play: (cmd) => {
+            d = cmd.t === 'table.set' ? c.table(d, cmd) : c.house(d, cmd.opt ? 'opt' : 'rules', cmd.opt || cmd.rule, cmd.on);
+            save();
+            return { events: [], out: {} };
+        },
+        redraw: () => { fresh = null; draw(); },
+    };
+    drawer.bind(desk);
     const list = () => c.questions(d).filter((q) => q.need || q.kind === 'portrait');
     const save = () => { var _a; return (_a = opts.onSave) === null || _a === void 0 ? void 0 : _a.call(opts, { d, cur, ...(up ? { up } : {}) }); };
     const put = (id, v) => {
@@ -250,7 +266,7 @@ export function mountCreate(root, opts) {
     }
     function begunAt() {
         const { hero } = up ? c.finish(d) : { hero: null };
-        return hero ? raised(hero, up, rules, aim()).build.lv.length : 1;
+        return hero ? raised(hero, up, known(), aim()).build.lv.length : 1;
     }
     function raise(base) {
         cur = 'raise';
@@ -263,7 +279,7 @@ export function mountCreate(root, opts) {
         };
         drawer.hide();
         mountRaise(root, {
-            hero: raised(base, up, rules, aim()), rules, aim: aim(), begun: up === null || up === void 0 ? void 0 : up.begun,
+            hero: raised(base, up, known(), aim()), rules: known(), aim: aim(), begun: up === null || up === void 0 ? void 0 : up.begun,
             onStep: (hero, begun) => { up = { ...pack(base, hero), begun }; save(); },
             onMenu: opts.onMenu,
             onBack: back,
@@ -310,9 +326,9 @@ export function mountCreate(root, opts) {
         var _a;
         const multi = q.n > 1;
         const rec = (Array.isArray(q.rec) ? q.rec : [q.rec]).map(idOf);
-        const items = q.options.map((o, i) => ({ o, a: aboutOf(rules, d, q, o), i }));
+        const items = q.options.map((o, i) => ({ o, a: aboutOf(known(), d, q, o), i }));
         const spells = items.some((x) => x.o.lvl !== undefined);
-        const byBook = ['race', 'bg'].includes(q.kind) || (q.kind === 'pick' && items.some((x) => rules.feats.get(x.o.id)));
+        const byBook = ['race', 'bg'].includes(q.kind) || (q.kind === 'pick' && items.some((x) => known().feats.get(x.o.id)));
         if (byBook)
             items.sort((x, y) => bookRank(x.a.book) - bookRank(y.a.book) || x.i - y.i);
         if (spells)
@@ -320,14 +336,20 @@ export function mountCreate(root, opts) {
         const groupOf = (x) => {
             var _a, _b;
             return (spells ? lvlTitle(x.o.lvl) : byBook ? bookName(x.a.book) || 'Другие книги'
-                : q.kind === 'camp' ? CAMP_GROUP[(_b = (_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.get(x.o.id)) === null || _b === void 0 ? void 0 : _b.kind] || '' : '');
+                : q.kind === 'camp' ? CAMP_GROUP[(_b = (_a = known().campaigns) === null || _a === void 0 ? void 0 : _a.get(x.o.id)) === null || _b === void 0 ? void 0 : _b.kind] || '' : '');
         };
         const nameOf = (o) => cap(q.kind === 'gear-mode' ? o.n.replace(/ \(.*\)$/, '') : ruDice(o.n));
-        const rows = items.some((x) => nameOf(x.o).length > LONG_NAME);
-        const ctx = spells ? { rules, sheet: c.preview(d), hero: { state: {} } } : { rules };
+        const rows = q.kind === 'table' || items.some((x) => nameOf(x.o).length > LONG_NAME);
+        const ctx = spells ? { rules: known(), sheet: c.preview(d), hero: { state: {} } } : { rules: known() };
         let look = '';
         const tap = (x) => {
             look = x.o.id;
+            if (q.kind === 'table' && x.o.id === OWN) {
+                if (d.desk !== OWN)
+                    put(q.id, OWN);
+                tableSheet(desk);
+                return;
+            }
             const now = (list().find((y) => y.id === q.id)) || q;
             const have = chosenOf(now);
             const on = have.includes(x.o.id);
@@ -349,9 +371,9 @@ export function mountCreate(root, opts) {
         const tiles = items.map((x) => {
             var _a;
             const n = nameOf(x.o);
-            const gist = [gistOf(rules, d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
-            const sp = spells ? rules.spells.get(x.o.id) : null;
-            const ware = q.kind === 'gear-any' ? (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get(x.o.id) : null;
+            const gist = q.kind === 'table' ? (x.o.id === OWN && d.desk === OWN ? deskSay(desk) : x.o.s) : [gistOf(known(), d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
+            const sp = spells ? known().spells.get(x.o.id) : null;
+            const ware = q.kind === 'gear-any' ? (_a = known().items) === null || _a === void 0 ? void 0 : _a.get(x.o.id) : null;
             const b = rows ? pickRow(n, gist, () => tap(x), { cls: 'mk-opt' })
                 : tileEl(tileOf(ctx, sp ? { kind: 'book', rec: sp } : ware ? { kind: 'ware', rec: ware } : { kind: 'opt', id: x.o.id, n, gist }), () => tap(x), { cls: 'mk-opt', lit: true });
             b.dataset.id = x.o.id;
@@ -390,6 +412,10 @@ export function mountCreate(root, opts) {
             const have = chosenOf(now);
             for (const { b, x } of tiles)
                 setPicked(b, have.includes(x.o.id));
+            if (q.kind === 'table') {
+                say.remove();
+                return;
+            }
             const x = items.find((y) => y.o.id === (look || have[have.length - 1]));
             const long = x && (x.a.f || (x.a.parts || []).length);
             if (wide()) {
@@ -577,7 +603,7 @@ export function mountCreate(root, opts) {
         body.append(box);
     }
     function drawGold(q) {
-        const cls = rules.classes.get(d.cls);
+        const cls = known().classes.get(d.cls);
         const box = el('div', 'mk-scores');
         if (!q.value) {
             box.append(el('p', 'mk-hint', `Начальное золото: ${ruDice((cls === null || cls === void 0 ? void 0 : cls.gold) || '')} золотых. Бросок один, переиграть нельзя.`));
@@ -638,11 +664,11 @@ export function mountCreate(root, opts) {
     function heroCard(st, qs = null) {
         var _a;
         const sheet = c.preview(d, { full: st.ready });
-        const race = rules.races.get(d.race);
+        const race = known().races.get(d.race);
         const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === d.rsub);
-        const cls = rules.classes.get(d.cls);
-        const sub = rules.subclasses.get(d.sub);
-        const bg = rules.backgrounds.get(d.bg);
+        const cls = known().classes.get(d.cls);
+        const sub = known().subclasses.get(d.sub);
+        const bg = known().backgrounds.get(d.bg);
         const ready = d.cls && (!qs || qs.some((x) => x.kind === 'scores' && x.done));
         return cardOf({ name: d.name, sheet: ready ? sheet : null,
             sub: [cls && `${cls.n}, ${aim() > 1 ? 'пока ' : ''}1 уровень`, sub === null || sub === void 0 ? void 0 : sub.n, rsub ? `${race.n}, ${rsub.n}` : race === null || race === void 0 ? void 0 : race.n, bg === null || bg === void 0 ? void 0 : bg.n].filter(Boolean).join(' · ') });

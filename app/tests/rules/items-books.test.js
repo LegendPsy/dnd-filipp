@@ -141,7 +141,7 @@ test('ножницы судьбы: 19 критует только по той ц
 
 test('разумный молот: лишние 2к6 на половине хитов только у возвышенного, заклинания у каждого свои, Сл 17', () => {
   const g = rec('grovelthrash-exalted');
-  assert.ok(g.mods.some((/** @type {any} */ m) => m.k === 'dmg.dice.weapon' && m.v === '2d6' && m.if === 'hp:half'));
+  assert.ok(g.mods.some((/** @type {any} */ m) => m.k === 'dmg.dice.weapon' && m.v === '2d6' && m.if === 'hp:under'));
   for (const s of ['earthquake', 'meld-into-stone', 'stone-shape']) assert.deepEqual([actOf('grovelthrash-exalted', `cast-${s}`).use, actOf('grovelthrash-exalted', `cast-${s}`).dc], [{ n: 1, on: 'dawn' }, 17]);
   assert.ok(sheet(put(hero(), 'grovelthrash-awakened', { slot: 'both', att: true }).h).speed.burrow > 0);
 });

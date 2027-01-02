@@ -18,7 +18,7 @@
 //     видеокарта программная (процессор), поэтому миллисекунды — только для
 //     сравнения между собой на одной машине. Настоящие — кнопка «Замер» на
 //     стенде (?perf=1) на телефоне.
-import { chromium } from 'playwright';
+import { launchClosed } from './closed-browser.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { startServer } from './static-server.js';
@@ -36,7 +36,7 @@ const out = args.out ?? 'tests/out/perf.json';
 const base = args.base ? JSON.parse(readFileSync(args.base, 'utf8')) : null;
 
 const server = await startServer();
-const browser = await chromium.launch();
+const browser = await launchClosed();
 try {
   const context = await browser.newContext({ ...phone.options, deviceScaleFactor: dpr });
   const page = await context.newPage();

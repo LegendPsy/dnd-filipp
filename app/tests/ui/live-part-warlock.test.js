@@ -14,13 +14,14 @@ const hurt = (/** @type {number} */ n) => ({ t: 'hp.damage', n }), deep = [{ t: 
 /** Сцены на плитках: дело → покровитель, что до него. @type {[string, string, any[]?][]} */
 const TILES = [
   ['fey-presence', 'archfey'], ['entropic-ward-strike', 'great-old-one', [use('entropic-ward')]], ['create-thrall', 'great-old-one'],
-  ['hexblades-curse', 'hexblade'], ['hex-warrior', 'hexblade'], ['fathomless-plunge', 'fathomless'], ['limited-wish', 'genie'], ['form-of-dread', 'undead'],
+  ['hexblades-curse', 'hexblade'], ['fathomless-plunge', 'fathomless'], ['limited-wish', 'genie'], ['form-of-dread', 'undead'],
   ['dark-delirium', 'archfey'], ['spirit-projection', 'undead'],
 ];
-/** На «Бое» им места нет: правая шторка, на компьютере страница «Умения». @type {[string, string, any[]?][]} */
+/** На «Бое» им места нет: правая шторка, на компьютере страница «Умения». «Оружие проклятий» выбирают после длинного отдыха: оно
+ * стоит ещё в окне «Отдых» (ОЩ-83). @type {[string, string, any[]?][]} */
 const DRAWER = [
   ['eldritch-master', 'archfey', [{ t: 'res.set', res: 'pact-slots', used: 2 }]], ['misty-escape', 'archfey'], ['beguiling-defenses', 'archfey'],
-  ['entropic-ward', 'great-old-one'], ['accursed-specter', 'hexblade'], ['form-of-dread-fear', 'undead', [use('form-of-dread')]],
+  ['entropic-ward', 'great-old-one'], ['hex-warrior', 'hexblade'], ['accursed-specter', 'hexblade'], ['form-of-dread-fear', 'undead', [use('form-of-dread')]],
 ];
 /** Сцены вокруг кубиков: дело, покровитель, что до него, стоит ли на «Бое». @type {[string, string, any[], boolean][]} */
 const DICE = [

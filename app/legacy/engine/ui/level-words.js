@@ -2,10 +2,10 @@
 // Исходник: engine/ui/level-words.js
 import { ABILITY_NAMES, SKILLS, LANGS, DAMAGE, CONDITIONS } from '../format/dict.js';
 import { moved } from '../create/grown.js';
-import { featureText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { shortStock } from '../../texts/ru/short-names.js';
 import { signed, plural, ABILITY_OF } from './words.js';
-import { SPEED_N, SENSES, PROF_CAT } from './tabs/character.js';
+import { SPEED_N, SENSES, PROF_CAT, IMMUNE_N } from './tabs/character.js';
 export const dice = (d) => String(d !== null && d !== void 0 ? d : '').replace(/d(?=\d)/g, 'к').replace(/×/g, ' × ').replace(/\s+/g, ' ').trim();
 const cr = (v) => (v === 0.125 ? '1/8' : v === 0.25 ? '1/4' : v === 0.5 ? '1/2' : String(v));
 const feet = (v) => (v ? `${v} фт` : 'нет');
@@ -42,8 +42,8 @@ export function gainCells(rules, g, o = {}) {
     for (const s of g.slots)
         put('slot.' + s.lvl, `Ячейки ${s.lvl} круга`, s, String, 'rule:slots');
     if (g.pact) {
-        put('pact.n', 'Ячейки договора', g.pact.n, String, 'rule:slots');
-        put('pact.lvl', 'Круг ячеек', g.pact.lvl, (v) => (v ? String(v) : ''), 'rule:slots');
+        put('pact.n', 'Ячейки договора', g.pact.n, String, 'rule:pact');
+        put('pact.lvl', 'Круг ячеек', g.pact.lvl, (v) => (v ? String(v) : ''), 'rule:pact');
     }
     for (const c of g.cast) {
         const of = o.many ? `: ${(((_a = rules.classes.get(c.cls)) === null || _a === void 0 ? void 0 : _a.n) || '').toLowerCase()}` : '';
@@ -110,7 +110,6 @@ export function gainPower(rules, g) {
 const profN = (rules, k, id) => { var _a, _b, _c, _d; return (k === 'skills' ? (_a = SKILLS[id]) === null || _a === void 0 ? void 0 : _a.n : k === 'saves' ? ABILITY_NAMES[(id)] : PROF_CAT[id] || ((_d = (_c = (_b = rules.items) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, id)) === null || _d === void 0 ? void 0 : _d.n)) || id; };
 const PROF_H = { skills: 'Навыки', saves: 'Спасброски', weapons: 'Оружие', armor: 'Доспехи', tools: 'Инструменты' };
 const DEF_H = { res: 'Сопротивление', imm: 'Иммунитет', cimm: 'Иммунитет', immune: 'Не страшны' };
-const IMMUNE_N = { aging: 'Старение', disease: 'Болезни', 'sleep-magic': 'Магический сон', sleep: 'Магический сон' };
 export function gainTags(rules, g) {
     const out = [];
     const put = (n, x, k) => {
@@ -144,15 +143,15 @@ export function gainFeats(rules, g, asks = new Set()) {
     return g.feats.filter((f) => f.kind !== 'common').map((f) => {
         var _a;
         return ({
-            id: f.id, n: f.n, s: ((_a = featureText((f))) === null || _a === void 0 ? void 0 : _a.s) || '', ref: featRef(f), ask: asks.has(f.id), ...(f.cls ? { cls: f.cls } : {}),
+            id: f.id, n: f.n, s: ((_a = textsOf(rules).feature(f)) === null || _a === void 0 ? void 0 : _a.s) || '', ref: featRef(f), ask: asks.has(f.id), ...(f.cls ? { cls: f.cls } : {}),
         });
     });
 }
 export const featRef = (f) => (f.kind === 'race' ? `rf:${String(f.from).split('/')[0]}:${f.id}` : `cf:${f.kind === 'subclass' ? f.from : f.cls || f.from}:${f.id}`);
 export const optionRef = (from, id) => `${(from === null || from === void 0 ? void 0 : from.spells) ? 'spell' : (from === null || from === void 0 ? void 0 : from.feats) ? 'feat' : (from === null || from === void 0 ? void 0 : from.skills) ? 'skill' : (from === null || from === void 0 ? void 0 : from.langs) ? 'lang' : (from === null || from === void 0 ? void 0 : from.tools) ? 'item' : (from === null || from === void 0 ? void 0 : from.dmg) ? 'dmg' : 'opt'}:${id}`;
 export function newCircle(g) {
-    const s = g.slots.filter((x) => !x.from && x.to).map((x) => x.lvl);
-    return Math.max(0, ...s, g.pact && g.pact.lvl.to > g.pact.lvl.from ? g.pact.lvl.to : 0);
+    const fresh = Math.max(0, ...g.slots.filter((x) => !x.from && x.to).map((x) => x.lvl));
+    return { learn: g.circle.cls.to > g.circle.cls.from ? g.circle.cls.to : 0, slots: fresh > g.circle.top ? fresh : 0 };
 }
 export function effectChips(rules, g) {
     var _a, _b;

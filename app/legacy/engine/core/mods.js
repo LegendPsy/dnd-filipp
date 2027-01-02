@@ -95,7 +95,7 @@ export function stateToken(t, s) {
             });
             break;
         case 'turn':
-            ok = t.val === 'fight' ? s.turn !== undefined : s.turn === undefined ? undefined : t.vals.includes(s.turn) || (((_a = s.round) !== null && _a !== void 0 ? _a : 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own')));
+            ok = t.val === 'fight' ? s.turn !== undefined : s.turn === undefined ? undefined : t.vals.includes(s.turn) || (((_a = s.round) !== null && _a !== void 0 ? _a : 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own') || (t.vals.includes('before') && s.round === 0)));
             break;
         case 'see':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.see) === null || _a === void 0 ? void 0 : _a.has(v)); });
@@ -105,6 +105,9 @@ export function stateToken(t, s) {
             break;
         case 'gear':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.gear) === null || _a === void 0 ? void 0 : _a.has(v)); });
+            break;
+        case 'align':
+            ok = s.align ? t.vals.includes(s.align) : undefined;
             break;
         case 'race':
             ok = s.race ? t.vals.some((v) => { var _a; return !!((_a = s.race) === null || _a === void 0 ? void 0 : _a.has(v)); }) : undefined;

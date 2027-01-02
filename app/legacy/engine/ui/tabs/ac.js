@@ -9,7 +9,9 @@ import { acParts } from './gear.js';
 import { itemSheet } from './bag.js';
 import { formNow } from '../form.js';
 import { tipRow } from '../tips.js';
-import { descLink, srcRef } from '../desc.js';
+import { descLink, srcRef, srcLinks } from '../desc.js';
+import { remind, sayLine } from '../remind.js';
+import { condsText } from '../../core/when.js';
 import { tile, actTile, basicLive } from '../tile.js';
 import { wholeWords, markPlace } from '../place.js';
 import { softBtn } from '../kit.js';
@@ -80,14 +82,35 @@ export function acSheet(ctx, note) {
                 }
             }
             const hard = ups.filter((u) => u.kind === 'hard');
-            if (hard.length) {
+            const self = el('div', 'ac-hard');
+            for (const x of attackedWords(ctx.sheet))
+                self.append(sayLine(ctx, 'attacked', x.src, x.t));
+            remind(ctx, self, 'attacked');
+            if (hard.length || self.childElementCount) {
                 const sec = group(box, 'КД тот же, но попасть труднее');
-                sec.append(...upTiles(ctx, hard));
+                if (self.childElementCount)
+                    sec.append(self);
+                if (hard.length)
+                    sec.append(...upTiles(ctx, hard));
             }
             box.append(footRow(onMeBtn(ctx, () => acSheet(ctx))));
             about(ctx, box);
         },
     });
+}
+export function attackedWords(sheet) {
+    var _a;
+    const out = new Map();
+    for (const e of [...(((_a = sheet.changes) === null || _a === void 0 ? void 0 : _a.all) || []), ...(sheet.hints || [])]) {
+        const r = /^(dis|noadv)\.attacked(?:-(ranged|melee))?$/.exec(e.k);
+        if (!r || !e.src)
+            continue;
+        const ask = (e.ask || []).filter((a) => a !== 'vs:opportunity');
+        const who = ask.length !== (e.ask || []).length ? 'провоцированные атаки по вам' : r[2] === 'ranged' ? 'дальнобойные атаки по вам' : r[2] === 'melee' ? 'рукопашные атаки по вам' : 'атаки по вам';
+        const t = `${who} ${r[1] === 'dis' ? 'с помехой' : 'не бывают с преимуществом'}${ask.length ? `, если ${condsText(ask).map((w) => w.replace(/^цель — /, 'бьёт ')).join(' и ')}` : ''}`;
+        out.set(`${e.src.id}:${t}`, { src: e.src, t });
+    }
+    return [...out.values()];
 }
 function about(ctx, box) {
     const p = el('p', 'drawer-foot ac-about', 'Чтобы попасть по вам, атакующему нужно выбросить на к20 со своими прибавками столько или больше.');

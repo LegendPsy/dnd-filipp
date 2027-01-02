@@ -25,9 +25,11 @@ import { BOOKS } from './check-books.js';
 import { GEAR } from './check-gear.js';
 import { ADVENTURES } from './check-adv.js';
 import { KIN } from './check-kin.js';
+import { PROMISE } from './check-promise.js';
 import { firearms } from './firearms.js';
 import { mounts } from './mounts.js';
 import { magicMore } from './magic-more.js';
+import { runedItems } from './runed.js';
 import { trinketTables } from './trinket-tables.js';
 
 /**
@@ -40,7 +42,7 @@ const withUse = (list) => list.map((it) => {
   const u = USE[it.id];
   if (u) return { ...it, ...u };
   // выстрел — часть атаки, а не действие
-  if (it.cat === 'ammo') return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Выстрелить', cost: 'free', pay: [{ item: 1 }], note: 'один ушёл с выстрелом; после боя за минуту можно подобрать половину' }] };
+  if (it.cat === 'ammo') return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Выстрелить', cost: 'free', pay: [{ item: 1 }], note: 'кладёте на тетиву именно этот: следующая атака его и выпустит. Обычные боеприпасы уходят сами с каждой атакой' }] };
   if (it.cat === 'potion' || it.cat === 'scroll') {
     return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Использовать', cost: 'action', pay: [{ item: 1 }], note: 'что вещь делает, сказано в её описании; мастер решает остальное' }] };
   }
@@ -209,6 +211,12 @@ const withAnswers = (list) => {
  * @param {any[]} list @param {Record<string, any>} book @returns {any[]}
  */
 const withCheck = (list, book) => {
+  /** plus — дописать к эффекту кнопки, а не заменить его. @param {any} a */
+  const withPlus = ({ plus, ...a }) => {
+    if (!plus) return a;
+    if (!a.eff) throw new Error(`сверка: у кнопки ${a.id} нет эффекта, дописывать не к чему`);
+    return { ...a, eff: { ...a.eff, ...plus, ...(plus.mods ? { mods: [...(a.eff.mods || []), ...plus.mods] } : {}) } };
+  };
   const left = new Set(Object.keys(book));
   const clean = (/** @type {any} */ o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   const res = list.map((it) => {
@@ -221,7 +229,7 @@ const withCheck = (list, book) => {
     const mods = [...(it.mods || []).filter((/** @type {any} */ m) => !f.drop?.includes(m.k)), ...(f.mods || [])];
     if (mods.length) out.mods = mods; else delete out.mods;
     for (const id of [...Object.keys(f.act || {}), ...(f.dropActs || [])]) if (!(it.acts || []).some((/** @type {any} */ x) => x.id === id)) throw new Error(`сверка: у вещи ${it.id} нет кнопки ${id}`);
-    const acts = [...(it.acts || []).filter((/** @type {any} */ x) => !f.dropActs?.includes(x.id)).map((/** @type {any} */ x) => (f.act?.[x.id] ? clean({ ...x, ...f.act[x.id] }) : x)), ...(f.acts || [])];
+    const acts = [...(it.acts || []).filter((/** @type {any} */ x) => !f.dropActs?.includes(x.id)).map((/** @type {any} */ x) => (f.act?.[x.id] ? clean(withPlus({ ...x, ...f.act[x.id] })) : x)), ...(f.acts || [])];
     if (acts.length) out.acts = acts; else delete out.acts;
     for (const k of /** @type {const} */ (['when', 'base', 'cat', 'weapon', 'armor', 'contains', 'charges', 'lb', 'holds', 'inForm', 'near'])) if (f[k] === null) delete out[k]; else if (f[k] !== undefined) out[k] = f[k];
     if (f.magic) out.magic = clean({ ...it.magic, ...f.magic });
@@ -270,7 +278,11 @@ export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...too
  * Записаны сразу целиком, слои поправок им не нужны.
  * @type {any[]}
  */
-const late = [...firearms, ...mounts, ...magicMore, ...trinketTables];
+const late = [...firearms, ...mounts, ...magicMore, ...runedItems, ...trinketTables];
 
 /** @type {any[]} */
-export const items = [...withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))))), ...late];
+/** Кнопка «Выстрелить» у боеприпаса кладёт его на тетиву: следующая атака обычную стрелу не тратит (core/ammo.js). @param {any[]} list @returns {any[]} */
+const withNock = (list) => list.map((it) => (it.cat !== 'ammo' || !it.acts ? it
+  : { ...it, acts: it.acts.map((/** @type {any} */ a) => (a.id === `${it.id}-use` ? { ...a, nock: true } : a)) }));
+
+export const items = [...withNock(withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN, PROMISE].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))))))), ...late];

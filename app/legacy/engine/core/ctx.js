@@ -11,6 +11,7 @@ import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
 import { mineRec, otherRec } from './onme.js';
+import { bestCast } from './whose.js';
 export const LOG_MAX = 30;
 export class Refuse extends Error {
     constructor(code, n, more = {}) {
@@ -46,6 +47,7 @@ export function actRec(rules, a) {
 }
 export class Ctx {
     constructor(hero, rules, env) {
+        this.early = null;
         this.rules = rules;
         this.h = structuredClone(hero);
         const st = this.h.state;
@@ -95,13 +97,18 @@ export class Ctx {
         this.events.push(ev);
     }
     no(code, n, more) {
+        if (code === 'need' && this.early) {
+            const f = this.early;
+            this.early = null;
+            f();
+        }
         throw new Refuse(code, n, more);
     }
     vars(owner = {}, more = {}) {
         var _a;
         const sh = this.sheet();
         const clvl = owner.cls ? (_a = sh.levels[owner.cls]) !== null && _a !== void 0 ? _a : 0 : sh.lvl;
-        const cast = (owner.cls && sh.spellcasting.find((c) => c.cls === owner.cls)) || sh.spellcasting[0];
+        const cast = (owner.cls && sh.spellcasting.find((c) => c.cls === owner.cls)) || bestCast(sh.spellcasting);
         return (name) => {
             var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
             if (name in more)
@@ -177,6 +184,7 @@ export class Ctx {
             sum: e.sum || undefined,
             ...(e.word !== undefined ? { word: e.word } : {}),
             whom: e.whom ? { ...e.whom } : undefined,
+            wave: e.wave,
             edge: this.edgeActs(e),
         });
     }
@@ -232,6 +240,8 @@ export class Ctx {
             e.ab = ab;
         if (q.skill)
             e.skill = q.skill;
+        if (q.tool)
+            e.tool = q.tool;
         this.endOnRoll(info, !!(info.fail || o.fail));
         return this.logRoll(e);
     }
@@ -298,7 +308,9 @@ export class Ctx {
         }
     }
     dice(f, o) {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e;
+        if ((_a = o.more) === null || _a === void 0 ? void 0 : _a.mix)
+            f = String(f).replaceAll('(n)d(die)', String(o.more.mix));
         const plan = toDice(this.subst()(f), this.vars(o.owner, o.more));
         let dice = plan.dice.filter((q) => q.n);
         if (o.crit) {
@@ -308,7 +320,7 @@ export class Ctx {
         }
         const out = [];
         let total = plan.k + (o.plus || 0);
-        if (o.kind === 'dmg' && !(o.of && ((_c = (_b = (_a = this.rules.acts.get(o.of)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.tgt) === null || _c === void 0 ? void 0 : _c.self) === 'only')) {
+        if (o.kind === 'dmg' && !(o.of && ((_d = (_c = (_b = this.rules.acts.get(o.of)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.tgt) === null || _d === void 0 ? void 0 : _d.self) === 'only')) {
             this.harm = true;
             if (!o.me)
                 this.dealt = true;
@@ -324,14 +336,23 @@ export class Ctx {
                     x.v = v;
                 }
                 out.push(x);
+                if (o.adv && d === 20 && out.length === 1) {
+                    const two = rollDie(20, this.src);
+                    out.push({ d, v: two });
+                    v = Math.max(v, two);
+                }
                 total += sign * (o.min && v < o.min ? o.min : v);
             }
         }
-        const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max((_d = plan.floor) !== null && _d !== void 0 ? _d : 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
+        const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max((_e = plan.floor) !== null && _e !== void 0 ? _e : 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
         if (o.max)
             e.max = true;
+        if (o.adv && out.length > 1 && out[0].d === 20)
+            e.adv = 1;
         if (o.whom)
             e.whom = o.whom;
+        if (o.wave)
+            e.wave = o.wave;
         const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {
             const v = Number(this.vars(o.owner, o.more)(m[1])) || 0;
             return { n: m[1] === 'spell.mod' ? 'модификатор заклинательной характеристики' : `модификатор ${AB_GEN[m[2]]}`, v };
@@ -348,6 +369,7 @@ export class Ctx {
         return !!this.st.turn;
     }
     spend(time, o = {}) {
+        this.early = null;
         const lies = !!o.zero && time === 'reaction' && (this.st.cond || []).some((x) => x.id === 'unconscious' && x.src === 'zero')
             && !(this.st.cond || []).some((x) => { var _a, _b; return x.src !== 'zero' && ((_b = (_a = this.rules.conditions.get(x.id)) === null || _a === void 0 ? void 0 : _a.implies) === null || _b === void 0 ? void 0 : _b.includes('incapacitated')); });
         if (!this.fight) {
@@ -401,8 +423,12 @@ export class Ctx {
             }
         }
         if (time === 'action') {
-            if ((u.action || 0) >= 1 + (u.extra || 0))
+            if ((u.action || 0) >= 1 + (u.extra || 0)) {
+                const more = u.surged ? null : sh.acts.find((a) => { var _a, _b, _c; return ((_b = (_a = this.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook) === 'action-surge' && a.ok !== false && (!a.res || ((_c = sh.res[a.res]) === null || _c === void 0 ? void 0 : _c.left) > 0); });
+                if (more)
+                    this.no('no-action', `Действие в этом ходу уже потрачено. «${more.n}» даст ещё одно`, { go: `act:${more.id}` });
                 this.no('no-action', 'Действие в этом ходу уже потрачено. Закончите ход', { go: 'turn.end' });
+            }
             u.action = (u.action || 0) + 1;
         }
         else if (time === 'bonus') {
@@ -483,9 +509,10 @@ function actWhy(sh, what) {
     return (_c = (_b = (_a = sh.changes.get(`no.${what}`, {}, sh.hpOk).find((e) => { var _a; return ((_a = e.src) === null || _a === void 0 ? void 0 : _a.kind) === 'act'; })) === null || _a === void 0 ? void 0 : _a.src) === null || _b === void 0 ? void 0 : _b.n) !== null && _c !== void 0 ? _c : null;
 }
 export function condWhy(sh) {
-    const names = sh.cond.filter((c) => c !== 'incapacitated').map((c) => { var _a; return (_a = D.CONDITIONS[c]) === null || _a === void 0 ? void 0 : _a.toLowerCase(); });
+    const names = sh.cond.filter((c) => STOPS.has(c)).map((c) => { var _a; return (_a = D.CONDITIONS[c]) === null || _a === void 0 ? void 0 : _a.toLowerCase(); });
     return names.length ? names.join(', ') : D.CONDITIONS.incapacitated.toLowerCase();
 }
+const STOPS = new Set(['paralyzed', 'petrified', 'stunned', 'unconscious']);
 function timeText(t) {
     const m = /^(\d+) (min|h)$/.exec(t);
     if (!m)

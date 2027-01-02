@@ -7,8 +7,11 @@ import { explainRoll } from './roll-explain.js';
 const GAP = 3 * 60 * 60 * 1000;
 const AB_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 export function historyName(ctx, e) {
+    var _a;
     if (e.skill && SKILLS[(e.skill)])
         return `Проверка: ${SKILLS[(e.skill)].n}`;
+    if (e.kind === 'check' && e.tool)
+        return `${((_a = ctx.rules.items.get(e.tool)) === null || _a === void 0 ? void 0 : _a.n) || 'Инструмент'}: ${(ABILITY_NAMES)[e.ab] || ''}`;
     if (e.kind === 'save' && e.ab && !e.of)
         return `Спасбросок ${AB_OF[e.ab] || ''}`.trim();
     if (e.kind === 'check' && e.ab && !e.of)

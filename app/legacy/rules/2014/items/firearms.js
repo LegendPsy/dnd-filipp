@@ -20,7 +20,7 @@ export const firearms = [
     { id: 'musket', n: 'Мушкет', en: 'Musket', book: 'dmg', page: 268, cat: 'weapon', cost: '500 gp', lb: 10, weapon: { cat: 'martial', range: 'ranged', d: '1d12', t: 'pierce', props: ['ammunition', 'firearm', 'loading', 'two-handed'], rng: [40, 120], ammo: 'firearm-bullet' } },
     {
         id: 'firearm-bullet', n: 'Пули', en: 'Renaissance Bullets (10)', book: 'dmg', page: 268, cat: 'ammo', cost: '3 gp', lb: 2, qty: 10, when: 'carried',
-        acts: [{ id: 'firearm-bullet-use', n: 'Выстрелить', cost: 'free', pay: [{ item: 1 }], note: 'одна ушла с выстрелом; пулю после боя не подобрать' }],
+        acts: [{ id: 'firearm-bullet-use', n: 'Выстрелить', cost: 'free', pay: [{ item: 1 }], nock: true, note: 'заряжаете сами, следующая атака её и выпустит; обычно пуля уходит с атакой сама; пулю после боя не подобрать' }],
     },
     gun('automatic-pistol', 'Автоматический пистолет', 'Automatic Pistol', 3, '2d6', 'pierce', [50, 150], 15, [], 'modern-bullet'),
     gun('revolver', 'Револьвер', 'Revolver', 3, '2d8', 'pierce', [40, 120], 6, [], 'modern-bullet'),

@@ -1,7 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/character.js
-import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
-import { conditionTexts } from '../../../texts/ru/features/conditions.js';
+import { ABILITY_NAMES, CONDITIONS, DAMAGE, SIZES } from '../../format/dict.js';
+import { rollInfo } from '../../core/rolls.js';
+import { condsText } from '../../core/when.js';
+import { textsOf } from '../texts.js';
+import { surgeTable } from '../surge-result.js';
 import { signed, plural } from '../words.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
 import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
@@ -15,6 +18,7 @@ import { leftOf } from '../res.js';
 import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
+import { proneWords } from '../now.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
 import { stepRow } from '../fields.js';
 import { gmFoot } from '../gm.js';
@@ -34,12 +38,13 @@ export function magSheet(ctx, sc, more, part) {
     });
 }
 export function vitList(ctx) {
-    var _a;
+    var _a, _b;
     const s = ctx.sheet;
-    const feet = plural(s.speed.walk, 'фут', 'фута', 'футов');
-    const lvl = (((_a = ctx.hero.build) === null || _a === void 0 ? void 0 : _a.levels) || []).length || s.lvl;
+    const walk = (_a = s.speed.walk) !== null && _a !== void 0 ? _a : 0;
+    const feet = plural(walk, 'фут', 'фута', 'футов');
+    const lvl = (((_b = ctx.hero.build) === null || _b === void 0 ? void 0 : _b.levels) || []).length || s.lvl;
     const own = ownSpeed(ctx);
-    const more0 = s.speed.walk - own.v;
+    const more0 = walk - own.v;
     return [
         { id: 'init', n: 'Инициатива', v: signed(s.init), unit: '', open: (more) => rollSheet(ctx, {
                 title: 'Инициатива', sub: 'число героя',
@@ -48,12 +53,14 @@ export function vitList(ctx) {
                 rows: [{ n: 'Бросить инициативу', v: s.init, cmd: { t: 'roll.init' } }],
                 more,
             }) },
-        { id: 'speed', n: 'Скорость', v: `${s.speed.walk}`, unit: feet, open: (more) => numSheet(ctx, {
-                title: 'Скорость', tile: { n: 'Скорость', v: `${s.speed.walk}`, unit: feet },
-                from: `Откуда ${s.speed.walk}: ${own.n}${more0 ? ` ${own.v}, ${more0 > 0 ? 'прибавки' : 'помехи'} ${signed(more0)}` : ''}`,
+        { id: 'speed', n: 'Скорость', v: `${walk}`, unit: feet, open: (more) => numSheet(ctx, {
+                title: 'Скорость', tile: { n: 'Скорость', v: `${walk}`, unit: feet },
+                from: `Откуда ${walk}: ${own.n}${more0 ? ` ${own.v}, ${more0 > 0 ? 'прибавки' : 'помехи'} ${signed(more0)}` : ''}`,
                 text: 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.',
                 more: (b) => {
                     var _a;
+                    const why = [...new Set([...s.changes.get('size'), ...s.changes.get('size.min')].filter((e) => e.src.kind !== 'race').map((e) => e.src.n).filter(Boolean))];
+                    b.append(el('p', 'drawer-foot', `Размер: ${SIZES[(s.size)]}${why.length ? ` (${why.join(', ')})` : ''}.`));
                     if ((s.warn || []).some((w) => w.startsWith('heavy-armor-str:'))) {
                         const p = el('p', 'fix', 'Сейчас скорость меньше на 10 футов: для вашего тяжёлого доспеха не хватает Силы. Наденьте доспех полегче на вкладке «Экипировка», и скорость вернётся.');
                         p.dataset.why = 'speed-armor';
@@ -75,13 +82,13 @@ export function vitList(ctx) {
     ];
 }
 function ownSpeed(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const f = formNow(ctx);
     if (f)
-        return { n: `облик «${f.n}»`, v: (_e = (_d = (_c = (_b = (_a = ctx.rules.creatures) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, f.id)) === null || _c === void 0 ? void 0 : _c.speed) === null || _d === void 0 ? void 0 : _d.walk) !== null && _e !== void 0 ? _e : ctx.sheet.speed.walk };
-    const race = (_g = (_f = ctx.rules.races) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, (_h = ctx.hero.build) === null || _h === void 0 ? void 0 : _h.race);
+        return { n: `облик «${f.n}»`, v: (_f = (_e = (_d = (_c = (_b = (_a = ctx.rules.creatures) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, f.id)) === null || _c === void 0 ? void 0 : _c.speed) === null || _d === void 0 ? void 0 : _d.walk) !== null && _e !== void 0 ? _e : ctx.sheet.speed.walk) !== null && _f !== void 0 ? _f : 0 };
+    const race = (_h = (_g = ctx.rules.races) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, (_j = ctx.hero.build) === null || _j === void 0 ? void 0 : _j.race);
     const sub = ((race === null || race === void 0 ? void 0 : race.subs) || []).find((x) => { var _a; return x.id === ((_a = ctx.hero.build) === null || _a === void 0 ? void 0 : _a.sub); });
-    return { n: 'раса героя', v: (_m = (_k = (_j = sub === null || sub === void 0 ? void 0 : sub.speed) === null || _j === void 0 ? void 0 : _j.walk) !== null && _k !== void 0 ? _k : (_l = race === null || race === void 0 ? void 0 : race.speed) === null || _l === void 0 ? void 0 : _l.walk) !== null && _m !== void 0 ? _m : ctx.sheet.speed.walk };
+    return { n: 'раса героя', v: (_p = (_o = (_l = (_k = sub === null || sub === void 0 ? void 0 : sub.speed) === null || _k === void 0 ? void 0 : _k.walk) !== null && _l !== void 0 ? _l : (_m = race === null || race === void 0 ? void 0 : race.speed) === null || _m === void 0 ? void 0 : _m.walk) !== null && _o !== void 0 ? _o : ctx.sheet.speed.walk) !== null && _p !== void 0 ? _p : 0 };
 }
 export function numSheet(ctx, o) {
     var _a;
@@ -132,7 +139,16 @@ export function quietList(ctx) {
     return out;
 }
 export function defGroups(ctx) {
+    var _a;
     const def = ctx.sheet.defense || {};
+    const some = new Map();
+    for (const h of ctx.sheet.hints || []) {
+        const m = /^cimm\.(.+)$/.exec(h.k);
+        if (!m || !((_a = h.ask) === null || _a === void 0 ? void 0 : _a.length) || (def.cimm || []).includes(m[1]))
+            continue;
+        const w = condsText(h.ask).join(', ');
+        some.set(`${m[1]}|${w}`, { c: m[1], w, key: `cimm.${m[1]}|${w}`, src: [h.src] });
+    }
     const groups = [];
     const group = (n, what, text, xs) => { if (xs.length)
         groups.push({ n, what, text, xs }); };
@@ -140,16 +156,26 @@ export function defGroups(ctx) {
     group('Иммунитет', 'Иммунитет', 'Урон этих видов вас не ранит, а эти состояния на вас не действуют: что бы ни случилось, они не включаются.', [
         ...(def.imm || []).map((d) => ({ d, key: 'imm.' + d })),
         ...(def.cimm || []).map((c) => ({ c, key: 'cimm.' + c })),
+        ...[...new Set((def.immune || []).map((i) => (i === 'sleep' ? 'sleep-magic' : i)))].filter((i) => IMMUNE_N[i]).map((i) => ({ t: IMMUNE_N[i], key: 'immune.' + i })),
+        ...some.values(),
     ]);
     group('Уязвимость', 'Уязвимость', 'Урон этих видов по вам удваивается.', (def.vuln || []).map((d) => ({ d, key: 'vuln.' + d })));
     return groups;
 }
-export const defName = (x) => (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[(x.c)] || x.c || '');
+export const IMMUNE_N = {
+    'sleep-magic': 'Магический сон', sleep: 'Магический сон', disease: 'Болезни', aging: 'Магическое старение', surprised: 'Внезапность',
+    'magic-slow': 'Магическое замедление', falling: 'Урон от падения', airless: 'Дыхание не нужно', gas: 'Ядовитые газы', alcohol: 'Опьянение',
+    divination: 'Магия прорицания', 'mind-read': 'Чтение мыслей', 'magic-missile': 'Волшебная стрела', crit: 'Критические удары',
+    'turn-undead': 'Изгнание нежити', illusion: 'Иллюзии', form: 'Смена облика против воли',
+};
+export const defName = (x) => x.t || (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[(x.c)] || x.c || '');
 export function defTag(x) {
     const t = nameTag(defName(x), 'ch-qt');
+    if (x.w)
+        t.append(el('span', 'ch-qt-w', ` · ${x.w}`));
     if (x.d)
         dmgMark(t, x.d);
-    else
+    else if (x.c)
         condMark(t);
     return t;
 }
@@ -162,7 +188,7 @@ export function defSheet(ctx, g, more) {
             say(x, g.text);
             const bySrc = new Map();
             for (const v of g.xs) {
-                const k = JSON.stringify(src[v.key] || []);
+                const k = JSON.stringify(v.src || src[v.key] || []);
                 bySrc.set(k, [...(bySrc.get(k) || []), v]);
             }
             for (const vs of bySrc.values()) {
@@ -170,7 +196,7 @@ export function defSheet(ctx, g, more) {
                 vs.forEach((v, i) => { tags.append(defTag(v)); if (i < vs.length - 1)
                     tags.append(el('span', 'val-sep', ', ')); });
                 x.append(tags);
-                const f = fromLine(ctx, src[vs[0].key] || []);
+                const f = fromLine(ctx, vs[0].src || src[vs[0].key] || []);
                 if (f)
                     x.append(f);
             }
@@ -218,15 +244,29 @@ export function profList(ctx) {
     const a = has('heavy') ? (has('medium') && has('light') && has('shield') ? 'Все' : 'Тяжёлые') : has('medium') ? 'Средние' : has('light') ? 'Лёгкие' : has('shield') ? 'Щиты' : 'Нет';
     return [{ id: 'weapons', n: 'Оружие', ...w }, { id: 'armor', n: 'Доспехи', v: a }, ...(tools.length ? [{ id: 'tools', n: 'Инструменты', ...count(tools) }] : [])];
 }
+export function toolSheet(ctx, id) {
+    var _a, _b;
+    const s = ctx.sheet, n = ((_a = ctx.rules.items.get(id)) === null || _a === void 0 ? void 0 : _a.n) || 'Инструмент';
+    rollSheet(ctx, {
+        title: n, sub: 'проверка инструментом', mode: true,
+        text: `Какую характеристику бросать, скажет мастер. ${((_b = s.prof.toolsExp) === null || _b === void 0 ? void 0 : _b.includes(id)) ? 'Бонус мастерства прибавлен дважды.' : 'Бонус мастерства уже прибавлен.'}`,
+        rows: Object.entries(ABILITY_NAMES).map(([ab, name]) => ({ n: name, v: rollInfo(s, { kind: 'check', ab, tool: id }).mod, prof: 1, cmd: { t: 'roll.check', ab, tool: id } })),
+    });
+}
 export function profsSheet(ctx, kind) {
     const [n, v, t] = (profGroups(ctx).find((g) => g[0] === kind));
     ctx.drawer.show({
         title: n, sub: 'чем герой владеет',
         body: (x) => {
+            var _a;
             if (v.length)
                 x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
             else
                 say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
+            if (n === 'Инструменты')
+                for (const id of ((_a = ctx.sheet.prof) === null || _a === void 0 ? void 0 : _a.tools) || [])
+                    if (ctx.rules.items.get(id))
+                        x.append(softBtn(`Бросить: ${ctx.rules.items.get(id).n}`, () => toolSheet(ctx, id)));
             const gm = gmFoot(ctx, n === 'Доспехи' ? 'armor' : n === 'Оружие' ? 'weapon' : 'tool');
             if (gm)
                 x.append(gm);
@@ -244,7 +284,7 @@ export function resSheet(ctx, id) {
     });
 }
 export function resList(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f;
     const { sheet: s, hero } = ctx;
     const out = [];
     const sp = (_a = s.res) === null || _a === void 0 ? void 0 : _a['sorcery-points'];
@@ -254,24 +294,31 @@ export function resList(ctx) {
     const tc = (_b = s.res) === null || _b === void 0 ? void 0 : _b['tides-of-chaos'];
     if (tc)
         out.push({ id: 'tides-of-chaos', n: 'Поток хаоса', sub: tc.left ? 'готов' : 'потрачен', icon: 'chaos', pip: 'star', max: tc.max, left: tc.left,
-            text: 'Один раз дать себе преимущество на бросок атаки, проверку или спасбросок. Вернётся после долгого отдыха или раньше, если мастер бросит за вас волну дикой магии.' });
+            text: `Один раз дать себе преимущество на бросок атаки, проверку или спасбросок. ${((_c = surgeTable(ctx)) === null || _c === void 0 ? void 0 : _c.auto) ? 'Вернётся после долгого отдыха или раньше, с вашим заклинанием чародея на ячейке: тогда волна придёт сама.' : 'Вернётся после долгого отдыха или раньше, если мастер бросит за вас волну дикой магии.'}` });
     for (const [die, h] of Object.entries(s.hd || {})) {
         const left = h.max - h.used;
         out.push({ id: 'hd' + die, n: 'Кости хитов', sub: `к${die} · ${leftOf(left, h.max)}`, icon: 'hd', pip: 'gem', max: h.max, left,
-            text: `Во время короткого отдыха бросьте кость к${die} и прибавьте Телосложение: столько хитов вернётся. После долгого отдыха ${((_d = (_c = ctx.rules.play) === null || _c === void 0 ? void 0 : _c.longRest) === null || _d === void 0 ? void 0 : _d.hd) === 'all' ? 'возвращаются все кости' : 'возвращается половина костей, не меньше одной'}.` });
+            text: `Во время короткого отдыха бросьте кость к${die} и прибавьте Телосложение: столько хитов вернётся. После долгого отдыха ${((_e = (_d = ctx.rules.play) === null || _d === void 0 ? void 0 : _d.longRest) === null || _e === void 0 ? void 0 : _e.hd) === 'all' ? 'возвращаются все кости' : 'возвращается половина костей, не меньше одной'}.` });
     }
-    const insp = ((_e = hero.state) === null || _e === void 0 ? void 0 : _e.insp) ? 1 : 0;
+    const insp = ((_f = hero.state) === null || _f === void 0 ? void 0 : _f.insp) ? 1 : 0;
     out.push({ id: 'insp', n: 'Вдохновение', sub: insp ? 'есть' : 'нет', icon: 'insp', pip: 'gem', max: 1, left: insp,
-        text: ((_g = (_f = hero.house) === null || _f === void 0 ? void 0 : _f.rules) === null || _g === void 0 ? void 0 : _g.insp_any)
-            ? 'Даёт мастер. По правилу вашего мастера можно перебросить один любой уже брошенный кубик.'
+        text: s.inspReroll
+            ? 'Даёт мастер. По правилам вашего стола можно перебросить один любой уже брошенный кубик.'
             : 'Даёт мастер. Можно бросить с преимуществом один бросок атаки, проверку или спасбросок.' });
     return out;
 }
-export const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
-function exhRow(d, now, draw) {
+const condWords = (ctx, id) => { var _a; const t = ((_a = textsOf(ctx.rules).cond(id)) === null || _a === void 0 ? void 0 : _a.s) || ''; return id === 'prone' ? proneWords(ctx.sheet, t) : t; };
+const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
+const EXH_SHORT = ['помеха проверкам', 'скорость пополам', 'помеха броскам', 'хиты пополам', 'скорость 0', 'смерть'];
+export function exhWords(rules, n) {
+    var _a, _b, _c, _d;
+    const say = (_c = (_b = (_a = rules.conditions) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, 'exhaustion')) === null || _c === void 0 ? void 0 : _c.say, own = say === null || say === void 0 ? void 0 : say.steps[n - 1];
+    return { all: own ? [own] : EXH_STEPS.slice(0, n), short: own !== null && own !== void 0 ? own : EXH_SHORT[n - 1], rest: (_d = say === null || say === void 0 ? void 0 : say.rest) !== null && _d !== void 0 ? _d : 'Долгий отдых с едой и водой снимает одну ступень.' };
+}
+function exhRow(rules, d, now, draw) {
     const n = d.exh;
     const row = el('div', `cond-b cond-exh${n ? ' is-on' : ''}`);
-    const list = n ? EXH_STEPS.slice(0, n).join(', ') : 'нет. Мастер скажет, когда получить ступень';
+    const list = n ? exhWords(rules, n).all.join(', ') : 'нет. Мастер скажет, когда получить ступень';
     const nm = linkDesc(condMark(el('b', '', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion)), 'cond:exhaustion');
     nm.dataset.small = 'название в плитке';
     const set = (v) => { d.exh = Math.max(0, Math.min(6, v)); draw(); };
@@ -288,7 +335,6 @@ export function condSheet(ctx) {
     const why = (id, n) => ctx.drawer.push({
         title: CONDITIONS[id], sub: n.no ? 'не включится' : 'что учесть',
         body: (box) => {
-            var _a;
             for (const l of n.lines) {
                 box.append(el('p', 'drawer-text cond-why', l.t));
                 const f = fromLine(ctx, l.src || []);
@@ -297,7 +343,7 @@ export function condSheet(ctx) {
             }
             const rule = el('p', 'drawer-text cond-why-rule');
             const nm = linkDesc(condMark(el('b', '', CONDITIONS[id])), 'cond:' + id);
-            rule.append(nm, `: ${((_a = conditionTexts[id]) === null || _a === void 0 ? void 0 : _a.s) || ''}`);
+            rule.append(nm, `: ${condWords(ctx, id)}`);
             box.append(rule);
         },
     });
@@ -313,7 +359,7 @@ export function condSheet(ctx) {
             const go = deedBtn('Применить', () => applyDraft(), 'cond-apply');
             stick.append(sum, go, out);
             const draw = () => {
-                var _a, _b;
+                var _a;
                 const now = had();
                 const nowExh = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.exh) || 0;
                 const chk = condCheck(ctx.hero, ctx.rules, ids, d);
@@ -343,8 +389,8 @@ export function condSheet(ctx) {
                 hint.classList.toggle('is-no', !!(ln && ln.no && d.on.has(d.last)));
                 hint.textContent = !d.last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, золотой «i»: что учесть.'
                     : ln && d.on.has(d.last) ? `${CONDITIONS[d.last]}: ${ln.lines[0].t}${ln.lines.length > 1 ? ' Ещё под золотым «i».' : ''}`
-                        : `${CONDITIONS[d.last]}: ${((_b = conditionTexts[d.last]) === null || _b === void 0 ? void 0 : _b.s) || ''}`;
-                exh.replaceChildren(exhRow(d, nowExh, draw));
+                        : `${CONDITIONS[d.last]}: ${condWords(ctx, d.last)}`;
+                exh.replaceChildren(exhRow(ctx.rules, d, nowExh, draw));
                 const add = ids.filter((id) => d.on.has(id) && !now.has(id) && !chk.skip.has(id)).map((id) => CONDITIONS[id]);
                 const off = ids.filter((id) => !d.on.has(id) && now.has(id)).map((id) => CONDITIONS[id]);
                 const no = [...chk.skip].map((id) => CONDITIONS[id]);

@@ -57,7 +57,8 @@ const { hero, problems } = c.finish(d);   // problems пусто → store.creat
 ```js
 import { leveler } from './engine/create/levelup.js';
 const L = leveler(rules);
-L.classes(hero)                      // свой класс; другой — если house.opt.multi и хватает характеристик (why — чего не хватает)
+L.classes(hero)                      // свой класс; другой — если house.opt.multi и хватает характеристик (why — чего не хватает;
+                                     //   off у списка — что закрывает все сразу: 'rule', 'own' (ownWhy), 'max')
 let d = L.start(hero, 'wizard');
 L.questions(hero, d)                 // hp, sub (на уровне подкласса), выборы уровня (pick), asi, plus:<id>, swap:<id> (по желанию)
 d = L.answer(hero, d, 'sub', 'school-of-evocation');
@@ -83,7 +84,7 @@ const { entry, problems } = L.finish(hero, d);   // problems пусто → яд
 - Кость хитов бросают один раз за уровень: выпавшее помнит запись героя (`prefs.grow`) и после отмены уровня; отменили несколько уровней подряд — выборы и кость каждого лежат в `prefs.back`.
 - `L.hpParts(hero, d)` — прибавка хитов по частям: кость, Телосложение, прошлые уровни (Телосложение выросло), умения.
 - «Круг, на который есть ячейки» считает одна функция `slotTop` (`format/hero.js`): у заклинаний класса — по классу, у черты — по ячейкам героя.
-- Правила мастера меняет команда ядра `house.set {opt|rule, on}`.
+- Домашние правила меняет команда ядра `house.set {opt|rule, on}`. Первый вопрос создания — `table`: основа, свой набор или «Как у героя …» (`opt.desks`, собирает `ui/create/desks.js`).
 
 Экран: `engine/ui/level.js`. Проверки: `tests/create/levelup.test.js`, `levelup-more.test.js` (правила шагов), `level-words.test.js` (все подклассы с 1 до 20 уровня
 и все черты: у каждого шага человеческие слова, тупиков нет); окно — `tests/ui/level.test.js`, `path.test.js`, `level-all.test.js`.

@@ -115,8 +115,11 @@ test('новая версия приходит целиком, битая не �
   assert.equal(state.ls, '1');
 
   // 4. Открыт герой (?h=): посреди игры ничего не меняется, новая версия ждёт следующего открытия.
-  await page.goto(server.appUrl + '?h=' + 'a'.repeat(32));
+  //    Герой настоящий (тестовый Тембель): без него по ссылке открылась бы главная, а она обновляется сама.
+  await page.goto(server.appUrl + '?sample=tembel');
+  await page.waitForURL(/\?h=/);
   await waitReady(page);
+  const running = () => page.evaluate(async () => (await import(/** @type {any} */ ('./engine/shell/version.js'))).VERSION);
   appendFileSync(join(COPY, 'skins/base/skin.css'), '\n/* v4 */\n');
   const v4 = deploy();
   // Браузер может сам повторять установку битой v3 (шаг 2) как раз при открытии героя: такая попытка
@@ -125,8 +128,8 @@ test('новая версия приходит целиком, битая не �
   for (let i = 0; i < 2 && v4state === 'redundant'; i++) v4state = await checkUpdate(page);
   assert.equal(v4state, 'installed', 'v4 не установилась');
   await page.waitForTimeout(1500);
-  assert.equal(await shownVersion(page), v2, 'посреди игры версия не должна меняться');
-  await page.reload();
+  assert.equal(await running(), v2, 'посреди игры версия не должна меняться');
+  await page.goto(server.appUrl);
   await page.waitForFunction((v) => document.querySelector('.version')?.textContent === 'сборка ' + v, v4, { timeout: 15000 });
 
   // 5. Сервер выключен совсем: приложение открывается с телефона.

@@ -180,6 +180,7 @@ put('fools-blade', [], {
  * @type {Record<string, string>}
  */
 export const ADV_TEXT = {
+  'shard-of-the-ise-rune': 'преимущество получает плащ, на который перенесли руну (runed.js, ise-rune-cloak)',
   'potion-of-gaseous-form': 'преимущество только в газообразной форме, её лист не ведёт',
   'breastplate-of-balance': 'не даёт преимущество, а убирает его и помеху с броска (кнопка «Уравнять»)',
   'fates-card': 'преимущество получает другое существо',

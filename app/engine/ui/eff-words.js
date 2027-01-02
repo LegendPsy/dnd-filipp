@@ -7,7 +7,7 @@
 
 import { effMods, NOW_MOD } from '../core/gather.js';
 import { condText } from '../core/when.js';
-import { SKILLS, DAMAGE, CONDITIONS } from '../format/dict.js';
+import { SKILLS, DAMAGE, CONDITIONS, SIZES } from '../format/dict.js';
 
 const AB_GEN = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
 const AB_DAT = /** @type {Record<string, string>} */ ({ str: 'Силе', dex: 'Ловкости', con: 'Телосложению', int: 'Интеллекту', wis: 'Мудрости', cha: 'Харизме' });
@@ -31,7 +31,7 @@ function plus(v) {
 const SAID_IF = /^!?(vs|target|near):(?!1$)/;
 /** «(против: яд)». Условия о самом герое (доспех, облик, меч в руке) лист проверяет сам и здесь молчит. @param {string|undefined} cond */
 function ifWords(cond) {
-  const said = String(cond || '').split('&').map((x) => x.trim()).filter((x) => SAID_IF.test(x))
+  const said = String(cond || '').split('&').map((x) => x.trim()).filter((x) => SAID_IF.test(x) && x !== 'vs:opportunity')
     // пояснение в скобках у слова правил — для игрока уже лишнее; «вы выдаёте себя за другого» — не «против чего»
     .map((x) => condText(x).replace(/\s*\([^)]*\)$/, '').replace(/^против: (?=вы )/, 'когда '));
   return said.length ? ` (${said.join(', ')})` : '';
@@ -70,7 +70,7 @@ function sheetWords(m) {
   const k = String(m.k), v = plus(m.v), n = /^\d+$/.test(String(m.v)) ? Number(m.v) : null;
   let r;
   if (k === 'ac') return `${v} к КД`;
-  if (k === 'dis.attacked') return 'атаки по вам с помехой';
+  if (k === 'dis.attacked') return /vs:opportunity/.test(String(m.if)) ? 'провоцированные атаки по вам с помехой' : 'атаки по вам с помехой';
   if (k === 'adv.attacked') return 'атаки по вам с преимуществом';
   if (k === 'noadv.attacked') return 'никто не атакует вас с преимуществом';
   if ((r = /^dis\.(.+)$/.exec(k)) && rollOf(r[1])) return `помеха на ${rollOf(r[1])}`;
@@ -78,6 +78,9 @@ function sheetWords(m) {
   if (k === 'speed.walk.add') return `${v} к скорости`;
   if ((r = /^speed\.(fly|swim|climb)$/.exec(k))) return `${({ fly: 'полёт', swim: 'плавание', climb: 'лазание' })[r[1]]}${n ? ` ${n} футов` : ''}`;
   if (k === 'breathe.water') return 'дыхание под водой';
+  if (k === 'size' && n) return 'вы становитесь крупнее на ступень';
+  if (k === 'size' && m.v < 0) return 'вы становитесь мельче на ступень';
+  if (k === 'size.min' && n !== null) return `размер не меньше, чем «${Object.values(SIZES)[n]}»`;
   if (k === 'no.action') return 'нельзя совершать действия';
   if (k === 'no.bonus') return 'нельзя совершать бонусные действия';
   if (k === 'no.reaction') return 'нельзя совершать реакции';
@@ -103,7 +106,11 @@ function guards(mods) {
       const n = r && (r[1] === 'all' ? 'любой урон' : String(DAMAGE[r[1]] || '').toLowerCase());
       if (n) { const c = ifWords(m.if); by.set(c, [...(by.get(c) || []), n]); }
     }
-    for (const [c, list] of by) out.push(`${word}: ${list.join(', ')}${c}`);
+    // почти всё — короче назвать, чего нет: «любой урон, кроме психической энергии»
+    for (const [c, list] of by) {
+      const not = Object.values(DAMAGE).map((n) => String(n).toLowerCase()).filter((n) => !list.includes(n));
+      out.push(`${word}: ${list.length > 6 && not.length < 4 ? `любой урон, кроме: ${not.join(', ')}` : list.join(', ')}${c}`);
+    }
   }
   return out;
 }

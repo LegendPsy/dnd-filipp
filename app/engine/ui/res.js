@@ -1,7 +1,9 @@
 // Знаки ресурсов (Алексей 2026-12-13): одинаковые ресурсы — одинаковыми знаками, разные — разными, везде в приложении.
 // Две семьи знаков: ЦЕНА ХОДА (.cost-action/-bonus/-reaction/-free, «чем платишь временем») и ЗАПАСЫ
 // (.rs-*, «что тратишь»). Вид задаёт engine/ui/res.css (у каждого запаса своя форма и свой цвет); здесь только смысл.
-//   rs-slot   ячейки заклинаний (и ячейки договора)
+//   rs-slot   ячейки заклинаний
+//   rs-pact   ячейки договора колдуна: та же ячейка с тёмной прорезью, «кошачий глаз» (класс стоит вместе с rs-slot, поэтому
+//             форму, краску и размер она берёт у ячейки сама, в любом облике)
 //   rs-sorc   единицы чародейства
 //   rs-chaos  Поток хаоса и другие «раз до отдыха» своего класса со своим счётчиком
 //   rs-pool   прочие запасы умений (ци, ярость, Божественный канал, бесплатные разы черт и подклассов)
@@ -10,7 +12,7 @@
 //   rs-insp   вдохновение
 // СВОЙ ЗНАЧОК У КАЖДОГО ЗАПАСА (Алексей 2026-12-15): ЗНАЧОК = КАКОЙ ЗАПАС, ЦВЕТ = ОТКУДА. Таблица — res-icons.js,
 // камешек получает класс rs-ic и rs-k<номер>: рисунок маской, цвет — круглый переход от середины к краю.
-// Ячейки (бирюзовые квадратики), кости хитов (сердце) и заряды вещей (шестиугольник) остаются своими знаками.
+// Ячейки (бирюзовые квадратики, у договора с прорезью), кости хитов (сердце) и заряды вещей (шестиугольник) остаются своими знаками.
 
 import { ICON, COLORS } from './res-icons.js';
 import { glyphSvg, reliefAt } from './res-relief.js';
@@ -28,6 +30,7 @@ export const SPENT_WORDS = 'потрачено, вернётся после от
 export function spentWords(r) {
   const on = /** @type {string[]} */ ([]).concat(r?.on || []);
   if (on.some((x) => ['turn', 'each-turn', 'round'].includes(x))) return 'уже было в этот ход';
+  if (on.includes('days')) return 'уже было, срок ещё не прошёл';
   return on.length && on.every((x) => x === 'rage') ? 'уже было, вернётся с новой Яростью' : SPENT_WORDS;
 }
 
@@ -36,13 +39,13 @@ export function backWords(r) {
   const on = [].concat(r?.on || []);
   if (on.includes('short')) return 'Вернётся после короткого или долгого отдыха.';
   if (on.includes('long') || on.includes('dawn')) return 'Вернётся после долгого отдыха.';
-  return '';
+  return on.includes('days') ? 'Срок в днях стоит в описании. Прошёл — отметьте это в карточке вещи.' : '';
 }
 
 /** То же плашкой «Вернётся»: «долгий отдых». @param {any} r */
 export function backShort(r) {
   const on = [].concat(r?.on || []);
-  return on.includes('short') ? 'любой отдых' : on.includes('long') || on.includes('dawn') ? 'долгий отдых' : '';
+  return on.includes('short') ? 'любой отдых' : on.includes('long') || on.includes('dawn') ? 'долгий отдых' : on.includes('days') ? 'через несколько дней' : '';
 }
 
 /** Откуда бесплатный раз, словами. @type {Record<string, string>} */
@@ -60,6 +63,7 @@ export function resKind(id = '') {
   if (id === 'tides-of-chaos') return 'chaos';
   if (id === 'insp') return 'insp';
   if (id === 'slot') return 'slot';
+  if (id === 'pact-slots') return 'pact';
   if (/^hd\d*$/.test(id)) return 'hd';
   if (/-charges$/.test(id)) return 'charge';
   return 'pool';
@@ -125,7 +129,7 @@ export function resLook(id = '', src) {
   // кости псионики — сами кости: к6 куб, к8 ромб, к10 «змей», к12 пятиугольник (res.css)
   const die = PSI_POOLS.includes(id) ? /** @type {any} */ (src)?.die : 0;
   if (die) return `${resClass(kind)} rs-ic rs-die rs-d${die}`;
-  if (kind === 'hd' || kind === 'charge') return resClass(kind);
+  if (kind === 'hd' || kind === 'charge' || kind === 'pact') return resClass(kind);
   // свой раз у вещи (Жемчужина силы «Вернуть ячейку»): знак заряда вещи, как у её зарядов, — значок запаса не нужен,
   // вещь и так подписана своим именем
   if (/** @type {any} */ (src)?.kind === 'item') return resClass('charge');
@@ -134,7 +138,7 @@ export function resLook(id = '', src) {
 }
 
 /** Классы камешка запаса. @param {string} kind */
-export const resClass = (kind) => `rs rs-${kind}`;
+export const resClass = (kind) => (kind === 'pact' ? 'rs rs-slot rs-pact' : `rs rs-${kind}`);
 
 /**
  * Цена в запасе знаками (Алексей 2026-12-14): где сказано «тратит N» — столько же знаков этого запаса,
@@ -171,14 +175,21 @@ export function kindOfWords(t) {
 /**
  * Камешки запаса рядом со словами («осталось 2 из 3» значками): тот же значок, что везде у героя.
  * Больше many (обычно 8) — один значок и число. id — ключ в sheet.res, r — сама запись (left, max, src).
- * @param {string} id @param {{left: number, max: number, src?: any}} r @param {number} [many] @returns {HTMLElement}
+ * @param {string} id @param {{left: number, max: number, src?: any, free?: boolean}} r @param {number} [many] @returns {HTMLElement}
  */
 export function resPipsEl(id, r, many = 8) {
   const box = document.createElement('span');
   box.className = 'rs-left';
-  box.setAttribute('aria-label', leftOf(r.left, r.max));
+  box.setAttribute('aria-label', r.free ? 'без счёта' : leftOf(r.left, r.max));
   const look = resLook(id, r.src);
   const pip = (/** @type {boolean} */ spent) => { const p = document.createElement('i'); p.className = `pip ${look}${spent ? ' is-spent' : ''}`; return p; };
+  // запас без ограничения (Ярость варвара 20 уровня): считать нечего
+  if (r.free) {
+    const n = document.createElement('b');
+    n.textContent = '∞';
+    box.append(pip(false), n);
+    return box;
+  }
   if (r.max > many) {
     const n = document.createElement('b');
     n.textContent = `${r.left}/${r.max}`;
@@ -190,17 +201,47 @@ export function resPipsEl(id, r, many = 8) {
 }
 
 /**
+ * Ячейки одного круга: строка sheet.slots, sheet.slotsPay (там же ячейки договора этого круга, pact) или сами ячейки договора.
+ * @typedef {{left: number, max: number, pact?: {left: number, max: number}}} SlotSet
+ */
+/**
+ * Камешки ячеек одного круга, одни на все места: обычные, за ними ячейки договора. У двух видов вместе первым гаснет крайний
+ * справа: умения тратят ячейку договора раньше обычной. Созданная сверх предела («Творящий чародей») стоит тут же.
+ * @param {SlotSet} sl @param {{cls?: string, back?: number}} [o] cls — свой класс места; back — сколько сейчас вернётся: они светятся
+ * @returns {HTMLElement[]}
+ */
+export function slotGems(sl, { cls = '', back = 0 } = {}) {
+  /** @type {HTMLElement[]} */
+  const out = [];
+  const row = (/** @type {string} */ kind, /** @type {number} */ max, /** @type {number} */ left, /** @type {number} */ more) => {
+    for (let i = 0; i < Math.max(max, left); i++) {
+      const p = document.createElement('i');
+      p.className = `pip${cls ? ' ' + cls : ''} ${resClass(kind)}${i < left ? '' : i < left + more ? ' is-new' : ' is-spent'}`;
+      out.push(p);
+    }
+  };
+  const p = sl.pact || { left: 0, max: 0 }, max = sl.max - p.max, left = sl.left - p.left;
+  const own = Math.min(back, Math.max(0, max - left));
+  row('slot', max, left, own);
+  row('pact', p.max, p.left, back - own);
+  return out;
+}
+/** Сколько ячеек круга осталось, словами: «осталось 4 из 5, из них договора 1 из 2». @param {SlotSet} sl */
+export const slotWords = (sl) => leftOf(sl.left, sl.max) + (sl.pact && sl.pact.max < sl.max ? `, из них договора ${sl.pact.left} из ${sl.pact.max}` : '');
+
+/**
  * Круг и его ячейки одной строкой, как на «Бое»: знак круга, рядом все его ячейки. Стоит между «−» и «+» везде, где ячейки
  * возвращают или правят рукой (Алексей 2026-12-26: «лучше показывать эти ячейки с кругами… нагляднее и понятнее»).
- * @param {number} lvl @param {{left: number, max: number}} r @param {number} [more] сколько из потраченных сейчас вернётся: они светятся
+ * @param {number} lvl @param {SlotSet} r @param {number} [more] сколько из потраченных сейчас вернётся: они светятся
  */
 export function slotRow(lvl, r, more = 0) {
-  const row = document.createElement('span'), n = document.createElement('b'), pips = resPipsEl('slot', { left: r.left + more, max: r.max });
+  const row = document.createElement('span'), n = document.createElement('b'), pips = document.createElement('span');
   row.className = 'slot-row';
   n.textContent = roman(lvl);
   n.setAttribute('aria-label', `${roman(lvl)} круг`);
-  if (more) pips.setAttribute('aria-label', `будет ${r.left + more} из ${r.max}`);
-  for (const p of [...pips.querySelectorAll('.pip')].slice(r.left, r.left + more)) p.classList.add('is-new');
+  pips.className = 'rs-left';
+  pips.setAttribute('aria-label', more ? `будет ${r.left + more} из ${r.max}` : slotWords(r));
+  pips.append(...slotGems(r, { back: more }));
   row.append(n, pips);
   return row;
 }

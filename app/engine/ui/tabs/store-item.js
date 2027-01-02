@@ -2,8 +2,9 @@
 // 2026-12-25). Вход: плитка заклинания на «Бое», карточка самой вещи и мастерская. Какая вещь годится, что меняется и
 // счёт раз ведёт ядро (core/artificer.js storeItems, storeSet), слова для плиток лежат в ui/own.js.
 import { storeItems } from '../../core/artificer.js';
-import { castOf, onClassList } from '../../format/hero.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { castOf } from '../../format/hero.js';
+import { onList } from '../../format/allow.js';
+import { textsOf } from '../texts.js';
 import { storeIt, storeName, storing } from '../own.js';
 import { apply } from '../../core/apply.js';
 import { LEAVE } from '../leave.js';
@@ -43,7 +44,7 @@ export function storeSheet(ctx) {
   const dry = s.r.left > 0 ? apply(ctx.hero, cmd, ctx.rules, {}) : null, asks = dry?.no?.need?.field === 'self' || !!rec.heal;
   win(ctx, storeName(ctx), 'хранит заклинание', (box, top, out) => {
     let who = asks ? 'other' : 'me';
-    const h = el('div', 'ow-hold'), f = foot(''), t = spellTexts[s.id] || {};
+    const h = el('div', 'ow-hold'), f = foot(''), t = textsOf(ctx.rules).spell(s.id);
     h.append(seatPic(true), el('b', '', s.n), el('small', '', leftOf(s.r.left, s.r.max)), pips(s.res, s.r, 'is-row'));
     const b = useBtn(() => {
       if (who === 'they') { go(ctx, out, { t: 'res.set', res: s.res, used: s.r.max - s.r.left + 1 }); return; }
@@ -55,7 +56,7 @@ export function storeSheet(ctx) {
         : who === 'they' ? 'Вещь у друга, и он наложил заклинание сам: его действие, его кубики, ваша сложность.' : `Вещь у вас. Ваше действие, ячейка не нужна.${rec.save && dc ? ` Сложность спасброска ${dc}.` : ''}`;
     };
     box.append(h, modeSwitch([...(asks ? [{ v: 'other', n: 'На другого' }, { v: 'self', n: 'На себя' }] : [{ v: 'me', n: 'Наложу я' }]), { v: 'they', n: 'Наложил друг' }], who, (v) => { who = v; draw(); }, { label: 'Кто и на кого', hide: true, key: 'ow-store-who' }),
-      rows([row('Что делает заклинание', '', t.s || '', () => win(ctx, s.n, `${roman(rec.lvl)} круг`, (x) => { sayMarked(x, t.f || t.s || ''); })),
+      rows([row('Что делает заклинание', '', t?.s || '', () => win(ctx, s.n, `${roman(rec.lvl)} круг`, (x) => { sayMarked(x, t?.f || t?.s || ''); })),
         row('Сменить или снять', '', 'Другое заклинание, другая вещь или пустая вещь. После долгого отдыха.', () => storeSet(ctx))]));
     top.append(b, f);
     draw();
@@ -65,8 +66,8 @@ export function storeSheet(ctx) {
 /** «Вложить заклинание», «Сменить или снять»: вещь и заклинание. @param {any} ctx */
 function storeSet(ctx) {
   const s = storing(ctx) || { id: '', n: '', res: '', r: { left: 0, max: 0 } }, was = ctx.hero.state?.store?.uid, items = storeItems(ctx.hero, ctx.rules, ctx.sheet);
-  const from = ctx.rules.features.get('spell-storing-item').f.choose[0].from.spells, tce = ctx.hero.house?.opt?.tce === true, list = castOf(ctx.rules, CLS)?.list || CLS;
-  const all = [...ctx.rules.spells.values()].filter((x) => from.lvl.includes(x.lvl) && x.time === from.time && onClassList(x, list, tce, new Set()))
+  const from = ctx.rules.features.get('spell-storing-item').f.choose[0].from.spells, list = castOf(ctx.rules, CLS)?.list || CLS;
+  const all = [...ctx.rules.spells.values()].filter((x) => from.lvl.includes(x.lvl) && x.time === from.time && onList(ctx.hero, x, list))
     .sort((a, b) => a.lvl - b.lvl || a.n.localeCompare(b.n, 'ru'));
   win(ctx, s.id ? 'Сменить или снять' : 'Вложить заклинание', 'после долгого отдыха', (box, top, out) => {
     let uid = was ?? items[0]?.uid ?? 'other', sp = s.id, q = '', off = false;
@@ -106,7 +107,7 @@ function storeSet(ctx) {
         const l = all.filter((x) => x.lvl === L && (!q || plainWord(x.n).includes(q)));
         if (l.length) {
           host.append(head(`${roman(L)} круг`, { count: l.length }), rows(l.map((x) => {
-            const r = row(x.n, x.id === s.id ? 'сейчас внутри' : '', spellTexts[x.id]?.s || '', () => { sp = x.id; off = false; mark(r); say(); }, !off && x.id === sp ? 'is-on' : '');
+            const r = row(x.n, x.id === s.id ? 'сейчас внутри' : '', textsOf(ctx.rules).spell(x.id)?.s || '', () => { sp = x.id; off = false; mark(r); say(); }, !off && x.id === sp ? 'is-on' : '');
             return r;
           })));
         }

@@ -32,6 +32,8 @@ export function freshBtn() {
     asked = true; btn.classList.add('is-spin');
     if (busy) say.hidden = false; else run();
   });
+  // не было интернета, появился: проверяем сами, как и обещано словами
+  window.addEventListener('online', () => { if (btn.dataset.state === 'offline') run(); });
   run();
   return { btn, say };
 }

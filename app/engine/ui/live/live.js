@@ -10,10 +10,13 @@
 // «Отменить» ничего из этого не играет, у него свой эффект.
 
 import { can, playing } from './kit.js';
-import { warmPuffs } from '../roll-fx/tex.js';
 
-/** Реакция, что приняла удар временными хитами («Гробница Левистуса»): своей командой её не нажимают, её берут в окне урона, а сцена у неё та же. @param {any} cmd @param {any} rules */
-const soaked = (cmd, rules) => (cmd.t === 'hp.damage' && cmd.dodge && rules.acts.get(cmd.by)?.a?.hook === 'soak-dmg' ? [{ t: 'use', act: cmd.by, soak: true }] : []);
+/** Реакция, которую берут в окне урона, а не своей командой: приняла удар временными хитами («Гробница Левистуса») или сняла его
+ * неуязвимостью («Первородный страж»). Ядро применяет её как обычное умение, и сцена у неё та же. @param {any} cmd @param {any} rules */
+export const soaked = (cmd, rules) => {
+  const a = cmd.t === 'hp.damage' && cmd.dodge && rules.acts.get(cmd.by)?.a;
+  return a?.eff && ['soak-dmg', 'void-dmg'].includes(a.hook) ? [{ t: 'use', act: cmd.by, soak: true }] : [];
+};
 
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
@@ -44,7 +47,7 @@ let last = [];
 export const lately = (n) => last[n];
 
 /**
- * @param {HTMLElement} app @param {{free: () => boolean, rules: any, effects: Effect[]}} o
+ * @param {HTMLElement} app @param {{free: () => boolean, rules: () => any, effects: Effect[]}} o
  */
 export function mountLive(app, { free, rules, effects }) {
   /** @type {Shot | null} */
@@ -56,9 +59,6 @@ export function mountLive(app, { free, rules, effects }) {
     const n = /** @type {Element} */ (e.target), d = /** @type {HTMLElement | null | undefined} */ (n.closest?.('.sheet-pane .ft-card'))?.dataset;
     if (d) tap = d.act || d.spell || d.atk || ''; else if (!n.closest?.('.drawer-layer, .app-notice')) tap = '';
   }, true);
-  // готовить заранее только в тишине: посреди эффекта это запинка
-  const puffs = () => { if (app.dataset.live) setTimeout(puffs, 500); else warmPuffs(); };
-  if (can()) setTimeout(puffs, 1500);
   /** Ждёт, пока закроются окна. @type {Wait | null} */
   let wait = /** @type {Wait | null} */ (null);
 
@@ -90,12 +90,12 @@ export function mountLive(app, { free, rules, effects }) {
 
   return {
     /** Команда сыграна. @param {any} cmd @param {boolean} [rolled] с броском кубиков */
-    did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules)); dice ||= !!rolled; },
+    did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules())); dice ||= !!rolled; },
     /** Сыграть своё: лист только что открыт, сравнивать ещё не с чем. @param {Effect} e */
     play(e) {
       if (!shown || !can()) return;
       drop();
-      const n = { a: shown, b: shown, cmds: [], tap: '', app, rules };
+      const n = { a: shown, b: shown, cmds: [], tap: '', app, rules: rules() };
       wait = { e, n, d: true, was: undefined, act: e.post(n, true, undefined) };
       app.dataset.live = e.id;
       start(wait);
@@ -119,7 +119,7 @@ export function mountLive(app, { free, rules, effects }) {
       cmds = [];
       const prev = /** @type {Wait | null} */ (wait);
       drop();
-      const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules }, back = list.some((c) => c.t === 'undo');
+      const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules: rules() }, back = list.some((c) => c.t === 'undo');
       const goes = !back && !!prev?.d?.keep && !!prev.e.own?.(n, prev.d);
       if (!goes) for (const e of effects) {
         if (back !== !!e.undo) continue;

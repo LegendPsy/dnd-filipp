@@ -1,7 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/magic2.js
 import { el, btn, say } from './tabs/parts.js';
-import { magicOf, pips, featSheet } from './magic.js';
+import { magicOf, pips, featSheet, bookSheet } from './magic.js';
+import { bookWords, booksOf, spellBook } from './tabs/spell-book.js';
 import { openPinned, actLabel } from './tabs/fight.js';
 import { tileOf, tileEl, costSign, COST_WORDS } from './tile.js';
 import { markPlace, wholeWords, shortHint } from './place.js';
@@ -18,6 +19,7 @@ import { partHead } from './heads.js';
 import { petOf, petOnOpen, petSections, petSwitch } from './tabs/drake.js';
 import { lineIcon } from './icons.js';
 import { WARD_HP, wardOf } from '../core/ward.js';
+import { itemCast } from '../core/ready.js';
 import { isDoor } from './own.js';
 const PET_ICON = { 'pet-own': () => lineIcon('tab-fight'), 'pet-re': () => lineIcon('tab-gear'), 'pet-both': () => lineIcon('tab-party'), 'pet-auto': () => tabIcon('feats') };
 const TAB_WORDS = ({ acts: 'Умения', spells: 'Заклинания', items: 'Предметы', feats: 'Особенности' });
@@ -47,7 +49,7 @@ export function magicSections(ctx) {
             offSheet(ctx, h, { no, ...o }); },
         ...(no === 'worn' ? { state: 'действует' } : { lit: false, t: { ...c.t, spent: true } }),
     });
-    const actInfo = (a) => { var _a, _b; return ({ n: actLabel(a), refs: a.spell && a.item ? [`spell:${a.spell}`, `item:${(_a = a.src) === null || _a === void 0 ? void 0 : _a.id}`] : [`act:${a.id}`, ...(a.item ? [`item:${(_b = a.src) === null || _b === void 0 ? void 0 : _b.id}`] : [])], note: a.note }); };
+    const actInfo = (a) => { var _a, _b; return ({ n: actLabel(a), refs: itemCast(a) ? [`spell:${a.spell}`, `item:${(_a = a.src) === null || _a === void 0 ? void 0 : _a.id}`] : [`act:${a.id}`, ...(a.item ? [`item:${(_b = a.src) === null || _b === void 0 ? void 0 : _b.id}`] : [])], note: a.note }); };
     const out = [];
     const actCell = (a, head) => shut(a.no, actInfo(a), {
         t: tileOf(h, { kind: 'act', act: a, head }), cls: 'm2-act',
@@ -99,7 +101,7 @@ export function magicSections(ctx) {
         const pact = ((_f = m.pact) === null || _f === void 0 ? void 0 : _f.n) > 0 ? m.pact : null;
         const slotsRead = { open: () => descSheet(ctx, 'rule:slots'), quiet: true };
         if (pact)
-            groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('slot')), ...slotsRead }, cells: [] });
+            groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('pact')), ...slotsRead, open: () => descSheet(ctx, 'rule:pact') }, cells: [] });
         for (const lvl of [...new Set(m.spells.map((x) => x.rec.lvl))]) {
             const slot = m.slots.find((x) => x.lvl === lvl);
             groups.push({
@@ -113,13 +115,20 @@ export function magicSections(ctx) {
                 })),
             });
         }
+        for (const cls of booksOf(ctx).filter((k) => { var _a; return (_a = s.tomes) === null || _a === void 0 ? void 0 : _a[k]; })) {
+            const had = new Set(m.spells.map((x) => x.rec.id));
+            const recs = s.book[cls].map((id) => ctx.rules.spells.get(id)).filter((r) => r && !had.has(r.id)).sort((a, b) => a.lvl - b.lvl);
+            if (recs.length)
+                groups.push({ key: `rites:${cls}`, head: { n: bookWords(ctx, cls).n, small: 'ритуалы', open: () => spellBook(ctx, cls), quiet: true },
+                    cells: recs.map((rec) => ({ t: tileOf(h, { kind: 'book', rec }), cls: 'm2-sp', tap: () => bookSheet(ctx, rec) })) });
+        }
         const cast = (s.spellcasting || []);
         const note = cast.map((sc) => {
             var _a;
             return [
-                cast.length > 1 ? `${((_a = ctx.rules.classes.get(sc.cls)) === null || _a === void 0 ? void 0 : _a.n) || ''}:` : '',
-                `сложность ${sc.dc}`, `атака ${signed(sc.atk)}`, sc.prep ? `подготовлено ${sc.prep.have} из ${sc.prep.max}` : '',
-            ].filter(Boolean).join(' · ').replace(': · ', ': ');
+                `${cast.length > 1 ? `${((_a = ctx.rules.classes.get(sc.cls)) === null || _a === void 0 ? void 0 : _a.n) || ''}: ` : ''}сложность ${sc.dc}`,
+                `атака ${signed(sc.atk)}`, sc.prep ? `подготовлено ${sc.prep.have} из ${sc.prep.max}` : '',
+            ].filter(Boolean).map((x) => x.replace(/ /g, '\u00a0')).join(' · ');
         }).join('\n');
         out.push({ key: 'spells', title: 'Заклинания', tab: TAB_WORDS.spells, note: note ? note[0].toUpperCase() + note.slice(1) : '', groups });
     }
@@ -318,14 +327,17 @@ export function mountMagic2(app, ctx) {
         row.append(n);
         if (h.small)
             row.append(el('small', 'm2-gh-s', h.small));
+        const end = el('span', 'm2-gh-end');
         const res = (_a = h.res) === null || _a === void 0 ? void 0 : _a.call(h);
         if (res) {
             const well = el('span', 'm2-well');
             well.append(res);
-            row.append(well);
+            end.append(well);
         }
         if (h.open && !h.quiet)
-            row.append(el('span', 'm2-gh-go', '›'));
+            end.append(el('span', 'm2-gh-go', '›'));
+        if (end.childElementCount)
+            row.append(end);
         return row;
     }
     function build() {

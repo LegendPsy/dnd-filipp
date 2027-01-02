@@ -113,8 +113,12 @@ export const held = (f, id) => {
   const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id);
   return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
-/** Заклинание или умение («Связь с иным планом»: провалил спасбросок) само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
-export const bleeds = (cmd, rules) => (cmd?.t === 'cast' ? !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts : cmd?.t === 'use' && !!PART_WAYS[cmd.act] && !!rules.acts.get(cmd.act)?.a?.hurts);
+/** Заклинание или умение само отнимает хиты у того, кто его творит («Связь с иным планом»: провалил спасбросок; «Защитная связь» и «Аура стража»:
+ * принял чужой урон, `takes`), и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
+export const bleeds = (cmd, rules) => {
+  const own = cmd?.t === 'cast' ? PART_WAYS[cmd.spell] && rules.spells.get(cmd.spell) : cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a;
+  return !!(own && (own.hurts || own.takes));
+};
 
 /** Метамагия на заклинании без кубиков: первая, у которой есть рисунок. То же, если на самом заклинании отметили умение или вещь, которые меняют не урон,
  * а само накладывание («Воплощение закона», «Сфера Скориуса»). @param {any} cmd @param {boolean} [dice] @returns {string} */
@@ -359,10 +363,10 @@ export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
 
 /**
  * Режиссёр шторок. @param {HTMLElement} app
- * @param {{panels: () => HTMLElement[], busy: () => boolean, big: (a: Face, b: Face, cmd: any, host: HTMLElement) => '' | 'sheet' | 'both', rules?: any, wide?: () => boolean}} o
+ * @param {{panels: () => HTMLElement[], busy: () => boolean, big: (a: Face, b: Face, cmd: any, host: HTMLElement) => '' | 'sheet' | 'both', rules?: () => any, wide?: () => boolean}} o
  *   panels — открытые шторки (на широком экране их стоит две сразу), busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе: 'sheet' — играет только он, 'both' — сейчас плитка, а лист, когда шторку закроют
  */
-export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
+export function mountPanelLive(app, { panels, busy, big, rules: known, wide }) {
   /** late — ждёт окна броска, on — уже играет, hit — удар попал: бросили урон, blow — удар уже был. @type {{d: Deed, cmd: any, host: HTMLElement, late: boolean, on: boolean, both: boolean, hit?: boolean, blow?: boolean, was: Map<string, Element>, left: ReturnType<typeof stay> | null, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
   // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
@@ -385,6 +389,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     get holds() { return cur?.d.kind === 'hold'; },
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */
     take(a, b, cmd, dice) {
+      const rules = known?.();
       if (cur && !cur.on && busy() && (cur.cmd.added ? !cmd.added : cmd.t !== 'use' && waits(cur.cmd, rules, b, [cmd]))) { if (cmd.t === 'attack') { cur.blow = true; cur.hit = landed(cmd); } cur.h?.drop(); cur.h = null; return; }
       if (cur && !cur.on && strikes(cur.cmd, rules) && cmd.t === 'attack') { cur.hit = landed(cmd); cur.h?.drop(); cur.h = null; return; }
       // окно броска ещё открыто, и в нём случилось следующее (урон «Ведьмина снаряда» после наложения): сцена ждёт дальше

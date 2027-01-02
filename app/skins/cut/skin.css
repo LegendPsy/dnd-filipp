@@ -118,7 +118,7 @@
   --m-prof: radial-gradient(circle at 34% 28%, rgb(255, 250, 226), rgb(240, 208, 146) 45%, rgb(176, 124, 58)); /* владение: точка и щиток */
   --m-dp-ok: var(--m-cost-act); --m-dp-fail: conic-gradient(rgb(238, 142, 98) 25%, rgb(142, 48, 32) 0 50%, rgb(196, 84, 58) 0 75%, rgb(255, 198, 168) 0); /* спасбросок от смерти: успех, провал */
   --m-slot: linear-gradient(135deg, rgb(232, 253, 255), rgb(112, 224, 244)) center / 46% 46% no-repeat, conic-gradient(from -45deg, rgb(170, 242, 255) 25%, rgb(52, 176, 206) 0 50%, rgb(20, 112, 146) 0 75%, rgb(98, 214, 236) 0); /* ячейка заклинаний */
-  --m-res-relief: url('../../skins/cut/img/res-relief-872d54d6.webp'); /* объём всех знаков запасов: свет и тень поверх их цвета (делает tools/relief.js) */
+  --m-res-relief: url('../../skins/cut/img/res-relief-cc26f3ee.webp'); /* объём всех знаков запасов: свет и тень поверх их цвета (делает tools/relief.js) */
   /* кости псионики: горит, потрачена, уйдёт сейчас */
   --i-psi-d6-on: url('../../skins/cut/img/psi-d6-on.svg'); --i-psi-d6-off: url('../../skins/cut/img/psi-d6-off.svg'); --i-psi-d6-go: url('../../skins/cut/img/psi-d6-go.svg');
   --i-psi-d8-on: url('../../skins/cut/img/psi-d8-on.svg'); --i-psi-d8-off: url('../../skins/cut/img/psi-d8-off.svg'); --i-psi-d8-go: url('../../skins/cut/img/psi-d8-go.svg');
@@ -152,6 +152,17 @@
   /* окно броска: рисунок над столом, табличка под числом и краска числа */
   --art-roll: none;
   --p-total: none;
+  /* сколько точек от края занимает кромка рамы (бока, верх и низ): содержимое детали отступает сама не меньше этого */
+  --safe-x-main: 0px; --safe-y-main: 0px; --safe-x-gold: 0px; --safe-y-gold: 0px; --safe-x-soft: 0px; --safe-y-soft: 0px; --safe-x-soft-on: 0px; --safe-y-soft-on: 0px;
+  --safe-x-wait: 0px; --safe-y-wait: 0px; --safe-x-card: 0px; --safe-y-card: 0px; --safe-x-card-act: 0px; --safe-y-card-act: 0px; --safe-x-card-bon: 0px; --safe-y-card-bon: 0px;
+  --safe-x-card-rea: 0px; --safe-y-card-rea: 0px; --safe-x-card-on: 0px; --safe-y-card-on: 0px; --safe-x-warn: 0px; --safe-y-warn: 0px; --safe-x-free: 0px; --safe-y-free: 0px;
+  --safe-x-num: 0px; --safe-y-num: 0px; --safe-x-num-on: 0px; --safe-y-num-on: 0px; --safe-x-fld: 0px; --safe-y-fld: 0px;
+  --safe-x-half: 0px; --safe-y-half: 0px; --safe-x-now: 0px; --safe-y-now: 0px;
+  --safe-x-foot: 0px; --safe-y-foot: 0px; --safe-x-foot-on: 0px; --safe-y-foot-on: 0px; --safe-x-foot-off: 0px; --safe-y-foot-off: 0px; --safe-x-tag: 0px; --safe-y-tag: 0px;
+  --safe-x-box: 0px; --safe-y-box: 0px; --safe-x-box-bon: 0px; --safe-y-box-bon: 0px; --safe-x-box-rea: 0px; --safe-y-box-rea: 0px;
+  --safe-x-step: 0px; --safe-y-step: 0px; --safe-x-step-off: 0px; --safe-y-step-off: 0px; --safe-x-start: 0px; --safe-y-start: 0px; --safe-x-lvl: 0px; --safe-y-lvl: 0px;
+  --safe-x-lvl-on: 0px; --safe-y-lvl-on: 0px; --safe-x-ab-1: 0px; --safe-y-ab-1: 0px; --safe-x-ab-2: 0px; --safe-y-ab-2: 0px; --safe-x-ab-3: 0px; --safe-y-ab-3: 0px;
+  --safe-x-ab-4: 0px; --safe-y-ab-4: 0px; --safe-x-ab-5: 0px; --safe-y-ab-5: 0px; --safe-x-ab-6: 0px; --safe-y-ab-6: 0px;
   --c-total: rgb(var(--t-sand-96));
   --c-total-crit: rgb(var(--t-gold-87b));
   --c-total-fumble: rgb(var(--t-red-75));

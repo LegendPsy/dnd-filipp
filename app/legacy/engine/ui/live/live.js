@@ -1,8 +1,11 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/live.js
 import { can, playing } from './kit.js';
-import { warmPuffs } from '../roll-fx/tex.js';
-const soaked = (cmd, rules) => { var _a, _b; return (cmd.t === 'hp.damage' && cmd.dodge && ((_b = (_a = rules.acts.get(cmd.by)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook) === 'soak-dmg' ? [{ t: 'use', act: cmd.by, soak: true }] : []); };
+export const soaked = (cmd, rules) => {
+    var _a;
+    const a = cmd.t === 'hp.damage' && cmd.dodge && ((_a = rules.acts.get(cmd.by)) === null || _a === void 0 ? void 0 : _a.a);
+    return (a === null || a === void 0 ? void 0 : a.eff) && ['soak-dmg', 'void-dmg'].includes(a.hook) ? [{ t: 'use', act: cmd.by, soak: true }] : [];
+};
 const closes = (e, n, d) => { var _a, _b; return !!e.look || (!!d.flat && ((_a = n.a.sheet.look) === null || _a === void 0 ? void 0 : _a.key) !== ((_b = n.b.sheet.look) === null || _b === void 0 ? void 0 : _b.key)); };
 const EVEN = 5, EVEN_MS = 1200;
 let last = [];
@@ -18,12 +21,6 @@ export function mountLive(app, { free, rules, effects }) {
         else if (!((_c = n.closest) === null || _c === void 0 ? void 0 : _c.call(n, '.drawer-layer, .app-notice')))
             tap = '';
     }, true);
-    const puffs = () => { if (app.dataset.live)
-        setTimeout(puffs, 500);
-    else
-        warmPuffs(); };
-    if (can())
-        setTimeout(puffs, 1500);
     let wait = (null);
     const hold = (w) => { var _a, _b; (_b = (_a = w.act) === null || _a === void 0 ? void 0 : _a.drop) === null || _b === void 0 ? void 0 : _b.call(_a); w.act = w.e.post(w.n, w.d, w.was); };
     const drop = () => { var _a, _b; (_b = (_a = wait === null || wait === void 0 ? void 0 : wait.act) === null || _a === void 0 ? void 0 : _a.drop) === null || _b === void 0 ? void 0 : _b.call(_a); wait = null; delete app.dataset.live; };
@@ -66,12 +63,12 @@ export function mountLive(app, { free, rules, effects }) {
         requestAnimationFrame(tick);
     };
     return {
-        did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules)); dice || (dice = !!rolled); },
+        did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules())); dice || (dice = !!rolled); },
         play(e) {
             if (!shown || !can())
                 return;
             drop();
-            const n = { a: shown, b: shown, cmds: [], tap: '', app, rules };
+            const n = { a: shown, b: shown, cmds: [], tap: '', app, rules: rules() };
             wait = { e, n, d: true, was: undefined, act: e.post(n, true, undefined) };
             app.dataset.live = e.id;
             start(wait);
@@ -100,7 +97,7 @@ export function mountLive(app, { free, rules, effects }) {
             cmds = [];
             const prev = (wait);
             drop();
-            const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules }, back = list.some((c) => c.t === 'undo');
+            const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules: rules() }, back = list.some((c) => c.t === 'undo');
             const goes = !back && !!((_a = prev === null || prev === void 0 ? void 0 : prev.d) === null || _a === void 0 ? void 0 : _a.keep) && !!((_c = (_b = prev.e).own) === null || _c === void 0 ? void 0 : _c.call(_b, n, prev.d));
             if (!goes)
                 for (const e of effects) {

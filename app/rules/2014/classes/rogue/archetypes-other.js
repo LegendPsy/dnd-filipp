@@ -49,7 +49,7 @@ export const mastermind = {
     {
       // Набор для грима, набор для фальсификации, один игровой набор, два языка; подражаете речи и акценту услышанного за минуту.
       id: 'master-of-intrigue', n: 'Интриган', en: 'Master of Intrigue',
-      mods: [{ k: 'prof.tool.disguise-kit' }, { k: 'prof.tool.forgery-kit' }],
+      mods: [{ k: 'prof.tool.disguise-kit' }, { k: 'prof.tool.forgery-kit' }, { k: 'say.talk', v: 'послушав существо минуту, повторяете его речь и акцент (если знаете язык)' }],
       choose: [
         { id: 'master-of-intrigue-gaming', n: 'Игровой набор', from: { tools: 'gaming' } },
         { id: 'master-of-intrigue-langs', n: 'Два языка', from: { langs: 'any' }, count: 2 },
@@ -160,7 +160,7 @@ export const phantom = {
     {
       // После короткого или продолжительного отдыха — владение одним навыком или инструментом, которого нет; до следующей замены.
       id: 'whispers-of-the-dead', n: 'Шёпот мёртвых', en: 'Whispers of the Dead',
-      acts: [{ id: 'whispers-of-the-dead', n: 'Шёпот мёртвых', cost: 'free', use: { n: 1, on: 'short' }, eff: { dur: 'special', ask: 'какое владение взять у мёртвых?', pick: PROF_WAYS }, note: 'после короткого или продолжительного отдыха: владение одним навыком или инструментом, которого у вас нет, до следующего выбора' }],
+      acts: [{ id: 'whispers-of-the-dead', n: 'Шёпот мёртвых', cost: 'free', when: ['rest-short', 'rest-long'], use: { n: 1, on: 'short' }, eff: { dur: 'special', ask: 'какое владение взять у мёртвых?', pick: PROF_WAYS }, note: 'после короткого или продолжительного отдыха: владение одним навыком или инструментом, которого у вас нет, до следующего выбора' }],
     },
     {
       // Сразу после Скрытой атаки в свой ход — второе видимое существо в 30 футах от первого: некротическая энергия, половина костей

@@ -16,6 +16,7 @@ import { roman, plural } from '../words.js';
 import { POINTS_FOR_SLOT } from '../tile.js';
 import { el, btn, svg, pip, softBtn } from './own-kit.js';
 import { noLine } from './fight.js';
+import { slotGems, slotWords } from '../res.js';
 import { stage, can, clamp, mix, inn, out as ease, both, rnd, RAMP, press, shove } from '../live/kit.js';
 
 const SP = 'sorcery-points', SLOP = 7;
@@ -41,7 +42,12 @@ export function swapBoard(ctx, out) {
   board.append(left, mid, right, low);
 
   /** @type {HTMLElement[]} */ let nests = [];
-  /** @type {Map<number, {b: HTMLElement, nests: HTMLElement[], cost: number, left: number, max: number}>} */ let rows = new Map();
+  /**
+   * Круг: его лунки (обычные ячейки, за ними ячейки договора), give — из какой уйдёт отданная (договора раньше обычной, как и в
+   * ядре), hole — куда ляжет новая (она обычная; все заняты — открывается ещё одна, more).
+   * @typedef {{b: HTMLElement, nests: HTMLElement[], cost: number, left: number, give: number, hole: number, own: number, more?: HTMLElement}} Row
+   */
+  /** @type {Map<number, Row>} */ let rows = new Map();
   /** Что отмечено нажатием: 'pt' или круг ячейки. @type {'pt' | number | null} */ let picked = null;
   let busy = false, mine = false, eaten = false;
 
@@ -57,15 +63,16 @@ export function swapBoard(ctx, out) {
     for (let l = 1; l <= 9; l++) {
       const have = pays.find((/** @type {any} */ x) => x.lvl === l) || slots.find((/** @type {any} */ x) => x.lvl === l) || { left: 0, max: 0 }, cost = POINTS_FOR_SLOT[l] || 0;
       if (!have.max && !have.left && !(cost && cost <= r.max)) continue;
-      const n = Math.max(have.max, have.left), ns = Array.from({ length: n }, (_, i) => nest(el('i', 'pip pip-gem rs rs-slot'), i < have.left));
+      const ns = slotGems(have, { cls: 'pip-gem' }).map((p) => { const full = !p.classList.contains('is-spent'); p.classList.remove('is-spent'); return nest(p, full); });
+      const own = ns.filter((n) => !n.querySelector('.rs-pact')).length, lit = ns.map((n) => !n.classList.contains('is-off'));
       const b = btn('sb-row', () => tap(l)), ps = el('span', 'sb-gems'), pr = el('span', 'sb-pr');
       b.dataset.lvl = String(l);
       if (cost) pr.append(String(cost), pip(SP, r));
       ps.append(...ns);
       b.append(pr, el('b', roman(l).length > 3 ? 'is-long' : '', roman(l)), ps);
       b.classList.toggle('is-dear', !cost || cost > r.left);
-      b.setAttribute('aria-label', `${roman(l)} круг, ячеек ${have.left} из ${have.max}${cost ? `, создать стоит ${units(cost)}` : ''}, отдать даст ${units(l)}`);
-      rows.set(l, { b, nests: ns, cost, left: have.left, max: n });
+      b.setAttribute('aria-label', `${roman(l)} круг, ${slotWords(have)}${cost ? `, создать стоит ${units(cost)}` : ''}, отдать даст ${units(l)}`);
+      rows.set(l, { b, nests: ns, cost, left: have.left, give: lit.lastIndexOf(true), hole: lit.slice(0, own).filter(Boolean).length, own });
     }
     list.replaceChildren(...[...rows.values()].map((x) => x.b));
     low.replaceChildren(say, ...(mine ? [softBtn('Отменить', () => { mine = false; ctx.stay('обмены делают подряд', () => ctx.play({ t: 'undo' })); ctx.redraw(); picked = null; draw(); }, 'sb-undo')] : []));
@@ -100,15 +107,19 @@ export function swapBoard(ctx, out) {
       x.b.classList.toggle('is-shut', what === 'pt' && !ok);
       x.b.classList.toggle('is-pick', picked === l);
       if (ok && aim === l) spare(x); else x.nests.forEach((n) => n.classList.remove('is-wait'));
-      if (aim !== l && x.nests.length > x.max) x.nests.pop()?.remove();
+      if (aim !== l) { x.more?.remove(); x.more = undefined; }
     }
     say.textContent = words();
     say.classList.remove('is-no');
   }
-  /** Лунка, куда ляжет новая ячейка; все заняты — рядом открывается ещё одна. @param {{b: HTMLElement, nests: HTMLElement[], left: number}} x */
+  /** Лунка, куда ляжет новая ячейка; все заняты — рядом открывается ещё одна. @param {Row} x */
   function spare(x) {
-    let n = x.nests[x.left];
-    if (!n) { n = nest(el('i', 'pip pip-gem rs rs-slot'), false); x.nests.push(n); /** @type {Element} */ (x.b.querySelector('.sb-gems')).append(n); }
+    let n = x.hole < x.own ? x.nests[x.hole] : x.more;
+    if (!n) {
+      n = x.more = nest(slotGems({ left: 1, max: 1 }, { cls: 'pip-gem' })[0], false);
+      const row = /** @type {Element} */ (x.b.querySelector('.sb-gems'));
+      row.insertBefore(n, x.nests[x.own] || null);
+    }
     n.classList.add('is-wait');
     return n;
   }
@@ -324,7 +335,7 @@ export function swapBoard(ctx, out) {
     held = { what: down.what, id: down.id, ...hold(e), up: down.touch ? 30 : 0, aim: /** @type {any} */ (undefined) };
     down = null;
     eaten = true;
-    if (held.what === 'pt') { hand = Math.min(2, res().left); handful(hand); } else { const x = /** @type {any} */ (rows.get(held.what)); hand = 1; take(x.nests[x.left - 1]); }
+    if (held.what === 'pt') { hand = Math.min(2, res().left); handful(hand); } else { const x = /** @type {Row} */ (rows.get(held.what)); hand = 1; take(x.nests[x.give]); }
     aimAt();
     job(follow);
   };
@@ -357,8 +368,8 @@ export function swapBoard(ctx, out) {
     if (picked === at) { picked = null; show(); return; }
     if (at === 'pt' && typeof picked === 'number') {
       if (!room()) { tell('Запас единиц полон, обменивать не на что.', true); return; }
-      const g = /** @type {any} */ (rows.get(picked));
-      lift(); take(g.nests[g.left - 1]);
+      const g = /** @type {Row} */ (rows.get(picked));
+      lift(); take(g.nests[g.give]);
       void trade(picked, 'pt');
       return;
     }

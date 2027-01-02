@@ -124,9 +124,9 @@ export function blade(g, at, q0, q1, w, fill) {
 }
 export function ray(g, m, x0, y0, x1, y1, w, t, { q0 = 0, q1 = 1, a = 1, core = '255, 250, 230', run = 1.5 } = {}) {
     const L = Math.hypot(x1 - x0, y1 - y0);
-    if (L < 2 || q1 <= q0 || a <= 0)
+    if (L < 2 || q1 <= q0 || a <= 0 || w < .02)
         return;
-    const tex = beam(m), step = w * 14;
+    const tex = beam(m), step = Math.max(w, 1) * 14;
     g.save();
     g.translate(x0, y0);
     g.rotate(Math.atan2(y1 - y0, x1 - x0));

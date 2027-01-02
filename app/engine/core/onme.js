@@ -10,7 +10,12 @@
 export function onMeEff(sp) {
   const on = sp?.on;
   if (on?.eff) return { dur: sp.eff?.dur ?? sp.dur, ...(sp.conc ? { conc: true } : {}), ...on.eff };
-  if (sp?.eff && !sp.eff.foe && !on?.keep) return sp.eff;
+  if (sp?.eff && !sp.eff.foe && !on?.keep) {
+    // кнопки заклинания («Раскалить снова», «Вытягивать жизнь») — у того, кто его держит; у того, на ком оно лежит, только
+    // свои (bearer): рывок Ускорения, выдох Дыхания дракона (ОЩ-153)
+    const acts = sp.eff.acts?.filter((/** @type {any} */ a) => a.bearer);
+    return acts && acts.length < sp.eff.acts.length ? { ...sp.eff, acts } : sp.eff;
+  }
   return { dur: sp?.dur, ...(sp?.conc ? { conc: true } : {}) };
 }
 

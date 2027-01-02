@@ -7,15 +7,15 @@
 //    видно, что она дала и что вы тогда выбрали; нажатие открывает её целиком.
 //  • ДАЛЬШЕ И НАЗАД рядом внизу: «Взять 6 уровень» открывает окно уровня (level.js), «Отменить 5 уровень» возвращает
 //    на ступень ниже. Отменённое не пропадает: окно уровня откроется с прежними выборами, их можно поправить.
-//  • ПРАВИЛА МАСТЕРА, от которых зависит рост (черты, второй класс, средние хиты), — своей страницей, словами: что будет,
-//    если включить.
+//  • ПРАВИЛА СТОЛА, от которых зависит рост (черты, второй класс, средние хиты), живут в «Настройках» (table.js):
+//    отсюда к ним ведёт строка.
 // Экран ничего не считает: что дала ступень, берётся из листа и записи героя. Опыт не ведём: уровень даёт мастер.
 // Вид — level.css, проверка tests/ui/path.test.js.
 
-import { ABILITY_NAMES, optOn } from '../format/dict.js';
-import { featureText } from '../../texts/ru/describe.js';
+import { ABILITY_NAMES } from '../format/dict.js';
+import { textsOf } from './texts.js';
 import { el, btn } from './tabs/parts.js';
-import { setPicked, settle, tray } from './picks.js';
+import { settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
 import { raceOf } from './origin.js';
@@ -26,17 +26,7 @@ import { levelerOf } from './level.js';
 import { partHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
 import { sureAsk } from './ask-box.js';
-
-/** Правила мастера, от которых зависит рост: что за правило и что будет, если его включить. */
-const RULES = /** @type {Array<{kind: 'opt'|'rule', k: string, n: string, s: string}>} */ ([
-  { kind: 'opt', k: 'feats', n: 'Черты', s: 'Там, где растут характеристики, вместо +2 можно взять черту.' },
-  { kind: 'opt', k: 'multi', n: 'Второй класс', s: 'Новый уровень можно взять в другом классе, если хватает характеристик.' },
-  { kind: 'rule', k: 'hp_avg', n: 'Хиты только средние', s: 'Кость хитов не бросают: каждый уровень даёт среднее.' },
-  { kind: 'opt', k: 'swaps', n: 'Замены при росте', s: 'На уровнях, где растут характеристики, можно сменить метамагию, заговор, боевой стиль, приём или дар договора. Волшебник меняет заговор после отдыха.' },
-  { kind: 'opt', k: 'tce', n: 'Дополнительные умения классов', s: 'Умения, которые добавили к классам более поздние книги. Замены при росте входят сюда же.' },
-  { kind: 'opt', k: 'firearms', n: 'Огнестрельное оружие', s: 'Кто владеет воинским оружием, владеет и огнестрельным: пистолями, мушкетами, ружьями.' },
-  { kind: 'rule', k: 'insp_any', n: 'Вдохновение перебрасывает', s: 'Потратив вдохновение, вы перебрасываете один любой свой кубик, а не бросаете с преимуществом.' },
-]);
+import { hasTable, tableLink } from './table.js';
 
 /**
  * Ступень: что дал уровень и что тогда выбрали.
@@ -103,9 +93,7 @@ export function pathSheet(ctx, note, o = {}) {
         who.append(pickRow(c?.n || cls, '', () => descSheet(ctx, 'cls:' + cls), { side: `${k} уровень`, go: true }));
         if (sub) who.append(pickRow(sub.n, '', () => descSheet(ctx, 'sub:' + sub.id), { side: c?.sub.n || '', go: true }));
       }
-      const rules = pickRow('Правила мастера', rulesText(ctx), () => rulesSheet(ctx), { go: true });
-      rules.dataset.rules = '';
-      who.append(rules);
+      if (hasTable(ctx)) who.append(tableLink(ctx));
       const h = partHead('Уровни');
       h.classList.add('pt-h');
       box.append(who, h);
@@ -188,7 +176,7 @@ function stairSheet(ctx, x) {
         const rows = rowList();
         for (const f of x.feats) {
           const ref = featRef(f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] || f.from } : f);
-          rows.append(pickRow(f.n, featureText(/** @type {any} */ (f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] } : f))?.s || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
+          rows.append(pickRow(f.n, textsOf(ctx.rules).feature(f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] } : f)?.s || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
         }
         box.append(partHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
       }
@@ -214,40 +202,6 @@ function stairSheet(ctx, x) {
       }
       box.append(partHead('Хиты'), el('p', 'lv-note', `${hpText(ctx, x)}.`));
       if (x.lvl === ctx.sheet.lvl && x.lvl > 1) box.append(el('p', 'lv-note', 'Ошиблись с выбором? Отмените этот уровень и возьмите снова: прежние выборы уже будут стоять, поправите нужный.'));
-    },
-  });
-}
-
-/** @param {any} ctx @param {typeof RULES[0]} r */
-const isOn = (ctx, r) => (r.kind === 'opt' ? optOn(ctx.hero.house, r.k) : ctx.hero.house?.rules?.[r.k] === true);
-
-/** Что включено, одной строкой. @param {any} ctx */
-const rulesText = (ctx) => {
-  const on = RULES.filter((r) => isOn(ctx, r)).map((r) => r.n.charAt(0).toLowerCase() + r.n.slice(1));
-  return on.length ? `Включено: ${on.join(', ')}.` : 'Черты, второй класс, хиты.';
-};
-
-/** Правила мастера: строка включается и выключается нажатием. @param {any} ctx @param {string} [note] */
-function rulesSheet(ctx, note) {
-  ctx.drawer.push({
-    title: 'Правила мастера', sub: 'что разрешено за вашим столом',
-    body: (/** @type {HTMLElement} */ box) => {
-      if (note) { const p = el('p', 'pt-note', note); p.setAttribute('role', 'status'); box.append(p); }
-      const rows = rowList();
-      for (const r of RULES) {
-        const on = isOn(ctx, r);
-        const b = pickRow(r.n, r.s, () => {
-          if (r.k === 'swaps' && on && isOn(ctx, { ...r, k: 'tce' })) { rulesSheet(ctx, '«Замены при росте» входят в «Дополнительные умения классов»: выключите их, если мастер против.'); return; }
-          const res = ctx.play({ t: 'house.set', [r.kind]: r.k, on: !on });
-          if (!res.no) ctx.redraw();
-          rulesSheet(ctx, res.no?.n);
-        }, { cls: 'gr-rule', side: on ? 'включено' : 'выключено' });
-        b.dataset.rule = r.k;
-        setPicked(b, on);
-        rows.append(b);
-      }
-      box.append(rows);
-      box.append(el('p', 'lv-note pt-foot', 'Включайте то, что разрешил мастер. Уже взятые уровни от этого не изменятся.'));
     },
   });
 }

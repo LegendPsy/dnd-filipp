@@ -4,7 +4,9 @@
 // (Алексей 2026-12-24: «описание, что вообще выпало, что это значит, что происходит и последствия этого»; вид одобрен).
 // Один на все места: окно броска, шторка «Поток хаоса», начало хода. Слова — texts/ru/features/surge-results.js,
 // числа — ядро (out.surge.diff): экран ничего не считает и не обещает того, чего ядро не сделало.
-import { surgeTexts, surgeResults, surgeSkip } from '../../texts/ru/features/index.js';
+import { surgeSkip } from '../../texts/ru/features/index.js';
+import { rowsOf } from '../format/check.js';
+import { textsOf } from './texts.js';
 import { el, sayMarked } from './tabs/parts.js';
 import { partHead } from './heads.js';
 import { lineIcon } from './icons.js';
@@ -12,10 +14,13 @@ import { roman } from './words.js';
 
 /** @typedef {import('../../texts/ru/features/surge-results.js').SurgeFacts} SurgeFacts */
 
-/** Строка таблицы волн: по id или по выпавшему. @param {any} ctx @param {string | number} v */
+/** Таблица волн героя: как приходит волна (at, slot, auto), говорит она. @param {any} ctx */
+export const surgeTable = (ctx) => ctx.rules.features.get(ctx.sheet.hooks?.['wild-surge'])?.f.table;
+
+/** Строка таблицы волн: по id (и исход второго броска тоже) или по выпавшему. @param {any} ctx @param {string | number} v */
 export function surgeRow(ctx, v) {
-  const t = ctx.rules.features.get(ctx.sheet.hooks?.['wild-surge'])?.f.table;
-  return t?.rows.find((/** @type {any} */ r) => (typeof v === 'number' ? v >= r.lo && v <= r.hi : r.id === v));
+  const t = surgeTable(ctx);
+  return typeof v === 'number' ? t?.rows.find((/** @type {any} */ r) => v >= r.lo && v <= r.hi) : rowsOf(t).find((r) => r.id === v);
 }
 
 /** Название того, что поменялось. @param {any} d */
@@ -56,14 +61,16 @@ export function surgeResult(ctx, box, s) {
   /** @type {SurgeFacts} */
   const x = {
     die: s.die ?? 0, dmg, sum: dmg.reduce((p, q) => p + q, 0), saved: s.saved, slot: s.slot, points: s.points, lost: s.lost, action: s.action,
-    dc: s.spell?.dc ?? (ctx.sheet.spellcasting.find((/** @type {any} */ c) => c.cls === cls) || ctx.sheet.spellcasting[0])?.dc,
+    dc: s.spell?.dc ?? ctx.sheet.spellcasting.find((/** @type {any} */ c) => c.cls === cls)?.dc,
     copy: 10 + (ctx.sheet.mod?.dex ?? 0),
     full: s.heal > 0 && !diff.some((d) => d.k === 'hp'),
   };
-  const w = s.skip ? surgeSkip : surgeResults[s.row](x);
+  const w = s.skip ? surgeSkip : textsOf(ctx.rules).row(s.row).r(x);
   const v = el('div', 'sgn');
   v.dataset.row = s.row;
   v.append(el('h2', 'sgn-t', surgeRow(ctx, s.row)?.n || ''));
+  // второй бросок: что выпало и в какой строке
+  if (s.up) v.append(el('p', 'sgn-d', `${surgeRow(ctx, s.up)?.n}: на к${surgeRow(ctx, s.up)?.sub.die} выпало ${s.die2}`));
   if (w.t) v.append(el('p', 'sgn-d', `Длится: ${w.t}`));
   v.append(el('p', 'sgn-w', w.what));
   const line = (/** @type {string} */ l) => el('p', 'sgn-l', l);
@@ -80,6 +87,6 @@ export function surgePeek(ctx, roll) {
   const row = surgeRow(ctx, roll);
   const v = el('div', 'sgn is-peek');
   v.append(el('h2', 'sgn-t', row?.n || ''));
-  sayMarked(v, surgeTexts[row?.id]?.f || '');
+  sayMarked(v, row ? textsOf(ctx.rules).row(row.id).f : '');
   return v;
 }

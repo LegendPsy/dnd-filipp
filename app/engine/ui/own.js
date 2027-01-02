@@ -3,7 +3,7 @@
 // tile.js, а окна сами рисуют плитки. Какое окно открыть, решает tabs/own.js.
 
 import { CANNON, STORED, cannonKind } from '../core/artificer.js';
-import { itemName } from './words.js';
+import { itemName } from '../core/item-name.js';
 import { CATCH, WEAR, shadeOf } from '../core/shades.js';
 
 /** Числа знамения; нет вовсе — ещё не брошены. @param {any} ctx @returns {number[] | undefined} */

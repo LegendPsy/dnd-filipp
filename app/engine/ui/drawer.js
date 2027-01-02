@@ -27,14 +27,16 @@ import { closeBtn, moreBtn } from './buttons.js';
 import { wide, litTile } from './wide-mode.js';
 
 /**
- * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, sign?: Element | null, gone?: () => void, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, sign?: Element | null, self?: boolean, gone?: () => void, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
  *   marks — знаки плитки этой вещи словами (tile.js tileMarks): стоят строкой под шапкой;
  *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б;
  *   stay — почему окно не уходит само после дела, для всех команд или по одной (правило — leave.js);
  *   end — это итог сделанного, а не следующий шаг: ждать в нём нечего, и оно уходит вместе со всеми;
  *   gone — шторку закрыли совсем, чем угодно (не «Назад» и не следующая страница);
  *   sign — знак сразу за названием: чего стоит всё, что делают в этом окне (tile.js costSign);
+ *   self — страница сама обновляет то, что на ней меняется («Правила стола»): вернулись — раскрытое и место в списке прежние;
  *   now — без выезда, сразу на своём месте: карточку кладут под окно, которое сейчас сойдёт (окно уровня, level.js)
+ * Чем управляют всем списком (чьи заклинания, вкладки списка), body помечает data-pin: оно встаёт под шапку и с прокруткой не уезжает.
  */
 
 /**
@@ -126,7 +128,7 @@ export function createDrawer(host) {
   host.append(layer);
 
   /**
-   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null, extra?: {title: string, add: (acts: HTMLElement) => void},
+   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, pin: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null, extra?: {title: string, add: (acts: HTMLElement) => void},
    *   markBody: () => void, saved: Node[]|null, top: number, lock: string, up: HTMLButtonElement, upSay: (from: string) => void, more: HTMLButtonElement, marks: HTMLElement, hero: any, place: Partial<import('./cards.js').CardState>|null }} Page
    */
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
@@ -209,11 +211,15 @@ export function createDrawer(host) {
     acts.className = 'drawer-acts';
     const body = document.createElement('div');
     body.className = 'drawer-body';
-    sec.append(head, acts, body, more);
+    // то, что управляет всем списком, стоит над ним и не листается (data-pin)
+    const pin = document.createElement('div');
+    pin.className = 'drawer-pin';
+    pin.hidden = true;
+    sec.append(head, pin, acts, body, more);
     // край прокрутки тает (текст уходит под название и под кнопки мягко)
     body.addEventListener('scroll', () => edgeFade(body), { passive: true });
     /** @type {Page} */
-    const page = { sec, title, sub, body, acts, close, parts: [sec, head, title, sub, close, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
+    const page = { sec, title, sub, body, pin, acts, close, parts: [sec, head, title, sub, close, pin, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
 
     close.addEventListener('click', hide);
     // Только «Де/бафф» (Алексей 2026-12-14; другие шторки с поиском не трогать). Поиск не меняет высоту карточки ни вниз, ни вверх (Алексей 2026-12-14: «не только не уменьшаться, но и не увеличиваться»): с первой буквы
@@ -324,8 +330,11 @@ export function createDrawer(host) {
     p.body.replaceChildren();
     p.body.className = 'drawer-body'; // классы прошлой страницы (окно выбора, КД…) не переходят на новую
     p.acts.replaceChildren();
+    p.pin.replaceChildren();
     p.body.scrollTop = 0;
     spec.body(p.body);
+    p.pin.append(...p.body.querySelectorAll(':scope > [data-pin]'));
+    p.pin.hidden = !p.pin.firstChild;
     hoistActs(p.body, p.acts);
     if (extra) { p.extra = { title: spec.title, add: extra }; extra = null; }
     if (p.extra?.title === spec.title) p.extra.add(p.acts);
@@ -414,7 +423,7 @@ export function createDrawer(host) {
    * дороже свежих чисел: такую страницу не трогаем. @param {Page} p
    */
   const freshen = (p) => {
-    if (!p.spec || p.hero === owner?.hero) return;
+    if (!p.spec || p.spec.self || p.hero === owner?.hero) return;
     if ([...p.body.querySelectorAll('input, textarea')].some((n) => /** @type {HTMLInputElement} */ (n).value !== /** @type {HTMLInputElement} */ (n).defaultValue)) return;
     const y = p.top;
     render(p, p.spec);
@@ -513,6 +522,16 @@ export function createDrawer(host) {
      * держится карточка, и после её перерисовки тоже. @param {(acts: HTMLElement) => void} add
      */
     extra(add) { extra = add; },
+    /**
+     * Знаки под названием сменились, а карточка та же (выбрали, чьим классом накладывать: платит другая ячейка).
+     * @param {import('./tile.js').TileMark[]} list
+     */
+    marks(list) {
+      const p = open ? top() : null;
+      if (!p?.spec) return;
+      p.spec.marks = list;
+      dressMarks(p.marks, list);
+    },
     /** Лист, к которому привязана шторка. */
     get owner() { return owner; },
     /** Для правила «сделал дело, и окно ушло само» (leave.js): стопка как есть, открытая карточка и то, чем её открыли. */

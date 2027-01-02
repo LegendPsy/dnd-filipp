@@ -1,15 +1,18 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tile.js
 import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
-import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
+import { textsOf } from './texts.js';
 import { surgeWay } from './surge-way.js';
+import { surgeTable } from './surge-result.js';
 import { kinOf } from './live/kin-way.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
+import { cellKind } from '../core/slots.js';
 import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
+import { itemCast } from '../core/ready.js';
 import { sumFree } from '../core/summons.js';
 import { roman, signed, spellFacts, spellTime, plural, costShort, num, leftSay, MOVE_WORDS } from './words.js';
 import { pane } from './live/glass.js';
@@ -58,7 +61,7 @@ export function costOpen(ctx, cost) {
         return ts.bonus;
     if (cost === 'reaction')
         return ts.reaction;
-    return true;
+    return !/^\d+ (min|h)$/.test(cost);
 }
 const swapOpen = (ctx, a, cost) => { var _a, _b, _c, _d, _e; return cost === 'action' && !!((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.me) && ((_c = ctx.hero.state.turn.used) === null || _c === void 0 ? void 0 : _c.atk) > 0 && !!((_e = (_d = ctx.rules.acts.get(a.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.instead); };
 const joinOpen = (ctx, a, cost) => { var _a, _b, _c, _d, _e, _f; return (cost === 'bonus' || cost === 'action') && !!((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.me) && !!((_e = (_d = (_c = ctx.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.joins) === null || _e === void 0 ? void 0 : _e.includes((_f = ctx.hero.state.turn.used) === null || _f === void 0 ? void 0 : _f[cost + 'By'])); };
@@ -95,10 +98,13 @@ export function spellLack(ctx, rec, sp) {
     const pts = (_d = s.res) === null || _d === void 0 ? void 0 : _d['sorcery-points'];
     const need = POINTS_FOR_SLOT[rec.lvl];
     const make = need && pts && pts.left >= need && (s.acts || []).some((a) => a.id === 'points-to-slot');
-    const back = ((_e = s.pact) === null || _e === void 0 ? void 0 : _e.max) && !(s.slots || []).some((y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
+    const pact = ((_e = s.pact) === null || _e === void 0 ? void 0 : _e.n) > 0 && s.pact.lvl >= rec.lvl, cells = (s.slots || []).some((y) => y.max > 0 && y.lvl >= rec.lvl);
+    const two = pact && cells;
+    const back = pact && !cells ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
     return {
         n: `Ячеек ${roman(rec.lvl)} круга${rec.lvl < top ? ' и выше' : ''} не осталось. `
-            + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ячейки вернутся ${back}.` : `Ячейки вернутся ${back} на «Персонаже».`),
+            + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ` + (two ? 'ячейки договора вернёт и короткий, остальные только долгий.' : `ячейки вернутся ${back}.`)
+                : two ? 'Ячейки договора вернёт и короткий отдых на «Персонаже», остальные только долгий.' : `Ячейки вернутся ${back} на «Персонаже».`),
         go: make ? 'slot.make' : 'rest.long',
     };
 }
@@ -150,8 +156,9 @@ export function spellGist(ctx, rec) {
         return `защита: КД +${ac.v}`;
     if (mods.some((m) => /^(atk|save)/.test(m.k)))
         return 'усиление бросков';
-    if (SPELL_GIST[rec.id])
-        return SPELL_GIST[rec.id];
+    const own = textsOf(ctx.rules).spellGist(rec);
+    if (own)
+        return own;
     const later = ((_c = (_b = rec.later) === null || _b === void 0 ? void 0 : _b.dmg) === null || _c === void 0 ? void 0 : _c[0]) || ((_g = (_f = (_e = (_d = rec.eff) === null || _d === void 0 ? void 0 : _d.acts) === null || _e === void 0 ? void 0 : _e.find((a) => a.dmg)) === null || _f === void 0 ? void 0 : _f.dmg) === null || _g === void 0 ? void 0 : _g[0]) || rec.hurts;
     if (later) {
         const d = gistDice(later.d, slot, lvl);
@@ -169,13 +176,14 @@ export function spellGist(ctx, rec) {
     return '';
 }
 export const actN = (a) => { var _a; return (itemVerb(a) ? a.src.n : a.n || ((_a = a.src) === null || _a === void 0 ? void 0 : _a.n) || a.id); };
+export const ofCls = (a, gist) => [a.of, gist].filter(Boolean).join(' · ');
 export function itemVerb(a) {
     var _a;
     return (a === null || a === void 0 ? void 0 : a.item) && !a.spell && ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item' && a.src.n && /^(Выпить|Прочесть|Использовать|Применить|Съесть|Нанести)$/.test(a.n || '') ? a.n : '';
 }
 export function actHint(ctx, a) {
     var _a, _b, _c;
-    if (a.item && a.spell) {
+    if (itemCast(a)) {
         const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.item];
         return [(_b = a.src) === null || _b === void 0 ? void 0 : _b.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? leftOf(ch.left) : ''].filter(Boolean).join(' · ');
     }
@@ -258,11 +266,11 @@ export function tilePay(ctx, a) {
     }
     return out;
 }
-export function spellPay(ctx, rec) {
+export function spellPay(ctx, rec, cls) {
     if (!(rec === null || rec === void 0 ? void 0 : rec.lvl))
         return [];
     const cell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
-    return cell.length ? [{ kind: 'slot', n: 1, off: !cell.some((w) => w.ok) }] : [];
+    return cell.length ? [{ kind: cellKind(ctx.sheet, ctx.rules, rec, cls), n: 1, off: !cell.some((w) => w.ok) }] : [];
 }
 export function payMarks(pay) {
     const out = [];
@@ -279,17 +287,17 @@ export function payMarks(pay) {
     return out;
 }
 export function actGist(ctx, a) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
     if (ACT_WHEN[a.id])
         return ACT_WHEN[a.id];
     if (a.id === 'wild-magic-surge') {
         const w = (_d = ctx.hero.state) === null || _d === void 0 ? void 0 : _d.surge;
-        return w ? (w.due ? 'ждёт броска к100' : 'ждёт выбора') : { self: 'когда просит мастер', ask: 'спросит сама', auto: 'к20 летит сам' }[surgeWay()];
+        return w ? (w.due ? 'ждёт броска к100' : 'ждёт выбора') : { self: ((_e = surgeTable(ctx)) === null || _e === void 0 ? void 0 : _e.slot) ? 'после заклинания' : 'когда просит мастер', ask: 'спросит сама', auto: 'к20 летит сам' }[surgeWay()];
     }
     const verb = itemVerb(a);
     if (verb) {
-        const what = a.heal ? `лечение ${dice(a.heal)}` : effWords((_e = def === null || def === void 0 ? void 0 : def.eff) !== null && _e !== void 0 ? _e : a.eff)[0] || '';
+        const what = a.heal ? `лечение ${dice(a.heal)}` : effWords((_f = def === null || def === void 0 ? void 0 : def.eff) !== null && _f !== void 0 ? _f : a.eff)[0] || '';
         return [/^(Использовать|Применить)$/.test(verb) && !what ? '' : verb.toLowerCase(), what].filter(Boolean).join(' · ');
     }
     if (def === null || def === void 0 ? void 0 : def.summon) {
@@ -301,12 +309,12 @@ export function actGist(ctx, a) {
     const g = sp ? spellGist(ctx, sp) : '';
     if (g)
         return g;
-    if (a.item && a.spell)
+    if (itemCast(a))
         return actHint(ctx, a);
     const own = tileRes(ctx, a);
     if (own && own.price === undefined && !own.r.left)
         return spentWords(own.r);
-    const w = effWords((_f = def === null || def === void 0 ? void 0 : def.eff) !== null && _f !== void 0 ? _f : a.eff)[0];
+    const w = effWords((_g = def === null || def === void 0 ? void 0 : def.eff) !== null && _g !== void 0 ? _g : a.eff)[0];
     if (w)
         return w;
     if (own && own.price === undefined)
@@ -366,7 +374,7 @@ export function sumGist(a) {
         a.left !== undefined ? `осталось ${a.left}` : ''].filter(Boolean).join(' · ') || (a.cost === 'auto' ? 'срабатывает само' : '');
 }
 function tileWhat(ctx, x) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0;
     if (x.kind === 'item') {
         const it = x.it;
         const ch = !it.hid ? (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[it.uid] : undefined;
@@ -416,7 +424,7 @@ function tileWhat(ctx, x) {
             kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost,
             gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
             res: free, race,
-            pay: spellPay(ctx, rec),
+            pay: spellPay(ctx, rec, (_q = x.sp) === null || _q === void 0 ? void 0 : _q.cls),
             spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
             conc: !!rec.conc,
             more: [rec.conc ? 'концентрация' : '', rec.ritual ? 'ритуал' : ''].filter(Boolean),
@@ -429,32 +437,34 @@ function tileWhat(ctx, x) {
         return { kind: 'act', id: g.id, n: g.n, lvl: 0, cost: a.cost || '', gist: r.left ? what : spentWords(r), res: { id: g.id, r }, pay: [],
             spent: !r.left || !g.ways.some((y) => costOpen(ctx, y.cost)) };
     }
-    const cost = (_r = (_q = x.cost) !== null && _q !== void 0 ? _q : a.cost) !== null && _r !== void 0 ? _r : '';
+    const cost = (_s = (_r = x.cost) !== null && _r !== void 0 ? _r : a.cost) !== null && _s !== void 0 ? _s : '';
     const head = x.head || '';
     let res = tileRes(ctx, a);
-    const alt = !a.item && altOpen(ctx.sheet, (_s = ctx.rules.acts.get(a.id)) === null || _s === void 0 ? void 0 : _s.a, (_t = a.src) === null || _t === void 0 ? void 0 : _t.cls);
+    if (res === null || res === void 0 ? void 0 : res.r.free)
+        res = null;
+    const alt = !a.item && altOpen(ctx.sheet, (_t = ctx.rules.acts.get(a.id)) === null || _t === void 0 ? void 0 : _t.a, (_u = a.src) === null || _u === void 0 ? void 0 : _u.cls);
     const out = (!alt && !!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
-        || (!!a.item && !!a.spell && !spellReady(ctx, a));
+        || (itemCast(a) && !spellReady(ctx, a));
     if (res && res.price === undefined && res.id === head)
         res = null;
     const auto = isAuto(ctx, a);
     let pay = tilePay(ctx, a);
-    const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_u = a.src) === null || _u === void 0 ? void 0 : _u.kind] || '' : actGist(ctx, a), res, pay,
+    const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_v = a.src) === null || _v === void 0 ? void 0 : _v.kind] || '' : ofCls(a, actGist(ctx, a)), res, pay,
         spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost) && !joinOpen(ctx, a, cost)), auto };
     if (a.id === VESSEL) {
-        const inside = (((_v = ctx.hero.state) === null || _v === void 0 ? void 0 : _v.act) || []).some((y) => y.id === VESSEL);
+        const inside = (((_w = ctx.hero.state) === null || _w === void 0 ? void 0 : _w.act) || []).some((y) => y.id === VESSEL);
         if (inside)
             Object.assign(t, { gist: 'вы внутри', spent: false });
         else if (!out)
             t.gist = 'укрыться внутри';
     }
-    const uid = ((_w = a.src) === null || _w === void 0 ? void 0 : _w.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
+    const uid = ((_x = a.src) === null || _x === void 0 ? void 0 : _x.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
     if (uid) {
-        const it = (((_x = ctx.hero.bag) === null || _x === void 0 ? void 0 : _x.items) || []).find((y) => y.uid === uid);
+        const it = (((_y = ctx.hero.bag) === null || _y === void 0 ? void 0 : _y.items) || []).find((y) => y.uid === uid);
         const itemN = it ? nameOf(ctx, it) : a.src.n || '';
         if (it && spendsSelf(a))
-            t.q = (_y = it.n) !== null && _y !== void 0 ? _y : 1;
-        const ch = (_z = ctx.sheet.charges) === null || _z === void 0 ? void 0 : _z[uid];
+            t.q = (_z = it.n) !== null && _z !== void 0 ? _z : 1;
+        const ch = (_0 = ctx.sheet.charges) === null || _0 === void 0 ? void 0 : _0[uid];
         if (!t.res && (ch === null || ch === void 0 ? void 0 : ch.max) && head !== uid) {
             t.res = { id: 'item-charges', r: ch };
             t.pay = pay.filter((p) => p.kind !== 'charge');
@@ -479,6 +489,12 @@ export function raceSign(race, on) {
     return m;
 }
 const raceMark = (t) => raceSign(t.race || '', !!t.res && t.res.r.left > 0);
+export const usesPact = (sheet, id, res) => !!res && (sheet.spells || []).some((s) => s.id === id && s.res === res && s.pact);
+export function resWords(r, times, pact) {
+    if (r.left <= 0)
+        return pact ? `${times[0].toUpperCase()}${times.slice(1)} уже потрачен.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`;
+    return pact ? `Тратится ячейка договора, и это можно только ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.`;
+}
 const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', insp: 'rule:insp' };
 export function tileMarks(ctx, t) {
     var _a, _b, _c;
@@ -500,9 +516,9 @@ export function tileMarks(ctx, t) {
             const own = isStoreRes(r), times = own ? 'раз из вещи' : timesWords(r);
             out.push({
                 k: t.race ? 'race' : 'left', mark: t.race ? () => raceMark(t) : left,
-                say: own ? `из вещи: ${storeFrom(ctx)}, ${r.left} из ${r.max}` : r.left > 0 ? `без ячейки: ${times}` : `${times} потрачен`,
+                say: own ? `из вещи: ${storeFrom(ctx)}, ${r.left} из ${r.max}` : r.left > 0 ? usesPact(ctx.sheet, t.id, t.res.id) ? `ячейкой договора: ${times}` : `без ячейки: ${times}` : `${times} потрачен`,
                 title: ((_c = r.src) === null || _c === void 0 ? void 0 : _c.n) || (t.race ? 'Знак расы' : 'Раз без ячейки'),
-                text: [r.left > 0 ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`,
+                text: [resWords(r, times, usesPact(ctx.sheet, t.id, t.res.id)),
                     back, 'Знак горит, пока раз есть, и гаснет, когда потрачен.'].filter(Boolean).join(' '),
                 more: src,
             });
@@ -533,7 +549,18 @@ export function tileMarks(ctx, t) {
     }
     for (const p of [...(t.pay || []), ...(t.also || [])]) {
         const mark = () => payMarks([p])[0] || null;
-        if (p.kind === 'slot') {
+        if (p.kind === 'pact') {
+            const P = ctx.sheet.pact || {}, other = (ctx.sheet.slots || []).some((x) => x.max > 0);
+            out.push({
+                k: 'pact', mark,
+                say: p.off ? (other ? 'подходящих ячеек не осталось' : 'ячеек договора не осталось') : `${free ? 'или ячейку' : 'тратит ячейку'} договора${P.lvl ? ` ${roman(P.lvl)} круга` : ''}`,
+                title: 'Ячейка договора',
+                text: p.off ? `Квадратик погас: ${other ? 'подходящих ячеек' : 'ячеек договора'} не осталось. Ячейки договора возвращает и короткий отдых.`
+                    : `Квадратик с прорезью горит: ячейка договора есть${free ? ', ею можно наложить и после того, как свой раз потрачен' : ''}. Она потратится, когда вы нажмёте «Использовать»${other ? ', или выберите над кнопкой обычную ячейку' : ''}.`,
+                more: 'rule:pact',
+            });
+        }
+        else if (p.kind === 'slot') {
             const lvl = t.lvl ? ` ${roman(t.lvl)} круга${t.lvl < 9 ? ' или выше' : ''}` : ' заклинаний';
             out.push({
                 k: 'slot', mark,

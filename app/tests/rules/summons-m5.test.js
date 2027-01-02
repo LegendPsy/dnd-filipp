@@ -135,11 +135,11 @@ test('стойкость нежити: зомби на 0 хитов спасае
   const r = run(base, [{ t: 'cast', spell: 'animate-dead', slot: 3, opts: { creature: 'zombie' } }]);
   const uid = r.sum[0].uid;
   // 22 хита, урон 23: Сл 28; к20 = 20 (+3) = 23 — провал
-  const fall = run(r.hero, [{ t: 'summon.hurt', uid, n: 23, type: 'slash', magic: true }], 19);
+  const fall = run(r.hero, [{ t: 'summon.hurt', uid, n: 23, type: 'slash', magic: true, crit: false }], 19);
   assert.deepEqual([fall.out.fort.dc, fall.out.fort.ok, fall.sum.length], [28, false, 0]);
   // урон 22 ровно: Сл 27 — тоже провал; урон до нуля небольшой сначала
   const hurt = run(r.hero, [{ t: 'summon.hurt', uid, n: 20, type: 'slash', magic: true }]);
-  const keep = run(hurt.hero, [{ t: 'summon.hurt', uid, n: 5, type: 'slash', magic: true }], 19);
+  const keep = run(hurt.hero, [{ t: 'summon.hurt', uid, n: 5, type: 'slash', magic: true, crit: false }], 19);
   assert.deepEqual([keep.out.fort.dc, keep.out.fort.ok, keep.sum[0].hp.cur], [10, true, 1]);
   const rad = run(hurt.hero, [{ t: 'summon.hurt', uid, n: 5, type: 'rad' }], 19);
   assert.equal(rad.out.fort, undefined);

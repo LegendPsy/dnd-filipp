@@ -27,7 +27,8 @@ const DRAWER = 'glide';
 
 testPart({
   name: 'расы-3', mats, jobs: 7, scenes: { WAYS: Object.fromEntries(NOW.map(([id]) => [id, scenes.WAYS[id]])) },
-  uses: NOW.map(([id, opts, set]) => [id, ['tile.deed', () => onFight(past(WHO[id](), set || [], id), id), 'fight', [], [use(id, opts)]]]),
+  // дело отдыха (транс, «Астральное знание») на «Бой» не ставится: его применяют в окне «Отдых», сцена идёт от строки «Действует»
+  uses: NOW.map(([id, opts, set]) => [id, ['tile.deed', () => { const h = past(WHO[id](), set || [], id); return /-trance|astral-knowledge/.test(id) ? h : onFight(h, id); }, 'fight', [], [use(id, opts)]]]),
 });
 
 /** Рисунки у кубиков: чей рисунок, чей герой, что нажать: «>имя» плитка в правой шторке, «<слово» строка в левой, «^слово» кнопка сверху, «=число» поле. @type {[string, () => any, string[]][]} */
@@ -64,7 +65,7 @@ const PHONE = {}, DESK = { viewport: { width: 1366, height: 800 }, isMobile: fal
 async function tap(page, re, say) {
   const has = { hasText: new RegExp(re) }, thrown = await page.locator('.r2-layer.r3.is-open').count(), top = page.locator(`:is(${thrown ? '.r3-card' : '.r3-card, .drawer-layer'}) :is(button, .ft-card):visible`).filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
   await (thrown ? top : any).first().waitFor({ timeout: 9000 }).catch(() => assert.fail(`${say}: нет кнопки ${re}`));
-  await ((await top.count()) ? top : any).last().click();
+  await (thrown || (await top.count()) ? top : any).last().click();
 }
 /** Плитка в правой шторке. @param {Page} page @param {string} id */
 async function side(page, id) {

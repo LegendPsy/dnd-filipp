@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/gm.js
 import * as D from '../format/dict.js';
-import { OWN_N_MAX } from '../format/gm.js';
+import { gmNow, OWN_N_MAX } from '../format/gm.js';
 import { gmView } from '../core/gm.js';
 import { el } from './tabs/parts.js';
 import { stepBtn, addBtn, riskBtn } from './kit.js';
@@ -15,6 +15,7 @@ import { textField } from './fields.js';
 import { sureAsk } from './ask-box.js';
 import { signed, plural } from './words.js';
 import { PROF_CAT } from './tabs/character.js';
+import { levelerOf } from './level.js';
 const TAP = 'Нажмите, чтобы разрешить или забрать.';
 const PARTS = [
     ['ab', 'Характеристики', 'Сколько мастер прибавил или убавил.'],
@@ -24,12 +25,13 @@ const PARTS = [
     ['armor', 'Доспехи', TAP],
     ['tool', 'Инструменты', TAP],
     ['lang', 'Языки', TAP],
+    ['cls', 'Второй класс', 'Разрешить, хотя характеристик не хватает.'],
 ];
 const TOOLS = { music: 'Музыкальные', artisan: 'Ремесленные', kit: 'Наборы', thieves: 'Наборы', gaming: 'Игры', vehicle: 'Транспорт' };
 const LANG_COMMON = 8, LANG_RARE = 16;
 const byName = (a, b) => a.n.localeCompare(b.n, 'ru');
 export function gmName(ctx, k, id) {
-    var _a;
+    var _a, _b;
     if (k === 'ab' || k === 'save')
         return (D.ABILITY_NAMES)[id];
     if (k === 'skill')
@@ -38,10 +40,20 @@ export function gmName(ctx, k, id) {
         return D.LANGS[id];
     if (k === 'num')
         return D.GM_NUMS[id].n;
-    return PROF_CAT[id] || ((_a = ctx.rules.items.get(id)) === null || _a === void 0 ? void 0 : _a.n) || id;
+    if (k === 'cls')
+        return ((_a = ctx.rules.classes.get(id)) === null || _a === void 0 ? void 0 : _a.n) || id;
+    return PROF_CAT[id] || ((_b = ctx.rules.items.get(id)) === null || _b === void 0 ? void 0 : _b.n) || id;
 }
 const diffs = (ctx) => { var _a; return (((_a = ctx.hero.build.gm) === null || _a === void 0 ? void 0 : _a.length) ? gmView(ctx.hero, ctx.rules).list : []); };
 const inPart = (p) => (d) => d.k === p || (p === 'ab' && d.k === 'num');
+function seconds(ctx) {
+    const given = new Set([...gmNow(ctx.hero.build.gm).values()].filter((g) => g.k === 'cls' && g.v > 0).map((g) => g.id));
+    const all = levelerOf(ctx.rules).classes(ctx.hero);
+    const list = all.filter((o) => o.gm || given.has(o.id)).map((o) => ({ id: o.id, lack: o.lack || '' }));
+    for (const { id } of list)
+        given.delete(id);
+    return { list: [...list, ...[...given].map((id) => ({ id, lack: '' }))], own: list.length && all.off === 'own' ? all.ownWhy || '' : '' };
+}
 function partSay(ctx, p, all) {
     const yes = [], no = [];
     for (const d of all.filter(inPart(p))) {
@@ -71,7 +83,7 @@ function gmSheet(ctx, after) {
             const rows = rowList(), foot = el('div', 'gm-foot');
             const draw = () => {
                 const all = diffs(ctx);
-                rows.replaceChildren(...PARTS.map(([p, n, hint]) => {
+                rows.replaceChildren(...PARTS.filter(([p]) => p !== 'cls' || seconds(ctx).list.length).map(([p, n, hint]) => {
                     const say = partSay(ctx, p, all);
                     const r = pickRow(n, say.length ? say : 'По правилам', () => partSheet(ctx, p, n, hint, draw), { go: true });
                     r.dataset.gm = p;
@@ -103,12 +115,13 @@ function tileSay(k, { now, was }) {
     }
     return now === was ? (now ? 'по правилам' : '') : now ? 'мастер разрешил' : 'мастер забрал';
 }
-function flagTile(pg, k, id) {
+function flagTile(pg, k, id, none = '') {
     const n = gmName(pg.ctx, k, id), top = k === 'skill' ? 3 : 2;
-    const t = tileEl(tileOf(pg.ctx, { kind: 'opt', id, n, gist: tileSay(k, pg.view.state(k, id)) }), () => pg.send({ k, id, v: (pg.view.state(k, id).now + 1) % top }));
+    const say = () => tileSay(k, pg.view.state(k, id)) || none;
+    const t = tileEl(tileOf(pg.ctx, { kind: 'opt', id, n, gist: say() }), () => pg.send({ k, id, v: (pg.view.state(k, id).now + 1) % top }));
     const paint = () => {
         const s = pg.view.state(k, id);
-        setHint(t, tileSay(k, s));
+        setHint(t, say());
         setPicked(t, s.now > 0);
         t.classList.toggle('gm-diff', s.now !== s.was);
     };
@@ -159,6 +172,12 @@ const PAGE = {
     skill: (pg) => void pg.room.append(pickList('gm.skill', D.ABILITIES.flatMap((a) => Object.keys(D.SKILLS).filter((s) => D.SKILLS[s].ab === a)).map((s) => flagTile(pg, 'skill', s)), { find: false })),
     weapon: weaponPage,
     tool: (pg) => toolPage(pg),
+    cls: (pg) => {
+        const { list, own } = seconds(pg.ctx);
+        if (own)
+            pg.room.append(el('p', 'drawer-text', own));
+        pg.room.append(pickList('gm.cls', list.map((o) => flagTile(pg, 'cls', o.id, o.lack)), { find: false }));
+    },
     lang: (pg) => {
         const has = new Set([...pg.view.have('lang'), ...pg.view.list.filter((d) => d.k === 'lang').map((d) => d.id)]);
         pg.room.append(pickList('gm.lang', Object.keys(D.LANGS).map((id, i) => ({ ...flagTile(pg, 'lang', id), g: has.has(id) ? 'on' : i < LANG_COMMON ? 'a' : i < LANG_RARE ? 'b' : 'c' })), {
@@ -237,6 +256,6 @@ function abPage(pg) {
         line('num', 'hp.max', (s) => s.hp.max, { min: 1, max: 999 }),
         line('num', 'ac', (s) => s.ac, { min: 1, max: 40 }),
         line('num', 'init', (s) => s.init, { min: -20, max: 40, say: signed }),
-        line('num', 'speed.walk.add', (s) => s.speed.walk, { step: D.GM_NUMS['speed.walk.add'].step, min: 0, max: 200 }),
+        line('num', 'speed.walk.add', (s) => { var _a; return (_a = s.speed.walk) !== null && _a !== void 0 ? _a : 0; }, { step: D.GM_NUMS['speed.walk.add'].step, min: 0, max: 200 }),
     ]));
 }

@@ -9,14 +9,15 @@ export const C = creator(rules2014(), { quick });
 
 /**
  * Герой 1 уровня нужного класса и подкласса; остальное — совет создания, а где совета нет, первое, что годится.
- * @param {string} cls @param {{sub?: string, house?: any, race?: string, name?: string}} [o] @returns {any}
+ * @param {string} cls @param {{sub?: string, house?: any, race?: string, name?: string, C?: any}} [o] @returns {any}
  */
 export function newHero(cls, o = {}) {
-  let d = C.start({ house: o.house || {} });
+  const K = o.C || C;
+  let d = K.start({ house: o.house || {} });
   for (let i = 0; i < 120; i++) {
-    const q = C.questions(d).find((x) => x.need && !x.done);
+    const q = K.questions(d).find((/** @type {any} */ x) => x.need && !x.done);
     if (!q) break;
-    const ok = q.options.filter((x) => x.ok);
+    const ok = q.options.filter((/** @type {any} */ x) => x.ok);
     /** @type {any} */
     let v;
     if (q.id === 'class') v = cls;
@@ -28,9 +29,9 @@ export function newHero(cls, o = {}) {
     else if (q.rec !== null && q.rec !== undefined) v = q.rec;
     else if (q.kind === 'plus') v = Object.fromEntries(ok.slice(0, q.n).map((x) => [x.id, 1]));
     else v = q.n > 1 ? ok.slice(0, q.n).map((x) => x.id) : ok[0]?.id;
-    d = C.answer(d, q.id, v);
+    d = K.answer(d, q.id, v);
   }
-  const { hero, problems } = C.finish(d);
+  const { hero, problems } = K.finish(d);
   if (problems.length) throw new Error(`герой не собрался: ${problems.join('; ')}`);
   return hero;
 }
@@ -81,4 +82,34 @@ export function grownHero(L, sub, n) {
     h = r.hero;
   }
   return h;
+}
+
+/** Прошлые герои нескольких классов: следующий растёт из них. @type {Map<string, any>} */
+const mixed = new Map();
+
+/**
+ * Герой нескольких классов: уровни по порядку, каждый взят ответами на вопросы окна уровня, как у игрока.
+ * mixHero(L, [['champion', 2], ['school-of-evocation', 3]]) — воин 2, потом волшебник 3. Второй класс мастер разрешил,
+ * характеристики по умолчанию все 15: требования второго класса не мешают проверке.
+ * @param {any} L leveler(rules) @param {[string, number][]} plan подкласс и сколько уровней подряд
+ * @param {{opt?: Record<string, boolean>, base?: Record<string, number>}} [o] правила мастера и характеристики
+ * @returns {any}
+ */
+export function mixHero(L, plan, o = {}) {
+  const key = JSON.stringify([plan, o]);
+  if (!mixed.has(key)) {
+    const [id, n] = plan[plan.length - 1];
+    const sub = C.rules.subclasses.get(id);
+    if (plan.length === 1 && n === 1) {
+      const h = newHero(sub.cls, { sub: id, house: { opt: { multi: true, ...o.opt } } });
+      mixed.set(key, { ...h, build: { ...h.build, gen: 'manual', base: { str: 15, dex: 15, con: 15, int: 15, wis: 15, cha: 15, ...o.base } } });
+    } else {
+      const h = mixHero(L, n > 1 ? [...plan.slice(0, -1), [id, n - 1]] : plan.slice(0, -1), o);
+      const next = nextLevel(L, h, sub);
+      const r = next.entry ? apply(h, { t: 'level.up', entry: next.entry }, C.rules, {}) : { no: { n: next.no } };
+      if (r.no) throw new Error(`${key}, ${h.build.lv.length + 1} уровень: ${r.no.n}`);
+      mixed.set(key, /** @type {any} */ (r).hero);
+    }
+  }
+  return structuredClone(mixed.get(key));
 }

@@ -3,14 +3,7 @@
 import * as D from '../../format/dict.js';
 import { equipName } from '../../create/equip.js';
 import { costShort } from '../words.js';
-import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
-import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { featText } from '../../../texts/ru/features/index.js';
-import { pickText, featureText } from '../../../texts/ru/describe.js';
-import { classAboutTexts } from '../../../texts/ru/words.js';
-import { charFeatTexts } from '../../../texts/ru/feats/index.js';
-import { itemText } from '../../../texts/ru/items/index.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
 
 /** Чьё снаряжение взять в «Свою предысторию»: вещи и деньги набора словами. @param {any} g @param {any} rules */
@@ -20,9 +13,9 @@ function kitWords(g, rules) {
   return `${[...list, costShort(g?.gold)].filter(Boolean).join('; ')}.`;
 }
 
-/** Особенности расы или разновидности. @param {any} r @param {string} top */
-function raceParts(r, top) {
-  return (r?.feats || []).map((/** @type {any} */ f) => ({ n: f.n, ...(raceFeatText(top, f.id) || {}) }));
+/** Особенности расы или разновидности. @param {any} W тексты набора @param {any} r @param {string} top */
+function raceParts(W, r, top) {
+  return (r?.feats || []).map((/** @type {any} */ f) => ({ n: f.n, ...(W.raceFeat(top, f.id) || {}) }));
 }
 
 /**
@@ -31,59 +24,60 @@ function raceParts(r, top) {
  * @returns {{s?: string, f?: string, book?: string, page?: number, parts?: Array<{n: string, s?: string, f?: string}>}}
  */
 export function aboutOf(rules, d, q, o) {
+  const W = textsOf(rules);
   if (q.kind === 'class') {
     const cls = rules.classes.get(o.id);
     const feats = (cls.levels?.[1] || []).map((/** @type {string} */ id) => cls.feats.find((/** @type {any} */ f) => f.id === id)).filter(Boolean);
     const saves = cls.saves.map((/** @type {string} */ a) => D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)]).join(' и ');
-    const t = classAboutTexts[o.id];
+    const t = W.cls(o.id);
     return {
       s: t?.s || `Кость хитов к${cls.hd}, спасброски ${saves}.`, f: t?.f, book: cls.book, page: cls.page,
-      parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(featureText({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
+      parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(W.feature({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
     };
   }
   if (q.kind === 'sub') {
     const s = rules.subclasses.get(o.id);
-    const t = featText(o.id, s?.cls) || {};
+    const t = W.sub(o.id, s?.cls) || {};
     const feats = (s?.feats || []).filter((/** @type {any} */ f) => !f.lvl || f.lvl === 1);
-    return { ...t, book: s?.book, page: s?.page, parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })) };
+    return { ...t, book: s?.book, page: s?.page, parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(W.subFeat(o.id, f.id) || {}) })) };
   }
   if (q.kind === 'race') {
     const r = rules.races.get(o.id);
-    const t = raceTexts[o.id] || {};
-    return { ...t, book: r?.book, page: r?.page, parts: raceParts(r, o.id) };
+    const t = W.race(o.id) || {};
+    return { ...t, book: r?.book, page: r?.page, parts: raceParts(W, r, o.id) };
   }
   if (q.kind === 'race-sub') {
     const r = rules.races.get(d.race);
     const s = r?.subs?.find((/** @type {any} */ x) => x.id === o.id);
-    const t = raceTexts[`${d.race}/${o.id}`] || {};
-    return { ...t, book: s?.book || r?.book, page: s?.page, parts: raceParts(s, d.race) };
+    const t = W.race(`${d.race}/${o.id}`) || {};
+    return { ...t, book: s?.book || r?.book, page: s?.page, parts: raceParts(W, s, d.race) };
   }
   if (q.kind === 'bg') {
     const g = rules.backgrounds.get(o.id);
     // «Своя предыстория» спрашивает, чьи вещи взять: в карточке сами вещи и деньги, а не навыки
     if (q.id === 'gear:kit') return { book: g?.book, page: g?.page, s: kitWords(g, rules) };
-    const t = backgroundTexts[o.id] || {};
+    const t = W.bg(o.id) || {};
     /** @type {Array<{n: string, s?: string, f?: string}>} */
     const parts = [];
     if (g?.skills?.length) parts.push({ n: 'Навыки', s: g.skills.map((/** @type {string} */ k) => D.SKILLS[/** @type {keyof typeof D.SKILLS} */ (k)]?.n || k).join(', ') });
-    for (const f of g?.feats || []) parts.push({ n: f.n, ...(backgroundTexts[f.id] || {}) });
+    for (const f of g?.feats || []) parts.push({ n: f.n, ...(W.bgFeat(o.id, f.id) || {}) });
     return { ...t, book: g?.book, page: g?.page, parts };
   }
   if (q.kind === 'pick') {
     const sp = rules.spells.get(o.id);
     if (sp && /** @type {any} */ (q).options.some((/** @type {any} */ x) => x.lvl !== undefined)) {
-      const t = spellTexts[o.id] || {};
-      return { s: t.s, f: t.f, book: sp.book, page: sp.page };
+      const t = W.spell(o.id);
+      return { s: t?.s, f: t?.f, book: sp.book, page: sp.page };
     }
     const ft = rules.feats.get(o.id);
     if (ft) {
-      const t = charFeatTexts[o.id];
+      const t = W.feat(o.id);
       return { book: ft.book, page: ft.page, s: t?.s, f: [t?.f, ft.pre ? 'Есть требование: проверяется вместе с классом.' : ''].filter(Boolean).join('\n') || undefined };
     }
-    const own = pickText(q.id, o, q.from);
+    const own = W.pick(q.id, o, q.from);
     return own ? { s: own.s, f: own.f } : {};
   }
-  if (q.kind === 'gear-any') { const t = itemText(o.id); return t ? { s: t.s, f: t.f } : {}; }
+  if (q.kind === 'gear-any') { const t = W.item(o.id); return t ? { s: t.s, f: t.f } : {}; }
   if (q.kind === 'gen') return { s: o.why };
   if (q.kind === 'gear-mode') return { s: o.id === 'gold' ? 'Кубики скажут, сколько у вас монет, и всё нужное вы купите сами.' : 'Оружие, доспех и вещи из прошлого героя, как в книге. Дальше останется выбрать между похожими.' };
   if (q.kind === 'camp') return { s: rules.campaigns?.get(o.id)?.about };
@@ -134,6 +128,8 @@ export function gistOf(rules, d, q, o) {
     case 'gear-mode': return o.id === 'gold' ? (o.n.match(/\((.+)\)/)?.[1] || '').replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ') + ' зм' : 'вещи уже собраны';
     default: break;
   }
+  const ft = q.kind === 'pick' ? rules.feats.get(o.id) : null;
+  if (ft?.text) return ft.text.g || '';
   if (optHints[o.id]) return optHints[o.id];
   if (q.kind === 'pick' && q.options.every((/** @type {any} */ x) => skillN(x.id))) return abN(skillN(o.id).ab).toLowerCase();
   if (q.kind === 'pick' && !rules.feats.get(o.id)) return tailWords(o.n, aboutOf(rules, d, q, o).s);

@@ -93,6 +93,8 @@ html:root body .r3-go { min-height: 48px; }
 html:root .drawer-acts:has(.r3-row) { max-height: 62vh; max-height: 62svh; }
 .drawer-acts :is(.r3-row, .r3-pre .tb-desc-go) { position: sticky; bottom: 0; z-index: 1; margin: 2px -2px 0; padding: 6px 2px 2px; background: linear-gradient(transparent, var(--drawer-flat) 7px); }
 html:root body .r3-row > .go { flex: 1 1 auto; width: auto; margin: 0; }
+/* карточка волны: кнопка под строкой или под другой кнопкой не липнет к ней */
+.drawer-acts :is(.sg-own, .sg-own-ask, .sgn.is-peek) > * + .go { margin-top: 8px !important; }
 html:root body .r3-row > .r3-all { flex: 0 0 auto; padding-inline: 14px; }
 html:root body .r3 .r2-foot > .r3-go.r3-go { flex: 1 1 auto; }
 /* способов бывает девять (круги III–IX, посох, свой запас): все на виду, рядами, за край ничего не прячется */
@@ -126,7 +128,7 @@ html:root body .r3-ways > .slot-tile { flex: 1 1 74px; min-width: min-content; }
 .r3 .r2-zone .ray-say { margin: 0; text-align: left; font: 700 16px/1.2 var(--f-win-text, var(--f-text)); color: rgb(var(--t-sand-96)); }
 .r3 .r2-zone .ray-back { margin: 0; text-align: center; text-wrap: balance; font: 400 14px/1.3 var(--f-win-text, var(--f-text)); color: rgb(var(--t-sand-92)); opacity: .85; }
 .r3 .r2-dock .r3-rest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-html:root body .r3 .r2-dock .r3-rest > button.go.go-soft { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding-inline: 4px; font-size: 14px; white-space: nowrap; }
+html:root body .r3 .r2-dock .r3-rest > button.go.go-soft { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding-inline: max(4px, var(--fx) - 2px); font-size: 14px; white-space: nowrap; }
 .r3 .r3-card.is-each { gap: 10px; padding-top: 12px; }
 .r3 .is-each .r2-zone > * + * { margin-top: 8px; }
 .r3 .is-each .r2-dock .ft-flow > :first-child { margin-top: 0; }

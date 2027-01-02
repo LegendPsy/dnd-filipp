@@ -3,7 +3,7 @@
 // «30 футов»), а старшее умение его меняет («до четырёх», «60 футов»). Старшее называет, кого улучшает, полем lifts
 // (rules/2014, engine/format/types.js), и карточка младшего говорит об этом сама, до основного текста. Что улучшение потеряло
 // свою карточку, ловит tests/rules/lifts.test.js.
-import { featureText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 
 /** Показатель опасности словами: 0.5 → «1/2». @param {number} v */
 export const crWord = (v) => (v === 0.125 ? '1/8' : v === 0.25 ? '1/4' : v === 0.5 ? '1/2' : String(v));
@@ -20,7 +20,7 @@ export function liftsOf(ctx, ids) {
   for (const f of ctx?.sheet?.feats || []) {
     const def = ctx.rules?.features?.get?.(f.id)?.f;
     if (!def?.lifts?.some((/** @type {string} */ x) => ids.includes(x)) || out.some((x) => x.id === f.id)) continue;
-    const t = /** @type {any} */ (featureText(f));
+    const t = textsOf(ctx.rules).feature(f);
     const text = String(t?.l || t?.s || def.note || '').replace(/\{(\w+)\}/g, (_, k) => crWord(ctx.sheet.x?.[k] ?? 0));
     out.push({ id: f.id, n: f.n || def.n, text });
   }

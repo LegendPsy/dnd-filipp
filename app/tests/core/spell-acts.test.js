@@ -49,7 +49,7 @@ const log = (h, id) => h.log.find((/** @type {any} */ e) => e.id === id);
 test('Громовой клинок: атака оружием оплачена накладыванием; с 5 уровня +к8 звуком, на 1 уровне лишнего урона нет; потом «цель сдвинулась»', () => {
   const start = run(wiz(20), [{ t: 'fight.start' }, { t: 'turn.start' }]);
   const cast = run(start.hero, [{ t: 'cast', spell: 'booming-blade' }]);
-  assert.deepEqual(cast.out.cast.grant, { n: 1, only: 'melee-weapon' });
+  assert.deepEqual(cast.out.cast.grant, { n: 1, only: 'melee-held' });
   const hit = run(cast.hero, [{ t: 'attack', with: 'z1' }]);
   assert.equal(hit.out.granted, 'booming-blade', 'атака без второго действия');
   const dmg = run(hit.hero, [{ t: 'attack', with: 'z1', mode: 'dmg' }]);

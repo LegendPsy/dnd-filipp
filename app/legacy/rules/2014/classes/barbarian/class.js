@@ -81,7 +81,7 @@ export const barbarian = {
         { id: 'fast-movement', n: 'Быстрое передвижение', en: 'Fast Movement', mods: [{ k: 'speed.walk.add', v: 10, if: NO_HEAVY }] },
         {
             id: 'feral-instinct', n: 'Дикий инстинкт', en: 'Feral Instinct', lifts: ['rage'],
-            mods: [{ k: 'adv.init' }],
+            mods: [{ k: 'adv.init' }, { k: 'surprise.rage' }, { k: 'say.start', v: 'застали врасплох — первым делом войдите в Ярость, и ход будет обычным' }],
             note: 'застигнуты врасплох и дееспособны — первый ход как обычно, если первым делом впадёте в Ярость',
         },
         { id: 'instinctive-pounce', n: 'Инстинктивный бросок', en: 'Instinctive Pounce', book: 'tce', opt: 'tce', lifts: ['rage'], note: 'тем же бонусным действием, что и Ярость, — перемещение до половины скорости' },

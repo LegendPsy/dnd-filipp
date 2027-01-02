@@ -317,7 +317,7 @@ button.mk-cnd {
 .drawer-acts > * { flex: 1 1 100%; min-width: 0; margin: 0; }
 .drawer-acts > .go { flex: 1 1 130px; }
 /* важнее своих стилей ряда кнопок у шторки (отступ сверху): в полосе всё одной меры */
-.drawer-acts .go { min-height: 44px !important; padding: 3px 10px !important; font-size: 14px !important; line-height: 1.15 !important; margin: 0 !important; }
+.drawer-acts .go { min-height: 44px !important; padding: 3px max(10px, var(--fx)) !important; font-size: 14px !important; line-height: 1.15 !important; margin: 0 !important; }
 .drawer-acts > * { margin-top: 0; }
 .drawer-acts .ctl-row, .drawer-acts .rp-acts { margin: 0; gap: 6px; }
 .drawer-acts .drawer-text { margin: 0 0 4px; font-size: 13px; line-height: 1.3; color: var(--c-ink-soft); }
@@ -343,15 +343,15 @@ button.mk-cnd {
 /* окно «Состояния» плитками (2026-12-19): все видны сразу, отметка — черновик, на героя идёт «Применить» */
 .cond-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .drawer:has(.cond-tiles) { max-height: calc(100% - var(--safe-t, 0px) - 10px); }
-.cond-tile { appearance: none; position: relative; border: var(--frame); background: var(--card-bg); border-radius: var(--r-card); min-height: 44px; padding: 6px 26px 6px 17px; display: flex; align-items: center; text-align: left; color: var(--c-ink); }
+.cond-tile { appearance: none; position: relative; border: var(--frame); background: var(--card-bg); border-radius: var(--r-card); min-height: 44px; padding: max(6px, var(--fy)) max(26px, var(--cx, 0px) + 22px) max(6px, var(--fy)) max(17px, var(--cx, 0px) + 15px); display: flex; align-items: center; text-align: left; color: var(--c-ink); }
 .cond-tile-n { font: 600 clamp(11px, calc(12px + (100vw - 360px) * .052), 14.5px)/1.15 var(--f-text); color: var(--c-ink); min-width: 0; overflow-wrap: anywhere; }
 .cond-tile.is-on { border-color: var(--c-accent); background: var(--cond-on-bg); }
-.cond-tile.is-on .cond-tile-n::before { content: '✓'; position: absolute; left: 4px; top: 50%; transform: translateY(-50%); color: var(--c-accent); }
+.cond-tile.is-on .cond-tile-n::before { content: '✓'; position: absolute; left: max(4px, var(--cx, 0px)); top: 50%; transform: translateY(-50%); color: var(--c-accent); }
 /* отмечено, но ещё не применено: пунктирная рамка */
 .cond-tile.is-changed { border-style: dashed; border-color: var(--c-accent); }
 /* знак «i» один и внутри плитки, у правого края (вид — kit.css). На углу он наезжал на соседнюю плитку, а в правом
    столбце его срезал край окна (Алексей 2026-12-23). Закрашен — есть что учесть; красный — не включится */
-.cond-tile-i { position: absolute; top: 50%; right: 4px; translate: 0 -50%; }
+.cond-tile-i { position: absolute; top: 50%; right: max(4px, var(--cx, 0px)); translate: 0 -50%; }
 .cond-tile-i::after { content: ''; position: absolute; inset: -12px -5px -12px -19px; }
 .cond-tile.is-held { border-style: dotted; }
 .cond-tile.is-no { border-color: var(--c-bad, rgb(var(--l-red-65))); }
@@ -505,6 +505,15 @@ html:root body .is-now > .lr-door { min-height: 128px; }
 .sheet .set-way .mode-sw { margin-bottom: 6px; }
 .sheet .set-way > .set-say { min-height: 35px; }
 .sheet .set-say { margin: 0; font: 400 13.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
+/* «Правила стола» (table.js): своего вида нет, только отступы блока на карточке и место знака «i» на плитке */
+.sheet .tb-way { margin-bottom: 14px; }
+.sheet .set-say.tb-mine { min-height: 0; margin-top: 4px; color: var(--c-accent); }
+.sheet .set-way ~ .pk { margin-top: 10px; }
+.sheet .tb-note { margin: 0 0 6px; }
+.sheet .tb-row { width: 100%; margin-top: 14px; }
+.sheet .tb-i { position: absolute; right: 4px; bottom: 4px; }
+.sheet .ft-card:has(> .tb-i) { padding-right: 32px; }
+.sheet .pk-row.is-on[data-sect] .pk-row-t > span { color: var(--c-accent); }
 
 /* ── «Бой» (C3): ход, цели, хиты, атаки, заклинания и умения, действия боя — всё на одном экране ── */
 .fight { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
@@ -725,7 +734,7 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .sm-abs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 10px 0; }
 /* список с потолком высоты обязан прокручиваться сам, иначе строки вылезают вниз поверх следующих блоков окна
    (свиток 6 круга у волшебника 20 ур.: 35 заклинаний наехали на «Цену и продажу», 2026-12-19) */
-.bg-price .go { padding-inline: 16px; }
+.bg-price .go { padding-inline: max(16px, var(--fx)); }
 
 /* лучи заклинания (Палящий луч): выбор «все сразу / по одному», список бросков, урон по лучам */
 .ft-rays { display: grid; gap: 6px; }
@@ -742,7 +751,6 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .gr-note, .gr-todo { margin: 0 0 10px; font: 500 14px/1.35 var(--f-text); color: var(--c-accent); }
 .gr-todo { margin: 12px 0 0; }
 .gr-opt:disabled { opacity: .45; }
-.pr-cls + .pr-cls { margin-top: 10px; }
 .pr-always { margin: 0 0 8px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
 
 /* ── облик зверя (engine/ui/form.js) ── */
@@ -1042,7 +1050,7 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 html:root body .r2-foot > .r2-btn { width: auto; min-width: 0; margin: 0; }
 html:root body .r2-foot > .r2-btn.go-soft { flex: 0 1 auto; }
 /* ответы и шаги равны между собой: «Попал» не шире, чем «Мимо» */
-html:root body .r2-foot > .go.go.go:is(.r2-ans, .r2-step) { flex: 1 1 0; padding-inline: 12px; }
+html:root body .r2-foot > .go.go.go:is(.r2-ans, .r2-step) { flex: 1 1 0; padding-inline: max(12px, var(--fx)); }
 html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 /* кубики поверх всего: в полёте над панелью их видно; касаний холст не ловит (под ним кнопки) */
 .r2-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }

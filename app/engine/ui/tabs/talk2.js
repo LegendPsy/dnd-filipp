@@ -27,8 +27,7 @@
 
 import { shadeTalk } from './shade.js';
 import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
-import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { raceTexts } from '../../../texts/ru/races/index.js';
+import { textsOf } from '../texts.js';
 import { el, say } from './parts.js';
 import { modeSwitch, modeShow } from '../modes.js';
 import { deedBtn, addBtn } from '../kit.js';
@@ -47,6 +46,8 @@ import { partHead } from '../heads.js';
 import { pickRow, rowList } from '../rows.js';
 import { textArea, textField, findBox } from '../fields.js';
 import { gmFoot } from '../gm.js';
+import { remind } from '../remind.js';
+import { says } from '../../core/says.js';
 
 /** @typedef {{id: string, cat: string, n: string, t: string, old?: boolean}} Note */
 
@@ -125,9 +126,9 @@ function whoStrip(ctx) {
   /** @type {{n: string, k: string, texts: string[]}[]} */
   const parts = [];
   /** @param {any} t */
-  const textOf = (t) => t?.f || t?.s || '';
-  if (race) parts.push({ k: 'race', n: raceOf(ctx.rules, b)?.n || race.n, texts: [textOf(raceTexts[b.race]), sub ? textOf(raceTexts[`${b.race}/${b.sub}`]) : ''] });
-  if (bg) parts.push({ k: 'bg', n: bg.n, texts: [textOf(backgroundTexts[b.bg])] });
+  const textOf = (t) => t?.f || t?.s || '', W = textsOf(ctx.rules);
+  if (race) parts.push({ k: 'race', n: raceOf(ctx.rules, b)?.n || race.n, texts: [textOf(W.race(b.race)), sub ? textOf(W.race(`${b.race}/${b.sub}`)) : ''] });
+  if (bg) parts.push({ k: 'bg', n: bg.n, texts: [textOf(W.bg(b.bg))] });
   if (al && ALIGN_WHY[al]) parts.push({ k: 'align', n: ALIGNMENTS[al], texts: [`${ALIGN_WHY[al]}\nМировоззрение подсказывает, как герой обычно поступает. Это не запрет: можно сыграть иначе, если есть причина.`] });
   if (!parts.length) return null;
   const { b: node, tags } = tagPlate('Кто я', () => ctx.drawer.show({
@@ -154,6 +155,7 @@ function langStrip(ctx) {
     title: 'Языки', sub: langs.join(', '),
     body: (/** @type {HTMLElement} */ x) => {
       say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».');
+      remind(ctx, x, 'talk');
       const gm = gmFoot(ctx, 'lang');
       if (gm) x.append(gm);
     },
@@ -226,7 +228,9 @@ function wayForm(ctx, k) {
  */
 function helpTiles(ctx) {
   const m = magicOf(ctx);
-  const talk = new Set((ctx.sheet.feats || []).filter((/** @type {any} */ f) => f.kind === 'bg' || f.where?.includes('talk')).map((/** @type {any} */ f) => f.id));
+  // и те, кому есть что сказать в разговоре (say.talk): Язык солнца и луны, подражание чужой речи
+  const told = new Set(says(ctx.sheet, 'talk').map((x) => x.src?.id));
+  const talk = new Set((ctx.sheet.feats || []).filter((/** @type {any} */ f) => f.kind === 'bg' || f.where?.includes('talk') || told.has(f.id)).map((/** @type {any} */ f) => f.id));
   /** @type {HTMLElement[]} */
   const tiles = [];
   for (const a of [...m.pools.flatMap((p) => p.acts.map((/** @type {any} */ x) => x.a)), ...m.elements, ...m.solo]) {

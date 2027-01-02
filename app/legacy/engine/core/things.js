@@ -2,7 +2,8 @@
 // Исходник: engine/core/things.js
 import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
-import { castOf, onClassList, walkHero } from '../format/hero.js';
+import { castOf, walkHero } from '../format/hero.js';
+import { onList, tableOf } from '../format/allow.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -15,7 +16,7 @@ import { restShort } from './time.js';
 import { isArm, isUse } from './ready.js';
 import { SOULS, soulDrop } from './souls.js';
 import { boxOf, boxContents, isInside, isMount, ownWeight, RIFT } from './load.js';
-function newUid(have, pre) {
+export function newUid(have, pre) {
     let n = 1;
     for (const u of have) {
         const m = new RegExp(`^${pre}(\\d+)$`).exec(u);
@@ -56,6 +57,13 @@ export function baseFits(rules, rec, id) {
         return rec.base.of.includes(id);
     const b = rules.items.get(id);
     return !!b && !b.magic && b.cat === rec.base.cat && !(b.charges && chargesOf(rec));
+}
+export function basesOf(rules, rec) {
+    if (!(rec === null || rec === void 0 ? void 0 : rec.base))
+        return [];
+    const all = rec.base.of || [...rules.items.values()].filter((b) => !b.archive).map((b) => b.id);
+    return all.filter((id) => rules.items.has(id) && baseFits(rules, rec, id))
+        .sort((a, b) => rules.items.get(a).n.localeCompare(rules.items.get(b).n, 'ru'));
 }
 export function itemAdd(c, cmd) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
@@ -98,6 +106,10 @@ export function itemAdd(c, cmd) {
     const start = (_g = (_f = rec0 === null || rec0 === void 0 ? void 0 : rec0.magic) === null || _f === void 0 ? void 0 : _f.charges) === null || _g === void 0 ? void 0 : _g.start;
     if (start !== undefined && Number.isInteger((_j = (_h = rec0 === null || rec0 === void 0 ? void 0 : rec0.magic) === null || _h === void 0 ? void 0 : _h.charges) === null || _j === void 0 ? void 0 : _j.max))
         it.ch = rec0.magic.charges.max - start;
+    if (cmd.sp !== undefined && rec0 && !rec0.sp && c.rules.spells.has(cmd.sp) && (rec0.acts || []).some((a) => a.scroll !== undefined || a.store))
+        it.sp = cmd.sp;
+    if (cmd.ch > 0 && rec0 && chargesOf(rec0))
+        it.ch = cmd.ch;
     if (cmd.price !== undefined) {
         if (!(cmd.price >= 0))
             c.no('bad', 'Цена: 0 и больше');
@@ -153,13 +165,14 @@ export function itemDrop(c, cmd) {
     c.dirty();
 }
 export function storeWhy(c, s, sp) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d;
     const lo = (_b = (_a = s.lvl) !== null && _a !== void 0 ? _a : s.min) !== null && _b !== void 0 ? _b : 1;
     const hi = (_d = (_c = s.lvl) !== null && _c !== void 0 ? _c : s.max) !== null && _d !== void 0 ? _d : 9;
     if (sp.lvl < lo || sp.lvl > hi)
         return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
-    const tce = ((_f = (_e = c.h.house) === null || _e === void 0 ? void 0 : _e.opt) === null || _f === void 0 ? void 0 : _f.tce) === true;
-    if (s.cls && !s.cls.some((x) => { var _a, _b; return onClassList(sp, (_b = (_a = castOf(c.rules, x)) === null || _a === void 0 ? void 0 : _a.list) !== null && _b !== void 0 ? _b : x, tce, new Set()); })) {
+    if (s.long && ['bonus', 'reaction'].includes(sp.time))
+        return `«${sp.n}» накладывают ${sp.time === 'bonus' ? 'бонусным действием' : 'реакцией'}, а эта вещь принимает заклинания, которые накладывают действием или от минуты`;
+    if (s.cls && !onList(c.h, sp, s.cls.map((x) => { var _a, _b; return (_b = (_a = castOf(c.rules, x)) === null || _a === void 0 ? void 0 : _a.list) !== null && _b !== void 0 ? _b : x; }))) {
         return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((x) => { var _a, _b; return ((_b = (_a = c.rules.classes.get(x)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : x).toLowerCase(); }).join(' или ')}`;
     }
     return null;
@@ -280,6 +293,7 @@ export function itemWear(c, cmd) {
         c.emit('item.off', { uid: x.uid });
     }
     it.eq = cmd.slot;
+    delete c.st.thrown;
     delete it.away;
     delete it.in;
     c.emit('item.on', { uid: it.uid, slot: cmd.slot });
@@ -344,6 +358,7 @@ export function itemPick(c, cmd) {
     if (!it.away)
         c.no('none', 'Это оружие не брошено: оно у вас');
     delete it.away;
+    delete c.st.thrown;
     it.rdy = true;
     c.emit('item.pick', { uid: it.uid });
     c.dirty();
@@ -514,16 +529,19 @@ export function inspSet(c, cmd) {
     c.st.insp = cmd.n;
     c.emit('insp', { n: cmd.n });
 }
-export function houseSet(c, cmd) {
-    const [kind, k] = cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null];
-    if (!kind)
-        c.no('bad', 'Выберите правило из списка');
-    const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
-    if (!Object.hasOwn(dict, k))
-        c.no('bad', 'Такого правила нет');
-    const house = { ...(c.h.house || {}) };
+function used(c, house) {
+    const before = new Report(), after = new Report();
+    walkHero(c.h, c.rules, before);
+    const next = { ...c.h, house };
+    walkHero(next, tableOf(c.rules, next), after);
+    return after.errs.some((e) => !before.errs.includes(e));
+}
+export function houseWith(hero, kind, k, on, table) {
+    var _a, _b;
+    const split = k === 'swaps' && !on && ((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) && table;
+    const house = { ...((split ? split.set(hero, { k: 'book:tce/cf', v: 'yes' }) : hero.house) || {}) };
     const part = { ...(house[kind] || {}) };
-    if (cmd.on)
+    if (on)
         part[k] = true;
     else
         delete part[k];
@@ -531,10 +549,29 @@ export function houseSet(c, cmd) {
         house[kind] = part;
     else
         delete house[kind];
+    return { house, split: !!split };
+}
+export function houseSet(c, cmd) {
+    const [kind, k] = (cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null]);
+    if (!kind)
+        c.no('bad', 'Выберите правило из списка');
+    const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
+    if (!Object.hasOwn(dict, k))
+        c.no('bad', 'Такого правила нет');
+    const { house, split } = houseWith(c.h, kind, k, !!cmd.on, c.rules.table);
+    if (!cmd.on && used(c, house)) {
+        const two = k === 'multi' ? [...new Set(c.h.build.lv.map((e) => { var _a; return ((_a = c.rules.classes.get(e.cls)) === null || _a === void 0 ? void 0 : _a.n) || e.cls; }))] : [];
+        c.no('in-use', two.length > 1 ? `У героя уже не один класс: ${two.join(', ')}. Чтобы выключить правило, отмените в «Пути героя» уровни второго класса`
+            : 'Герой уже пользуется этим правилом. Чтобы выключить его, отмените в «Пути героя» уровень, где оно понадобилось', { go: 'grow' });
+    }
     if (Object.keys(house).length)
         c.h.house = house;
     else
         delete c.h.house;
+    if (split) {
+        c.rules = tableOf(c.rules, c.h);
+        c._subst = null;
+    }
     c.dirty();
     c.emit('house', { k: `${kind}.${k}`, on: !!cmd.on });
 }
@@ -764,7 +801,8 @@ export function levelSwap(c, cmd) {
     const same = (x, y) => JSON.stringify(x !== null && x !== void 0 ? x : null) === JSON.stringify(y !== null && y !== void 0 ? y : null);
     if (['cls', 'hp', 'sub'].some((k) => !same(was[k], e[k])))
         c.no('bad', 'На взятом уровне меняют только замены');
-    const inner = new Set([...(was.swap || []), ...(e.swap || [])].flatMap((x) => [x.in, x.out]).flatMap((id) => { var _a; return (((_a = c.rules.options.get(id)) === null || _a === void 0 ? void 0 : _a.choose) || []).map((x) => x.id); }));
+    const rec = (x, id) => { var _a, _b; return ((_b = (_a = c.rules.choices.get(x.c)) === null || _a === void 0 ? void 0 : _a.c.from.opts) === null || _b === void 0 ? void 0 : _b.find((o) => o.id === id)) || c.rules.options.get(id); };
+    const inner = new Set([...Object.keys(D.DUP_CHOICES), ...[...(was.swap || []), ...(e.swap || [])].flatMap((x) => [rec(x, x.in), rec(x, x.out)]).flatMap((o) => ((o === null || o === void 0 ? void 0 : o.choose) || []).map((y) => y.id))]);
     for (const k of new Set([...Object.keys(was.picks || {}), ...Object.keys(e.picks || {})])) {
         if (!same((_a = was.picks) === null || _a === void 0 ? void 0 : _a[k], (_b = e.picks) === null || _b === void 0 ? void 0 : _b[k]) && !inner.has(k))
             c.no('bad', 'На взятом уровне меняют только замены');
@@ -812,7 +850,7 @@ export function payGold(c, gp) {
     c.emit('money', delta);
 }
 export function bookCopy(c, cmd) {
-    var _a;
+    var _a, _b;
     const scrollIt = cmd.uid !== undefined ? itemOf(c, cmd.uid) : null;
     if (scrollIt && scrollIt.sp !== cmd.spell)
         c.no('bad', 'На этом свитке записано другое заклинание');
@@ -834,7 +872,7 @@ export function bookCopy(c, cmd) {
         c.no('cantrip', 'Заговоры в книгу не пишут: их знают наизусть. Новый заговор приходит с уровнем');
     const max = book.max;
     if (rec.lvl > max)
-        c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохраните свиток до нового уровня`);
+        c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохраните свиток до нового уровня${book.main && Object.keys(sh.levels).length > 1 ? ` класса «${(_a = c.rules.classes.get(book.key)) === null || _a === void 0 ? void 0 : _a.n}»` : ''}`);
     if (sh.book[book.key].includes(rec.id))
         c.no('have', `«${rec.n}» уже есть в книге`);
     const half = book.half(rec);
@@ -850,7 +888,7 @@ export function bookCopy(c, cmd) {
     }
     if (ok) {
         const st = c.st;
-        st.book = { ...(st.book || {}), [book.key]: [...(((_a = st.book) === null || _a === void 0 ? void 0 : _a[book.key]) || []), rec.id] };
+        st.book = { ...(st.book || {}), [book.key]: [...(((_b = st.book) === null || _b === void 0 ? void 0 : _b[book.key]) || []), rec.id] };
     }
     c.emit('book.copy', { spell: rec.id, ok, gp, h });
     if (scrollIt)
@@ -1042,12 +1080,23 @@ export function itemCharges(c, cmd) {
         const n = Math.min(-cmd.n, it.ch || 0);
         if (!n)
             c.no('full', `Все заряды на месте: ${ch.max} из ${ch.max}`);
+        if (ch.ever) {
+            everFits(c, ch, n);
+            it.sum = (it.sum || 0) + n;
+        }
         it.ch -= n;
         if (!it.ch)
             delete it.ch;
         c.emit('charge.gain', { uid: it.uid, n });
     }
     c.dirty();
+}
+export function everFits(c, ch, n) {
+    const room = ch.ever - ch.sum;
+    if (room <= 0)
+        c.no('full', `За всё время вещь уже приняла ${ch.ever} из ${ch.ever}: больше она не поглощает${ch.left ? '. Осталось потратить то, что в ней есть' : ' и стала обычной'}`);
+    if (n > room)
+        c.no('full', `За всё время вещь примет ещё ${room} (уже ${ch.sum} из ${ch.ever}), а здесь ${n}: она не сработает`);
 }
 export function lastCharge(c, uid) {
     var _a, _b, _c, _d, _e;

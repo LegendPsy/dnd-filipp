@@ -1,7 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/apply.js
+import { ammoPick } from './ammo.js';
 import { checkCommand } from '../format/messages.js';
 import { checkHero } from '../format/hero.js';
+import { tableOf } from '../format/allow.js';
 import { makeRules } from '../format/check.js';
 import { rollDie } from './dice.js';
 import { Ctx, Refuse, d20Total } from './ctx.js';
@@ -12,6 +14,7 @@ import * as spend from './spend.js';
 import * as time from './time.js';
 import * as act from './actions.js';
 import { vesselLook } from './vessel.js';
+import { itemOffTidy } from './item-off.js';
 import * as souls from './souls.js';
 import { drakeName } from './drake.js';
 import * as artificer from './artificer.js';
@@ -19,6 +22,7 @@ import { runeSet } from './runes.js';
 import { shadeDrop, shadeNote } from './shades.js';
 import { gmReset, gmSet } from './gm.js';
 import * as things from './things.js';
+import { tableSet } from './table.js';
 import * as surge from './surge.js';
 import { pickSet } from './repick.js';
 import * as foes from './foes.js';
@@ -48,7 +52,9 @@ function rollCheck(c, cmd) {
         c.out.roll = e.id;
         return;
     }
-    const e = c.d20({ kind: 'check', ab: cmd.ab }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
+    if (cmd.tool !== undefined && !sh.prof.tools.includes(cmd.tool))
+        c.no('bad', 'Этим инструментом герой не владеет: бросьте обычную проверку характеристики');
+    const e = c.d20({ kind: 'check', ab: cmd.ab, ...(cmd.tool ? { tool: cmd.tool } : {}) }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
     c.out.roll = e.id;
 }
 function rollSave(c, cmd) {
@@ -70,7 +76,8 @@ function rollInit(c, cmd) {
     const e = c.d20({ kind: 'init' }, { adv, advBy: advByOf(cmd, adv), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
     if (c.st.turn)
         c.st.turn = { ...c.st.turn, init: e.total };
-    time.recharge(c, ['init']);
+    if (!c.st.turn)
+        time.recharge(c, ['init']);
     c.out.roll = e.id;
 }
 function rollFree(c, cmd) {
@@ -268,6 +275,7 @@ const RUN = {
     'item.off': things.itemOff,
     'item.ready': things.itemReady,
     'item.pick': things.itemPick,
+    'ammo.pick': ammoPick,
     'item.attune': things.itemAttune,
     'item.study': things.itemStudy,
     'item.write': things.itemWrite,
@@ -315,6 +323,7 @@ const RUN = {
     'level.swap': things.levelSwap,
     'insp.set': things.inspSet,
     'house.set': things.houseSet,
+    'table.set': tableSet,
     'gm.set': gmSet,
     'gm.reset': gmReset,
     'store.set': artificer.storeSet,
@@ -347,9 +356,9 @@ const RUN = {
     'mark.move': foes.markMove,
 };
 const built = new WeakMap();
-export function rulesOf(rules) {
+export function rulesOf(rules, hero) {
     if ((rules === null || rules === void 0 ? void 0 : rules.classes) instanceof Map)
-        return rules;
+        return tableOf(rules, hero);
     let r = built.get(rules);
     if (!r) {
         r = makeRules(rules);
@@ -359,7 +368,7 @@ export function rulesOf(rules) {
 }
 export function apply(hero, cmd, rulesIn, env = {}) {
     var _a;
-    const rules = rulesOf(rulesIn);
+    const rules = rulesOf(rulesIn, hero);
     const bad = checkCommand(cmd);
     if (bad.length) {
         console.warn(bad[0]);
@@ -394,6 +403,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
         life.concTidy(c);
         life.wakeTidy(c, cmd);
         foes.foesTidy(c, hero.state);
+        itemOffTidy(c, hero, life.endAct);
         things.itemResTidy(c, hero);
         artificer.seatTidy(c, life.endAct);
     }
@@ -402,7 +412,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
             return { hero, events: [], out: {}, no: refusal(err, cmd, c) };
         throw err;
     }
-    const errs = checkHero(c.h, rules);
+    const errs = checkHero(c.h, c.rules);
     if (errs.length) {
         const before = new Set(checkHero(hero, rules));
         const after = errs.filter((e) => !before.has(e));

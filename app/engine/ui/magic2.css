@@ -57,8 +57,7 @@ button.m2-gh.is-quiet { position: relative; z-index: 1; box-sizing: content-box;
 .m2-well .mg-num { font: 600 13px/1 var(--f-num); color: var(--c-ink); }
 .m2-well .mg-of { font: 400 12px/1 var(--f-text); color: var(--c-ink-soft); white-space: pre; }
 .m2-gh-go { flex: none; font: 400 20px/1 var(--f-text); color: var(--c-ink-soft); }
-.m2-gh .m2-well + .m2-gh-go { margin-left: 0; }
-.m2-gh > .m2-gh-go:nth-child(2), .m2-gh > .m2-gh-s + .m2-gh-go { margin-left: auto; }
+.m2-gh-end { flex: none; display: flex; align-items: center; gap: 7px; margin-left: auto; }
 /* плитки: две равные колонки; сами плитки — общая деталь (tile.js) одного размера (.ft-new, windows.css) */
 .m2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; }
 /* число штук в имени вещи («Зелье лечения · 3») */

@@ -1,8 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/sheet.js
+import { remindRoll } from './remind.js';
 import { skinClass } from './skin.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
+import { tableOf } from '../format/allow.js';
 import { journal, play } from '../core/journal.js';
 import { cryptoSource, uniform } from '../core/dice.js';
 import { mountRefuse } from './refuse.js';
@@ -40,13 +42,14 @@ import { turnOver } from './turn-over.js';
 import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
-import { mountLive } from './live/live.js';
+import { mountLive, soaked } from './live/live.js';
 import { makeUnfinished } from '../store/unfinished.js';
 import { warmPics } from '../body/gl/pics.js';
 import { bleeds, mountPanelLive } from './live/panel.js';
 import { addedTo, rider } from './live/deed.js';
 import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
+import { mountPrepare } from './live/prepare.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { learnKin } from './live/item-kin.js';
@@ -78,7 +81,7 @@ export const slotOf = (id) => { var _a; return ((_a = TABS.find((t) => t.id === 
 export function mountSheet(root, opts) {
     var _a, _b, _c, _d;
     enablePress(document);
-    const rules = opts.rules;
+    let rules = opts.rules;
     let j = opts.journal || journal(opts.hero);
     let adv = 0;
     let tab = TABS.some((t) => t.id === opts.tab) ? (opts.tab) : 'char';
@@ -119,7 +122,7 @@ export function mountSheet(root, opts) {
             usedCard = false;
         },
         boost: {
-            model: (spec) => boostModel(rules, spec), apply: (spec, change, kept) => redoRoll(spec, change, kept),
+            model: (spec) => { const m = boostModel(rules, spec); return (m === null || m === void 0 ? void 0 : m.items) ? { ...m, items: m.items.filter((x) => !x.card) } : m; }, apply: (spec, change, kept) => redoRoll(spec, change, kept),
             play: (cmd) => {
                 noMemo = true;
                 let r;
@@ -162,7 +165,7 @@ export function mountSheet(root, opts) {
     for (const t of ['pointerup', 'pointercancel'])
         addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
     const borning = () => app.dataset.live === born.id;
-    const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet })));
+    const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, get rules() { return rules; }, name: rollTitle, quiet, after: (box, e) => remindRoll(ctx, box, e) })));
     if (!((globalThis).APP_TRAY_OFF)) {
         const idle = (f) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
         const step = () => {
@@ -199,7 +202,7 @@ export function mountSheet(root, opts) {
     const touched = () => finger || performance.now() - lifted < 80;
     const typing = () => { var _a; return /^(INPUT|TEXTAREA)$/.test(app.isConnected ? ((_a = document.activeElement) === null || _a === void 0 ? void 0 : _a.tagName) || '' : ''); };
     const surgeWatch = () => {
-        var _a;
+        var _a, _b;
         if (!surgeOf)
             return;
         const w = surgeOf;
@@ -213,12 +216,13 @@ export function mountSheet(root, opts) {
         }
         surgeOf = null;
         if (surgeWay() === 'ask' || ((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge)) {
-            surgeOpen(ctx, true);
+            surgeOpen(ctx, !((_b = j.hero.state) === null || _b === void 0 ? void 0 : _b.surge));
             return;
         }
         rollWin().alone(() => ctx.play({ t: 'surge', how: 'd20', step: true }), () => { var _a, _b; draw(); if ((_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge) === null || _b === void 0 ? void 0 : _b.due)
             surgeOpen(ctx, false); });
     };
+    const MOVES_ON = /^(turn|rest|time)\.|^fight\.(start|end)$/;
     const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use', 'surge', 'surge.pick']);
     let usedCard = false;
     let diceN = 0;
@@ -382,7 +386,15 @@ export function mountSheet(root, opts) {
         const t = (n.parentElement);
         return t.hidden ? Infinity : t.clientWidth - 4;
     });
-    let sheet = derive(j.hero, rules);
+    let learnNames = () => { };
+    const know = () => {
+        const was = rules;
+        rules = tableOf(opts.rules, j.hero);
+        if (was !== rules)
+            learnNames();
+        return derive(j.hero, rules);
+    };
+    let sheet = know();
     let steps = [];
     const ui = {};
     const advAuto = (v) => {
@@ -418,12 +430,13 @@ export function mountSheet(root, opts) {
     const ctx = {
         get sheet() { return sheet; },
         get hero() { return j.hero; },
-        rules,
+        get rules() { return rules; },
+        get unfinished() { var _a; return (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) ? 'roll' : ctx.levelBegun() ? 'level' : ((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge) ? 'surge' : undefined; },
         get adv() { return adv; },
         drawer,
         setAdv(v) { adv = v; draw(); },
         play(cmd, onRedo) {
-            var _a, _b, _c;
+            var _a, _b, _c, _d, _e;
             const before = j;
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
@@ -446,6 +459,8 @@ export function mountSheet(root, opts) {
                 }
                 if (hasDice(r.events))
                     diceN++;
+                if (MOVES_ON.test(cmd.t))
+                    memo = null;
                 const leave = card ? leaveAfter(cmd, r, hasDice(r.events), card, holdWhy) : 'окна нет';
                 if (leave === LEAVE) {
                     if (hasDice(r.events))
@@ -459,7 +474,7 @@ export function mountSheet(root, opts) {
                 else if (r.step)
                     steps = [...steps, cmd].slice(-j.past.length);
                 const sheetWas = sheet;
-                sheet = derive(j.hero, rules);
+                sheet = know();
                 live.did(cmd, hasDice(r.events));
                 const rode = rider(cmd, hasDice(r.events), rules);
                 if (rode)
@@ -467,7 +482,7 @@ export function mountSheet(root, opts) {
                 glass.take(j.hero, cmd.t === 'undo');
                 panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
                 pipsLive(app, cmd);
-                if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && surgeWay() !== 'self') {
+                if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && (surgeWay() !== 'self' || ((_d = (_c = j.hero.state) === null || _c === void 0 ? void 0 : _c.surge) === null || _d === void 0 ? void 0 : _d.auto))) {
                     const k = castKey(cmd);
                     surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length };
                     setTimeout(surgeWatch, 420);
@@ -482,7 +497,7 @@ export function mountSheet(root, opts) {
                     const moved = resultMoved(pending === null || pending === void 0 ? void 0 : pending.r, r);
                     if (moved && pending)
                         pending.r = moved;
-                    (_c = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _c === void 0 ? void 0 : _c.call(pending, moved || { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
+                    (_e = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _e === void 0 ? void 0 : _e.call(pending, moved || { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
                     const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
@@ -601,7 +616,8 @@ export function mountSheet(root, opts) {
         home: () => (opts.onHome ? opts.onHome() : location.assign(new URL('../../', import.meta.url).href)),
     };
     drawer.bind(ctx);
-    bindDesc(ctx);
+    learnNames = () => { bindDesc(ctx); };
+    learnNames();
     mountRefuse(app, ctx);
     app.addEventListener('click', (e) => {
         const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
@@ -625,7 +641,7 @@ export function mountSheet(root, opts) {
         adopt(j2, cmds) {
             const before = { hero: j.hero, sheet };
             j = j2;
-            sheet = derive(j.hero, rules);
+            sheet = know();
             if (!app.isConnected)
                 return;
             for (const cmd of cmds) {
@@ -652,6 +668,7 @@ export function mountSheet(root, opts) {
         keep();
     };
     ctx.partyGive = () => party.give();
+    ctx.partyWhole = () => { var _a; return !!((_a = party.party) === null || _a === void 0 ? void 0 : _a.whole); };
     ctx.partyMates = () => party.mates();
     ctx.partyTab = (pane) => party.mountTab(pane);
     let magic2 = null;
@@ -693,15 +710,16 @@ export function mountSheet(root, opts) {
     const over = turnOver(pane, free);
     warmPics();
     learnKin(rules);
-    const live = mountLive(app, { free, rules, effects: EFFECTS });
+    const live = mountLive(app, { free, rules: () => rules, effects: EFFECTS });
     const glass = mountGlass(app);
+    const prepare = mountPrepare(app, free);
     const panelLive = mountPanelLive(app, {
-        rules, wide: () => !!wide(),
+        rules: () => rules, wide: () => !!wide(),
         panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
         busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
         big: (a, b, cmd, host) => {
             var _a, _b, _c, _d;
-            const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
+            const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd, ...soaked(cmd, rules)], app, rules }));
             const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
             const aside = !!wide() && !!cmd.spell && ((_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) === cmd.spell;
             const turns = ((_c = a.sheet.look) === null || _c === void 0 ? void 0 : _c.key) !== ((_d = b.sheet.look) === null || _d === void 0 ? void 0 : _d.key);
@@ -719,8 +737,9 @@ export function mountSheet(root, opts) {
     let shownSet = '';
     function draw() {
         var _a, _b;
-        sheet = derive(j.hero, rules);
+        sheet = know();
         glass.take(j.hero);
+        prepare(j.hero, sheet);
         if (hush) {
             late = true;
             return;
@@ -1057,7 +1076,7 @@ export function mountSheet(root, opts) {
             memo = s ? memoOf(s) : null;
             j = caught(u.base);
             steps = u.steps;
-            sheet = derive(j.hero, rules);
+            sheet = know();
             advAuto((_a = u.adv0) !== null && _a !== void 0 ? _a : adv);
             keep();
             magic === null || magic === void 0 ? void 0 : magic.refresh();
@@ -1088,7 +1107,7 @@ export function mountSheet(root, opts) {
         memo = memoOf(s);
         j = caught(s.base);
         steps = s.steps;
-        sheet = derive(j.hero, rules);
+        sheet = know();
         advAuto((_a = s.adv0) !== null && _a !== void 0 ? _a : adv);
         keep();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
@@ -1114,7 +1133,7 @@ export function mountSheet(root, opts) {
         }
         j = caught(p.base);
         steps = p.steps;
-        sheet = derive(j.hero, rules);
+        sheet = know();
         advAuto((_a = p.adv0) !== null && _a !== void 0 ? _a : adv);
         keep();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
@@ -1192,7 +1211,7 @@ export function mountSheet(root, opts) {
         }
         j = r.journal;
         steps = [...spec.steps, ...did, ...(r.step ? [cmd2] : [])].slice(-j.past.length);
-        sheet = derive(j.hero, rules);
+        sheet = know();
         const own = addedTo(change.add, spec);
         if (own) {
             live.did(own);
@@ -1221,7 +1240,7 @@ export function mountSheet(root, opts) {
             memo = new Map(x.facts);
             j = caught(x.base);
             steps = [];
-            sheet = derive(j.hero, rules);
+            sheet = know();
             advAuto(x.adv);
             keep();
             magic.refresh();
@@ -1245,7 +1264,7 @@ export function mountSheet(root, opts) {
         useRun = null;
         left === null || left === void 0 ? void 0 : left.clear();
         usedCard = false;
-        sheet = derive(j.hero, rules);
+        sheet = know();
         if (!app.isConnected)
             return;
         party.touch();

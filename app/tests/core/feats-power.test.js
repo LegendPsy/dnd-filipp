@@ -63,7 +63,7 @@ test('Мастер большого оружия: −5 к атаке и +10 к �
 });
 
 test('Меткий стрелок: −5/+10 дальнобойным оружием, рукопашным нельзя', () => {
-  const h = fighter('sharpshooter', [{ uid: 'bow', id: 'longbow', eq: 'both' }]);
+  const h = fighter('sharpshooter', [{ uid: 'bow', id: 'longbow', eq: 'both' }, { uid: 'ar', id: 'arrow', n: 20 }]);
   const bow = derive(h, rules).attacks.find((/** @type {any} */ a) => a.uid === 'bow');
   assert.equal(bow.power, true);
   // Ловкость +3, мастерство +2: 15 + 5 − 5 = 15
@@ -103,7 +103,7 @@ test('Дикий атакующий: кости оружия дважды, бе�
     assert.equal(two.no?.code, 'once');
   }
   // дальнобойным нельзя
-  const h2 = fighter('savage-attacker', [{ uid: 'bow', id: 'longbow', eq: 'both' }]);
+  const h2 = fighter('savage-attacker', [{ uid: 'bow', id: 'longbow', eq: 'both' }, { uid: 'ar', id: 'arrow', n: 20 }]);
   assert.equal(go(h2, { t: 'attack', with: 'bow', mode: 'dmg', savage: true }, [3, 3]).no?.code, 'no-savage');
 });
 

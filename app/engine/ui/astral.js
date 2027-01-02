@@ -34,7 +34,7 @@ export function astralTile(ctx, a) {
 /** Имя атаки: пока есть астральные руки, безоружный удар бьёт ими. @param {any} ctx @param {any} a строка sheet.attacks */
 export function atkName(ctx, a) {
   if (a.kind !== 'unarmed') return a.n || ctx.rules.spells.get(a.with)?.n || a.with;
-  return hasAstral(ctx) && astralNow(ctx).arms ? 'Астральные руки' : 'Удар без оружия';
+  return hasAstral(ctx) && astralNow(ctx).arms ? 'Астральные руки' : a.nat || 'Удар без оружия';
 }
 
 /** @typedef {{wake?: boolean, arms?: boolean | 'go', face?: boolean | 'go', body?: boolean | 'go'}} Parts true — призвано, 'go' — отмечено */

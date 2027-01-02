@@ -64,12 +64,7 @@ function brew(n) {
     return body;
 }
 const puffBody = () => brew(ROWS);
-export function warmPuffs() {
-    if (rows >= ROWS)
-        return;
-    brew(4);
-    setTimeout(warmPuffs, 50);
-}
+export function warmPuffs() { brew(6); return rows < ROWS; }
 function dye(ramp, h, o, at) {
     if (h <= 0)
         return;

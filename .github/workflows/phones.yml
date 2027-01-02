@@ -25,6 +25,7 @@ jobs:
       PHONE_SITE: ${{ matrix.site }}
       PHONE_SERVER: ${{ matrix.server }}
       PHONE_IDLE: ${{ matrix.idle }}
+      PHONE_DRAW: ${{ matrix.draw }}
       PHONE_MODULES: /tmp/phone-modules
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
     steps:

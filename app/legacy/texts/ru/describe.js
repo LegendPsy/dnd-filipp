@@ -82,7 +82,8 @@ export const featureText = (f) => {
 export const actText = (a) => {
     const src = a.src || {};
     const cls = src.cls;
-    const own = (cls && featText(a.id, cls)) || featText(a.id, src.id) || optionTexts[a.id] || charFeatTexts[a.id];
+    const home = a.spell ? undefined : src.kind === 'race' ? raceFeatText(String(src.id || '').split('/')[0], a.id) : src.kind === 'feat' ? charFeatTexts[a.id] || charFeatTexts[src.id || ''] : undefined;
+    const own = home || (cls && featText(a.id, cls)) || featText(a.id, src.id) || optionTexts[a.id] || charFeatTexts[a.id];
     if (own)
         return own;
     if (a.spell && spellTexts[a.spell])
@@ -96,6 +97,23 @@ export const actText = (a) => {
         default: break;
     }
     return anyText(a.id) || (src.id ? featureText({ id: src.id, kind: src.kind, cls }) || bySuffix(src.id) : undefined) || (a.note ? { s: a.note } : undefined);
+};
+const NUM_WORDS = {
+    0: /нол|нул|нет|не /, 1: /один|одн|перв|раз|ещ/, 2: /дв[аеу]|втор|удво|вдвое/, 3: /тр[иёе]/, 4: /четыр/, 5: /пят/, 6: /шест/, 7: /сем|недел/, 8: /вос/, 9: /девят/, 10: /десят/, 24: /сут|день/,
+};
+const numsIn = (note, text) => {
+    const t = text.toLowerCase();
+    return [...note.toLowerCase().matchAll(/\d+(?:к\d+)?/g)].every(([x]) => { var _a; return t.includes(x) || ((_a = NUM_WORDS[x]) === null || _a === void 0 ? void 0 : _a.test(t)) || (x.startsWith('1к') && t.includes(x.slice(1))); });
+};
+export const actLine = (a, note, acts, textOf = actText) => {
+    var _a;
+    if (!note || a.spell)
+        return '';
+    const all = (x) => { const t = textOf(x); return (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || ''; }, text = all(a);
+    const kin = acts.some((x) => { var _a, _b, _c, _d; return x.id !== a.id && !x.spell && ((_a = x.src) === null || _a === void 0 ? void 0 : _a.kind) === ((_b = a.src) === null || _b === void 0 ? void 0 : _b.kind) && ((_c = x.src) === null || _c === void 0 ? void 0 : _c.id) === ((_d = a.src) === null || _d === void 0 ? void 0 : _d.id) && all(x) === text; });
+    if (text === note || (text && !kin && numsIn(note, `${text} ${((_a = textOf(a)) === null || _a === void 0 ? void 0 : _a.up) || ''}`)))
+        return '';
+    return `${note[0].toUpperCase()}${note.slice(1)}${/[.!?]$/.test(note) ? '' : '.'}`;
 };
 export const sayLines = (t) => { var _a; return ([(t === null || t === void 0 ? void 0 : t.s) && ((_a = t.f) === null || _a === void 0 ? void 0 : _a.startsWith(t.s)) ? '' : t === null || t === void 0 ? void 0 : t.s, t === null || t === void 0 ? void 0 : t.f].filter(Boolean)); };
 export const pickText = (choiceId, o, from) => {

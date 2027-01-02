@@ -5,24 +5,27 @@ import { resPipsEl, leftOf } from '../res.js';
 import { scrollToBook } from '../book.js';
 import { bookOnItem } from './spell-book.js';
 import { DAMAGE, COINS, CONDITIONS } from '../../format/dict.js';
-import { castOf, offered, onClassList } from '../../format/hero.js';
+import { castOf } from '../../format/hero.js';
+import { offered, onList } from '../../format/allow.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { storeOnItem } from './store-item.js';
 import { infuseOnItem } from './infuse.js';
-import { coins, costWords, itemName, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
+import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
+import { itemName } from '../../core/item-name.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
+import { coinBoard, minus } from '../coin-board.js';
 import { tipRow } from '../tips.js';
-import { itemText } from '../../../texts/ru/items/index.js';
+import { itemWords } from '../texts.js';
 import { actRef, descSheet } from '../desc.js';
 import { tileOf, tileEl, wayTile } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
 import { pickList, setPicked, tray, settle, chooseOne, doneBtn, pickActs } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
-import { chargeBlock, itemSpells } from './charges.js';
+import { chargeBlock, itemSpells, whenLine, daysBack } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
 import { partHead } from '../heads.js';
 import { findBox, stepRow, textField, textArea, stepLine } from '../fields.js';
@@ -30,6 +33,7 @@ import { keepDraft } from '../draft.js';
 import { pickRow, rowList } from '../rows.js';
 import { hideRow } from '../party-mates.js';
 import { itemKey } from '../../core/see.js';
+import { shownBy } from '../../core/says.js';
 import { modeSwitch } from '../modes.js';
 import { sureAsk } from '../ask-box.js';
 import { throwOrUse } from '../throw-card.js';
@@ -204,22 +208,31 @@ export function moneySheet(ctx) {
             title: 'Деньги',
             sub: `всего на ${num(inCopper((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) / 100)} в золоте`,
             body: (box) => {
-                var _a, _b;
-                say(box, 'Монеты меняются кнопками. Обмен по правилам: 1 платиновая = 10 золотых, 1 золотая = 2 электрумовые = 10 серебряных, 1 серебряная = 10 медных. Пятьдесят любых монет весят фунт, это входит в груз.');
-                const rows = el('div', 'bg-coins');
-                for (const k of ['pp', 'gp', 'ep', 'sp', 'cp']) {
-                    const have = ((_b = (_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) === null || _b === void 0 ? void 0 : _b[k]) || 0;
-                    const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => {
-                        const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -have) || d });
-                        if (r.no)
-                            return;
+                let made = null;
+                box.append(coinBoard({
+                    money: () => { var _a; return ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) || {}; },
+                    hint: '«+» и «−» записывают найденное и потраченное. Пятьдесят любых монет весят фунт, это входит в груз.',
+                    steps: (k) => [-10, -1, 1, 10].map((d) => {
+                        var _a, _b;
+                        return stepBtn(d, () => {
+                            var _a, _b;
+                            const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -(((_b = (_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) === null || _b === void 0 ? void 0 : _b[k]) || 0)) || d });
+                            if (r.no)
+                                return;
+                            ctx.redraw();
+                            show();
+                        }, { num: true, off: d < 0 && !((_b = (_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) === null || _b === void 0 ? void 0 : _b[k]) });
+                    }),
+                    swap: (now, was) => ctx.stay('обмены делают подряд', () => {
+                        const back = !!was && made === ctx.hero;
+                        if (back)
+                            ctx.play({ t: 'undo', here: true });
+                        const d = back ? now : minus(now, was), r = d ? ctx.play({ t: 'money.add', ...d }) : {};
+                        made = ctx.hero;
                         ctx.redraw();
-                        show();
-                    }, { num: true, off: d < 0 && have === 0 })), num(have), { w: COIN_WORDS[k][2], cls: 'bg-coin' });
-                    row.dataset.coin = k;
-                    rows.append(row);
-                }
-                box.append(rows);
+                        return r.no ? 'Не получилось обменять, монеты на месте.' : undefined;
+                    }),
+                }).el);
             },
         });
     };
@@ -456,11 +469,12 @@ function usedWords(ctx, a, r, cmd = {}) {
 function useBlock(ctx, box, it, rec, show, out, shown = false) {
     var _a, _b, _c;
     const all = (ctx.sheet.acts || []).filter((a) => a.item === it.uid && !a.spell);
-    const auto = all.filter((a) => { var _a; const r = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a; return r.when || r.cost === 'auto'; });
-    const acts = all.filter((a) => !auto.includes(a));
-    if (auto.length) {
-        const names = [...new Set(auto.map((a) => { var _a; return (((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).n.replace(/: \d.*$/, ''); }))];
-        say(box, `${names.map((n) => `«${n}»`).join(', ')}: экран «Бой» предложит ${names.length > 1 ? 'их' : 'это'} сам, когда придёт время (после попадания или в ответ на событие).`);
+    const by = (who) => all.filter((a) => { var _a; return shownBy(((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a) === who; });
+    const acts = by('');
+    for (const [who, where] of [['fight', 'экран «Бой»'], ['rest', 'окно «Отдых»']]) {
+        const names = [...new Set(by(who).map((a) => { var _a; return (((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).n.replace(/: \d.*$/, ''); }))];
+        if (names.length)
+            say(box, `${names.map((n) => `«${n}»`).join(', ')}: ${where} предложит ${names.length > 1 ? 'их' : 'это'} сам${who === 'rest' ? 'о' : ''}, когда придёт время${who === 'rest' ? '' : ' (после попадания или в ответ на событие)'}.`);
     }
     if (!acts.length || shown)
         return;
@@ -468,6 +482,8 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
     const top = actsOf(box);
     for (const a of acts) {
         const raw = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a;
+        if (raw.when)
+            wrap.append(el('p', 'drawer-text', whenLine(raw)));
         if (raw.scroll !== undefined && !it.sp) {
             scrollPicker(ctx, wrap, it, raw, show, out);
             continue;
@@ -536,18 +552,19 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
         if (a.n && acts.length > 1)
             top.append(el('p', 'drawer-foot bg-use-n', a.n));
         top.append(...go);
+        const due = daysBack(ctx, a, show);
+        if (due)
+            top.append(due);
     }
     if (wrap.childNodes.length)
         box.append(wrap);
 }
 function scrollPicker(ctx, wrap, it, raw, show, out) {
-    var _a, _b;
     const lvl = raw.scroll;
     wrap.append(el('span', 'tk-field-n', lvl ? `Какое заклинание ${roman(lvl)} круга записано на свитке?` : 'Какой заговор записан на свитке?'));
     say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
-    const tce = ((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) === true;
     const lists = (ctx.sheet.spellcasting || []).map((x) => { var _a, _b; return [(_b = castOf(ctx.rules, x.cls, (_a = ctx.sheet.subs) === null || _a === void 0 ? void 0 : _a[x.cls])) === null || _b === void 0 ? void 0 : _b.list, x.adds]; }).filter((x) => x[0]);
-    const mine = (offered(ctx.rules.spells)).filter((s) => s.lvl === lvl && lists.some(([l, adds]) => onClassList(s, l, tce, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+    const mine = (offered(ctx.rules.spells)).filter((s) => s.lvl === lvl && lists.some(([l, adds]) => onList(ctx.hero, s, l, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
     if (!mine.length) {
         wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.'));
         return;
@@ -593,7 +610,7 @@ function curseBlock(ctx, box, it, rec, show, out) {
     const cu = rec.curse && rec.curse !== true ? rec.curse : {};
     const wrap = el('div', 'bg-own bg-curse');
     wrap.append(el('b', 'bg-curse-h', 'Проклятие'));
-    const own = (_a = itemText(rec.id)) === null || _a === void 0 ? void 0 : _a.c;
+    const own = (_a = itemWords(rec)) === null || _a === void 0 ? void 0 : _a.c;
     if (own)
         sayItem(wrap, own);
     else
@@ -625,7 +642,7 @@ function sayItem(box, text) {
 export function textBlock(box, it, rec, mean = []) {
     if (!rec || (it === null || it === void 0 ? void 0 : it.hid))
         return;
-    const t = itemText(rec.id);
+    const t = itemWords(rec);
     const wrap = el('div', 'bg-text');
     wrap.dataset.text = rec.id;
     const full = t ? t.f || t.s : rec.note ? rec.note[0].toUpperCase() + rec.note.slice(1) + '.' : '';
@@ -842,16 +859,16 @@ function givePart(box, { ctx, it, show, out }) {
         return;
     const n = (_b = it.n) !== null && _b !== void 0 ? _b : 1;
     const row = pickRow('Отдать в запасы партии', '', () => {
-        var _a;
+        var _a, _b;
         const send = (k) => give(it, k, () => { if (k < n)
             show();
         else
             ctx.drawer.hide(); })
             .then((why) => { if (why)
             out.textContent = why; });
-        const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: `Взять оттуда сможет любой из партии.${it.note ? ' ' + NOTE_STAYS : ''}`, yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
+        const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: `Взять оттуда сможет любой из партии.${it.note && !((_a = ctx.partyWhole) === null || _a === void 0 ? void 0 : _a.call(ctx)) ? ' ' + NOTE_STAYS : ''}`, yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
         if (n > 1)
-            (_a = card.querySelector('.ask-yes')) === null || _a === void 0 ? void 0 : _a.before(softBtn('Одну', () => card.run(() => send(1))));
+            (_b = card.querySelector('.ask-yes')) === null || _b === void 0 ? void 0 : _b.before(softBtn('Одну', () => card.run(() => send(1))));
     }, { go: true, cls: 'it-give' });
     box.append(row);
 }
@@ -931,6 +948,8 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
     const grip = gripOf(ctx, it);
     if (grip)
         put(grip.n, { t: 'item.wear', uid, slot: grip.slot }, true);
+    if (tune && rec.magic.risk)
+        box.append(el('p', 'drawer-text it-risk', rec.magic.risk));
     if (tune)
         put('Настроиться', { t: 'item.attune', uid, on: true }, soft || !worn && ways.length > 0);
 }
@@ -1121,7 +1140,7 @@ function actPrice(a) {
     if (a.use) {
         const on = [].concat(a.use.on);
         const times = a.use.n === 1 ? 'раз' : `${a.use.n} ${plural(a.use.n, 'раз', 'раза', 'раз')}`;
-        return `${times} ${on.includes('never') ? 'всего' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
+        return `${times} ${on.includes('never') ? 'всего' : on.includes('days') ? 'за срок из описания' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
     }
     return 'сколько угодно';
 }

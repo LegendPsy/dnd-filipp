@@ -102,7 +102,7 @@ export const other = [
             },
         ],
         note: 'студент Стриксхейвена берёт факультет своей предыстории' },
-    { id: 'strixhaven-mascot', n: 'Талисман Стриксхейвена', en: 'Strixhaven Mascot', book: 'scc', page: 37, pre: { lvl: 4, has: ['strixhaven-initiate'] },
+    { id: 'strixhaven-mascot', n: 'Талисман Стриксхейвена', en: 'Strixhaven Mascot', mods: [{ k: 'say.attack', v: 'вместо одной из атак талисман может ударить своей реакцией', if: '!spell' }], book: 'scc', page: 37, pre: { lvl: 4, has: ['strixhaven-initiate'] },
         spells: [{ id: 'find-familiar', how: 'known', ab: '$strixhaven-initiate-ab.ab', ritual: 'only' }],
         acts: [{ id: 'mascot-swap', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 2 }], note: 'поменяться местами с талисманом в 60 футах; ещё раз — за ячейку 2 круга или выше' }],
         note: '«Поиск фамильяра» — только ритуалом; фамильяр — талисман вашего факультета; вместо одной атаки действия Атака талисман атакует реакцией' },
@@ -154,7 +154,7 @@ export const other = [
             abPick('rune-shaper-ab'),
             spellPick('rune-shaper-runes', 'Руна', { ids: RUNE_SPELLS, lvl: [1] }, { ab: '$rune-shaper-ab.ab', use: 'long', slots: true, total: 'pb / 2', swap: 'level' }),
         ],
-        spells: [sp('comprehend-languages', '$rune-shaper-ab.ab', 'long', true)],
+        spells: [{ ...sp('comprehend-languages', '$rune-shaper-ab.ab', 'long', true), say: 'раз в день без ячейки и материала' }],
         note: 'рун известно: половина бонуса мастерства вниз (с 9 уровня две, с 17 — три); после продолжительного отдыха руны наносятся на предметы, их заклинания известны до следующего отдыха; руной без ячейки и материальных компонентов — раз за отдых; каждый новый уровень — можно заменить руну' },
     {
         id: 'initiate-of-high-sorcery', n: 'Посвящённый в Высшее волшебство', en: 'Initiate of High Sorcery', book: 'dsotdq', page: 32,
@@ -228,7 +228,7 @@ export const other = [
                 id: 'scion-of-the-outer-planes-plane', n: 'Внешний План',
                 from: {
                     opts: PLANES.map(([id, n, en, res, spell]) => ({
-                        id: `scion-${id}`, n, en, mods: [{ k: `res.${res}` }], spells: [cantrip(spell, SCION_AB)],
+                        id: `scion-${id}`, n, en, mods: [{ k: `res.${res}` }], spells: [{ ...cantrip(spell, SCION_AB), alter: [{ k: 'comp', v: 'ME' }] }],
                     })),
                 },
             },
@@ -248,7 +248,7 @@ export const other = [
             }],
         note: 'выпало 1 или 20 на к20 атаки или спасброска: к4 по таблице хаотических вспышек (ярость боя, поле помех 1к8 силовым полем, телепорт вместо ходьбы, воющие ветра — помеха спасброскам Мудрости в 15 футах); вспышка до конца следующего хода, новая — только после неё' },
     { id: 'outlands-envoy', n: 'Посол Внешних земель', en: 'Outlands Envoy', book: 'sato', page: 10, pre: { lvl: 4, has: ['scion-outlands'] }, asi: half(...AB6),
-        spells: [sp('misty-step', SCION_AB, 'long', true), sp('tongues', SCION_AB, 'long', true)],
+        spells: [sp('misty-step', SCION_AB, 'long', true), { ...sp('tongues', SCION_AB, 'long', true), alter: [{ k: 'comp', v: 'ME' }] }],
         note: '«Языки» этой чертой — без материальных компонентов' },
     { id: 'righteous-heritor', n: 'Праведный наследник', en: 'Righteous Heritor', book: 'sato', page: 11, pre: { lvl: 4, has: ['scion-good'] }, asi: half(...AB6),
         acts: [pbUses('soothe-pain', 'reaction', { when: ['damage', 'ally-damage'], range: 30, roll: '1d10 + pb', less: 'roll', note: 'вы или существо в 30 футах получает урон: урон меньше на выпавшее' })] },

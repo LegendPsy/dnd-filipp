@@ -3,11 +3,13 @@
 //
 // Раздел за дверью: семь строк, в каждой сказано, что мастер решил иначе. Внутри — всё, чем вообще владеют, плитками списка
 // выбора; нажал, и плитка сменила слово: «мастер разрешил», «мастер забрал», «по правилам». Числа — счётом «− 16 +».
+// Восьмая строка, «Второй класс», появляется, только когда есть что решать: герой не дотягивает до 13. Чаще это решение
+// записывают не здесь, а на листе «Чей уровень?» (ui/level.js), где оно понадобилось; здесь его видно и здесь забирают.
 // Собрано из готовых деталей каталога (дверь, строка, плитка выбора, шаг, поле), своего вида у окна нет.
 //
 // Что положено по книге и что меняется, решает ядро (core/gm.js): окно только спрашивает его и показывает ответ.
 import * as D from '../format/dict.js';
-import { OWN_N_MAX } from '../format/gm.js';
+import { gmNow, OWN_N_MAX } from '../format/gm.js';
 import { gmView } from '../core/gm.js';
 import { el } from './tabs/parts.js';
 import { stepBtn, addBtn, riskBtn } from './kit.js';
@@ -21,6 +23,7 @@ import { textField } from './fields.js';
 import { sureAsk } from './ask-box.js';
 import { signed, plural } from './words.js';
 import { PROF_CAT } from './tabs/character.js';
+import { levelerOf } from './level.js';
 
 /** @typedef {ReturnType<typeof gmView>} View */
 /** @typedef {import('../core/gm.js').GmDiff} Diff */
@@ -36,6 +39,7 @@ const PARTS = [
   ['armor', 'Доспехи', TAP],
   ['tool', 'Инструменты', TAP],
   ['lang', 'Языки', TAP],
+  ['cls', 'Второй класс', 'Разрешить, хотя характеристик не хватает.'],
 ];
 /** Виды инструментов: группа, свёрнутая под своим именем. @type {Record<string, string>} */
 const TOOLS = { music: 'Музыкальные', artisan: 'Ремесленные', kit: 'Наборы', thieves: 'Наборы', gaming: 'Игры', vehicle: 'Транспорт' };
@@ -50,12 +54,26 @@ export function gmName(ctx, k, id) {
   if (k === 'skill') return D.SKILLS[id].n;
   if (k === 'lang') return D.LANGS[id];
   if (k === 'num') return D.GM_NUMS[id].n;
+  if (k === 'cls') return ctx.rules.classes.get(id)?.n || id;
   return PROF_CAT[id] || ctx.rules.items.get(id)?.n || id;
 }
 
 /** Отличия героя от книги; решений нет — и считать нечего. @param {any} ctx @returns {Diff[]} */
 const diffs = (ctx) => (ctx.hero.build.gm?.length ? gmView(ctx.hero, ctx.rules).list : []);
 const inPart = (/** @type {string} */ p) => (/** @type {Diff} */ d) => d.k === p || (p === 'ab' && d.k === 'num');
+
+/**
+ * Классы, о которых есть что решать: не пускают одни характеристики или мастер уже разрешил. lack — чего не хватает, на плитку;
+ * own — требование не выполняет и свой класс. Второй класс за столом не берут вовсе («Домашние правила») — и решать нечего.
+ * @param {any} ctx @returns {{list: {id: string, lack: string}[], own: string}}
+ */
+function seconds(ctx) {
+  const given = new Set([...gmNow(ctx.hero.build.gm).values()].filter((g) => g.k === 'cls' && g.v > 0).map((g) => g.id));
+  const all = levelerOf(ctx.rules).classes(ctx.hero);
+  const list = all.filter((o) => o.gm || given.has(o.id)).map((o) => ({ id: o.id, lack: o.lack || '' }));
+  for (const { id } of list) given.delete(id);
+  return { list: [...list, ...[...given].map((id) => ({ id, lack: '' }))], own: list.length && all.off === 'own' ? all.ownWhy || '' : '' };
+}
 
 /** Что мастер решил в разделе, словами: «Разрешил: Лютня, Флейта». @param {any} ctx @param {string} p @param {Diff[]} all @returns {string[]} */
 function partSay(ctx, p, all) {
@@ -95,7 +113,7 @@ function gmSheet(ctx, after) {
       const rows = rowList(), foot = el('div', 'gm-foot');
       const draw = () => {
         const all = diffs(ctx);
-        rows.replaceChildren(...PARTS.map(([p, n, hint]) => {
+        rows.replaceChildren(...PARTS.filter(([p]) => p !== 'cls' || seconds(ctx).list.length).map(([p, n, hint]) => {
           const say = partSay(ctx, p, all);
           const r = pickRow(n, say.length ? say : 'По правилам', () => partSheet(ctx, p, n, hint, draw), { go: true });
           r.dataset.gm = p;
@@ -127,13 +145,14 @@ function tileSay(k, { now, was }) {
   return now === was ? (now ? 'по правилам' : '') : now ? 'мастер разрешил' : 'мастер забрал';
 }
 
-/** Плитка владения: нажатие меняет ступень на месте. @param {Page} pg @param {string} k @param {string} id @returns {import('./picks.js').Pick} */
-function flagTile(pg, k, id) {
+/** Плитка владения: нажатие меняет ступень на месте. @param {Page} pg @param {string} k @param {string} id @param {string} [none] что стоит под именем, пока решения нет @returns {import('./picks.js').Pick} */
+function flagTile(pg, k, id, none = '') {
   const n = gmName(pg.ctx, k, id), top = k === 'skill' ? 3 : 2;
-  const t = tileEl(tileOf(pg.ctx, { kind: 'opt', id, n, gist: tileSay(k, pg.view.state(k, id)) }), () => pg.send({ k, id, v: (pg.view.state(k, id).now + 1) % top }));
+  const say = () => tileSay(k, pg.view.state(k, id)) || none;
+  const t = tileEl(tileOf(pg.ctx, { kind: 'opt', id, n, gist: say() }), () => pg.send({ k, id, v: (pg.view.state(k, id).now + 1) % top }));
   const paint = () => {
     const s = pg.view.state(k, id);
-    setHint(t, tileSay(k, s));
+    setHint(t, say());
     setPicked(t, s.now > 0);
     t.classList.toggle('gm-diff', s.now !== s.was);
   };
@@ -190,6 +209,11 @@ const PAGE = {
   skill: (pg) => void pg.room.append(pickList('gm.skill', D.ABILITIES.flatMap((a) => Object.keys(D.SKILLS).filter((s) => D.SKILLS[s].ab === a)).map((s) => flagTile(pg, 'skill', s)), { find: false })),
   weapon: weaponPage,
   tool: (pg) => toolPage(pg),
+  cls: (pg) => {
+    const { list, own } = seconds(pg.ctx);
+    if (own) pg.room.append(el('p', 'drawer-text', own));
+    pg.room.append(pickList('gm.cls', list.map((o) => flagTile(pg, 'cls', o.id, o.lack)), { find: false }));
+  },
   lang: (pg) => {
     const has = new Set([...pg.view.have('lang'), ...pg.view.list.filter((d) => d.k === 'lang').map((d) => d.id)]);
     pg.room.append(pickList('gm.lang', Object.keys(D.LANGS).map((id, i) => ({ ...flagTile(pg, 'lang', id), g: has.has(id) ? 'on' : i < LANG_COMMON ? 'a' : i < LANG_RARE ? 'b' : 'c' })), {
@@ -278,7 +302,7 @@ function abPage(pg) {
       line('num', 'hp.max', (s) => s.hp.max, { min: 1, max: 999 }),
       line('num', 'ac', (s) => s.ac, { min: 1, max: 40 }),
       line('num', 'init', (s) => s.init, { min: -20, max: 40, say: signed }),
-      line('num', 'speed.walk.add', (s) => s.speed.walk, { step: D.GM_NUMS['speed.walk.add'].step, min: 0, max: 200 }),
+      line('num', 'speed.walk.add', (s) => s.speed.walk ?? 0, { step: D.GM_NUMS['speed.walk.add'].step, min: 0, max: 200 }),
     ]),
   );
 }

@@ -10,7 +10,7 @@ export const pactBoons = [
     boon('pact-of-the-blade', 'Договор клинка', 'Pact of the Blade', {
         acts: [{
                 id: 'pact-weapon', n: 'Оружие договора', cost: 'action',
-                eff: { id: 'pact-weapon', dur: 'disp', weapon: { as: 'pact' }, mods: [{ k: 'atk.magic' }, { k: 'weapon.prof' }, { k: 'atk.weapon', v: 1, if: 'own:improved-pact-weapon & !bonus' }, { k: 'dmg.weapon', v: 1, if: 'own:improved-pact-weapon & !bonus' }] },
+                eff: { id: 'pact-weapon', dur: 'disp', weapon: { as: 'pact', make: { range: 'melee', also: { own: 'improved-pact-weapon', ids: ['shortbow', 'longbow', 'light-crossbow', 'heavy-crossbow'] } } }, mods: [{ k: 'atk.magic' }, { k: 'weapon.prof' }, { k: 'atk.weapon', v: 1, if: 'own:improved-pact-weapon & !bonus' }, { k: 'dmg.weapon', v: 1, if: 'own:improved-pact-weapon & !bonus' }] },
                 note: 'рукопашное оружие на выбор в пустой руке; вы им владеете; считается магическим; пропадает дальше 5 футов дольше минуты, при новом создании, по вашему слову или при смерти',
             }],
         note: 'часовой ритуал (можно во время короткого отдыха) делает оружием договора магическое оружие, которое вы держите; не артефакт и не разумное',

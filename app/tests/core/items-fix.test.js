@@ -7,7 +7,7 @@ const get = (/** @type {string} */ id) => /** @type {any} */ (items.find((i) => 
 const mod = (/** @type {any} */ it, /** @type {string} */ k) => (it.mods || []).filter((/** @type {any} */ m) => m.k === k);
 
 test('Незерийское кольцо: +1 к спасброскам, не +4', () => {
-  assert.deepEqual(mod(get('netherese-ring-of-protection'), 'save.all'), [{ k: 'save.all', v: 1 }]);
+  assert.deepEqual(mod(get('netherese-ring-of-protection'), 'save.all').filter((/** @type {any} */ m) => !m.if), [{ k: 'save.all', v: 1 }]);
 });
 test('Руидиевый доспех: +1 к КД нет, плавание со скоростью ходьбы', () => {
   const it = get('ruidium-armor');

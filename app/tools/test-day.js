@@ -7,7 +7,7 @@
 //   PLAN='…' node tools/test-day.js --run day-1 запустить одну машину из такого списка
 //
 // Ни одна проверка здесь не удалена и не ослаблена: чего нет днём, то есть ночью. Как выбирается (правило «не ясно — бери больше»):
-//  1. Проверки без браузера (правила, ядро, хранение) идут всегда: они быстрые, одна машина.
+//  1. Проверки без браузера (правила, ядро, хранение) идут всегда: они быстрые, одна машина. Долгая среди них одна, она в NIGHT.
 //  2. Файл приложения, про который ничего особенного не сказано, задевает ВСЕ экраны: идут все экраны, кроме NIGHT.
 //     Так нарочно: за декабрь правка одного экрана чаще всего ломала проверку соседнего.
 //  3. Отдельный уголок приложения (AREAS): его экраны и общий набор COMMON.
@@ -34,7 +34,7 @@ const T = (dir, names) => names.trim().split(/\s+/).map((n) => `tests/${dir}/${n
 
 /** Общий набор: лист, бой, броски, сумка и обходы всех экранов. Его берёт и правка одного уголка. */
 export const COMMON = [
-  ...T('ui', 'sweep same-buttons no-latin touch rows tile-size css-has skin-clean sheet sample fight fight-read attack-quick'),
+  ...T('ui', 'sweep same-buttons no-latin touch rows tile-size css-has skin-clean frame-safe sheet sample fight fight-read attack-quick'),
   ...T('ui', 'use-close roll-ask asks desc char2 magic2 gear bag one-sign'),
   ...T('shell', 'loader phones viewport'),
 ];
@@ -49,9 +49,9 @@ export const AREAS = [
   { what: 'главное меню', re: /^engine\/ui\/(home\/|home\.js|home-sheet\.js|home-menu\.css)/, tests: T('ui', 'home home-parts account sweep-screens hero-safe hero-corners wide wide-keys drawer-back party-mates') },
   { what: 'создание героя', re: /^engine\/ui\/create\//, tests: T('ui', 'create sweep-screens home raise repick path level level-all win-back hero-safe marks desc-audit tile-marks card-leave wide') },
   { what: 'партия', re: /^engine\/(ui\/party(-mates)?\.(js|css)|store\/party)/, tests: T('ui', 'party party-mates party-live gaps tab-order tabbar2 summon2 sweep-drawers wide window-back') },
-  { what: 'скины', re: /^skins\/(?!base\/|cut\/|fonts\/)[^/]+\//, tests: [...T('ui', 'dress res-icons res side2 tabbar2 show one-sign'), ...T('shell', 'fresh update whole')] },
+  { what: 'скины', re: /^skins\/(?!base\/|cut\/|fonts\/)[^/]+\//, tests: [...T('ui', 'dress frame-safe res-icons res side2 tabbar2 show one-sign'), ...T('shell', 'fresh update whole')] },
   { what: 'витрина', re: /^tools\/show\//, tests: T('ui', 'show'), bare: true },
-  { what: 'инструменты', re: /^tools\/(ledger|phones|robots|sql|fx)\/|^tools\/(ledger|fx-list|mech-audit|refuse-census|perf|frames|relief|make-icons|srd-index|guard-pr|guard-stamp|test-part|test-day|night)\.js$|^tools\/[^/]+\.py$/, tests: [], bare: true },
+  { what: 'инструменты', re: /^tools\/(ledger|phones|robots|sql|fx)\/|^tools\/(ledger|fx-list|mech-audit|refuse-census|mix-walk|table-arg|perf|frames|relief|make-icons|srd-index|guard-pr|guard-stamp|test-part|test-day|night)\.js$|^tools\/[^/]+\.py$/, tests: [], bare: true },
   { what: 'данные проверок', re: /^tests\/(sources|sql|format)\//, tests: [], bare: true },
   { what: 'документы', re: /\.md$/, tests: [], bare: true },
 ];
@@ -64,6 +64,8 @@ export const NIGHT = [
   { what: 'обучение на остальных экранах (на телефоне оно идёт и днём)', tests: /^tests\/ui\/learn-(small2?|tablet2?|desk2?|own)\.test\.js$/, when: /^engine\/ui\/learn\// },
   { what: 'кнопки использования во всех шторках', tests: /^tests\/ui\/sweep-acts\.test\.js$/, when: /^engine\/ui\/(cards|foot|buttons|tile)\.(js|css)$/ },
   { what: 'все расы и предыстории в «Отыгрыше»', tests: /^tests\/ui\/talk2\.test\.js$/, when: /^engine\/ui\/tabs\/(talk|character)|^(texts\/ru|rules\/2014)\/(races|backgrounds)\// },
+  // каждый день идёт его быстрая часть, tests/rules/mix-walk.test.js
+  { what: 'все столы из правил 2014 и 2024 (робот смесей)', tests: /^tests\/rules\/mix-walk-all\.test\.js$/, when: /^rules\/(table\.js$|2024\/.*\.js$)|^engine\/format\/allow\.js$|^engine\/core\/(table|level-fit)\.js$|^tools\/mix-walk\.js$/ },
   { what: 'урон и кубики живой панели', tests: /^tests\/body\/(damage-.*|dice-carry|dice-stand|motes-stand|stand)\.test\.js$/, when: /^engine\/(body|ui\/roll-fx)\/|^engine\/core\/dice\.js$|^stand\/[^/]+$|^tools\/(stand-pages|static-server)\.js$/ },
 ];
 
@@ -71,6 +73,7 @@ export const NIGHT = [
 const SLICES = /** @type {Record<string, {patterns: string[], min: number[], night?: number, when?: RegExp}>} */ ({
   'tests/ui/sweep.test.js': { patterns: ['часть 1 из 3', 'часть 2 из 3', 'часть 3 из 3'], min: [2.8, 2.8, 2.8, 0.1] },
   'tests/ui/refuse.test.js': { patterns: ['ни нажатий в пустоту — чародей$', 'ни нажатий в пустоту — друидка$'], min: [9, 6, 0.4], night: 2, when: /^engine\/ui\/(refuse|hint)\.js$|^engine\/core\/go\.js$/ },
+  'tests/rules/mix-walk-all.test.js': { patterns: ['часть 1 из 2$'], min: [9, 9] },
   'tests/ui/sweep-acts.test.js': { patterns: ['во всех шторках — (чародей|art20|berserk)$'], min: [9.5, 7.8] },
 });
 
@@ -81,7 +84,7 @@ const LIVE_LIST = /^engine\/ui\/live\/parts\/(index|mats|rolls)\.js$/;
 
 /** Минуты на GitHub (два прогона 2026-12-31); только чтобы ровно разложить по машинам. Не названные короткие. @type {Record<string, number>} */
 const TIME = {
-  'ui/sweep-acts': 17.3, 'ui/refuse': 16, 'ui/sweep': 8.6, 'body/dice-carry': 7.2, 'ui/learn-tablet': 6.5, 'ui/learn-tablet2': 6.4, 'ui/talk2': 6.2,
+  'ui/sweep-acts': 17.3, 'rules/mix-walk-all': 18, 'ui/refuse': 16, 'ui/sweep': 8.6, 'body/dice-carry': 7.2, 'ui/learn-tablet': 6.5, 'ui/learn-tablet2': 6.4, 'ui/talk2': 6.2,
   'ui/learn-desk': 6, 'ui/learn-phone2': 6, 'ui/show': 5.7, 'ui/learn-small2': 5.6, 'ui/learn-phone': 5.5, 'ui/sweep-drawers': 5.5, 'ui/learn-desk2': 5.2,
   'ui/account': 4.9, 'ui/learn-small': 4.9, 'ui/learn-own': 4.6, 'ui/same-buttons': 4.6, 'ui/side2': 4.5, 'ui/auto-mark': 4.4, 'ui/char2': 4.3,
   'ui/window-back': 3.8, 'ui/tile-marks': 3.6, 'ui/magic2': 3.2, 'ui/use2': 3, 'ui/leave': 2.9, 'ui/roll2': 2.8, 'ui/summon2': 2.8, 'ui/use-close': 2.8,
@@ -92,7 +95,7 @@ const TIME = {
   'ui/rows': 1.2, 'ui/tap-ios': 1.2, 'ui/wide-keys': 1.1, 'body/perf': 1, 'ui/desc-audit': 1, 'ui/own-fighters': 1, 'ui/roll-idle': 1, 'ui/tabbar2': 1,
   'ui/win-back': 1, 'ui/own-mages': 0.9, 'ui/swipe-drag': 0.9, 'body/stand': 0.8, 'ui/attack-quick': 0.8, 'ui/cards': 0.8, 'ui/empowered': 0.8,
   'ui/fight-read': 0.8, 'ui/level': 0.8, 'ui/not-lost': 0.8, 'ui/own-artificer': 0.8, 'ui/own-item': 0.8, 'ui/party': 0.8, 'ui/soul-astral-foe': 0.8,
-  'ui/twin-shot': 0.8, 'body/dice-stand': 0.7, 'ui/card-insides': 0.7, 'ui/create': 0.7, 'ui/drawer-acts': 0.7, 'ui/fight': 0.7, 'ui/hero-corners': 0.7,
+  'ui/fx-cost': 1.2, 'ui/twin-shot': 0.8, 'body/dice-stand': 0.7, 'ui/card-insides': 0.7, 'ui/create': 0.7, 'ui/drawer-acts': 0.7, 'ui/fight': 0.7, 'ui/hero-corners': 0.7,
   'ui/mode-once': 0.7, 'ui/roll-boost': 0.7, 'ui/tab-order': 0.7, 'shell/old-phones': 0.6, 'shell/virtual-phones': 0.6, 'ui/card-leave': 0.6,
   'ui/consumables': 0.6, 'ui/dress': 0.6, 'ui/home': 0.6, 'ui/now-sheet-layout': 0.6, 'ui/path': 0.6, 'ui/rage-echo-ward-drake': 0.6, 'ui/raise': 0.6,
   'ui/surge-way': 0.6,
@@ -164,8 +167,8 @@ export function pick(paths, dir = APP) {
   if (app.some((p) => /^(package(-lock)?\.json|tsconfig[^/]*\.json)$/.test(p))) { say('изменились инструменты проверок: идёт всё'); return done('full', all); }
 
   const { uses, usedBy } = links(dir), have = new Set(all);
-  const isBrowser = (/** @type {string} */ f) => reach(uses, f).has('tests/helpers/browser.js') || /from 'playwright'/.test(readFileSync(join(dir, f), 'utf8'));
-  const browser = all.filter(isBrowser), plain = all.filter((f) => !browser.includes(f)), live = all.filter((f) => LIVE_TEST.test(f));
+  const isBrowser = (/** @type {string} */ f) => reach(uses, f).has('tools/closed-browser.js') || /from 'playwright'/.test(readFileSync(join(dir, f), 'utf8'));
+  const browser = all.filter(isBrowser), plain = all.filter((f) => !browser.includes(f) && !NIGHT.some((n) => n.tests.test(f))), live = all.filter((f) => LIVE_TEST.test(f));
   const heavy = (/** @type {string} */ f) => LIVE_TEST.test(f) || NIGHT.some((n) => n.tests.test(f));
   const out = new Set(plain);
   const add = (/** @type {string[]} */ list) => { for (const f of list) if (have.has(f)) out.add(f); };

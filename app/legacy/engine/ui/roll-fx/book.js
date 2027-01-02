@@ -32,7 +32,7 @@ export function lineOf(e, rules, name = '', active = []) {
     var _a, _b, _c, _d, _e, _f, _g;
     const id = String(e.of || ''), sp = (_b = (_a = rules === null || rules === void 0 ? void 0 : rules.spells) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id), act = (_e = (_d = (_c = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, id)) === null || _e === void 0 ? void 0 : _e.a;
     let m = e.kind === 'heal' || e.kind === 'hd' ? 'heal' : (e.tags || []).find((t) => /^(fire|cold|elec|acid|poi|snd|force|necro|rad|psy|slash|pierce|blunt)$/.test(t)) || 'blunt';
-    const plain = (x) => x.replace(/-(2022|2024)$/, ''), base = plain(id);
+    const plain = (x) => x.replace(/-20\d\d$/, ''), base = plain(id);
     const own = id === 'unarmed' ? ((_f = active.find((x) => x.startsWith('body:'))) === null || _f === void 0 ? void 0 : _f.slice(5)) || '' : '';
     let line = (own && (BOOK[own] || BOOK[plain(own)])) || BOOK[id] || BOOK[base] || null;
     const phys = m === 'slash' || m === 'pierce' || m === 'blunt';

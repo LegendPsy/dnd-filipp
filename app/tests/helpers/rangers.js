@@ -1,5 +1,5 @@
 // Следопыты всех архетипов для эффектов умений (порция 3.7): один и тот же герой, меняются архетип и умения «Котла Таши».
-const KIT = [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }];
+const KIT = [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrow', n: 40 }];
 /** @param {string} e @param {string} l */
 const foe = (e, l) => ({ 'favored-enemy-type': [`favored-enemy-${e}`], 'favored-enemy-lang': [l] });
 /** @param {string} t */

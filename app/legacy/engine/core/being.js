@@ -8,3 +8,4 @@ export function poolOf(x, id) {
 }
 export const poolLeft = (s, p) => (p.end ? Math.ceil : Math.floor)(Math.max(0, p.n - (s.pool || 0)) / p.cost);
 export const hardy = (p, n, used) => !!p.hardy && !used && n > 0 && n <= p.hardy;
+export const NO_MOVE = ['grappled', 'restrained', 'paralyzed', 'petrified', 'stunned', 'unconscious'];

@@ -7,7 +7,7 @@ import { modeSwitch } from '../modes.js';
 import { factBox } from '../nums.js';
 import { actsOf } from '../drawer.js';
 import { costOpen, turnState } from '../tile.js';
-import { actText } from '../../../texts/ru/describe.js';
+import { textsOf } from '../texts.js';
 import { RAGE, rageAsks, rageHolds, raging } from '../../core/rage.js';
 import { noLine } from './fight.js';
 import { liftText } from '../lifts.js';
@@ -76,7 +76,7 @@ export function rageOpen(ctx, a) {
     body: (/** @type {HTMLElement} */ box) => {
       box.append(factBox([[hold ? 'Держится' : 'В этот ход', hold ? 'сама, пока вы в сознании' : why ? `держится: ${why}` : fight ? 'ещё ничего не записано' : 'боя нет']]));
       if (!hold) p(box, 'Чтобы она не погасла, до конца своего хода атакуйте врага, промах тоже считается. Или пусть вас ранят. Если приложение не видело ни того, ни другого, в конце хода оно спросит.');
-      const t = actText(a), better = liftText(ctx, a);
+      const t = textsOf(ctx.rules).act(a), better = liftText(ctx, a);
       if (better) sayMarked(box, better);
       if (t?.f || t?.s) sayMarked(box, t.f || t.s);
       const out = el('p', 'ft-note');

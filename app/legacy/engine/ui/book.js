@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/book.js
-import { offered } from '../format/hero.js';
+import { offered, works } from '../format/allow.js';
 import { bookRule } from '../core/book.js';
 import { say } from './tabs/parts.js';
 import { softBtn } from './kit.js';
@@ -16,9 +16,8 @@ export function copyable(ctx, cls) {
     if (!rule)
         return [];
     const have = new Set(ctx.sheet.book[cls]);
-    const books = Array.isArray(ctx.hero.books) ? ctx.hero.books : null;
     return (offered(ctx.rules.spells))
-        .filter((s) => s.lvl >= 1 && s.lvl <= rule.max && !have.has(s.id) && rule.ok(s) && (!books || !s.book || books.includes(s.book)))
+        .filter((s) => s.lvl >= 1 && s.lvl <= rule.max && !have.has(s.id) && rule.ok(s) && works(ctx.hero, s))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'));
 }
 export function scrollToBook(ctx, box, it, out) {

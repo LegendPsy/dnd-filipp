@@ -155,12 +155,12 @@ const SEED = {
     ],
 };
 const pq = q.get('party');
-const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off' });
+const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off', old: pq === 'old' });
 (window).partyServer = fake;
 const live = makeLive({ Socket: fakeSockets({ rings: fake.rings }).Socket });
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage, live };
-const show = (more = {}) => ((window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, learn, ...more, archive: q.has('archive'), right: q.get('right') || 'magic' }));
-const learn = makeLearn(root, { rules: standRules(), show: (t) => show({ journal: (window).APP_SHEET.journal, tab: t }) });
+const show = (more = {}) => ((window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(hero), tab, party, learn, ...more, archive: q.has('archive'), right: q.get('right') || 'magic' }));
+const learn = makeLearn(root, { get rules() { return standRules((window).APP_SHEET.journal.hero); }, show: (t) => show({ journal: (window).APP_SHEET.journal, tab: t }) });
 wearLook(q.has('skin') ? wholeLook(q.get('skin') || '') : savedLook()).then(() => {
     show();
     document.documentElement.dataset.ready = '1';

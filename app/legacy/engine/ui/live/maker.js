@@ -3,7 +3,7 @@
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { plate } from './stones.js';
 import { items } from './things.js';
-import { itemName } from '../words.js';
+import { itemName } from '../../core/item-name.js';
 import { iconOf } from '../tabs/bag.js';
 import { OWN, dusk, iconPen, over, spot, tileOfItem, used } from './pen.js';
 const INF = /^infuse-(?!item$)/, HOMUNCULUS = /homunculus/;

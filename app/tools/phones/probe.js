@@ -147,6 +147,33 @@ export function probe() {
       const el = vis[Math.min(nth || 0, vis.length - 1)], s = seen(el), p = s && free(el, s);
       return { ok: true, x: p && p.x, y: p && p.y, on: say(el), count: vis.length, scrolled: scrolled, text: text };
     },
+    /** Где на экране должны быть видны подписи кнопок: по этим местам снимок сверяют со страницей. */
+    inks: () => {
+      const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+      while (walk.nextNode() && out.length < 80) {
+        const n = walk.currentNode, el = /** @type {any} */ (n.parentElement), text = (n.nodeValue || '').replace(/\s+/g, ' ').trim();
+        if (text.length < 2 || !clicky(el) || !seen(el)) continue;
+        let see = 1;
+        for (let p = el; p; p = p.parentElement) see *= +getComputedStyle(p).opacity;
+        if (see < 0.35) continue;
+        range.selectNodeContents(n);
+        const r = range.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        // подпись целиком на экране и ничем не закрыта ни в середине, ни по краям
+        if (r.width < 12 || r.height < 8 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) continue;
+        if ([[x, y], [r.left + 3, y], [r.right - 3, y]].some((p) => cover(el, p[0], p[1]))) continue;
+        out.push({ text: text.slice(0, 40), x: r.left, y: r.top, w: r.width, h: r.height });
+      }
+      return out;
+    },
+    /** Отметка у левого края: пока её цвета нет на настоящем снимке, экран показывает прошлое. Без цвета: убрать. @param {string} [color] */
+    flag: (color) => {
+      let f = /** @type {any} */ (document.getElementById('phone-flag'));
+      if (!color) { if (f) f.remove(); return null; }
+      if (!f) { f = document.createElement('i'); f.id = 'phone-flag'; document.documentElement.appendChild(f); }
+      f.style.cssText = 'position:fixed;left:0;top:50%;width:5px;height:12px;z-index:2147483647;pointer-events:none;background:' + color;
+      const r = f.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
     mark: () => {
       const v = /** @type {any} */ (window).visualViewport;
       return { n: log.length ? log[log.length - 1].t : -1, changes: changes, errors: errors.length, zoom: v ? v.scale : 1, zx: v ? v.offsetLeft : 0, zy: v ? v.offsetTop : 0 };
@@ -217,4 +244,38 @@ export function probe() {
     },
   };
   return true;
+}
+
+/**
+ * Дождаться видеокарты в конце каждого кадра. Эмулятор андроида показывает холст, не дождавшись, пока он дорисуется:
+ * в меню вместо горы были чёрные куски. Что рисуется, не меняется, меняется только, когда это видно.
+ * Ставится в страницу до её кода, записи старые (Chrome 83).
+ */
+export function finishFrames() {
+  /** @type {any} */ const w = window;
+  if (w.__finish) return;
+  w.__finish = true;
+  /** @type {any[]} */ const all = [];
+  const px = new Uint8Array(4), get = HTMLCanvasElement.prototype.getContext, raf = w.requestAnimationFrame;
+  HTMLCanvasElement.prototype.getContext = /** @type {any} */ (function (/** @type {string} */ kind) {
+    // @ts-ignore холст тот, у которого спросили
+    const g = get.apply(this, arguments);
+    if (g && /webgl/.test(kind) && all.indexOf(g) < 0) all.push(g);
+    return g;
+  });
+  w.requestAnimationFrame = (/** @type {any} */ f) => raf.call(w, (/** @type {number} */ t) => {
+    try { f(t); } finally {
+      for (let i = all.length - 1; i >= 0; i--) {
+        const g = all[i];
+        if (g.isContextLost()) { all.splice(i, 1); continue; }
+        const two = typeof g.texStorage2D === 'function', at = two ? g.READ_FRAMEBUFFER : g.FRAMEBUFFER;
+        const fb = g.getParameter(two ? g.READ_FRAMEBUFFER_BINDING : g.FRAMEBUFFER_BINDING), pack = two ? g.getParameter(g.PIXEL_PACK_BUFFER_BINDING) : null;
+        if (fb) g.bindFramebuffer(at, null);
+        if (pack) g.bindBuffer(g.PIXEL_PACK_BUFFER, null);
+        g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px);
+        if (pack) g.bindBuffer(g.PIXEL_PACK_BUFFER, pack);
+        if (fb) g.bindFramebuffer(at, fb);
+      }
+    }
+  });
 }

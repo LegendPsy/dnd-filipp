@@ -6,6 +6,7 @@
 import { DAMAGE } from '../format/dict.js';
 import { plural, roman, span } from './words.js';
 
+
 const ft = (/** @type {number} */ n) => `${n} ${plural(n, 'фут', 'фута', 'футов')}`;
 const beings = (/** @type {number} */ n) => plural(n, 'существа', 'существ', 'существ');
 const hits = (/** @type {number} */ n, /** @type {any} */ thp) => (thp ? plural(n, 'временный хит', 'временных хита', 'временных хитов') : plural(n, 'хит', 'хита', 'хитов'));
@@ -34,6 +35,7 @@ export const SAID = {
   'save.dis': { hold: true, say: (x) => (x.v === 'all' ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : 'Скажите мастеру: одна цель на ваш выбор бросает первый спасбросок с помехой.') },
   protect: { hold: true, say: (x) => `Скажите мастеру: до ${x.v} ${beings(x.v)} на ваш выбор сами проходят спасбросок${(x.cmd.opts?.with || []).includes('sculpt-spells') ? ' и не получают урона' : ''}.` },
   range: { say: (x) => farther(x.far ?? x.rec.range, Number(x.v) || 2) },
+  'range.add': { say: (x) => { const r = x.far ?? x.rec.range; return typeof r === 'number' ? `Дальность ${ft(r + Number(x.v))} вместо ${r}.` : r === 'touch' ? farther(r, 1) : `Дальность ещё +${ft(Number(x.v))}.`; } },
   target: { hold: true, say: (x) => (x.cast.twin && x.rec.atk ? '' : x.rec.heal !== undefined ? 'Целей две: каждая получает столько же, назовите обе мастеру.' : 'Целей две: назовите обе мастеру.') },
   time: { say: (x) => ({ bonus: 'Накладывается бонусным действием.', reaction: 'Накладывается реакцией.', action: 'Накладывается действием.' }[/** @type {'bonus'} */ (x.v)] || '') },
   dur: { say: (x) => `Длится вдвое дольше: ${span(String(x.v))}.` },
@@ -70,6 +72,7 @@ export function tellOf(ctx, r, cmd = {}) {
     if (cast.two && !cast.twin) put(twoWords(cast.two));
   }
   // кости брошены как обычно, а кому-то из целей положено наибольшее (Круг смертности, Маяк надежды)
+  if (r.out?.healBack) put(`Вы лечили другого и вылечились сами: ${r.out.healBack} ${hits(r.out.healBack, false)} (${(ctx.sheet.changes?.get('heal.back', undefined, ctx.sheet.hpOk) || []).map((/** @type {any} */ m) => m.src?.n).filter(Boolean).join(', ') || 'ваше умение'}).`, true);
   const full = r.out?.healFull;
   if (full) put(`Если лечите того, ${full.who.join(' или ')}, он получает сразу ${full.n} ${hits(full.n, false)}: кубики для него не считаются.`, true);
   // умения, которым есть что сказать об этом уроне или заклинании: Громовой удар, Неотвратимое разрушение, Гравитационный колодец
@@ -85,10 +88,18 @@ export function tellOf(ctx, r, cmd = {}) {
     // без кубиков окно ушло бы раньше, чем игрок прочтёт, сколько хитов назвать
     const rolls = [...(cast?.rolls || []), ...(r.out?.use?.rolls || [])].map((id) => (ctx.hero.log || []).find((/** @type {any} */ e) => e.id === id)).filter((e) => e && (e.kind === 'heal' || e.kind === 'thp'));
     if (def.healAll) put('Цель получает все свои хиты, скажите мастеру.', true);
-    else if (rolls.length) put('Себе вы ничего не взяли: назовите мастеру, кому эти хиты.', rolls.every((e) => !e.dice?.length));
+    else if (rolls.length) put(r.out.healBack ? 'Число на кубиках назовите мастеру: это хиты того, кого вы лечили.' : 'Себе вы ничего не взяли: назовите мастеру, кому эти хиты.', rolls.every((e) => !e.dice?.length));
   }
   // число без кубиков (половина уровня: «Отражающий покров»): окна броска нет, и без этих слов игрок его не увидит
   const flat = [...(cast?.rolls || []), ...(r.out?.use?.rolls || [])].map((id) => (ctx.hero.log || []).find((/** @type {any} */ e) => e.id === id)).filter((e) => e?.kind === 'dmg' && !e.me && !e.dice?.length && e.total > 0);
+  // урон умения, сработавшего вместе с заклинанием, называет себя сам: чей, кому и какой (Сердце шторма)
+  for (const e of flat.filter((x) => cast && x.of !== cast.spell)) {
+    const a = ctx.rules.acts.get(e.of)?.a, t = (a?.dmg || []).flatMap((/** @type {any} */ d) => (Array.isArray(d.t) ? d.t : []));
+    if (!a) continue;
+    const kinds = (t.length ? t : e.tags || []).map((/** @type {string} */ k) => String(DAMAGE[/** @type {'fire'} */ (k)] || '').toLowerCase()).filter(Boolean);
+    put(`${a.n || ctx.sheet.acts.find((/** @type {any} */ x) => x.id === e.of)?.n}: ${e.total} урона (${kinds.join(' или ')}${kinds.length > 1 ? ', на выбор' : ''})${a.area?.size ? ` в ${a.area.size} футах от вас` : ''}${a.note ? `, ${a.note}` : ''}. Скажите мастеру.`, true);
+    flat.splice(flat.indexOf(e), 1);
+  }
   if (flat.length && !r.out?.foes) put(`Назовите урон мастеру: ${flat.map((e) => `${e.total}${e.tags?.[0] in DAMAGE ? ` (${DAMAGE[/** @type {'fire'} */ (e.tags[0])].toLowerCase()})` : ''}`).join(', ')}.`, true);
   return { lines, hold };
 }

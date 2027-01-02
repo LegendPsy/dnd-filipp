@@ -81,6 +81,27 @@ const HEROES = {
   [it('longsword', { eq: 'main', rdy: true }), it('shield', { eq: 'shield' }), it('studded-leather-armor', { eq: 'armor' }), it('smiths-tools')]),
 };
 
+/** Правило мастера «Второй класс» включено. @param {any} h */
+const multi = (h) => { h.house.opt.multi = true; return h; };
+Object.assign(HEROES, {
+  // ДВА КЛАССА. Паладин и жрец: «Лечение ран» готово у обоих, а числа у каждого свои; кости хитов к10 и к8
+  two: () => multi(hero({ str: 13, dex: 10, con: 13, int: 9, wis: 15, cha: 13 }, [...lv('paladin', [
+    { 'paladin-skills': ['athletics', 'insight'] }, { 'paladin-style': ['defense'] }, {},
+  ], 'oath-of-devotion'), ...lv('cleric', [
+    { 'cleric-cantrips': ['sacred-flame', 'guidance', 'light'] }, {}, {},
+  ], 'light-domain', 1).map((e) => ({ ...e, hp: 'avg' }))], { hp: { cur: 22, temp: 0 },
+    prep: { paladin: ['cure-wounds', 'bless', 'shield-of-faith'], cleric: ['cure-wounds', 'guiding-bolt', 'healing-word', 'aid', 'spiritual-weapon', 'hold-person'] } },
+  [it('longsword', { eq: 'main', rdy: true }), it('shield', { eq: 'shield' }), it('chain-mail', { eq: 'armor' }), it('emblem', { eq: 'belt' })])),
+  // чародей и колдун: обычные ячейки рядом с ячейками договора
+  pacts: () => multi(hero(CHA, [...lv('sorcerer', [
+    { 'sorcerer-skills': ['arcana', 'insight'], 'sorcerer-cantrips': ['fire-bolt', 'mage-hand', 'prestidigitation', 'minor-illusion'], 'sorcerer-spells': ['magic-missile', 'shield'] },
+    { 'sorcerer-spells': ['mage-armor'] }, { 'sorcerer-spells': ['scorching-ray'], metamagic: ['quickened', 'subtle'] },
+  ], 'draconic-bloodline', 1).map((e, i) => (i ? e : { ...e, picks: { ...e.picks, 'draconic-ancestor': 'red' } })), ...lv('warlock', [
+    { 'warlock-cantrips': ['eldritch-blast', 'chill-touch'], 'warlock-spells': ['hex', 'hellish-rebuke'] },
+    { 'warlock-spells': ['armor-of-agathys'], invocations: ['agonizing-blast', 'devils-sight'] }, { 'warlock-spells': ['misty-step'], 'pact-boon': ['pact-of-the-blade'] },
+  ], 'fiend', 1).map((e) => ({ ...e, hp: 'avg' }))], { hp: { cur: 38, temp: 0 } }, [it('dagger', { eq: 'main', rdy: true }), it('component-pouch', { eq: 'belt' })])),
+});
+
 /**
  * Изобретатель любой специальности и любого уровня: у специальностей свои уроки, а часть умений приходит поздно.
  * @param {string} sub @param {number} n @param {string} tool @param {string[]} prep @param {any[]} items @param {any} [state]

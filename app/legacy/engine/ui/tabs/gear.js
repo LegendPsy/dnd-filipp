@@ -76,6 +76,8 @@ export function placesOf(ctx, it) {
             if (WORN.has(rec.id))
                 return ['worn'];
             if (rec.magic && rec.cat === 'wondrous') {
+                if (rec.when === 'held')
+                    return ['main', 'off'];
                 const nat = naturalSlot(rec);
                 if (nat === 'ring')
                     return ['ring1', 'ring2'];

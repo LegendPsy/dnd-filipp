@@ -4,7 +4,8 @@
 
 import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
-import { castOf, onClassList, walkHero } from '../format/hero.js';
+import { castOf, walkHero } from '../format/hero.js';
+import { onList, tableOf } from '../format/allow.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -21,7 +22,7 @@ import { boxOf, boxContents, isInside, isMount, ownWeight, RIFT } from './load.j
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
 /** Новый uid вещи или призванного: приставка + следующий номер. @param {string[]} have @param {string} pre */
-function newUid(have, pre) {
+export function newUid(have, pre) {
   let n = 1;
   for (const u of have) {
     const m = new RegExp(`^${pre}(\\d+)$`).exec(u);
@@ -75,7 +76,15 @@ export function baseFits(rules, rec, id) {
   return !!b && !b.magic && b.cat === rec.base.cat && !(b.charges && chargesOf(rec));
 }
 
-/** item.add {id?, n?, name?, note?, base?, hid?, price?}: hid — находка не изучена (что это и волшебная ли — неизвестно); note — описание словами игрока. @param {Ctx} c @param {any} cmd */
+/** Из чего может быть волшебная вещь поверх обычной, по алфавиту. @param {any} rules @param {any} rec @returns {string[]} */
+export function basesOf(rules, rec) {
+  if (!rec?.base) return [];
+  const all = rec.base.of || [...rules.items.values()].filter((/** @type {any} */ b) => !b.archive).map((/** @type {any} */ b) => b.id);
+  return all.filter((/** @type {string} */ id) => rules.items.has(id) && baseFits(rules, rec, id))
+    .sort((/** @type {string} */ a, /** @type {string} */ b) => rules.items.get(a).n.localeCompare(rules.items.get(b).n, 'ru'));
+}
+
+/** item.add {id?, n?, name?, note?, base?, hid?, price?, sp?, ch?}: hid — находка не изучена (что это и волшебная ли — неизвестно); note — описание словами игрока. @param {Ctx} c @param {any} cmd */
 export function itemAdd(c, cmd) {
   if (cmd.id === undefined && !cmd.name) c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
   if (cmd.id !== undefined && !c.rules.items.has(cmd.id)) c.no('unknown', 'Такой вещи нет в правилах. Добавьте её своей: с названием');
@@ -108,6 +117,9 @@ export function itemAdd(c, cmd) {
   // вещь приходит не полной: в ней копят (жезл поглощения начинает с нуля, сколько уже есть — говорит мастер)
   const start = rec0?.magic?.charges?.start;
   if (start !== undefined && Number.isInteger(rec0?.magic?.charges?.max)) it.ch = rec0.magic.charges.max - start;
+  // из запасов партии: что записано на свитке и сколько зарядов потрачено — как положили (ОЩ-49)
+  if (cmd.sp !== undefined && rec0 && !rec0.sp && c.rules.spells.has(cmd.sp) && (rec0.acts || []).some((/** @type {any} */ a) => a.scroll !== undefined || a.store)) it.sp = cmd.sp;
+  if (cmd.ch > 0 && rec0 && chargesOf(rec0)) it.ch = cmd.ch;
   if (cmd.price !== undefined) {
     if (!(cmd.price >= 0)) c.no('bad', 'Цена: 0 и больше');
     it.price = cmd.price;
@@ -168,8 +180,9 @@ export function storeWhy(c, s, sp) {
   const lo = s.lvl ?? s.min ?? 1;
   const hi = s.lvl ?? s.max ?? 9;
   if (sp.lvl < lo || sp.lvl > hi) return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
-  const tce = c.h.house?.opt?.tce === true;
-  if (s.cls && !s.cls.some((/** @type {string} */ x) => onClassList(sp, castOf(c.rules, x)?.list ?? x, tce, new Set()))) {
+  // вложить можно только то, что накладывают действием или от минуты (самоцветы заклинаний)
+  if (s.long && ['bonus', 'reaction'].includes(sp.time)) return `«${sp.n}» накладывают ${sp.time === 'bonus' ? 'бонусным действием' : 'реакцией'}, а эта вещь принимает заклинания, которые накладывают действием или от минуты`;
+  if (s.cls && !onList(c.h, sp, s.cls.map((/** @type {string} */ x) => castOf(c.rules, x)?.list ?? x))) {
     return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((/** @type {string} */ x) => (c.rules.classes.get(x)?.n ?? x).toLowerCase()).join(' или ')}`;
   }
   return null;
@@ -289,6 +302,7 @@ export function itemWear(c, cmd) {
     c.emit('item.off', { uid: x.uid });
   }
   it.eq = cmd.slot;
+  delete c.st.thrown;
   delete it.away;
   delete it.in;
   c.emit('item.on', { uid: it.uid, slot: cmd.slot });
@@ -360,6 +374,7 @@ export function itemPick(c, cmd) {
   const it = itemOf(c, cmd.uid);
   if (!it.away) c.no('none', 'Это оружие не брошено: оно у вас');
   delete it.away;
+  delete c.st.thrown;
   it.rdy = true;
   c.emit('item.pick', { uid: it.uid });
   c.dirty();
@@ -525,24 +540,52 @@ export function inspSet(c, cmd) {
   c.emit('insp', { n: cmd.n });
 }
 
+/** Без этого правила запись героя уже не сходится: что-то взято по нему. @param {Ctx} c @param {any} house */
+function used(c, house) {
+  const before = new Report(), after = new Report();
+  walkHero(c.h, c.rules, before);
+  const next = { ...c.h, house };
+  walkHero(next, tableOf(c.rules, next), after);
+  return after.errs.some((e) => !before.errs.includes(e));
+}
+
 /**
- * house.set {opt|rule, on}: правило мастера включено или выключено (черты, мультикласс, средние хиты, вдохновение-переброс).
+ * Домашние правила после одного решения; черновик создания (create.js) решает так же.
+ * @param {any} hero @param {'opt'|'rules'} kind @param {string} k @param {boolean} on @param {import('../format/allow.js').Tables} [table]
+ */
+export function houseWith(hero, kind, k, on, table) {
+  // «Дополнительные умения классов» записаны по-старому одной отметкой вместе с заменами: разделить, чтобы снять только замены
+  const split = k === 'swaps' && !on && hero.house?.opt?.tce && table;
+  /** @type {any} */
+  const house = { ...((split ? split.set(hero, { k: 'book:tce/cf', v: 'yes' }) : hero.house) || {}) };
+  const part = { ...(house[kind] || {}) };
+  if (on) part[k] = true;
+  else delete part[k];
+  if (Object.keys(part).length) house[kind] = part;
+  else delete house[kind];
+  return { house, split: !!split };
+}
+
+/**
+ * house.set {opt|rule, on}: домашнее правило включено или выключено (черты, мультикласс, средние хиты, вдохновение-переброс).
  * Выключить можно, только если герой без него остаётся верным: иначе общая проверка героя откажет.
  * @param {Ctx} c @param {any} cmd
  */
 export function houseSet(c, cmd) {
-  const [kind, k] = cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null];
+  const [kind, k] = /** @type {['opt'|'rules'|null, any]} */ (cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null]);
   if (!kind) c.no('bad', 'Выберите правило из списка');
   const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
   if (!Object.hasOwn(dict, k)) c.no('bad', 'Такого правила нет');
-  const house = { ...(c.h.house || {}) };
-  const part = { ...(house[kind] || {}) };
-  if (cmd.on) part[k] = true;
-  else delete part[k];
-  if (Object.keys(part).length) house[kind] = part;
-  else delete house[kind];
+  const { house, split } = houseWith(c.h, kind, k, !!cmd.on, c.rules.table);
+  // правилом уже пользуются (взят второй класс, черта): выключить — значит сломать взятое. Говорим, что сделать
+  if (!cmd.on && used(c, house)) {
+    const two = k === 'multi' ? [...new Set(c.h.build.lv.map((/** @type {any} */ e) => c.rules.classes.get(e.cls)?.n || e.cls))] : [];
+    c.no('in-use', two.length > 1 ? `У героя уже не один класс: ${two.join(', ')}. Чтобы выключить правило, отмените в «Пути героя» уровни второго класса`
+      : 'Герой уже пользуется этим правилом. Чтобы выключить его, отмените в «Пути героя» уровень, где оно понадобилось', { go: 'grow' });
+  }
   if (Object.keys(house).length) c.h.house = house;
   else delete c.h.house;
+  if (split) { c.rules = tableOf(c.rules, c.h); c._subst = null; }
   c.dirty();
   c.emit('house', { k: `${kind}.${k}`, on: !!cmd.on });
 }
@@ -772,8 +815,9 @@ export function levelDown(c) {
 }
 
 /**
- * level.swap {at, entry}: замены на уже взятом уровне at. Меняются только swap и ответы, которые замена открыла или закрыла:
- * хиты, класс, подкласс и прежние ответы должны остаться теми же. Верен ли герой целиком, смотрит общая проверка в apply.
+ * level.swap {at, entry}: замены на уже взятом уровне at. Меняются только swap и ответы, которые замена открыла или закрыла
+ * (в том числе «взамен повторного»: новый вариант дал навык, который у героя уже есть): хиты, класс, подкласс и прежние ответы
+ * должны остаться теми же. Верен ли герой целиком и столько ли взято взамен, смотрит общая проверка в apply.
  * @param {Ctx} c @param {any} cmd
  */
 export function levelSwap(c, cmd) {
@@ -781,7 +825,9 @@ export function levelSwap(c, cmd) {
   if (!was || cmd.at < 2) c.no('bad', 'Такого уровня у героя нет');
   const same = (/** @type {any} */ x, /** @type {any} */ y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
   if (['cls', 'hp', 'sub'].some((k) => !same(was[k], e[k]))) c.no('bad', 'На взятом уровне меняют только замены');
-  const inner = new Set([...(was.swap || []), ...(e.swap || [])].flatMap((x) => [x.in, x.out]).flatMap((id) => (c.rules.options.get(id)?.choose || []).map((/** @type {any} */ x) => x.id)));
+  // свои вопросы варианта: он лежит в справочнике или прямо в списке выбора («Камень преобразователя»: к какому урону сопротивление)
+  const rec = (/** @type {any} */ x, /** @type {string} */ id) => c.rules.choices.get(x.c)?.c.from.opts?.find((/** @type {any} */ o) => o.id === id) || c.rules.options.get(id);
+  const inner = new Set([...Object.keys(D.DUP_CHOICES), ...[...(was.swap || []), ...(e.swap || [])].flatMap((x) => [rec(x, x.in), rec(x, x.out)]).flatMap((o) => (o?.choose || []).map((/** @type {any} */ y) => y.id))]);
   for (const k of new Set([...Object.keys(was.picks || {}), ...Object.keys(e.picks || {})])) {
     if (!same(was.picks?.[k], e.picks?.[k]) && !inner.has(k)) c.no('bad', 'На взятом уровне меняют только замены');
   }
@@ -850,7 +896,7 @@ export function bookCopy(c, cmd) {
   if (!book.ok(rec)) c.no('not-list', book.main ? `«${rec.n}» не из списка заклинаний класса: в книгу его не записать` : rec.ritual ? `«${rec.n}» не из списка класса, который вы выбрали для книги ритуалов` : `«${rec.n}» нельзя наложить ритуалом: в книгу ритуалов его не записать`);
   if (rec.lvl < 1) c.no('cantrip', 'Заговоры в книгу не пишут: их знают наизусть. Новый заговор приходит с уровнем');
   const max = book.max;
-  if (rec.lvl > max) c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохраните свиток до нового уровня`);
+  if (rec.lvl > max) c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохраните свиток до нового уровня${book.main && Object.keys(sh.levels).length > 1 ? ` класса «${c.rules.classes.get(book.key)?.n}»` : ''}`);
   if (sh.book[book.key].includes(rec.id)) c.no('have', `«${rec.n}» уже есть в книге`);
   const half = book.half(rec);
   const gp = cmd.free ? 0 : (50 * rec.lvl) / (half ? 2 : 1);
@@ -1067,11 +1113,25 @@ export function itemCharges(c, cmd) {
   } else {
     const n = Math.min(-cmd.n, it.ch || 0);
     if (!n) c.no('full', `Все заряды на месте: ${ch.max} из ${ch.max}`);
+    if (ch.ever) {
+      everFits(c, ch, n);
+      it.sum = (it.sum || 0) + n;
+    }
     it.ch -= n;
     if (!it.ch) delete it.ch;
     c.emit('charge.gain', { uid: it.uid, n });
   }
   c.dirty();
+}
+
+/**
+ * Предел «за всё время» (magic.charges.ever; Жезл поглощения: 50 кругов за весь его век): больше вещь не примет, сколько бы
+ * ни было потрачено. Сколько уже принято, помнит сама вещь (bag.items[].sum). @param {Ctx} c @param {any} ch sheet.charges[uid] @param {number} n
+ */
+export function everFits(c, ch, n) {
+  const room = ch.ever - ch.sum;
+  if (room <= 0) c.no('full', `За всё время вещь уже приняла ${ch.ever} из ${ch.ever}: больше она не поглощает${ch.left ? '. Осталось потратить то, что в ней есть' : ' и стала обычной'}`);
+  if (n > room) c.no('full', `За всё время вещь примет ещё ${room} (уже ${ch.sum} из ${ch.ever}), а здесь ${n}: она не сработает`);
 }
 
 /**
