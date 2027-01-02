@@ -115,7 +115,7 @@ export class Ctx {
     this.moment = false;
     /** Вещь, у которой сейчас потрачен последний заряд: бросок к20 после действия (И4б). @type {string|undefined} */
     this.lastOf = undefined;
-    /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, die?: number|string, mod?: number, uid?: string, foe?: string}|null} */
+    /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, die?: number|string, mod?: number, ab?: string, uid?: string, foe?: string}|null} */
     this.hit = null;
   }
 
@@ -456,6 +456,8 @@ export class Ctx {
       const v = Number(this.vars(o.owner, o.more)(m[1])) || 0;
       return { n: m[1] === 'spell.mod' ? 'модификатор заклинательной характеристики' : `модификатор ${AB_GEN[m[2]]}`, v };
     });
+    // урон, равный модификатору самой атаки («Задевающее»)
+    if (!o.parts && /\bhit\.mod\b/.test(String(f)) && this.hit?.mod && this.hit.ab) fromF.push({ n: `модификатор ${AB_GEN[this.hit.ab]}`, v: this.hit.mod });
     const given = o.parts || fromF;
     if (e.mod && given.length) {
       const named = given.filter((x) => x.v);
