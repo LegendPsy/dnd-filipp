@@ -382,7 +382,7 @@
   --die-mat: 1;
   --art-roll: url('../../skins/wizard/img/limb.webp');
   --roll-top: block;
-  --p-total: url('../../skins/wizard/img/total.webp') 0 fill / 0 / 22px 46px 4px;
+  --p-total: url('../../skins/wizard/img/total.webp') 0 fill / 0 / 11px 4px 0; --safe-x-total: 42px; --safe-y-total: 10px;
   --c-total: rgb(250, 246, 234);
   --c-total-crit: rgb(255, 214, 130);
   --c-total-fumble: rgb(255, 140, 140);
