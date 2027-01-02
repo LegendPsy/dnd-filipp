@@ -49,9 +49,9 @@ function answer(want) {
 /**
  * Пройти окно до «Взять N уровень» и взять. each — после каждого нового листа и после каждого ответа (снять, проверить).
  * @param {import('playwright').Page} page
- * @param {{each?: (at: At, how: 'open'|'done') => Promise<void>, want?: Record<string, string[]>, stop?: string, keep?: boolean}} [o]
+ * @param {{each?: (at: At, how: 'open'|'done') => Promise<void>, want?: Record<string, string[]>, stop?: string, keep?: boolean, day?: boolean}} [o]
  *   want — что выбирать на шаге (id шага → id вариантов по порядку); stop — остановиться на этом шаге, не отвечая;
- *   keep — остановиться перед «Взять», не нажимая
+ *   keep — остановиться перед «Взять», не нажимая; day — окно «Подготовка заклинаний» после уровня оставить открытым
  * @returns {Promise<{no: string, path: string[]}>} no — почему застряли (пусто — уровень взят или дошли до stop)
  */
 export async function walkLevel(page, o = {}) {
@@ -77,6 +77,9 @@ export async function walkLevel(page, o = {}) {
     await page.locator('.lv-dock .lv-go').click();
     if (/^Взять/.test(at.go)) {
       await page.locator('.lv-layer').waitFor({ state: 'hidden' });
+      // пришёл класс, который готовит заклинания: лист сразу зовёт собрать первый день. Проверка не о нём — закрываем, как игрок крестиком
+      const day = page.locator('.drawer.is-in', { hasText: 'Подготовка заклинаний' });
+      if (!o.day && await day.count()) { await day.getByLabel('Закрыть').click(); await page.locator('.drawer-layer.is-open').waitFor({ state: 'hidden' }); }
       return { no: '', path };
     }
   }

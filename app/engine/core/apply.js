@@ -345,6 +345,7 @@ const RUN = {
   'level.roll': things.levelRoll,
   'level.up': things.levelUp,
   'level.down': (c) => things.levelDown(c),
+  'level.redo': things.levelRedo,
   'level.swap': things.levelSwap,
   'insp.set': things.inspSet,
   'house.set': things.houseSet,

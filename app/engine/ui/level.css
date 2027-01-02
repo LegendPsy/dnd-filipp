@@ -160,7 +160,7 @@ html:root body .lv-ab.is-full { opacity: .5; }
 .lv-hp-w { margin-left: auto; font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .sheet .lv-table { min-height: 44px; margin: -10px 0 -8px; }
 .lv-two { position: relative; }
-.lv-or { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -55%); font: 400 13px/1 var(--f-text); color: var(--c-ink-soft); }
+.lv-or { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -55%); font: 400 11px/1 var(--f-text); color: var(--c-ink-soft); }
 /* кубик ещё летит: число не подсказывает заранее */
 .sheet.is-rolling .lv-num { visibility: hidden; }
 .sheet .lv-dock[data-kind='new'] .pk-say { height: auto; }
