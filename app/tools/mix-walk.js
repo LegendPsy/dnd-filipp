@@ -269,7 +269,9 @@ function answer(q, d, want, ctx) {
   if (q.step && !wish.length && q.rec !== null && q.rec !== undefined && q.kind !== 'race' && q.kind !== 'bg') return q.rec;
   // заклинания: сначала по два каждого круга, которого ещё мало: «Мастерству заклинателя» и «Фирменному заклинанию» нужно из чего взять
   const few = (/** @type {Any} */ o) => Number(o.lvl === undefined || (ctx.lvls?.[o.lvl] || 0) >= 2);
-  const got = [...wish, ...list.filter((o) => !wish.includes(o)).sort((a, b) => few(a) - few(b))].slice(0, q.n);
+  // желанное идёт первым, но волшебнику эти два нужны обязательно: стол, собранный ради сотни заклинаний, иначе займёт ими всю книгу
+  const lack = (/** @type {Any} */ o) => (ctx.cls === 'wizard' ? few(o) : 0), rank = (/** @type {Any} */ o) => (wish.includes(o) ? lack(o) * 2 : 1 + few(o) * 2);
+  const got = [...list].sort((a, b) => rank(a) - rank(b)).slice(0, q.n);
   if (got.length < q.n) return undefined;
   if (ctx.lvls) for (const o of got) if (o.lvl !== undefined) ctx.lvls[o.lvl] = (ctx.lvls[o.lvl] || 0) + 1;
   return q.n > 1 ? got.map((o) => o.id) : got[0].id;
