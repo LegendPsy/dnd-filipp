@@ -272,7 +272,6 @@ test('клавиатура открыта на маленьком телефон
   const errors = watchErrors(page);
   await page.goto(server.appUrl + '?make=1');
   await waitReady(page);
-  await page.locator('.mk-next').click(); // правила компании: ответ уже стоит, дальше мир
   const find = page.locator('.mk-opts > .fld-find input');
   await find.tap();
   // клавиатура заняла низ: Chrome на андроиде сжимает окно
