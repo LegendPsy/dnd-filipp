@@ -18,7 +18,7 @@
   --t-level: 243, 217, 164; /* число на знаке уровня: сам знак тёмный у любого облика */
   --t-white: 255, 255, 255;
   --t-sand-68: 168, 151, 122; --t-sand-82: 207, 195, 173; --t-sand-88: 227, 214, 184; --t-sand-90: 233, 220, 196; --t-sand-91: 255, 217, 200; --t-sand-92: 241, 228, 200;
-  --t-sand-93: 255, 225, 210; --t-sand-93b: 239, 230, 212; --t-sand-96: 251, 241, 220; --t-sand-97: 255, 243, 216; --t-sand-97b: 255, 244, 207; --t-sand-97c: 255, 244, 228;
+  --t-sand-93: 255, 225, 210; --t-sand-96: 251, 241, 220; --t-sand-97: 255, 243, 216; --t-sand-97b: 255, 244, 207; --t-sand-97c: 255, 244, 228;
   --t-bark-24: 42, 28, 12; --t-bark-24b: 42, 28, 8; --t-bark-24c: 42, 29, 16; --t-bark-24d: 43, 26, 8; --t-bark-28: 58, 36, 16;
   --t-bark-29: 59, 40, 20; --t-bark-33: 74, 47, 23; --t-bark-35: 76, 54, 32; --t-bark-39: 85, 66, 47; --t-bark-42: 92, 74, 56; --t-bark-46: 91, 86, 80;
   --t-bark-48: 138, 74, 34; --t-bark-48b: 122, 83, 48; --t-bark-52: 123, 99, 67;
@@ -28,7 +28,7 @@
   --t-red-75: 238, 147, 132; --t-red-78: 231, 162, 154; --t-red-79: 240, 163, 148; --t-red-79c: 255, 154, 143; --t-red-79d: 255, 159, 134;
   --t-red-83: 240, 185, 168;
   --t-violet-45: 91, 80, 103; --t-violet-51: 111, 97, 120; --t-violet-52: 106, 104, 120; --t-violet-67: 176, 107, 255; --t-violet-72: 167, 159, 179; --t-violet-76: 185, 168, 214;
-  --t-violet-81: 205, 178, 240; --t-violet-86: 217, 200, 255; --t-violet-96: 244, 241, 255; --t-violet-98: 251, 248, 255;
+  --t-violet-81: 205, 178, 240; --t-violet-86: 217, 200, 255; --t-violet-98: 251, 248, 255;
   --t-blue-49: 86, 96, 122; --t-blue-79: 183, 179, 247; --t-blue-80: 174, 187, 230; --t-blue-84: 198, 203, 220; --t-blue-96: 238, 240, 246;
   --t-sky-74: 120, 175, 225; --t-sky-75: 127, 180, 228; --t-sky-76: 127, 182, 232; --t-sky-79: 124, 196, 247; --t-sky-79b: 127, 196, 242; --t-sky-82: 95, 216, 240;
   --t-sky-83: 143, 208, 255; --t-sky-84: 159, 210, 242; --t-sky-87: 169, 220, 255; --t-sky-87b: 159, 224, 255; --t-sky-91: 207, 230, 228; --t-sky-91b: 207, 230, 250;
@@ -118,13 +118,12 @@
   --m-prof: radial-gradient(circle at 34% 28%, rgb(255, 250, 226), rgb(240, 208, 146) 45%, rgb(176, 124, 58)); /* владение: точка и щиток */
   --m-dp-ok: var(--m-cost-act); --m-dp-fail: conic-gradient(rgb(238, 142, 98) 25%, rgb(142, 48, 32) 0 50%, rgb(196, 84, 58) 0 75%, rgb(255, 198, 168) 0); /* спасбросок от смерти: успех, провал */
   --m-slot: linear-gradient(135deg, rgb(232, 253, 255), rgb(112, 224, 244)) center / 46% 46% no-repeat, conic-gradient(from -45deg, rgb(170, 242, 255) 25%, rgb(52, 176, 206) 0 50%, rgb(20, 112, 146) 0 75%, rgb(98, 214, 236) 0); /* ячейка заклинаний */
-  --m-res-relief: url('../../skins/cut/img/res-relief-cc26f3ee.webp'); /* объём всех знаков запасов: свет и тень поверх их цвета (делает tools/relief.js) */
   /* кости псионики: горит, потрачена, уйдёт сейчас */
-  --i-psi-d6-on: url('../../skins/cut/img/psi-d6-on.svg'); --i-psi-d6-off: url('../../skins/cut/img/psi-d6-off.svg'); --i-psi-d6-go: url('../../skins/cut/img/psi-d6-go.svg');
-  --i-psi-d8-on: url('../../skins/cut/img/psi-d8-on.svg'); --i-psi-d8-off: url('../../skins/cut/img/psi-d8-off.svg'); --i-psi-d8-go: url('../../skins/cut/img/psi-d8-go.svg');
-  --i-psi-d10-on: url('../../skins/cut/img/psi-d10-on.svg'); --i-psi-d10-off: url('../../skins/cut/img/psi-d10-off.svg'); --i-psi-d10-go: url('../../skins/cut/img/psi-d10-go.svg');
-  --i-psi-d12-on: url('../../skins/cut/img/psi-d12-on.svg'); --i-psi-d12-off: url('../../skins/cut/img/psi-d12-off.svg'); --i-psi-d12-go: url('../../skins/cut/img/psi-d12-go.svg');
-  --m-res-sorcery-points: linear-gradient(315deg, rgb(255, 160, 212), rgb(255, 242, 250)) center / 24.2% 24.2% no-repeat, conic-gradient(rgb(222, 66, 150) 12.5%, rgb(255, 146, 204) 0 25%, rgb(168, 34, 108) 0 37.5%, rgb(186, 44, 122) 0 50%, rgb(244, 110, 182) 0 62.5%, rgb(204, 50, 134) 0 75%, rgb(255, 216, 238) 0 87.5%, rgb(255, 194, 228) 0); --m-rs-chaos: conic-gradient(rgb(255, 160, 210) 25%, rgb(196, 60, 132) 0 50%, rgb(232, 104, 168) 0 75%, rgb(255, 208, 232) 0); --m-rs-pool: radial-gradient(circle at 34% 28%, rgb(255, 252, 240), rgb(222, 204, 172) 46%, rgb(142, 118, 84)); --m-rs-charge: conic-gradient(from -30deg, rgb(196, 248, 216) 60deg, rgb(122, 214, 166) 0 120deg, rgb(56, 146, 102) 0 180deg, rgb(38, 116, 80) 0 240deg, rgb(88, 184, 136) 0 300deg, rgb(158, 236, 192) 0); --m-rs-hd: linear-gradient(135deg, rgb(255, 158, 142), rgb(226, 74, 66) 45%, rgb(138, 24, 36)); /* запасы */
+  --i-psi-d6-on: url('../../skins/cut/img/psi-d6-on.webp'); --i-psi-d6-off: url('../../skins/cut/img/psi-d6-off.svg'); --i-psi-d6-go: url('../../skins/cut/img/psi-d6-go.svg');
+  --i-psi-d8-on: url('../../skins/cut/img/psi-d8-on.webp'); --i-psi-d8-off: url('../../skins/cut/img/psi-d8-off.svg'); --i-psi-d8-go: url('../../skins/cut/img/psi-d8-go.svg');
+  --i-psi-d10-on: url('../../skins/cut/img/psi-d10-on.webp'); --i-psi-d10-off: url('../../skins/cut/img/psi-d10-off.svg'); --i-psi-d10-go: url('../../skins/cut/img/psi-d10-go.svg');
+  --i-psi-d12-on: url('../../skins/cut/img/psi-d12-on.webp'); --i-psi-d12-off: url('../../skins/cut/img/psi-d12-off.svg'); --i-psi-d12-go: url('../../skins/cut/img/psi-d12-go.svg');
+  --m-rs-pool: url('../../skins/cut/img/rs-pool.webp') center / contain no-repeat; --m-rs-charge: url('../../skins/cut/img/rs-charge.webp') center / contain no-repeat; --m-rs-hd: url('../../skins/cut/img/rs-hd.webp') center / contain no-repeat; /* запасы */
   --m-cost-act: conic-gradient(rgb(240, 208, 146) 25%, rgb(158, 110, 50) 0 50%, rgb(206, 158, 88) 0 75%, rgb(255, 246, 216) 0); --m-cost-bon: linear-gradient(90deg, rgb(255, 206, 150) 50%, rgb(196, 108, 40) 0); --m-cost-rea: linear-gradient(135deg, rgb(226, 194, 255), rgb(158, 84, 240) 60%, rgb(112, 46, 188)); /* знаки цены хода */
   --coin-light: inset 0 1px .5px rgba(255, 255, 255, .6), inset 0 -1.2px 1px rgba(0, 0, 0, .42), 0 1px 3px rgba(0, 0, 0, .6); --num-light: inset 0 1px 0 rgba(255, 246, 222, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32); --half-light: inset 0 1px 0 rgba(255, 246, 222, .28), 0 1px 3px rgba(0, 0, 0, .45); /* свет по кромке: монета хода, плитка числа, половинка */
   --close-rim: rgba(233, 200, 142, .6); --close-lit: rgba(255, 240, 214, .2); --close-in: rgb(50, 43, 62); --close-out: rgb(32, 27, 41);
@@ -145,7 +144,7 @@
   --p-btn-gear: none; --p-btn-help: none; --p-btn-undo: none; --vec-btn: 1; /* круглые кнопки портрета целиком */
   --art-ic-dm: none; --art-ic-die: none; --art-ic-page: none; --art-ic-rules: none; --art-ic-search: none; --vec-ic: 1; --cls-fan: 18px; /* знаки дверей и знак класса; ширина знака класса на «Бое» */
   --art-cls-barbarian: none; --art-cls-bard: none; --art-cls-cleric: none; --art-cls-druid: none; --art-cls-fighter: none; --art-cls-monk: none; --art-cls-paladin: none; --art-cls-ranger: none; --art-cls-rogue: none; --art-cls-sorcerer: none; --art-cls-warlock: none; --art-cls-wizard: none; --art-cls-artificer: none;
-  --art-signs: none; --art-figures: none; --art-res: none; --vec-art: 1; --art-tint: initial; --art-mask: initial; --art-rest: initial; --res-mask: initial; /* все знаки одним рисунком: три картинки с клетками (sign-cells.js); 0 прячет рисунок кода; краска, маска и заливка под рисунком; --res-mask и --art-rest только у запасов: скин класса их не трогает, запасы у всех одни */
+  --art-signs: none; --art-figures: none; --art-res: url('../../skins/cut/img/res.webp'); --art-marks: url('../../skins/cut/img/marks.webp'); --vec-art: 1; --art-tint: initial; --art-mask: initial; /* все знаки одним рисунком: три картинки с клетками (sign-cells.js); 0 прячет рисунок кода; краска, маска и заливка под рисунком, запасы у всех одни */
   --live-cut: none; --live-bed: initial; --live-rim: initial; --spot-line: initial; /* включённая плитка: форма, по которой обрезано живое вещество, подложка и кромка под ним; --spot-line: обводка плитки, из которой открыто окно */
   /* знак цены хода: краска --m-cost-*, форма --sign-* (у рисунка из файла — none), доля монеты --sign-coin. Один на монеты «Боя», монеты правой шторки и заголовки */
   --sign-act: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --sign-bon: polygon(50% 4%, 100% 96%, 0 96%); --sign-rea: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); --sign-coin: 38%;
@@ -189,7 +188,6 @@
   --m-line-gold: linear-gradient(90deg, rgba(var(--s-gold), .42), rgba(var(--s-gold), 0)); /* черта заголовка */
   --m-row-on: linear-gradient(rgba(var(--s-gold), .12), rgba(var(--s-gold), .12)), var(--num-bg); /* строка выбранная */
   --m-face: radial-gradient(circle at 38% 26%, rgb(92, 76, 122), rgb(44, 36, 58) 62%, rgb(28, 23, 38)); /* кружок лица */
-  --mk-lit: none; --mk-out: 1; /* знак расы на плитке рисунком: свет, пока раз есть, и сколько видно потраченного */
   --c-step-done: rgb(var(--t-bark-24)); --step-edge: none; /* число и знак пройденного шага; тёмная кромка букв, если кружок рисунком */
   --m-steps: linear-gradient(180deg, rgb(var(--s-gold-95)), rgb(var(--s-gold-77)) 60%, rgb(var(--s-gold-60))); /* дорожка шагов */
   --m-level: radial-gradient(110% 34% at 78% 0%, rgba(var(--s-gold), .1), transparent 72%), linear-gradient(180deg, rgb(var(--s-night-27)), rgb(var(--s-night-21))); /* окно нового уровня */
@@ -235,8 +233,6 @@
   --half-hi: rgb(104, 86, 76); --half-lo: rgb(66, 54, 53);
   --half-bg: linear-gradient(180deg, var(--half-hi), var(--half-lo));
   --rs-slot: rgb(var(--t-sky-82));
-  --rs-pool: rgb(var(--t-sand-93b));
-  --rs-insp: rgb(var(--t-violet-96));
   --cost-act: var(--c-gem, rgb(var(--t-gold)));
   --cost-bon: rgb(var(--t-amber-77));
   --cost-rea: rgb(var(--t-violet-67)); --mk-react: rgb(196, 147, 255); /* слово «реакцией» в описании: цвет реакции скина, светлее рамки */

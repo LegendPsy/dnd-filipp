@@ -70,7 +70,7 @@ test('у цельного скина ни одной пустой клетки: 
       const css = getComputedStyle(e);
       if (css.getPropertyValue('--vec-ic').trim() !== '0') continue;
       for (const [sheet, { cols, rows, ids }] of Object.entries(cells)) {
-        if (sheet === 'res' && css.getPropertyValue('--art-res').trim() === 'none') continue; // запасы у всех одни
+        if (sheet === 'res' || sheet === 'marks') continue; // запасы и знаки на их месте у всех скинов одни
         const img = new Image();
         img.src = new URL(`../../skins/${s}/img/${sheet}.webp`, document.baseURI).href;
         await img.decode();
@@ -78,6 +78,7 @@ test('у цельного скина ни одной пустой клетки: 
         g.drawImage(img, 0, 0);
         const w = img.width / cols, h = img.height / rows;
         ids.forEach((id, i) => {
+          if (cells.marks.ids.includes(id)) return; // рисуется с общей картинки, клетка скина ни к чему
           const d = g.getImageData(Math.round(i % cols * w), Math.round(Math.floor(i / cols) * h), Math.floor(w), Math.floor(h)).data;
           let n = 0;
           for (let k = 3; k < d.length; k += 4) if (d[k] > 60) n++;
