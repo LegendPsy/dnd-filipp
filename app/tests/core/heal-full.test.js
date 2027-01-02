@@ -65,3 +65,21 @@ test('Маяк надежды: спрашивает, среди целей ли 
   assert.equal(heal(go(off, { ...CW, opts: { self: 'full' } })).total, 8 + plus);
   assert.equal(derive(off, rules).hints.some((/** @type {any} */ x) => x.k === 'adv.death'), false);
 });
+
+test('«Аура жизни» держала максимум хитов при истощении: провал концентрации урезает и текущие хиты, переброс возвращает и их (СМ-7)', () => {
+  const h = cleric('twilight', { exh: 4 });
+  h.house = { rules: { insp_any: true } };
+  h.state.insp = 1;
+  const full = derive({ ...h, state: { ...h.state, exh: 0 } }, rules).hp.max;
+  const on = go(h, { t: 'cast', spell: 'aura-of-life', slot: 4 }).hero;
+  assert.equal(derive(on, rules).hp.max, full, 'пока аура держится, максимум прежний');
+  on.state.hp = { cur: full, temp: 0 };
+  // истощение даёт спасброску помеху: первый к20 хорош, второй нет, его и перебросят
+  const two = [18, 0];
+  const hit = /** @type {any} */ (apply(on, { t: 'hp.damage', n: 3 }, rules, { src: () => two.shift() ?? 0 }));
+  assert.equal(hit.hero.state.conc, null);
+  assert.equal(hit.hero.state.hp.cur, Math.floor(full / 2));
+  const again = /** @type {any} */ (apply(hit.hero, { t: 'reroll', roll: hit.out.conc.roll, die: 1, via: 'insp' }, rules, { src: () => 18 }));
+  assert.equal(again.hero.state.conc?.id, 'aura-of-life');
+  assert.equal(again.hero.state.hp.cur, full - 3, 'и хиты прежние');
+});

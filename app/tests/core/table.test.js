@@ -9,6 +9,7 @@ import { quick } from '../../rules/2014/create/quick.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { makeTables } from '../../rules/table.js';
 import { makeRules } from '../../engine/format/check.js';
+import { mayTake } from '../../engine/format/allow.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { apply } from '../../engine/core/apply.js';
 import { journal, play } from '../../engine/core/journal.js';
@@ -171,6 +172,62 @@ test('«Котёл Таши» выключают у героя, который �
     assert.deepEqual(derive(back, R).feats, s.feats, cls);
     assert.deepEqual(derive(back, R).spells, s.spells, cls);
   }
+});
+
+test('«вернуть к основе» и «не берём» для взятого значат одно: вариант из «Котла Таши» остаётся и действует, новым не предлагается (СМ-5)', () => {
+  const TCE = { opt: { tce: true } };
+  for (const [cls, lv, grp] of /** @type {const} */ ([['sorcerer', 3, 'metamagic'], ['warlock', 5, 'invocation'], ['fighter', 3, 'fighting-style'], ['paladin', 2, 'fighting-style'], ['ranger', 2, 'fighting-style']])) {
+    const h = structuredClone(made(cls, lv, { house: TCE }));
+    const mine = [...R.options.values()].filter((o) => o.grp === grp && o.opt === 'tce');
+    // вместо одного из взятых вариантов ставим вариант из Таши, который подходит
+    const spot = [h.build, ...h.build.lv].flatMap((/** @type {any} */ e) => Object.entries(e.picks || {}).map(([k, v]) => [e.picks, k, v]))
+      .find(([, , v]) => [].concat(v).some((x) => R.options.get(x)?.grp === grp));
+    assert.ok(spot, `${cls}: ${grp}`);
+    const [picks, key, was] = /** @type {any} */ (spot);
+    const got = mine.find((o) => { picks[key] = Array.isArray(was) ? [o.id, ...was.slice(1)] : o.id; return !checkHero(h, R).length; });
+    assert.ok(got, `${cls}: вариант из Таши подошёл`);
+    for (const cmd of [{ k: '*' }, { k: 'book:tce' }, { k: 'book:tce', v: 'no' }, { k: 'book:tce/opt', v: 'no' }]) {
+      const say = `${cls} ${JSON.stringify(cmd)}`, g = done(h, { t: 'table.set', ...cmd }), r = T.of(g);
+      assert.ok(derive(g, R).feats.some((/** @type {any} */ f) => f.id === got?.id), `${say}: «${got?.n}» действует`);
+      assert.equal(mayTake(g, r, r.options.get(got?.id)), false, `${say}: новым не предлагается`);
+    }
+  }
+});
+
+test('замена по «Котлу Таши», сделанная на прошлом уровне, переживает любое решение о книге', () => {
+  const h = structuredClone(made('sorcerer', 4, { house: { opt: { tce: true } } }));
+  const cid = 'sorcerer-cantrips', have = h.build.lv.flatMap((/** @type {any} */ e) => e.picks?.[cid] || []);
+  const to = [...R.spells.values()].find((s) => s.lvl === 0 && !s.archive && s.lists?.includes('sorcerer') && !have.includes(s.id) && s.book === 'phb');
+  h.build.lv[3].swap = [...(h.build.lv[3].swap || []), { c: cid, out: have[0], in: to.id }];
+  assert.deepEqual(checkHero(h, R), []);
+  for (const cmd of [{ k: '*' }, { k: 'book:tce', v: 'no' }]) {
+    const g = done(h, { t: 'table.set', ...cmd });
+    assert.ok(derive(g, R).spells.some((/** @type {any} */ s) => s.id === to.id));
+    const may = (/** @type {any} */ x) => { const y = { ...x, build: { ...x.build, lv: x.build.lv.slice(0, 3) } }; return L.questions(y, L.start(y, 'sorcerer')).some((/** @type {any} */ q) => q.id === `swap:${cid}`); };
+    assert.deepEqual([may(h), may(g)], [true, false], 'новой замены не предлагают');
+  }
+});
+
+test('стол не заводит в тупик: обязательный вопрос остаётся с ответами, даже если книгу не берут (СМ-3)', () => {
+  const C = creator(T.of({}), { quick });
+  const ask = (/** @type {any} */ d, /** @type {(q: any) => boolean} */ f) => /** @type {any} */ (C.questions(d).find(f));
+  // предыстория обещает черту из книги, которой стол не берёт: черта стоит единственным ответом, и о ней сказано словами
+  for (const [bg, k] of [['ruined', 'book:bmt/feat'], ['rewarded', 'book:bmt/feat'], ['ruined', 'book:phb/feat'], ['rewarded', 'book:phb/feat'], ['astral-drifter', 'book:phb/feat'], ['wildspacer', 'book:phb/feat']]) {
+    if (!T.can(k, 'no')) continue;
+    const d = C.answer(C.start({ house: { mix: { [k]: 'no' } } }), 'bg', bg), q = ask(d, (x) => !!x.from?.feats);
+    assert.ok(q.options.some((/** @type {any} */ o) => o.ok), `${bg} без ${k}`);
+  }
+  const d = C.answer(C.start({ house: { mix: { 'book:phb/feat': 'no' } } }), 'bg', 'wildspacer'), q = ask(d, (x) => !!x.from?.feats);
+  assert.match(q.about, /не берёт/);
+  assert.equal(ask(C.answer(d, q.id, q.options[0].id), (x) => x.id === q.id).done, true, 'такой ответ не снимается');
+  // подклассы книги не берут: у изобретателя других нет, у жреца есть из чего выбрать и без неё
+  const no = { 'book:tce/sub': 'no' };
+  const up = (/** @type {string} */ cls) => { const h = { ...made(cls, 2), house: { mix: no } }; return /** @type {any} */ (L.questions(h, L.start(h, cls)).find((x) => x.id === 'sub')); };
+  const art = up('artificer'), fig = up('fighter');
+  assert.ok(art.options.length >= 3 && /не берёт/.test(art.about));
+  assert.ok(fig.options.length && !fig.about && !fig.options.some((/** @type {any} */ o) => R.subclasses.get(o.id)?.book === 'tce'));
+  const cleric = C.answer(C.start({ house: { mix: no } }), 'class', 'cleric');
+  assert.ok(!ask(cleric, (x) => x.id === 'sub').options.some((/** @type {any} */ o) => R.subclasses.get(o.id)?.book === 'tce'));
 });
 
 test('новое умение с вопросом: отказ говорит, что выбрать и на каком уровне; ответ едет вместе с решением', () => {

@@ -338,6 +338,8 @@ export function mountSheet(root, opts) {
     if (surgeWay() === 'ask' || j.hero.state?.surge) { surgeOpen(ctx, !j.hero.state?.surge); return; }
     rollWin().alone(() => ctx.play({ t: 'surge', how: 'd20', step: true }), () => { draw(); if (j.hero.state?.surge?.due) surgeOpen(ctx, false); });
   };
+  /** Команды, после которых идёт уже другой ход: кубики, увиденные до отмены, к нему не относятся. */
+  const MOVES_ON = /^(turn|rest|time)\.|^fight\.(start|end)$/;
   /** Команды, с которых начинается применение. */
   const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use', 'surge', 'surge.pick']);
   // СДЕЛАЛ ДЕЛО, И ОКНО УШЛО САМО (Алексей 2026-12-23: «я хочу, чтобы все после использования закрывались»; 2026-12-25:
@@ -597,6 +599,7 @@ export function mountSheet(root, opts) {
           useSee.observe(flowEl, { attributes: true, attributeFilter: ['data-pend'] });
         }
         if (hasDice(r.events)) diceN++;
+        if (MOVES_ON.test(cmd.t)) memo = null;
         const leave = card ? leaveAfter(cmd, r, hasDice(r.events), card, holdWhy) : 'окна нет';
         if (leave === LEAVE) {
           if (hasDice(r.events)) usedCard = true; else closeUsed();
@@ -969,6 +972,8 @@ export function mountSheet(root, opts) {
   // убранный кубик возвращается тем же числом своему же броску.
   // Память живёт, пока окно бросков не закрыли после броска («Готово», ответ «Мимо»). Переброс и Везунчик «после броска» —
   // новый кубик: память им не даётся.
+  // И живёт только в том же ходу: пошёл другой ход, начался или кончился бой, прошёл отдых или время — та же атака теперь
+  // другая, и кубик у неё новый (MOVES_ON). Раньше отменённая единица возвращалась и в следующем раунде (СМ-8).
   /** @typedef {Map<string, Record<number, number[]>>} Facts бросок («attack|scorching-ray|#1») → грани → числа по порядку */
   /** @type {Facts | null} числа, что лежали на столе до «Назад» или «Отменить всё» */
   let memo = null;
