@@ -26,8 +26,10 @@ import { findBox } from './fields.js';
 import { rowList, pickRow } from './rows.js';
 
 /**
- * Вариант: el — готовая плитка или строка, n — по чему ищут, g — ключ группы.
- * @typedef {{el: HTMLElement, n: string, g?: string}} Pick
+ * Слова, по которым вариант тоже находят (облик, разновидность, английское имя); say — что тогда сказать на плитке.
+ * @typedef {{w: string, say?: string}} PickWord
+ * Вариант: el — готовая плитка или строка, n — имя, по нему ищут, g — ключ группы, more — другие слова для поиска.
+ * @typedef {{el: HTMLElement, n: string, g?: string, more?: PickWord[]}} Pick
  * Группа: title — заголовок (нет — без него), fold — свёрнута, пока не нажмут, bare — без счёта (в ней отмечают и снимают
  * на месте, и число рядом с «Владеет» врало бы), say — слова под заголовком: что общее у всей группы.
  * @typedef {{key: string, title?: string, fold?: boolean, bare?: boolean, say?: string}} PickGroup
@@ -40,6 +42,70 @@ const TILE_WORDS = 34;
 
 /** Слово для поиска: без регистра, «ё» как «е». @param {string} s */
 const plain = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
+
+/** Слова строки по одному. @param {string} s */
+const wordsOf = (s) => s.split(/[^а-яa-z0-9]+/).filter(Boolean);
+
+/**
+ * Сколько описок в набранном: 0–2, а если слово совсем другое — Infinity. Прощается одна описка с четырёх букв, две с шести;
+ * недописанное слово тоже годится.
+ * @param {string} a набрали @param {string} b слово записи
+ */
+function slips(a, b) {
+  const max = a.length < 4 ? 0 : a.length < 6 ? 1 : 2;
+  if (!max || a[0] !== b[0]) return Infinity;
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  const d = Math.min(...row.slice(Math.max(1, a.length - max)));
+  return d <= max ? d : Infinity;
+}
+
+/**
+ * Что нашлось по набранному: сначала по имени (любая его часть), потом по другим словам (с начала слова), а если не нашлось
+ * ничего — самое похожее с опиской: «гронг» → «Грунг». Одно правило на все списки выбора.
+ * @param {Array<{n: string, more?: PickWord[]}>} picks @param {string} v
+ * @returns {Map<number, string>} номер варианта → почему найден, если не по своему имени (слова на плитку) или пусто
+ */
+export function findPicks(picks, v) {
+  const words = plain(v).split(/\s+/).filter(Boolean);
+  /** @type {Map<number, string>} */
+  const out = new Map();
+  picks.forEach((x, i) => {
+    const n = plain(x.n);
+    let say = '';
+    const ok = words.every((w) => {
+      if (n.includes(w)) return true;
+      const m = (x.more || []).find((y) => wordsOf(plain(y.w)).some((z) => z.startsWith(w)));
+      if (m?.say) say = m.say;
+      return !!m;
+    });
+    if (ok) out.set(i, say);
+  });
+  if (out.size || !words.length) return out;
+  let best = Infinity;
+  picks.forEach((x, i) => {
+    let sum = 0, say = '';
+    for (const w of words) {
+      let d = n0(plain(x.n), w);
+      for (const y of x.more || []) { const e = n0(plain(y.w), w); if (e < d) { d = e; say = y.say || ''; } }
+      sum += d;
+    }
+    if (sum === Infinity || sum > best) return;
+    if (sum < best) { out.clear(); best = sum; }
+    out.set(i, say);
+  });
+  return out;
+}
+/** Наименьшее число описок среди слов строки. @param {string} s @param {string} w */
+const n0 = (s, w) => (s.includes(w) ? 0 : Math.min(Infinity, ...wordsOf(s).map((z) => slips(w, z))));
+
+/** Чего мир героя не предлагает: последняя группа, свёрнута; поиск её раскрывает. Слова одни на все окна. */
+export const OUT_GROUP = { key: 'out', title: 'Не из этого мира', fold: true };
+export const OUT_SAY = 'В вашем мире этого обычно нет: берите, если мастер разрешил.';
 
 /** Лоток плиток. @param {string} id имя места (place.js) @param {HTMLElement[]} [tiles] */
 export function tray(id, tiles = []) {
@@ -216,24 +282,32 @@ export function pickList(id, picks, o = {}) {
   none.hidden = true;
   /** @type {Array<{sec: HTMLElement, mine: Pick[], open: (on: boolean) => void, fold: boolean, on: boolean}>} */
   const secs = [];
+  /** Своя подпись плитки: пока ищут, на ней может стоять то, по чему нашли. @type {Map<Pick, string>} */
+  const hints = new Map();
   /** @type {HTMLElement | null} */
   let seek = null;
   if (o.find !== false && picks.length >= (o.findFrom || FIND_FROM)) {
     const look = findBox(o.find || 'Найти по названию', (v) => {
-      const words = plain(v).split(/\s+/).filter(Boolean);
+      const on = !!plain(v);
+      const hit = findPicks(picks, v);
+      picks.forEach((x, k) => {
+        x.el.hidden = on && !hit.has(k);
+        if (x.more?.some((m) => m.say) && x.el.querySelector('.ft-card-h')) {
+          if (!hints.has(x)) hints.set(x, /** @type {HTMLElement} */ (x.el.querySelector('.ft-card-h')).dataset.all ?? x.el.querySelector('.ft-card-h')?.textContent ?? '');
+          setHint(x.el, (on && hit.get(k)) || hints.get(x) || '');
+        }
+      });
       let any = false;
       for (const s of secs) {
-        let here = 0;
-        for (const x of s.mine) {
-          const ok = words.every((w) => plain(x.n).includes(w));
-          x.el.hidden = !ok;
-          if (ok) here += 1;
-        }
+        const here = s.mine.some((x) => !x.el.hidden);
         s.sec.hidden = !here;
         if (here) any = true;
-        if (s.fold) s.open(words.length ? true : s.on);
+        // отмеченное в свёрнутой группе не прячем: стёр поиск — видно, что выбрано
+        if (s.fold) s.open(on || s.on || s.mine.some((x) => x.el.classList.contains('is-on')));
       }
       none.hidden = any;
+      // спрятанную плитку не измерить: имена и подписи подбираются заново, когда она вернулась
+      if (!o.rows) settle(wrap);
     }, { cls: o.findCls });
     wrap.append(look.el);
     // всё свёрнуто — искать пока негде: поле появится вместе со списком
@@ -278,8 +352,8 @@ export const lvlTitle = (lvl) => (lvl ? `${roman(lvl)} круг` : 'Загово
  * варианты — плитками с именем, варианты с описанием — строками. Нажатие зовёт onTap; если он вернул список,
  * отметки обновляются на месте.
  * @param {any} ctx @param {string} id имя места
- * @param {Array<{id: string, n: string, ok?: boolean, why?: string, lvl?: number, s?: string, say?: string}>} options
- *   why — почему нельзя (или что сейчас); s — описание; say — слова окна вместо подписи («50 зм · 2 ч»)
+ * @param {Array<{id: string, n: string, ok?: boolean, why?: string, lvl?: number, s?: string, say?: string, out?: boolean}>} options
+ *   out — мир героя этого не предлагает: стоит в последней группе (OUT_GROUP); why — почему нельзя (или что сейчас); s — описание; say — слова окна вместо подписи («50 зм · 2 ч»)
  * @param {string[]} chosen @param {(id: string) => any} onTap
  * @param {{top?: string, high?: boolean}} [o] top — заголовок первой группы: уже отмеченное собрано в ней, а не теряется
  *   среди остальных. Пока окно открыто, плитки не переезжают: снятая остаётся на месте, без галочки.
@@ -294,6 +368,7 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}
   const rows = !spells && options.some((o) => words(o).length > TILE_WORDS);
   // длинный список: чего взять нельзя, не мешает — свёрнуто внизу, каждое со словами почему
   const split = !spells && options.length >= FIND_FROM && options.some((o) => o.ok !== false);
+  const only = options.every((o) => o.out) || (!top && options.some((o) => o.out && chosen.includes(o.id)));
   /** @type {Map<string, HTMLElement>} */
   const all = new Map();
   const picks = options.map((o) => {
@@ -310,11 +385,11 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}
     b.dataset.id = o.id;
     setPicked(b, chosen.includes(o.id));
     all.set(o.id, b);
-    return { el: b, n: o.n, g: top && chosen.includes(o.id) ? 'top' : spells ? String(o.lvl) : no && split ? 'no' : '' };
+    return { el: b, n: o.n, g: top && chosen.includes(o.id) ? 'top' : o.out ? 'out' : spells ? String(o.lvl) : no && split ? 'no' : '' };
   });
   const lvls = [...new Set(options.map((o) => o.lvl ?? 0))].sort((a, b) => (high ? b - a : a - b));
   return pickList(id, picks, { rows, findCls: 'gr-find', groups: [...(top ? [{ key: 'top', title: top }] : []),
-    ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }])] });
+    ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }]), { ...OUT_GROUP, fold: !only }] });
 }
 
 /**

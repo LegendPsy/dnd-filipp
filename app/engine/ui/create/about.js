@@ -6,7 +6,7 @@ import { costWords } from '../words.js';
 import { recGist } from '../item-gist.js';
 import { PROPS } from '../tabs/bag.js';
 import { textsOf } from '../texts.js';
-import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
+import { raceLooks, campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
 
 const cap = (/** @type {string} */ t) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -145,7 +145,7 @@ export function gistOf(rules, d, q, o) {
     }
     case 'class': return classHints[o.id] || '';
     case 'sub': return subHints[o.id] || '';
-    case 'race': return asiWords(rules.races.get(o.id)) || 'прибавка от разновидности';
+    case 'race': return lookOf(o.id)[1] || asiWords(rules.races.get(o.id)) || 'прибавка от разновидности';
     case 'race-sub': return asiWords(rules.races.get(d.race)?.subs?.find((/** @type {any} */ x) => x.id === o.id));
     case 'bg': {
       const g = rules.backgrounds.get(o.id);
@@ -165,3 +165,11 @@ export function gistOf(rules, d, q, o) {
   if (q.kind === 'pick' && !rules.feats.get(o.id)) return tailWords(o.n, aboutOf(rules, d, q, o).s);
   return '';
 }
+
+/**
+ * Облик расы: группа, слова на плитке, другие слова для поиска. У расы без облика (метки дракона) плитка говорит числа.
+ * @param {string} id @returns {[string, string, string]}
+ */
+export const lookOf = (id) => raceLooks[id] || raceLooks[id.replace(/-2022$/, '')] || [id.includes('-mark-') ? 'mark' : 'rare', '', ''];
+/** Что даёт раса числами: слова под списком. @param {any} r */
+export const raceFacts = (r) => asiWords(r) || 'Прибавка зависит от разновидности';

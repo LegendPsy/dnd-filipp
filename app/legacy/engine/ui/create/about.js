@@ -6,7 +6,7 @@ import { costWords } from '../words.js';
 import { recGist } from '../item-gist.js';
 import { PROPS } from '../tabs/bag.js';
 import { textsOf } from '../texts.js';
-import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
+import { raceLooks, campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 function kitWords(g, rules) {
     const one = (e) => (e.or ? e.or.map((alt) => alt.map((x) => equipName(x, rules)).join(' и ')).join(' или ') : equipName(e, rules));
@@ -135,7 +135,7 @@ export function gistOf(rules, d, q, o) {
         }
         case 'class': return classHints[o.id] || '';
         case 'sub': return subHints[o.id] || '';
-        case 'race': return asiWords(rules.races.get(o.id)) || 'прибавка от разновидности';
+        case 'race': return lookOf(o.id)[1] || asiWords(rules.races.get(o.id)) || 'прибавка от разновидности';
         case 'race-sub': return asiWords((_d = (_c = rules.races.get(d.race)) === null || _c === void 0 ? void 0 : _c.subs) === null || _d === void 0 ? void 0 : _d.find((x) => x.id === o.id));
         case 'bg': {
             const g = rules.backgrounds.get(o.id);
@@ -158,3 +158,5 @@ export function gistOf(rules, d, q, o) {
         return tailWords(o.n, aboutOf(rules, d, q, o).s);
     return '';
 }
+export const lookOf = (id) => raceLooks[id] || raceLooks[id.replace(/-2022$/, '')] || [id.includes('-mark-') ? 'mark' : 'rare', '', ''];
+export const raceFacts = (r) => asiWords(r) || 'Прибавка зависит от разновидности';

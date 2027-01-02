@@ -17,7 +17,7 @@ import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits 
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
-import { enough, EVEN, mayTake, offered, shown, tableOf } from '../format/allow.js';
+import { enough, EVEN, mayTake, offered, shown, tableOf, campaignOf } from '../format/allow.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
@@ -84,7 +84,7 @@ export function creator(from, opt = {}) {
   const C = at({});
   /** @type {ReturnType<typeof creating>} */
   const out = { ...C, start: (o) => at(o || {}).start(o), rulesOf: (dr) => at(dr).rules };
-  for (const k of /** @type {const} */ (['questions', 'advise', 'roll', 'status', 'stops', 'finish', 'preview'])) {
+  for (const k of /** @type {const} */ (['questions', 'outside', 'advise', 'roll', 'status', 'stops', 'finish', 'preview'])) {
     /** @type {any} */ (out)[k] = (/** @type {Draft} */ dr, /** @type {any[]} */ ...a) => /** @type {any} */ (at(dr))[k](dr, ...a);
   }
   // новые правила: ответы, которых за этим столом больше нет, снимаются, советы пересматриваются
@@ -158,6 +158,8 @@ function creating(rules, opt) {
 
   /** Мир героя прячет запись (её нет в выборах вовсе). @param {Draft} dr @param {any} rec @param {string} [inherit] @param {string} [race] @param {boolean} [even] и то, чего стол не берёт */
   const inCamp = (dr, rec, inherit, race, even) => shown(dr, rules, rec, { inherit, race, even });
+  /** Тот же черновик без мира: мир прячет, но не запрещает (взять чужое можно с согласия мастера). @param {Draft} dr @returns {Draft} */
+  const anywhere = (dr) => (dr.camp ? { ...dr, camp: null } : dr);
   const hasCamps = (rules.campaigns?.size || 0) > 1;
 
   /** Запись включена: книга, необязательное правило, мир героя. @param {Draft} dr @param {any} rec @param {string} [inherit] @param {boolean} [even] */
@@ -710,6 +712,19 @@ function creating(rules, opt) {
     return qs;
   };
 
+  /**
+   * Что ещё бывает, но мир героя этого не предлагает: те же варианты вопроса без мира. Экран показывает их отдельно («Не из этого
+   * мира»), взять можно: мастер вправе разрешить. Советы их не предлагают.
+   * @param {Draft} dr @param {string} id вопрос @returns {Option[]}
+   */
+  const outside = (dr, id) => {
+    if (!dr.camp || !campaignOf(rules, dr.camp)) return [];
+    /** @param {Draft} x */
+    const opts = (x) => questions(x).find((q) => q.id === id)?.options || [];
+    const own = new Set(opts(dr).map((o) => o.id));
+    return opts(anywhere(dr)).filter((o) => !own.has(o.id));
+  };
+
   /** Чем герой владеет: класс вместе с доменом, расой и чертой. @param {Draft} dr @returns {{armor: string[], weapons: string[]}} */
   const profsOf = (dr) => {
     try {
@@ -782,8 +797,10 @@ function creating(rules, opt) {
   /**
    * Убрать ответы, которые после изменения больше не нужны или больше не годятся.
    * @param {Draft} dr @param {string} [just] вопрос, на который только что ответили: его слово последнее
+   * @param {boolean} [moved] сменился мир: снимается и то, чего в новом нет. В прежнем мире взятое с согласия мастера остаётся
    */
-  const prune = (dr, just) => {
+  const prune = (dr, just, moved) => {
+    const seen = () => (moved ? dr : anywhere(dr));
     for (let pass = 0; pass < 3; pass++) {
       const { d0, d1 } = dues(dr);
       let changed = false;
@@ -802,7 +819,7 @@ function creating(rules, opt) {
           }
           if (d.from?.feats) {
             const fid = featId(picks[key]) || '';
-            if (hiddenPick(dr, d, fid)) {
+            if (hiddenPick(seen(), d, fid)) {
               delete picks[key];
               changed = true;
               continue;
@@ -814,7 +831,7 @@ function creating(rules, opt) {
             continue;
           }
           const bad = rejected(dr, d, asList(picks[key]).map((id) => ({ id })));
-          for (const x of asList(picks[key])) if (hiddenPick(dr, d, x)) bad.add(x);
+          for (const x of asList(picks[key])) if (hiddenPick(seen(), d, x)) bad.add(x);
           // сменился домен, раса или навык: компетентность без владения и заклинание, которое герой теперь знает и так
           if (d.id !== just && (wantsProf(d.from) || d.from?.spells)) {
             for (const [x, why] of blocked(dr, d, asList(picks[key]).map((id) => ({ id })))) if (d.from.spells || why === NEED_PROF) bad.add(x);
@@ -847,7 +864,7 @@ function creating(rules, opt) {
       const [id, j] = key.split('=');
       if (dr.gear.pick[id] === j) for (const k of Object.keys(dr.gear.pick)) if (k === id || k.startsWith(`${id}.`)) delete dr.gear.pick[k];
     }
-    if (dr.bg && rules.backgrounds.get(dr.bg)?.kit && kits(dr).some((g) => g.id === dr.gear.pick['gear:kit'])) live.add('gear:kit');
+    if (dr.bg && rules.backgrounds.get(dr.bg)?.kit && kits(seen()).some((g) => g.id === dr.gear.pick['gear:kit'])) live.add('gear:kit');
     else delete dr.gear.pick['gear:kit'];
     for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls?.equip || []], ['bg', kitOf(dr)?.equip || []]])) {
       for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
@@ -858,7 +875,7 @@ function creating(rules, opt) {
     for (const k of Object.keys(dr.gear.pick)) if (!live.has(k)) delete dr.gear.pick[k];
     // заклинания на первый день: другой класс, другая книга, меньше лимит — лишнее снимается
     if (dr.prep && Object.keys(dr.prep).length) {
-      const plans = prepPlans(dr);
+      const plans = prepPlans(seen());
       /** @type {Record<string, string[]>} */
       const keep = {};
       for (const [k, list] of Object.entries(dr.prep)) {
@@ -943,30 +960,32 @@ function creating(rules, opt) {
     return !q || q.kind === 'gold' || q.rec === null || q.rec === undefined ? d0 : answer(d0, id, q.rec, 1);
   };
 
-  /** То, чего в новом мире (за новым столом) нет, снимается: класс, подкласс, раса, разновидность, предыстория. @param {Draft} dr */
-  const fitWorld = (dr) => {
+  /** То, чего в новом мире (за новым столом) нет, снимается: класс, подкласс, раса, разновидность, предыстория. @param {Draft} dr @param {boolean} [same] мир прежний, сменился только стол */
+  const fitWorld = (dr, same) => {
+    const at = same ? anywhere(dr) : dr;
     const race = dr.race ? rules.races.get(dr.race) : null;
     /** @param {Option[]} list @param {string | null} id */
     const gone = (list, id) => !!id && !list.some((o) => o.id === id);
-    if (gone(classesOf(dr), dr.cls)) {
+    if (gone(classesOf(at), dr.cls)) {
       dr.cls = null;
       dr.sub = null;
       dr.picks1 = {};
       dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
     }
     // подкласс берут позже (класс другого года): при создании его больше не спрашивают
-    if (gone(subsOf(dr, dr.cls), dr.sub) || rules.classes.get(dr.cls || '')?.sub.at !== 1) dr.sub = null;
-    if (race && gone(racesOf(dr), race.id)) {
+    if (gone(subsOf(at, dr.cls), dr.sub) || rules.classes.get(dr.cls || '')?.sub.at !== 1) dr.sub = null;
+    if (race && gone(racesOf(at), race.id)) {
       dr.race = null;
       dr.rsub = null;
-    } else if (gone(kinsOf(dr, race), dr.rsub)) dr.rsub = null;
-    if (gone(bgsOf(dr), dr.bg)) dr.bg = null;
+    } else if (gone(kinsOf(at, race), dr.rsub)) dr.rsub = null;
+    if (gone(bgsOf(at), dr.bg)) dr.bg = null;
   };
 
   /** Записать ответ и убрать то, что после него не годится. @param {Draft} d0 @param {string} id @param {any} value @returns {Draft} */
   const put = (d0, id, value) => {
     const dr = structuredClone(d0);
     const none = value === null || value === undefined || value === '';
+    let moved = false;
     switch (id) {
       case 'level': {
         const n = Number(value);
@@ -976,14 +995,15 @@ function creating(rules, opt) {
       }
       case 'camp': {
         if (!none && !rules.campaigns?.has(value)) throw new Error(`мира «${value}» нет в правилах`);
+        moved = dr.camp !== (none ? null : value);
         dr.camp = none ? null : value;
-        fitWorld(dr);
+        if (moved) fitWorld(dr);
         break;
       }
       // правила стола поменяла сама команда (reseat выше): здесь снимается то, чего за этим столом нет
       case 'table':
         if (opt.desks) dr.desk = none ? null : value;
-        fitWorld(dr);
+        fitWorld(dr, true);
         break;
       case 'class':
         if (dr.cls !== value) {
@@ -1036,7 +1056,7 @@ function creating(rules, opt) {
           for (const k of Object.keys(dr.gear.pick)) if (k.startsWith(id + '.')) delete dr.gear.pick[k];
         } else if (id.startsWith('prep:')) {
           const cls = id.slice(5);
-          const p = prepPlans(dr).find((x) => x.cls === cls);
+          const p = prepPlans(anywhere(dr)).find((x) => x.cls === cls);
           if (!p) throw new Error(`вопроса «${id}» сейчас нет`);
           const ok = new Set(p.options.map((o) => o.id));
           const list = [...new Set(asList(value))].filter((x) => ok.has(x)).slice(0, p.max);
@@ -1059,7 +1079,7 @@ function creating(rules, opt) {
           } else picks[id] = store(d, asList(value));
         }
     }
-    return prune(dr, id);
+    return prune(dr, id, moved);
   };
 
   /**
@@ -1141,7 +1161,7 @@ function creating(rules, opt) {
     hero.state = { hp: { cur: sheet.hp.max, temp: 0 } };
     /** @type {Record<string, string[]>} */
     const prep = {};
-    for (const p of prepPlans(dr)) {
+    for (const p of prepPlans(anywhere(dr))) {
       const ok = new Set(p.options.map((o) => o.id));
       const v = asList(dr.prep?.[p.cls]).filter((x) => ok.has(x)).slice(0, p.max);
       if (v.length) prep[p.cls] = v;
@@ -1195,5 +1215,5 @@ function creating(rules, opt) {
   const table = (dr) => dr;
   /** Домашнее правило в черновике, как house.set. @type {(dr: Draft, kind: 'opt'|'rules', k: string, on: boolean) => Draft} */
   const house = (dr) => dr;
-  return { rules, rulesOf, table, house, start, questions, answer, advise, roll, status, stops, finish, preview };
+  return { rules, rulesOf, table, house, start, questions, outside, answer, advise, roll, status, stops, finish, preview };
 }
