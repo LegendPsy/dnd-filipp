@@ -120,12 +120,6 @@ export function costWords(cost) {
   return m ? coins(Number(m[1]), m[2]) : '';
 }
 
-/** Цена для плитки: «5 зм», «2 см». @param {string} cost */
-export function costShort(cost) {
-  const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));
-  return m ? `${num(Number(m[1]))} ${{ cp: 'мм', sp: 'см', ep: 'эм', gp: 'зм', pp: 'пм' }[m[2]]}` : '';
-}
-
 /** Чем существо двигается. @type {Record<string, string>} */
 export const MOVE_WORDS = { fly: 'летает', swim: 'плавает', walk: 'ходит', climb: 'лазает', burrow: 'копает' };
 

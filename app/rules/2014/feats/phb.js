@@ -93,7 +93,7 @@ export const phb = [
           id: `magic-initiate-${cls}`, n, data: { ab },
           choose: [
             spellPick(`magic-initiate-${cls}-cantrips`, 'Два заговора', { lists: [cls], lvl: [0] }, { count: 2, ab }),
-            spellPick(`magic-initiate-${cls}-spell`, 'Заклинание 1 круга', { lists: [cls], lvl: [1] }, { ab, use: 'long', slots: 'cls' }),
+            spellPick(`magic-initiate-${cls}-spell`, 'Заклинание I круга', { lists: [cls], lvl: [1] }, { ab, use: 'long', slots: 'cls' }),
           ],
         })),
       },

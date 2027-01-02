@@ -8,7 +8,7 @@ import { ABILITY_NAMES, SKILLS, LANGS, DAMAGE, CONDITIONS } from '../format/dict
 import { moved } from '../create/grown.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { shortStock } from '../../texts/ru/short-names.js';
-import { signed, plural, ABILITY_OF } from './words.js';
+import { signed, plural, roman, ABILITY_OF } from './words.js';
 import { SPEED_N, SENSES, PROF_CAT, IMMUNE_N } from './tabs/character.js';
 
 /** @typedef {import('../create/grown.js').Grown} Grown */
@@ -72,7 +72,7 @@ export function gainCells(rules, g, o = {}) {
   put('ac', 'Класс доспеха', g.ac);
   put('init', 'Инициатива', g.init, signed, 'rule:init');
   put('crit', 'Крит при', g.crit, critW, 'rule:crit');
-  for (const s of g.slots) put('slot.' + s.lvl, `Ячейки ${s.lvl} круга`, s, String, 'rule:slots');
+  for (const s of g.slots) put('slot.' + s.lvl, `Ячейки ${roman(s.lvl)} круга`, s, String, 'rule:slots');
   if (g.pact) {
     put('pact.n', 'Ячейки договора', g.pact.n, String, 'rule:pact');
     put('pact.lvl', 'Круг ячеек', g.pact.lvl, (v) => (v ? String(v) : ''), 'rule:pact'); // нулевого круга ячеек не бывает
