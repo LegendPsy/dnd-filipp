@@ -10,6 +10,7 @@ import { makeAndroid } from './android.js';
 import { run, wait } from './sys.js';
 import { startServer } from '../static-server.js';
 import { SERVER } from '../../engine/store/cloud.js';
+import { cutServer } from './lock.js';
 
 const name = process.argv[2], id = process.argv[3];
 const dev = DEVICES[name];
@@ -76,6 +77,10 @@ await busOpen();
 try {
   if (!dev) throw new Error('нет такого телефона: ' + name);
   const host = new URL(SERVER.url).hostname;
+  const app = (/** @type {string} */ f) => fileURLToPath(new URL(`../../${f}`, import.meta.url));
+  const stamp = () => run('node', [app('tools/stamp.js')], { ms: 120000 });
+  // сначала адрес убираем из файлов и собираем заново, тогда приложение сохраняется на телефоне, как у игрока (lock.js); static-server вырезает ещё раз
+  if (!realServer && site !== 'live') { const cut = cutServer(app(''), host); await stamp(); log(`адрес сервера убран из файлов: ${cut.length}`); }
   const net = async (/** @type {boolean} */ on) => { if (on && !server) server = await startServer({ port: PORT, hide: realServer ? undefined : host }); if (!on && server) { const s = server; server = null; await Promise.race([s.close(), wait(500)]); } };
   await net(true);
   const make = dev.kind === 'ios' ? makeIos : makeAndroid;
@@ -83,9 +88,8 @@ try {
   phone = await make(dev, { dir, base, log, realServer });
   /** «Выложить новую версию»: код меняется на одну строку и собирается заново. Машина одноразовая, в репозиторий ничего не уходит. */
   const renew = site === 'live' ? undefined : async () => {
-    const app = (/** @type {string} */ f) => fileURLToPath(new URL(`../../${f}`, import.meta.url));
     appendFileSync(app('engine/ui/make.css'), `\n/* новая версия для проверки обновления ${Date.now()} */\n`);
-    await run('node', [app('tools/stamp.js')], { ms: 120000 });
+    await stamp();
   };
   const steps = makeSteps(phone, { base, dir, log, net, renew, realServer, eyes: `http://127.0.0.1:${PORT}/dnd-filipp/app/tools/phones/eyes.html` });
   /** Шаг включения: завис — рассказать и идти дальше, телефон всё равно нужен включённым. @param {string} cmd @param {number} min */

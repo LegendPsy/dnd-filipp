@@ -2,9 +2,13 @@
 // Сами телефоны живут на машинах GitHub, здесь вместо пальца системы касание Chromium.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { launchClosed } from '../../tools/closed-browser.js';
 import { DEVICES, pickDevices } from '../../tools/phones/devices.js';
 import { makeSteps, point, words } from '../../tools/phones/steps.js';
+import { cutServer, NOWHERE } from '../../tools/phones/lock.js';
 import { nextMove, PATIENCE } from '../../tools/phones/queue.js';
 import { SERVER } from '../../engine/store/cloud.js';
 import { startServer } from '../../tools/static-server.js';
@@ -173,4 +177,20 @@ test('телефону раздаётся код без адреса насто�
     const text = await (await fetch(s.appUrl + 'engine/store/cloud.js')).text();
     assert.ok(text.includes('127.0.0.1:9') && !text.includes(host));
   } finally { await s.close(); }
+});
+
+test('замок сервера героев: адрес уходит из файлов до сборки, чужое не тронуто', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lock-')), host = new URL(SERVER.url).hostname;
+  try {
+    for (const d of ['engine', 'tools']) mkdirSync(join(dir, d));
+    writeFileSync(join(dir, 'engine/cloud.js'), `export const url = 'https://${host}', live = 'wss://${host}/x';`);
+    writeFileSync(join(dir, 'engine/other.js'), 'export const a = 1;');
+    writeFileSync(join(dir, 'tools/browser.js'), `// ${host}`);
+    assert.deepEqual(cutServer(dir, host), [join(dir, 'engine/cloud.js')]);
+    assert.equal(readFileSync(join(dir, 'engine/cloud.js'), 'utf8'), `export const url = 'https://${NOWHERE}', live = 'wss://${NOWHERE}/x';`);
+    assert.equal(readFileSync(join(dir, 'engine/other.js'), 'utf8'), 'export const a = 1;');
+  } finally { rmSync(dir, { recursive: true }); }
+  // вырезать на лету мало: подпись сборки не сойдётся, и приложение не сохранится на телефоне
+  const runner = readFileSync(new URL('../../tools/phones/runner.js', import.meta.url), 'utf8');
+  assert.match(runner, /cutServer\(app\(''\), host\); await stamp\(\)/);
 });
