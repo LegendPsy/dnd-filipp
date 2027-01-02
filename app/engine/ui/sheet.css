@@ -581,7 +581,7 @@ html:root body .is-now > .lr-door { min-height: 128px; }
 /* вопрос на весь лист, не у кнопки: «Применение не закончено» после перезапуска (sheet.js askLeft) */
 .app-notice.is-mid { align-items: center; padding: 20px; }
 .app-notice-card { box-sizing: border-box; width: 100%; max-width: 440px; display: grid; gap: 8px; padding: 14px 14px 12px;
-  border: 1px solid var(--c-line-strong); border-radius: 16px; background: rgb(var(--s-night-24d)); box-shadow: 0 14px 34px rgba(var(--g-black), .55);
+  box-shadow: 0 14px 34px rgba(var(--g-black), .55);
   transform: translateY(calc(-100% - 40px)); }
 .app-notice.is-on .app-notice-card { transform: none; transition: transform .34s cubic-bezier(.25, 1.25, .45, 1); }
 .app-notice.is-off .app-notice-card { transform: translateY(calc(-100% - 40px)); transition: transform .18s cubic-bezier(.5, 0, .8, .4); }
@@ -590,7 +590,6 @@ html:root body .is-now > .lr-door { min-height: 128px; }
 .app-notice-in { display: grid; gap: 8px; }
 .app-notice-card { overflow-y: auto; overscroll-behavior: contain; max-height: calc(100% - var(--safe-t, 0px) - 20px); }
 .app-notice-pick { display: grid; gap: 6px; }
-.app-notice-q { font: 600 17px/1.25 var(--f-text); color: var(--c-ink); }
 .app-notice-card .ft-conc-ask { margin-top: 0; }
 .app-notice-card .drawer-foot { margin: 2px 0 4px; }
 @media (prefers-reduced-motion: reduce) { .app-notice-card, .app-notice.is-on .app-notice-card { transition: none; } }
@@ -1145,10 +1144,9 @@ html:root body .r2-layer.is-use .r2-foot.is-many > .r2-btn { flex: 1 1 40%; max-
 /* вопрос при закрытии незаконченного применения: поверх окна, кубики под ним */
 .r2-quit { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(var(--s-night-14), .72); }
 .r2-quit-card {
-  box-sizing: border-box; width: 100%; max-width: 340px; padding: 16px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px;
-  border: 1px solid rgba(var(--l-sand-92), .34); background: rgba(var(--s-night-26c), .98); box-shadow: 0 14px 36px rgba(var(--g-black), .5);
+  box-sizing: border-box; width: 100%; max-width: 340px; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 14px 36px rgba(var(--g-black), .5);
 }
-.r2-quit-t { font: 600 17px/1.2 var(--f-win-text, var(--f-text)); color: rgb(var(--t-sand-96)); }
 .r2-quit-p { margin: 0 0 4px; font: 400 14px/1.35 var(--f-win-text, var(--f-text)); }
 html:root body .r2-quit-b { width: 100%; max-width: none; margin: 0; }
 /* История бросков */
