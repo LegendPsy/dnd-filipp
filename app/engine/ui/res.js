@@ -31,6 +31,8 @@ export function spentWords(r) {
   const on = /** @type {string[]} */ ([]).concat(r?.on || []);
   if (on.some((x) => ['turn', 'each-turn', 'round'].includes(x))) return 'уже было в этот ход';
   if (on.includes('days')) return 'уже было, срок ещё не прошёл';
+  // само не возвращается: счёт на одно заклинание (Малые метеоры) или запас, который ещё копят (Фонарь духов)
+  if (on.length && on.every((x) => x === 'never')) return r.gain ? 'пока пусто' : 'потрачено';
   return on.length && on.every((x) => x === 'rage') ? 'уже было, вернётся с новой Яростью' : SPENT_WORDS;
 }
 

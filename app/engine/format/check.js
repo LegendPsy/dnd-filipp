@@ -503,11 +503,13 @@ function costs(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} u @param {Ctx} ctx */
 function uses(r, path, u, ctx) {
-  if (!shape(r, path, u, ['n', 'on'], ['cast', 'rests', 'hit', 'say', 'gain'])) return;
+  if (!shape(r, path, u, ['n', 'on'], ['cast', 'rests', 'hit', 'say', 'gain', 'name'])) return;
   // hit — раз тратится, только если на одной из костей броска этой кнопки (roll) выпало не меньше: двойник принял удар; say — слова об этом: [да, нет]
   if (u.hit !== undefined && !(isInt(u.hit) && u.hit > 1 && Array.isArray(u.say) && u.say.length === 2 && u.say.every((/** @type {any} */ x) => typeof x === 'string' && x))) r.add(path + '.hit', 'число от 2 и say: [слова, когда раз потрачен, слова, когда нет]');
   // gain — запас сначала пуст, его копят (Фонарь духов: осколок за каждого умершего врага); слова — откуда он берётся
   if (u.gain !== undefined && !(typeof u.gain === 'string' && u.gain && u.on === 'never')) r.add(path + '.gain', "слова, откуда берётся, и только при on: 'never'");
+  // name — как зовут сам запас, если за него платят и другие кнопки (Осколки душ), а не имя первой из них
+  if (u.name !== undefined && !(typeof u.name === 'string' && u.name)) r.add(path + '.name', 'имя запаса словами');
   // rests — вернётся не после первого продолжительного отдыха, а через столько (кость бросает само применение: Малое желание, 1к4)
   if (u.rests !== undefined && !(u.on === 'long' && /^\d*d\d+$/.test(u.rests))) r.add(path + '.rests', "кость вида '1d4' и только при on: 'long'");
   // cast — использование возвращает и такое заклинание (Безопасное перемещение: заклинание вызова 1 круга и выше)

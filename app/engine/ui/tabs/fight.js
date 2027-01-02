@@ -4977,7 +4977,7 @@ export function actSheet(ctx, a, note, done, me, did) {
       // Тратиться нечему — знаков нет. Потраченный запас не гасим: нажатие покажет, что сделать (вернуть отдыхом).
       const costs = spendOf(ctx, a);
       const c = costs[0];
-      const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
+      const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» ${c.r.gain ? 'пуст' : 'потрачен'}`) : undefined;
       // метка: враг один на все метки, пока не сказали иначе («Отметить другого» в карточке стоящей метки)
       const foe = def.eff?.foe ? pickedFoe(ctx) : undefined;
       const opts = { ...(foe ? { foe: foe === OTHER ? 'new' : foe } : {}), ...(me ? { self: true } : {}) };

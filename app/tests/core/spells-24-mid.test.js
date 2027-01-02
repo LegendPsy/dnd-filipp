@@ -337,7 +337,7 @@ test('Ночные раздумья: до двух ячеек 2 круга и н
 test('Фонарь духов: сначала пуст, враг умер — осколок, больше модификатора не держит, бонусным действием тратится; наложили снова — пуст', () => {
   const h = caster('wizard', 9, ['spirit-lantern']);
   const r = play(h, [...FIGHT, cast('spirit-lantern', undefined, 5)]);
-  assert.equal(r.sheet.res['spirit-lantern-drain'].left, 0);
+  assert.deepEqual([r.sheet.res['spirit-lantern-drain'].left, r.sheet.res['spirit-lantern-drain'].n], [0, 'Осколки душ']);
   assert.match(no(r.hero, use('spirit-lantern-drain')).n, /Фонарь пуст/);
   assert.match(no(r.hero, use('spirit-lantern-ward', { self: true })).n, /Фонарь пуст/);
   const soul = use('spirit-lantern-soul');

@@ -99,14 +99,14 @@ function plant(v) {
   };
 }
 
-/** Оживлённая вещь 2024 года (Книга игрока, с. 240): от размера зависят хиты и удар. @param {string} size @param {number} hp @param {string} d @param {string} [n] */
-const object = (size, hp, d, n) => ({
+/** Оживлённая вещь 2024 года (Книга игрока, с. 240): от размера зависят хиты и удар. @param {string} size @param {number} hp @param {string} d @param {string} [say] */
+const object = (size, hp, d, say = '') => ({
   by: 'spell:animate-objects',
   edit: (/** @type {any} */ r) => edit(r, {
-    page: 240, ...(n ? { n, en: 'Animated Object (Medium or Smaller)' } : {}), ac: 15, hp: String(hp), pb: 'pb', ab: { str: 16, dex: 10, con: 10, int: 3, wis: 3, cha: 1 },
+    page: 240, ac: 15, hp: String(hp), pb: 'pb', ab: { str: 16, dex: 10, con: 10, int: 3, wis: 3, cha: 1 },
     traits: [r.traits[0], r.traits[2]],
     actions: [edit(r.actions[0], { hit: 'spell.atk', dmg: [{ d, t: 'force' }], note: undefined })],
-    note: 'ходит сразу после вас; один приказ бонусным действием слышат все вещи в 500 футах от вас, без приказа вещь Уклоняется и бережёт себя',
+    note: say + 'ходит сразу после вас; один приказ бонусным действием слышат все вещи в 500 футах от вас, без приказа вещь Уклоняется и бережёт себя',
   }),
 });
 
@@ -154,7 +154,7 @@ export const creatures = {
     }),
   },
   ...Object.fromEntries(/** @type {const} */ (['fungus', 'tree', 'vine']).map((v) => [`plant-spirit-${v}`, plant(v)])),
-  'animated-object-medium': object('medium', 10, '(slot - 4)d4 + 3', 'Оживлённая вещь (средняя и меньше)'),
+  'animated-object-medium': object('medium', 10, '(slot - 4)d4 + 3', 'маленькая и крошечная вещь такие же; '),
   'animated-object-large': object('large', 20, '(slot - 3)d6 + 3 + spell.mod'),
   'animated-object-huge': object('huge', 40, '(slot - 3)d12 + 3 + spell.mod'),
   // толчок и хватка теперь решаются спасброском цели, а не состязанием; преграда прикрывает от всего, что летит сквозь неё
