@@ -68,7 +68,8 @@ export function rollCtx(q, sheet) {
   // владеет ли герой навыком, решает лист: «избранная местность» удваивает мастерство только у таких проверок
   if (q.kind === 'skill') return { ab: D.SKILLS[q.skill || '']?.ab, skill: q.skill, ...(sheet ? { prof: profOf(sheet, q) } : {}), ...(q.ctx || {}) };
   if (q.kind === 'init') return { ab: 'dex', ...(q.ctx || {}) };
-  if (q.kind === 'conc') return { ab: 'con', ...(q.ctx || {}) };
+  // на каком заклинании держится концентрация (Стойкий вызов: прибавка только к заклинаниям вызова)
+  if (q.kind === 'conc') return { ab: 'con', ...(sheet?.concOf || {}), ...(q.ctx || {}) };
   return { ab: q.ab, ...(q.ctx || {}) };
 }
 

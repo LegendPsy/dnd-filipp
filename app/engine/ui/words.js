@@ -95,7 +95,9 @@ export function spellFacts(rec, far, sheet) {
   const dur = { inst: 'мгновенно', special: 'по-разному' }[/** @type {string} */ (rec.dur)] || span(String(rec.dur));
   // компонент, который умение отменило навсегда (Подкрепление фей: «Призыв духа феи» без материала)
   const free = (sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id)?.alter || []).filter((/** @type {any} */ a) => a.k === 'comp' && !a.if).map((/** @type {any} */ a) => a.v).join('');
-  const comp = [...String(rec.comp || '')].filter((c) => !free.includes(c)).map((c) => ({ V: 'голос', S: 'жесты', M: 'материал' })[/** @type {'V'|'S'|'M'} */ (c)]).filter(Boolean).concat(rec.royal === undefined ? [] : rec.royal === 'slot' ? 'сбор 1 зм за круг ячейки' : `сбор ${rec.royal} зм`).join(', ');
+  // и то, чего умение не просит у заклинаний такой школы: материал с ценой или расходуемый остаётся (Тонкое очарование)
+  const bare = sheet?.changes?.get('cast.nocomp', { spell: true, spellId: rec.id, school: rec.school, lvl: rec.lvl, slotted: rec.lvl > 0 }, sheet.hpOk).length ? (rec.mat?.gp || rec.mat?.eat ? 'VS' : 'VSM') : '';
+  const comp = [...String(rec.comp || '')].filter((c) => !free.includes(c) && !bare.includes(c)).map((c) => ({ V: 'голос', S: 'жесты', M: 'материал' })[/** @type {'V'|'S'|'M'} */ (c)]).filter(Boolean).concat(rec.royal === undefined ? [] : rec.royal === 'slot' ? 'сбор 1 зм за круг ячейки' : `сбор ${rec.royal} зм`).join(', ');
   return { time, range, dur, comp };
 }
 

@@ -20,7 +20,7 @@
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
 import { gmNow } from '../format/gm.js';
-import { walkHero, checkHero, slotTop, sharedSwap, grpFits, asiFrom } from '../format/hero.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits, ownLists, asiFrom } from '../format/hero.js';
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
@@ -275,7 +275,7 @@ export function leveler(rules) {
     const f = d.from;
     if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(hero, o, even)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
     const lv = f.onlyNot ? walk(hero, dr).w.levels : {};
-    if (f.grp) return [...R.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, lv) && allowed(hero, o, even)).map((o) => ({ id: o.id, n: o.n }));
+    if (f.grp) return [...R.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, lv, o) && allowed(hero, o, even)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {
@@ -297,8 +297,8 @@ export function leveler(rules) {
       }
       // список класса бывает шире написанного в выборе: умение добавляет к нему другой список (Божественная магия: список
       // жреца) или отдельные заклинания (покровитель колдуна, предыстория из академии)
-      const { owned } = walk(hero, dr).w;
-      const lists = new Set(sp.lists || []);
+      const { owned, levels, subs } = walk(hero, dr).w;
+      const lists = new Set(sp.own ? ownLists(R, levels, subs, sp.lists) : sp.lists || []);
       const more = new Set();
       if (sp.lists) for (const o of owned) {
         for (const m of o.f.mods || []) if (m.k === `pool.${d.id}`) lists.add(m.v);

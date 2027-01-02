@@ -42,7 +42,7 @@
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { offered } from '../format/allow.js';
-import { makeSubst } from './mods.js';
+import { makeSubst, sumCtx, sumRes } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
@@ -400,7 +400,11 @@ function summonBoost(c, x, via, as) {
   const sp = c.rules.spells.get(c.rules.acts.get(via)?.a?.spell ?? via);
   // Надёжный призыв (школа Вызова): созданное или призванное заклинанием вызова — с 30 временными хитами
   const thp = sp?.school === 'conjuration' && hasFeat(c, 'durable-summons') ? { thp: 30 } : {};
-  return { ...summonHp(c, x, via, as), ...thp };
+  const one = summonHp(c, x, via, as);
+  // «у призванного этим заклинанием хитов больше на…» (Друг-фамильяр)
+  const sh = c.sheet();
+  const plus = sh.changes.get('sum.hp', sumCtx(c.rules, via), sh.hpOk).reduce((/** @type {number} */ s, /** @type {any} */ e) => s + sh.valueOf(e), 0);
+  return { ...one, hp: one.hp + plus, ...thp };
 }
 
 /** @param {Ctx} c @param {any} x @param {string} via @param {string} [as] @returns {{hp:number, dmgAdd?:any, thp?:number}} */
@@ -774,6 +778,9 @@ function dmgList(c, s, v) {
   return Array.isArray(out) ? out : out ? [out] : [];
 }
 
+/** Сопротивления призванного: свои и данные умением героя (sum.res: Стихийный фамильяр). @param {Ctx} c @param {any} s @param {any} x */
+const resGiven = (c, s, x) => [...dmgList(c, s, x.res), ...sumRes(c.sheet().changes, c.rules, s.via, c.sheet().hpOk)];
+
 /** Виды урона, которые «немагическое оружие» (dict.DAMAGE): дробящий, колющий, рубящий. */
 const WEAPON_DMG = ['blunt', 'pierce', 'slash'];
 
@@ -817,7 +824,7 @@ export function summonHurt(c, cmd) {
       n = 0;
       res = 'imm';
     } else {
-      if (stone || dmgList(c, s, x.res).includes(cmd.type) || (nmOn && !nm.imm)) {
+      if (stone || resGiven(c, s, x).includes(cmd.type) || (nmOn && !nm.imm)) {
         n = Math.floor(n / 2);
         res = 'res';
       }

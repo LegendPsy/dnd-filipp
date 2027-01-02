@@ -136,7 +136,7 @@
 {"k":"race:githzerai-2022","b":"mpmm","p":19,"alt":["mtf"],"w":["состояние invisible только словами"],"ok":"ea2006aa77","m":"ЕЧУТР"}
 {"k":"race:goblin-2022","b":"mpmm","p":20,"alt":["dmg","erlw","ggr","psz","vgm","awm"],"w":["раз за ход"],"ok":"b242339f5c","m":"ЕЧУТР"}
 {"k":"race:goliath-2022","b":"mpmm","p":21,"alt":["vgm"],"w":["20000 фт только словами"],"ok":"cd244798cc","m":"ЕЧУТР"}
-{"k":"race:hobgoblin-2022","b":"mpmm","p":23,"alt":["dmg","erlw","vgm"],"ok":"8415fbe833","m":"ЕЧУТР"}
+{"k":"race:hobgoblin-2022","b":"mpmm","p":23,"alt":["dmg","erlw","vgm"],"ok":"b3a20bee20","m":"ЕЧУТР"}
 {"k":"race:kenku-2022","b":"mpmm","p":24,"alt":["dmg","vgm"],"ok":"b9adace6ac","m":"ЕЧУТР"}
 {"k":"race:kobold-2022","b":"mpmm","p":25,"alt":["dmg","vgm"],"ok":"5490f57d83","m":"ЕЧУТР"}
 {"k":"race:lizardfolk-2022","b":"mpmm","p":26,"alt":["dmg","vgm"],"ok":"ffe4920aea","m":"ЕЧУТР"}

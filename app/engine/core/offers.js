@@ -23,7 +23,7 @@ import { diceText } from './derive.js';
 import { toDice } from '../format/formula.js';
 import { spendable, spendMods, spendName, effSpend } from './spend.js';
 import { ownersOf, shotCls, spellRow } from './whose.js';
-import { hdWays, payWith, slotsBack, BACK_WORDS } from './slots.js';
+import { bySlot, byCastSlot, hdWays, payWith, slotsBack, BACK_WORDS } from './slots.js';
 
 /**
  * Одно предложение.
@@ -198,6 +198,8 @@ export function offers(hero, ev, rulesIn) {
     if ((AFTER_ROLL.has(raw.hook) || raw.ride) && ev.roll) opts.roll = ev.roll;
     // круг наложенного прорицания: ячейка возвращается ниже него
     if (raw.hook === 'divination-slot' && castRec) opts.lvl = Math.max(castRec.lvl, ev.slot ?? 0);
+    // сила умения — по кругу ячейки только что наложенного заклинания (Адепт ограждения: временные хиты 2 × круг)
+    if (ev.t === 'cast' && castRec && byCastSlot(raw)) opts.slot = Math.max(castRec.lvl, ev.slot ?? 0);
     // после броска урона или лечения: броски события, заклинание и круг — умению (какой бросок менять, решает его код)
     if (after) Object.assign(opts, afterOpts(raw, ev, rolled, castRec?.lvl));
     // «урон того же вида» (Дар стойкости к стихиям): вид события известен — его и возвращают
@@ -430,7 +432,7 @@ function castCtx(rec, sh, ev) {
   const entry = ownersOf(sh, rec.id).find((x) => x.cls === ev.cls) || sh.spells.find((/** @type {any} */ x) => x.id === rec.id);
   const types = (rec.dmg || []).flatMap((/** @type {any} */ d) => [].concat(d.t)).filter((/** @type {any} */ t) => typeof t === 'string' && D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)]);
   return {
-    full: true, spell: true, spellId: rec.id, cls: entry?.cls, lvl: ev.slot ?? rec.lvl, school: rec.school, has: spellHas(rec), time: rec.time, ...(ev.via === 'res' ? { gratis: true } : {}),
+    full: true, spell: true, spellId: rec.id, cls: entry?.cls, lvl: ev.slot ?? rec.lvl, school: rec.school, has: spellHas(rec), time: rec.time, ...(ev.via === 'res' || (ev.via === 'free' && rec.lvl > 0) ? { gratis: true } : {}), ...(rec.lvl > 0 && bySlot(ev.via, entry) ? { slotted: true } : {}),
     type: ev.type ? [ev.type] : types, atk: new Set(rec.atk ? ['spell', rec.atk.startsWith('melee') ? 'melee' : 'ranged'] : []), weapon: new Set(),
   };
 }

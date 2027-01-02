@@ -272,7 +272,7 @@ function creating(rules, opt) {
     const f = d.from;
     // вариант со своей книгой (умение чужой предыстории) виден там же, где видна эта книга
     if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(dr, o, undefined, even)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
-    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
+    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}, o) && allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {

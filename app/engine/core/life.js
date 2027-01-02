@@ -14,7 +14,7 @@ import { onMeOk, otherRec } from './onme.js';
 import { HOLD } from './freed.js';
 import { fitIf } from './when.js';
 import { fitsRoll } from './mods.js';
-import { concPlus } from './rolls.js';
+import { concPlus, rollCtx } from './rolls.js';
 import { rageSaw } from './rage.js';
 import { wardTakes } from './ward.js';
 import { itemDrop } from './things.js';
@@ -143,11 +143,22 @@ function concRoll(c, dc, cmd = {}) {
   const form = sh.form && !sh.form.missing ? sh.form : null;
   const { adv, advBy } = advFrom(c, cmd);
   // «против концентрации» (Песнь клинка: + Интеллект к спасброскам концентрации) — это и есть такой спасбросок: условие выполнено
-  const e = c.d20({ kind: 'conc' }, { dc, adv, advBy, of: st.conc.id, mod: form ? form.saves.con.v + concPlus(c.sheet()) : undefined, yes: ['vs:concentration', ...(cmd.yes || [])] });
+  const e = c.d20({ kind: 'conc' }, { dc, adv, advBy, of: st.conc.id, mod: form ? form.saves.con.v + concPlus(sh, rollCtx({ kind: 'conc' }, sh)) : undefined, yes: ['vs:concentration', ...(cmd.yes || [])] });
   c.emit('conc.check', { dc, ok: !!e.ok });
   if (!e.ok) e.then = { k: 'conc', lost: breakConc(c, 'damage') };
   else e.then = { k: 'conc', lost: null };
   c.out.conc = { dc, ok: !!e.ok, roll: e.id };
+}
+
+/**
+ * Недееспособный теряет концентрацию. «Дар железного разума» держит её, пока герой в сознании и не окаменел.
+ * @param {Ctx} c
+ */
+export function concAsleep(c) {
+  const sh = c.sheet();
+  if (!c.st.conc || !sh.cond.includes('incapacitated')) return;
+  if (!sh.cond.some((/** @type {string} */ k) => k === 'unconscious' || k === 'petrified') && sh.changes.get('conc.awake', undefined, sh.hpOk).length) return;
+  breakConc(c, 'incapacitated');
 }
 
 /**
@@ -987,7 +998,7 @@ export function condAfter(c, before) {
   const sh = c.sheet();
   const now = new Set(sh.cond);
   // Недееспособный (и всё, что его включает) прерывает концентрацию
-  if (st.conc && now.has('incapacitated')) breakConc(c, 'incapacitated');
+  concAsleep(c);
   if (now.has('incapacitated')) summonsAsleep(c);
   dodgeTidy(c);
   // Дикий облик спадает, когда герой без сознания (PHB, «Дикий облик»); облик заклинания держит само заклинание

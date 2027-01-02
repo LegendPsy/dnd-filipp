@@ -87,6 +87,15 @@ function topSlot(rules, levels, subs) {
 }
 
 /**
+ * «Из списка заклинаний вашего класса» (ChoiceFrom.spells.own): из этих списков остаются те, которыми герой колдует сам.
+ * @param {Rules} rules @param {Record<string, number>} levels @param {Record<string, string>} subs @param {string[]} lists @returns {string[]}
+ */
+export function ownLists(rules, levels, subs, lists) {
+  const own = Object.entries(levels).filter(([id, n]) => n >= (castOf(rules, id, subs[id])?.from || 1)).map(([id]) => castOf(rules, id, subs[id])?.list);
+  return lists.filter((l) => own.includes(l));
+}
+
+/**
  * Класс, которым герой колдует сильнее всего (Grant.cls 'own'): у кого выше круг заклинаний, при равном у кого больше уровень.
  * @param {Rules} rules @param {Record<string, number>} levels @param {Record<string, string>} subs @returns {string|undefined}
  */
@@ -699,7 +708,7 @@ function walkRaw(hero, rules, r) {
     if (f.grp) {
       const o = rules.options.get(x);
       if (!o || o.grp !== f.grp) return bad(`— нет такого варианта в группе «${f.grp}»`);
-      if (!grpFits(f, x, levels)) return bad('— этому классу этот вариант не положен');
+      if (!grpFits(f, x, levels, o)) return bad('— этому классу этот вариант не положен');
       if (o.lvl && (f.onlyNot ? levels[f.onlyNot] || 0 : d.k) < o.lvl) return bad(`— доступен с ${o.lvl} уровня`);
       if (!meets(o.pre)) return bad('— не выполнено требование');
       useRec(path, o);
@@ -736,11 +745,11 @@ function walkRaw(hero, rules, r) {
       if (f.spells.also?.includes(x)) return true;
       if (f.spells.ids && !f.spells.ids.includes(x)) return bad('— не из названных заклинаний');
       if (f.spells.lists) {
-        const lists = new Set(f.spells.lists);
+        const lists = new Set(f.spells.own ? ownLists(rules, levels, subs, f.spells.lists) : f.spells.lists);
         for (const o of owned) for (const m of o.f.mods || []) if (m.k === `pool.${d.id}`) lists.add(m.v);
         // умение добавляет заклинание в список класса (Grant how 'list': расширенный список покровителя колдуна, факультет без класса — в любой)
         const added = owned.some((o) => (o.f.spells || []).some((/** @type {any} */ g) => g.id === x && g.how === 'list' && (!g.cls || lists.has(g.cls))));
-        if (!added && !wasOnList(hero, rules, s, lists)) return bad(`— нет в списке ${[...lists].join(', ')}`);
+        if (!added && !wasOnList(hero, rules, s, lists)) return bad(`— нет в списке ${[...lists].join(', ') || 'класса героя'}`);
       }
       if (f.spells.ritual && !s.ritual) return bad('— не ритуал');
       if (f.spells.atk && !s.atk) return bad('— без броска атаки');
@@ -1303,10 +1312,11 @@ export function heroPlan(hero, rules) {
 /**
  * Годится ли вариант группы для этого выбора: список only, а для класса onlyNot — вся группа («Адепт таинств»: воззвания
  * с требованием может взять только колдун, который ему отвечает).
- * @param {any} f from выбора @param {string} id @param {Record<string, number>} levels уровни классов героя
+ * Вариант с wide годится всем, кому группа положена (Магический воин: стиль из книги, о которой списки классов не знают).
+ * @param {any} f from выбора @param {string} id @param {Record<string, number>} levels уровни классов героя @param {any} [rec] сам вариант
  */
-export function grpFits(f, id, levels) {
-  return !f.only || f.only.includes(id) || !!(f.onlyNot && levels[f.onlyNot] > 0);
+export function grpFits(f, id, levels, rec) {
+  return !f.only || f.only.includes(id) || !!rec?.wide || !!(f.onlyNot && levels[f.onlyNot] > 0);
 }
 
 /**

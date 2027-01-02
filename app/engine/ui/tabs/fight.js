@@ -3901,7 +3901,7 @@ export function blowNext(ctx, flow, a, r, o) {
   ctx.ui.insp = false;
   const rolls = o.ids.map((id) => logOf(ctx, id));
   if (o.cast) {
-    const base = { with: o.cast.spell, ...(o.cast.slot ? { slot: o.cast.slot } : {}) };
+    const base = { with: o.cast.spell, ...(o.cast.slot ? { slot: o.cast.slot } : {}), ...(o.cast.via ? { via: o.cast.via } : {}) };
     if (rolls.length > 1) o.rays = raysStep(ctx, flow, base, rolls.length, rolls, o.rays);
     else hitResult(ctx, flow, ctx.sheet.shot || { with: o.cast.spell, kind: 'spell' }, base, rolls[0]);
     return true;
@@ -3955,7 +3955,7 @@ export function useTail(ctx, flow, plain) {
  */
 export function dmgEvent(ctx, base, ids) {
   const spell = ctx.rules.spells.has(base.with) ? base.with : undefined, cls = spell && (base.cls ?? shotCls(ctx.hero.log, spell));
-  return { t: 'my-dmg', rolls: ids || [], with: base.with, ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
+  return { t: 'my-dmg', rolls: ids || [], with: base.with, ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}), ...(spell && base.via ? { via: base.via } : {}) };
 }
 
 /**
@@ -3966,7 +3966,7 @@ function castEvents(ctx, r) {
   const c = r.out?.cast;
   if (!c) return [];
   const rolls = (c.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).filter(Boolean);
-  const more = { spell: c.spell, ...(c.cls ? { cls: c.cls } : {}), ...(c.slot ? { slot: c.slot } : {}) };
+  const more = { spell: c.spell, ...(c.cls ? { cls: c.cls } : {}), ...(c.slot ? { slot: c.slot } : {}), ...(c.via ? { via: c.via } : {}) };
   /** @type {any[]} */
   const out = [];
   const dmg = rolls.filter((/** @type {any} */ x) => x.kind === 'dmg').map((/** @type {any} */ x) => x.id);

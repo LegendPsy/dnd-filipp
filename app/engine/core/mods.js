@@ -225,6 +225,7 @@ export function stateToken(t, s) {
  * @property {Record<string, boolean>} [item]  слова item:, о которых ядро знает само (pact — это оружие договора)
  * @property {boolean} [alt]          оплачено другим способом
  * @property {boolean} [gratis]       заклинание наложено бесплатным разом
+ * @property {boolean} [slotted]      на заклинание потрачена ячейка
  * @property {string} [uid]           какое оружие из сумки: эффект на одном оружии (eff.weapon)
  * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
  * @property {string} [base]          основа волшебного оружия (with:longbow подходит и к «Оружию +1: длинный лук»)
@@ -254,7 +255,7 @@ export function rollToken(t, c) {
     case 'prof': ok = !!c.prof; break;
     case 'has': ok = !!c.has && t.vals.some((v) => c.has?.has(v)); break;
     case 'time': ok = !!c.time && t.vals.includes(c.time); break;
-    case 'pay': ok = (t.vals.includes('alt') && !!c.alt) || (t.vals.includes('free') && !!c.gratis); break;
+    case 'pay': ok = (t.vals.includes('alt') && !!c.alt) || (t.vals.includes('free') && !!c.gratis) || (t.vals.includes('slot') && !!c.slotted); break;
     case 'magic': ok = !!c.magic; break;
     case 'bonus': ok = !!c.bonus; break;
     case 'with': ok = (!!c.with && t.vals.includes(c.with)) || (!!c.base && t.vals.includes(c.base)); break;
@@ -392,3 +393,12 @@ export function toEntries(m, src, s, sub) {
   const keys = (sub.each ?? ((/** @type {any} */ v) => [v]))(m.k);
   return /** @type {Entry[]} */ (keys.map((/** @type {any} */ k) => toEntry(k === m.k ? m : { ...m, k }, src, s, sub)).filter(Boolean));
 }
+
+/** Каким заклинанием призван: для условий изменений призванного (sum.hp, sum.res). @param {any} rules @param {string} via @returns {RollCtx} */
+export const sumCtx = (rules, via) => {
+  const by = rules.acts.get(via)?.a;
+  return { spell: true, spellId: by?.spell ?? by?.summon?.like ?? via };
+};
+
+/** Сопротивления, которые призванному даёт умение героя. @param {ModBag} bag @param {any} rules @param {string} via @param {(e:Entry) => boolean} [hpOk] @returns {string[]} */
+export const sumRes = (bag, rules, via, hpOk) => Object.keys(D.DAMAGE).filter((t) => bag.get(`sum.res.${t}`, sumCtx(rules, via), hpOk).length);

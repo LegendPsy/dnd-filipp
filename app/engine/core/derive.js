@@ -33,7 +33,7 @@ import { asHitOf } from './when.js';
 import { bestCast, bestFirst } from './whose.js';
 import { gmLens, bookScores, GM_SRC } from './gm.js';
 import { gmTook } from '../format/gm.js';
-import { ModBag, chargesOf, toEntries, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll, kindsOf } from './mods.js';
+import { ModBag, chargesOf, toEntries, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll, kindsOf, sumRes } from './mods.js';
 
 /** Изменения, которые и так видны в числах листа: владения, языки, прибавки к характеристикам. */
 const IN_NUMS = /^(prof|exp|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic|say\.)/;
@@ -1103,7 +1103,7 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const ch of o.f.choose || []) {
       if (!ch.from?.spells) continue;
       // у выбора черты или расы своя характеристика (ab) и накладывание без ячейки (use)
-      const ab = ch.ab !== undefined ? subst(ch.ab) ?? undefined : undefined;
+      const ab = ch.ab !== undefined ? subst(ch.ab) ?? ch.abOr : undefined;
       const payAlt = altOf(ch.payAlt, ownerOf(o));
       // в книгу заклинаний (волшебник): накладывается, только когда подготовлено (sheet.book)
       if (ch.how === 'book') continue;
@@ -1115,7 +1115,8 @@ export function derive(hero, rulesIn, opt = {}) {
         // innate без use: без ячейки на своём круге сколько угодно («Мастерство заклинаний»)
         const innate = !lvl0 && (ch.use || ch.how === 'innate');
         // «Мастерство заклинателя» (PHB, волшебник 18): без ячейки, только пока заклинание подготовлено
-        if (innate && !ch.use && !(o.cls && ((st.prep?.[o.cls] || []).includes(id) || alwaysPrepared(w, o.cls).includes(id)))) continue;
+        // «по желанию» черты подготовки у класса не просит (Дар владения школой магии)
+        if (innate && !ch.use && o.cls && !((st.prep?.[o.cls] || []).includes(id) || alwaysPrepared(w, o.cls).includes(id))) continue;
         addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(payAlt && !lvl0 ? { payAlt } : {}), ...(ch.alter && !lvl0 ? { alter: ch.alter, src: { kind: o.kind, id: o.f.id, n: o.f.n } } : {}), ...(ch.up && !lvl0 ? { slot: (rules.spells.get(id)?.lvl ?? 0) + ch.up } : {}), ...(ch.slots && !lvl0 && (ch.slots !== 'cls' || (ch.from.spells.lists || []).some((/** @type {string} */ l) => w.levels[l])) ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}), ...(ch.time ? { time: ch.time } : {}) });
       }
     }
@@ -1936,6 +1937,7 @@ export function derive(hero, rulesIn, opt = {}) {
     exh,
     no,
     conc: st.conc ?? null,
+    ...(st.conc && rules.spells.has(st.conc.id) ? { concOf: { spellId: st.conc.id, school: rules.spells.get(st.conc.id).school } } : {}),
     insp: st.insp ?? 0,
     // вдохновение — переброс после броска (правило мастера или набор правил), иначе преимущество до броска
     inspReroll: inspReroll(hero, rules),
@@ -2040,7 +2042,12 @@ export function derive(hero, rulesIn, opt = {}) {
 
   // ——— призванные ———
   /** @type {any[]} */
-  sheet.sum = (st.sum || []).map((/** @type {any} */ s) => summonSheet(s, rules, varsFor, problems));
+  sheet.sum = (st.sum || []).map((/** @type {any} */ s) => {
+    const one = summonSheet(s, rules, varsFor, problems);
+    // сопротивление призванному даёт и умение героя (Стихийный фамильяр)
+    const more = one.missing ? [] : sumRes(bag, rules, s.via, hpOk).filter((t) => !one.res.includes(t));
+    return more.length ? { ...one, res: [...one.res, ...more] } : one;
+  });
 
   // ——— хранящий предмет пуст (core/artificer.js storeSet): заклинания из него в листе нет ———
   if (st.store?.off) {
