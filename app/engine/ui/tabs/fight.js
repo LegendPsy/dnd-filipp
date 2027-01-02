@@ -71,7 +71,7 @@ import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { heroRow, footBtn } from '../foot.js';
-import { openBlocks } from '../open.js';
+import { openBlocks } from '../desk-open.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { ownFoot } from '../table.js';
 
@@ -156,7 +156,7 @@ export function mountFight(pane, ctx) {
   // ячейки заклинаний одной полосой над всеми блоками (схема В, Алексей 2026-12-19)
   const bar = slotBar(ctx);
   side.append(...(bar ? [bar] : []), f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
-  // компьютер: что раньше пряталось за кнопками, лежит под полями открытым, сколько войдёт (open.js)
+  // компьютер: что раньше пряталось за кнопками, лежит под полями открытым, сколько войдёт (desk-open.js)
   const open = wide() === 'desk' ? openBlocks(ctx, ['stocks', 'basics', 'conds']) : null;
   if (open) { box.classList.add('has-open'); box.append(main, side, open.box, open.foot(heroRow(ctx))); open.hide('basics', /** @type {HTMLElement} */ (main.querySelector('.ft-basic'))); }
   else box.append(main, side, heroRow(ctx));
@@ -276,7 +276,12 @@ function fieldsOf(ctx) {
   /** @param {import('../../core/places.js').PlaceList} l */
   // mine — набор выбран для того вида, в каком герой сейчас: у облика он свой, и «Само» возвращает только его
   // широкий экран: места больше, и за выбранным само встаёт остальное; набор, который игрок собрал сам, не трогаем
-  const more = (l) => (wide() && !l.picked ? [...l.items, ...l.all.filter((x) => !l.items.some((y) => y.key === x.key))] : l.items);
+  // удары оружием впереди: заклинания, которые не вошли, всегда лежат в «Умениях и магии», а ударов там нет
+  const more = (l) => {
+    if (!wide() || l.picked) return l.items;
+    const out = [...l.items, ...l.all.filter((x) => !l.items.some((y) => y.key === x.key))];
+    return wide() === 'desk' ? out.sort((x, y) => Number(y.kind === 'atk') - Number(x.kind === 'atk')) : out;
+  };
   /** @param {import('../../core/places.js').PlaceList} l */
   const list = (l) => ({ id: l.id, all: l.all.map(item), items: more(l).map(item), picked: l.picked, mine: ctx.sheet.look ? !!l.mine : l.picked });
   const acts = P.cls.all.map((r) => r.act);
@@ -2564,7 +2569,7 @@ export function noLine(ctx, out, no, again) {
   GO.undo = ctx.canUndo ? ['Отменить последний шаг', () => step({ t: 'undo' })] : ['Выбрать другое', () => close()];
   // выбрать другое: записка закрывается, можно нажать другое или исправить ввод
   GO.again = ['Выбрать другое', () => close()];
-  // герой не сохранился (open.js, tellLost): что делать, сказано словами, выбирать здесь нечего
+  // герой не сохранился (desk-open.js, tellLost): что делать, сказано словами, выбирать здесь нечего
   GO.unsaved = ['Понятно', () => close()];
   // «сначала включите „Ярость“»: кнопка открывает само это умение
   const need = typeof no.go === 'string' && no.go.startsWith('act:') ? (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === no.go.slice(4)) : null;
@@ -5431,7 +5436,7 @@ function costLegend() {
   return row;
 }
 
-/** Все общие действия подряд, в порядке смысла: для места, где они лежат открытыми (open.js). @param {any} ctx */
+/** Все общие действия подряд, в порядке смысла: для места, где они лежат открытыми (desk-open.js). @param {any} ctx */
 export function basicTiles(ctx) {
   const held = (ctx.sheet.cond || []).includes('grappled');
   return BASIC_MEANING.flatMap((g) => g.ids).filter((id) => id !== 'escape' || held).map((id) => basicTile(ctx, BASIC_ACTS.find((x) => x.id === id)));

@@ -140,7 +140,7 @@ html:root .sheet[data-wide] > .sheet-pane.sheet-pane:has(> .sd-box) { position: 
 .sheet[data-wide] > .lv-layer { inset: auto; left: var(--hx); width: var(--hw); top: var(--g); bottom: var(--hb); border-radius: 18px; overflow: clip; }
 .sheet[data-wide] .lv-two.lv-two { grid-template-columns: repeat(2, calc(50% - 17px)); }
 
-/* ── компьютер: открытое в середине (open.js, Алексей 2027-01-02). «Бой»: поля, под ними запасы, общие действия и
+/* ── компьютер: открытое в середине (desk-open.js, Алексей 2027-01-02). «Бой»: поля, под ними запасы, общие действия и
    состояния. «Герой»: числа с запасами и состояниями | «Отыгрыш» с записями, одной страницей ── */
 .op { flex: none; display: grid; gap: 8px; min-width: 0; }
 .op[hidden], .op-b[hidden], .foot-row > [hidden], .ft-top3 > [hidden] { display: none; }

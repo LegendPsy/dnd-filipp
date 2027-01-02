@@ -28,7 +28,7 @@ import { placesOf } from './tabs/gear.js';
 import { tryOn } from './tryon.js';
 import { apply } from '../core/apply.js';
 import { wide, wideOf, setWide } from './wide-mode.js';
-import { openUnder } from './open.js';
+import { openUnder } from './desk-open.js';
 import { closeTop } from './win-back.js';
 import { enterIsTabbed } from './tabbed.js';
 
@@ -159,7 +159,7 @@ export function mountWide(app, ctx, o) {
     ctx.ui.onHero = null;
     if (t.id === 'bag') page(pane, by('gear'), !apart);
     else page(pane, t, !apart || !!t.head);
-    // компьютер: «Персонаж» и «Отыгрыш» одной страницей в два столбца, под числами запасы и состояния (open.js)
+    // компьютер: «Персонаж» и «Отыгрыш» одной страницей в два столбца, под числами запасы и состояния (desk-open.js)
     app.dataset.duo = t.id === 'char' && M === 'desk' && app.clientWidth >= DUO ? '1' : '0';
     if (t.id === 'char' && !other) {
       by('talk').mount(pane, ctx);
