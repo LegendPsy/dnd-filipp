@@ -127,3 +127,104 @@ test('Лечение ран 2к8 за круг, Нанесение ран: сп�
   assert.deepEqual([w.last().total, w.out.cast.save], [6, 'con']);
   assert.deepEqual(play(h, [{ t: 'eff.add', spell: 'sleep', by: 'Маг' }]).hero.state.cond.map((/** @type {any} */ x) => x.id), ['incapacitated']);
 });
+
+// ——— первый круг, остальные ———
+
+test('Цветной шарик: одно число на двух костях — скачок, но не больше, чем круг ячейки', () => {
+  const ray = { t: 'attack', with: 'chromatic-orb', ray: true }, fire = dmg('chromatic-orb', { type: 'fire' });
+  const h = caster('sorcerer', 5, ['chromatic-orb']), orb = (/** @type {number} */ s) => cast('chromatic-orb', { type: 'fire', comp: 'gm' }, s);
+  let r = play(h, [...FIGHT, orb(2), fire], [10, 4, 4, 2, 1]);
+  assert.equal(r.out.leap, true);
+  r = play(r.hero, [ray, fire], [10, 3, 1, 3, 2]);
+  assert.equal(r.out.leap, true, 'ячейка 2 круга: второй скачок');
+  r = play(r.hero, [ray, fire], [10, 5, 5, 5, 5]);
+  assert.equal(r.out.leap, undefined, 'третьего нет');
+  assert.equal(r.hero.state.rays, undefined);
+  assert.equal(play(h, [orb(1), fire], [10, 4, 3, 2]).out.leap, undefined, 'числа разные');
+  // кости решают в конце: Усиленное заклинание сбило пару — скачка нет
+  const e = play(caster('sorcerer', 5, ['chromatic-orb'], { picks: { metamagic: ['empowered', 'subtle'] } }), [orb(1), dmg('chromatic-orb', { type: 'fire', meta: ['empowered'] })], [10, 1, 1, 8, 2, 3]);
+  assert.equal(e.out.leap, undefined);
+  // прежний шарик не скачет
+  assert.equal(play(caster('sorcerer', 5, ['chromatic-orb'], { edition: '2014' }), [orb(1), fire], [10, 4, 4, 4]).out.leap, undefined);
+});
+
+test('Ведьмин снаряд: промах его не рвёт, со следующего хода разряд бонусным действием', () => {
+  const miss1 = [...FIGHT, cast('witch-bolt'), miss('witch-bolt')], more = { t: 'use', act: 'witch-bolt-more' };
+  const r = play(caster('sorcerer', 5, ['witch-bolt']), miss1, [3]);
+  assert.equal(r.hero.state.conc.id, 'witch-bolt');
+  no(r.hero, more); // в этот ход ещё рано
+  const n = play(r.hero, [...NEXT, more, { t: 'use', act: 'dash' }], [7]);
+  assert.deepEqual([n.hero.state.conc.id, n.hero.log.at(-1).total], ['witch-bolt', 7]);
+  assert.ok(!play(caster('sorcerer', 5, ['witch-bolt'], { edition: '2014' }), miss1, [3]).hero.state.conc, 'прежний кончается на промахе');
+});
+
+test('Псевдожизнь без срока; Доспех Агатиса бонусным действием и уходит вместе с временными хитами', () => {
+  const f = play(caster('wizard', 5, ['false-life']), [cast('false-life', undefined, 2)], [1, 2]);
+  assert.deepEqual([f.hero.state.hp.temp, f.hero.state.act], [3 + 4 + 5, undefined]);
+  const a = play(caster('warlock', 5, ['armor-of-agathys']), [...FIGHT, cast('armor-of-agathys')]);
+  assert.deepEqual([a.hero.state.hp.temp, a.hero.state.turn.used.bonus], [15, 1]); // ячейка договора 3 круга
+  assert.deepEqual(play(a.hero, [hurt(15, 'fire')]).hero.state.act, []);
+});
+
+test('Защита от зла и добра тратит флягу святой воды; Луч болезни отравляет без спасброска', () => {
+  const p = caster('cleric', 5, ['protection-from-evil-and-good'], { items: [['holy-water']] }), go = { self: true, comp: 'w0' };
+  assert.deepEqual(no(p, cast('protection-from-evil-and-good', { self: true })).need.from, ['w0', 'gm']);
+  assert.deepEqual(play(p, [cast('protection-from-evil-and-good', go)]).hero.bag.items, []);
+  const s = play(caster('wizard', 5, ['ray-of-sickness']), [cast('ray-of-sickness'), dmg('ray-of-sickness')], [10, 3, 4]);
+  assert.deepEqual([s.out.sum.total, s.out.save], [7, undefined]);
+});
+
+test('Сглаз 4 часа с ячейкой 2 круга; Метка охотника: силовое поле и от заклинания тоже', () => {
+  for (const [slot, left] of /** @type {const} */ ([[1, '1 h'], [2, '4 h'], [3, '8 h']])) assert.equal(on(play(caster('wizard', 5, ['hex']), [cast('hex', { way: 'str' }, slot)]).hero, 'hex').left, left);
+  const r = play(caster('ranger', 5, ['hunters-mark', 'guiding-bolt']), [...FIGHT, { t: 'foe.add', n: 'Гоблин' }, cast('hunters-mark', { foe: 'f1' }), ...NEXT, cast('guiding-bolt', undefined, 1), dmg('guiding-bolt', { foe: 'f1' })], [10, 1, 1, 1, 1, 6]);
+  assert.deepEqual(r.out.sum.by, { rad: 4, force: 6 });
+});
+
+test('Убежище кончается от любого своего заклинания; прежнее держалось', () => {
+  const go = (/** @type {string} */ edition) => on(play(caster('cleric', 5, ['sanctuary', 'detect-magic'], { edition }), [cast('sanctuary', { self: true }), cast('detect-magic')]).hero, 'sanctuary');
+  assert.equal(go('2024'), undefined);
+  assert.ok(go('2014'));
+});
+
+test('Приказ на герое: какой из пяти; «Стой» не даёт ни ходить, ни действовать', () => {
+  const h = caster('fighter', 5, []);
+  assert.deepEqual(no(h, { t: 'eff.add', spell: 'command', by: 'Жрец' }).need.from, ['approach', 'drop', 'flee', 'grovel', 'halt']);
+  const r = play(h, [...FIGHT, { t: 'eff.add', spell: 'command', by: 'Жрец', way: 'halt' }]);
+  no(r.hero, { t: 'use', act: 'dash' });
+  play(play(h, [...FIGHT, { t: 'eff.add', spell: 'command', by: 'Жрец', way: 'flee' }]).hero, [{ t: 'use', act: 'dash' }]);
+});
+
+test('Поиск фамильяра: любой зверь с опасностью 0, ядовитая змея уже нет; ягода бонусным действием', () => {
+  const fam = (/** @type {string} */ creature) => cast('find-familiar', { creature, as: 'fey', comp: 'gm' });
+  assert.equal(play(caster('wizard', 5, ['find-familiar']), [fam('crow')]).hero.state.sum[0].as, 'fey');
+  assert.equal(no(caster('wizard', 5, ['find-familiar']), fam('poisonous-snake')).code, 'bad-creature');
+  const b = play(caster('druid', 5, ['goodberry']), [...FIGHT, cast('goodberry'), { t: 'use', act: 'goodberry-eat', opts: { self: true } }]);
+  assert.equal(b.hero.state.turn.used.bonus, 1, 'в тот же ход, что и само заклинание');
+});
+
+test('Гневная, Громовая кара и Опутывающий удар: после попадания, круг усиливает, концентрация только у лоз', () => {
+  const after = (/** @type {string} */ cls, /** @type {string} */ id, /** @type {string} */ w, /** @type {number[]} */ dice) => play(caster(cls, 5, [id], { items: [[w, 'main']] }), [...FIGHT, hit('w0'), dmg('w0', { add: [{ spell: id, slot: 2 }] })], dice);
+  const w = after('paladin', 'wrathful-smite', 'longsword', [10, 5, 1, 2]);
+  assert.deepEqual([w.out.sum.by, w.out.adds[0].save.ab, !!w.hero.state.conc], [{ slash: 7, necro: 3 }, 'wis', false]);
+  assert.ok(on(w.hero, 'wrathful-smite'), 'страх держится');
+  const t = after('paladin', 'thunderous-smite', 'longsword', [10, 5, 1, 2, 3]);
+  assert.deepEqual([t.out.sum.by, t.out.adds[0].save.ab, t.hero.state.act], [{ slash: 7, snd: 6 }, 'str', []]);
+  const e = after('ranger', 'ensnaring-strike', 'dagger', [10, 2]);
+  assert.deepEqual([e.out.sum.total, e.out.adds[0].save.ab, e.hero.state.conc.id], [4, 'str', 'ensnaring-strike']);
+  assert.equal(play(e.hero, [...NEXT, { t: 'use', act: 'ensnaring-strike-vines' }], [3, 4]).last().total, 7);
+});
+
+test('Град шипов: из дальнобойного оружия, урон отдельно от удара; брошенным кинжалом нельзя', () => {
+  const r = play(caster('ranger', 5, ['hail-of-thorns'], { items: [['dart', 'main']] }), [...FIGHT, hit('w0'), dmg('w0', { add: [{ spell: 'hail-of-thorns', slot: 2 }] })], [10, 2, 3, 4]);
+  assert.deepEqual([r.out.sum.total, r.last().total, !!r.hero.state.conc], [4, 7, false]);
+  const d = play(caster('ranger', 5, ['hail-of-thorns'], { items: [['dagger', 'main']] }), [...FIGHT, hit('w0', { throw: true })], [10]);
+  assert.equal(no(d.hero, dmg('w0', { throw: true, add: [{ spell: 'hail-of-thorns', slot: 1 }] })).code, 'not-this');
+});
+
+test('Новые: Вспышка чародейского огня бьёт по сгустку за круг, Отвод замедляет', () => {
+  assert.equal(play(caster('sorcerer', 5, ['spellfire-flare']), [cast('spellfire-flare', undefined, 3)], [10, 11, 12]).out.cast.rolls.length, 3);
+  assert.equal(play(caster('sorcerer', 5, ['spellfire-flare']), [cast('spellfire-flare'), dmg('spellfire-flare')], [10, 4, 5]).out.sum.by.rad, 9);
+  assert.equal(play(caster('wizard', 5, ['wardaway']), [cast('wardaway', undefined, 2)], [1, 2, 3, 4]).last().total, 10);
+  const h = caster('fighter', 5, []), w = play(h, [{ t: 'eff.add', spell: 'wardaway', by: 'Маг' }]);
+  assert.equal(w.sheet.speed.walk, Math.floor(play(h, []).sheet.speed.walk / 2));
+});
