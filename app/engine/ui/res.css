@@ -20,16 +20,16 @@
 .pip.rs-pact { position: relative; }
 .pip.rs-pact::after { content: ''; position: absolute; inset: 10% 40%; border-radius: 50%; background: rgb(var(--s-night-13)); pointer-events: none; }
 /* единицы чародейства — розовая четырёхлучевая звезда */
-.pip.rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); background: var(--m-res-sorcery-points); }
+.pip.rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); background: var(--m-rs-sorc); }
 /* Поток хаоса — розовая восьмилучевая звезда */
 .pip.rs-chaos { clip-path: polygon(50% 0%, 59% 28%, 85% 15%, 72% 41%, 100% 50%, 72% 59%, 85% 85%, 59% 72%, 50% 100%, 41% 72%, 15% 85%, 28% 59%, 0% 50%, 28% 41%, 15% 15%, 41% 28%); background: var(--m-rs-chaos); }
 /* прочие запасы умений — светлый кружок */
 .pip.rs-pool { clip-path: none; border-radius: 50%; background: var(--m-rs-pool); }
-/* заряды вещей — зелёный шестиугольник */
-.pip.rs-charge { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); background: var(--m-rs-charge); }
+/* заряды вещей — зелёный шестиугольник. Облик с готовыми рисунками сердца и заряда форму не вырезает: --rs-cut: none */
+.pip.rs-charge { clip-path: var(--rs-cut, polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)); background: var(--m-rs-charge); }
 /* кости хитов — красное сердце, вдохновение — белый огонёк */
-.pip.rs-hd { clip-path: none; background: var(--m-res-relief, none) 0 0 / 2200% 2400% no-repeat, var(--m-rs-hd); -webkit-mask: var(--rs-m-heart) center / contain no-repeat; mask: var(--rs-m-heart) center / contain no-repeat; }
-.pip.rs-insp { clip-path: none; background: var(--m-res-relief, none) 4.7619% 0 / 2200% 2400% no-repeat, var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
+.pip.rs-hd { clip-path: none; background: var(--m-rs-hd); -webkit-mask: var(--rs-cut, var(--rs-m-heart) center / contain no-repeat); mask: var(--rs-cut, var(--rs-m-heart) center / contain no-repeat); }
+.pip.rs-insp { clip-path: none; background: var(--m-res-relief, none) 0 0 / 2200% 2400% no-repeat, var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
 .pip.rs.is-spent { opacity: .26; }
 /* «можно ячейкой» на плитке заклинания — та же ячейка-квадратик (без гнезда, Алексей 2026-12-14); потрачено — тускло */
 /* круг заклинания (Алексей 2026-12-13): римская цифра — того же синего цвета и той же подачи, что ячейки:
@@ -69,15 +69,20 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 /* СВОЙ ЗНАЧОК У КАЖДОГО ЗАПАСА (Алексей 2026-12-15): ЗНАЧОК = КАКОЙ ЗАПАС, ЦВЕТ = ОТКУДА. Рисунок — маской (--rs-m),
    цвет — круглый переход: середина --rs-a (подкласс или класс) к краю --rs-b. Рисунок и цвета ставит res.js (rs-k<номер>).
    Облик меняет любой знак по имени запаса (res.js, ruleFor): --m-res-<запас> заливка, --i-res-<запас> рисунок.
-   Свечение не мигает; потрачено — тот же знак тускло. Рисунку нужен размер: камешек со значком не мельче 13 точек. */
+   Свечение не мигает; потрачено — тот же знак тускло. Рисунку нужен размер: камешек со значком не мельче 15 точек.
+   ОКАНТОВКА (Алексей 2027-01-02, «Каменный край»): в «Огранке» знаки нарисованы картинкой, --art-res, у каждого светлый скос
+   того же камня и тёмная кромка; цвета прежние. Рисунок маской остаётся запасному знаку, у которого клетки ещё нет. */
 .pip.rs.rs-ic { clip-path: none; border-radius: 0; box-shadow: none;
   background: var(--rs-fill, var(--rs-3d, none), radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%));
   -webkit-mask: var(--rs-m) center / contain no-repeat; mask: var(--rs-m) center / contain no-repeat;
-  width: 13px; height: 13px; }
-.rs-cost .pip.rs.rs-ic { width: 12px; height: 12px; }
-.char .pip.rs.rs-ic { width: 11px; height: 11px; }
-.char .pips.is-many:has(.rs-ic) { grid-template-columns: repeat(var(--cols), 9px); }
-.char .pips.is-many .pip.rs.rs-ic { width: 9px; height: 9px; }
+  width: 15px; height: 15px; }
+.rs-cost .pip.rs.rs-ic { width: 14px; height: 14px; }
+.char .pip.rs.rs-ic { width: 13px; height: 13px; }
+.char .pips.is-many:has(.rs-ic) { grid-template-columns: repeat(var(--cols), 10px); }
+.char .pips.is-many .pip.rs.rs-ic { width: 10px; height: 10px; }
+/* сердце хитов, заряд и кружок без своего значка: с обработанным краем им тоже тесно в 10 точках (Алексей 2027-01-02) */
+.pip.rs:is(.rs-hd, .rs-charge, .rs-pool):where(:not(.rs-ic)) { width: 12px; height: 12px; }
+.p2-st .rs-left .pip.rs:not(.rs-ic):not(.rs-slot) { height: auto; }
 /* КОСТЬ ПСИОНИКИ (Алексей 2026-12-24): не общий камешек, а сама кость, которой бросают; форма по её размеру.
    Горит — фиолетовая, потрачена — пустой контур, уйдёт сейчас — пунктир. Рисунок цветной, поэтому без маски,
    и лежит целиком в облике: --i-psi-d<размер>-on, -off, -go. */
@@ -91,7 +96,7 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 /* «осталось N из M» значками (resPipsEl): в подписях, строках правки, лотке, левой шторке */
 .rs-left { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; vertical-align: -2px; margin-left: 4px; flex: none; }
 .rs-left .pip { display: inline-block; width: 10px; height: 10px; }
-.rs-left .pip.rs.rs-ic { width: 12px; height: 12px; }
+.rs-left .pip.rs.rs-ic { width: 14px; height: 14px; }
 .rs-left b { font: 600 12px/1 var(--f-num, inherit); margin-left: 2px; }
 /* круг и его ячейки строкой (slotRow): знак круга того же вида, что на полосе ячеек «Боя» */
 /* четыре ячейки в ширину: круги и клетки соседних строк стоят ровно друг под другом */

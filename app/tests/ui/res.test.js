@@ -15,7 +15,7 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** Камешки на экране: вид, форма, цвет. @param {import('playwright').Page} page */
 const pipsNow = (page) => page.$$eval('.pip', (ps) => ps.filter((p) => p.getClientRects().length).map((p) => {
   const cs = getComputedStyle(p);
-  return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage, r: cs.borderRadius, w: cs.width };
+  return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage + cs.backgroundPosition, r: cs.borderRadius, w: cs.width };
 }));
 const DIAMOND = /polygon\(50% 0(%|px)?, 100% 50%, 50% 100%, 0(%|px)? 50%\)/;
 
@@ -41,7 +41,7 @@ test('знаки ресурсов: у каждого вида запаса св�
   await page.waitForTimeout(400);
   all.push(...await page.$$eval('.mg2 .pip', (ps) => ps.map((p) => {
     const cs = getComputedStyle(p);
-    return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage, r: cs.borderRadius, w: cs.width };
+    return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage + cs.backgroundPosition, r: cs.borderRadius, w: cs.width };
   })));
   assert.ok(all.length > 10, 'камешки нашлись');
   const bare = all.filter((p) => !p.kind);
@@ -57,7 +57,7 @@ test('знаки ресурсов: у каждого вида запаса св�
   const kinds = [...look.keys()];
   // свой значок у каждого запаса (Алексей 2026-12-15): единицы чародейства и Поток хаоса — со своим рисунком (rs-k*)
   assert.ok(kinds.includes('rs-slot') && kinds.filter((k) => /^rs-k\d/.test(k)).length >= 2, `видны ячейки и значки запасов: ${kinds}`);
-  assert.ok(all.filter((p) => /^rs-k\d/.test(p.kind)).every((p) => /data:image\/svg/.test(p.mask)), 'у значка запаса свой рисунок');
+  assert.ok(all.filter((p) => /^rs-k\d/.test(p.kind)).every((p) => /res\.webp/.test(p.bg) && p.mask === 'none'), 'у значка запаса своя клетка на картинке знаков');
   assert.equal(new Set(look.values()).size, look.size, 'разные запасы выглядят по-разному');
   const act = await page.$eval('.cost-action', (e) => getComputedStyle(e).clipPath);
   assert.match(act, DIAMOND, 'действие — ромб');
@@ -246,20 +246,20 @@ test('облик меняет любой знак запаса: заливка �
     }
     /** @type {Element} */ (document.querySelector('.skin-on .sheet-pane, .skin-on')).append(box);
     const of = (/** @type {Element} */ p) => getComputedStyle(p).backgroundImage;
-    const had = getComputedStyle(/** @type {Element} */ (document.querySelector('.skin-cut'))).getPropertyValue('--m-res-sorcery-points').replace(/\s/g, '');
-    return { had: had.includes('conic-gradient'), on: of(/** @type {Element} */ (box.querySelector('[data-k="sorcery-points"]'))).includes('conic-gradient') };
+    const had = getComputedStyle(/** @type {Element} */ (document.querySelector('.skin-cut'))).getPropertyValue('--art-res');
+    return { had: had.includes('res.webp'), on: of(/** @type {Element} */ (box.querySelector('[data-k="sorcery-points"]'))).includes('res.webp') };
   }, server.appUrl);
   assert.deepEqual(star, { had: true, on: true }, 'звезда на листе та же, что в облике');
-  // объём (Алексей 12-26) лежит в облике одной картинкой и приходит к каждому знаку сам; своя заливка облика заменяет и его
+  // знаки с обработанным краем (Алексей 2027-01-02) лежат в облике одной картинкой, клетка приходит к каждому сама; своя заливка облика заменяет и её
   const flat = await page.evaluate(async () => {
-    const all = [...document.querySelectorAll('.pip:is(.rs-ic, .rs-hd, .rs-insp):not(.rs-die)')], url = (/** @type {Element} */ p) => getComputedStyle(p).backgroundImage.match(/url\("([^"]*res-relief[^"]*)"\)/)?.[1];
+    const all = [...document.querySelectorAll('.pip.rs-ic:not(.rs-die)')], url = (/** @type {Element} */ p) => getComputedStyle(p).backgroundImage.match(/url\("([^"]*cut\/img\/res\.webp)"\)/)?.[1];
     const pic = new Image();
     pic.src = all.map(url).find(Boolean) || '';
     await pic.decode();
-    return { n: all.length, cells: pic.naturalWidth / 22 === pic.naturalHeight / 24, flat: all.filter((p) => !url(p) && !getComputedStyle(p).backgroundImage.includes('conic-gradient')).map((p) => /** @type {HTMLElement} */ (p).dataset.k || p.className) };
+    return { n: all.length, cells: pic.naturalWidth / 23 === pic.naturalHeight / 22, flat: all.filter((p) => !url(p) || getComputedStyle(p).maskImage !== 'none').map((p) => /** @type {HTMLElement} */ (p).dataset.k || p.className) };
   });
   assert.ok(flat.n > 500 && flat.cells, JSON.stringify(flat));
-  assert.deepEqual(flat.flat, [], 'знак остался плоским');
+  assert.deepEqual(flat.flat, [], 'знак остался без своей клетки');
   const dull = await page.evaluate(() => {
     const st = document.createElement('style'), pips = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#all-res .rs-ic:not(.rs-die)')]);
     st.textContent = `.skin-cut{${pips.map((p) => `--m-res-${p.dataset.k}:linear-gradient(rgb(1,2,3),rgb(3,2,1));--i-res-${p.dataset.k}:url("data:image/svg+xml,new")`).join(';')}}`;

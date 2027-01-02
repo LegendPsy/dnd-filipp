@@ -258,8 +258,8 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 :where(.skin-on) .bg-ic[data-art] { background-color: var(--art-tint, var(--c-icon)); }
 .skin-on .bg-ic[data-art] { -webkit-mask-image: var(--art-mask, var(--ic-m)); mask-image: var(--art-mask, var(--ic-m)); }
 /* знаки запасов: та же клетка вместо маски и двух цветов */
-.skin-on .pip.rs.rs-ic.rs-art { background: var(--art-res) var(--sg-x) var(--sg-y) / 2300% 2200% no-repeat, var(--art-rest, var(--rs-fill, var(--rs-3d, none), radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%)));
-  -webkit-mask: var(--res-mask, var(--rs-m) center / contain no-repeat); mask: var(--res-mask, var(--rs-m) center / contain no-repeat); }
+.skin-on .pip.rs.rs-ic.rs-art { background: var(--rs-fill, var(--art-res) var(--sg-x) var(--sg-y) / 2300% 2200% no-repeat, var(--art-rest, var(--rs-3d, none), radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%)));
+  -webkit-mask: var(--rs-own, var(--res-mask, var(--rs-m) center / contain no-repeat)); mask: var(--rs-own, var(--res-mask, var(--rs-m) center / contain no-repeat)); }
 /* ── Знаки рисунком: один знак — один рисунок везде, где стоит (двери окон, поле поиска, нижний ряд) ── */
 .skin-on svg[data-ic='by-dm'] { --art-ic: var(--art-ic-dm); }
 .skin-on svg[data-ic='rolls'] { --art-ic: var(--art-ic-die); }
