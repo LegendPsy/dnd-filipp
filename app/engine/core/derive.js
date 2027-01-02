@@ -18,7 +18,7 @@ import { makeRules, Report, rowsOf } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { itemName } from './item-name.js';
-import { tableOf, works } from '../format/allow.js';
+import { stopsTaken, tableOf, works } from '../format/allow.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
@@ -244,7 +244,8 @@ export function derive(hero, rulesIn, opt = {}) {
     }
   };
   /** Умения героя с хозяином. */
-  const owned = w.owned.filter((o) => allowed(o.f));
+  // взятый вариант остаётся, даже если стол на него больше не согласен; выданное умение без согласия не действует
+  const owned = w.owned.filter((o) => (o.kind === 'option' ? !stopsTaken(hero, rules, o.f) : allowed(o.f)));
   // Превращение: вся статистика — существа, изменения своих умений не действуют
   const live = body0 && !body0.self ? [] : owned;
   /** @param {any} o @returns {Owner} */
@@ -1608,10 +1609,10 @@ export function derive(hero, rulesIn, opt = {}) {
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     // typeBy — вид урона уже выбран другой кнопкой (чей выдох в оружии драконьего гнева): второй раз не спрашивать
     const dType = typeBy(a, st) ?? ow.type;
-    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : subst(d.t) }));
-    if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
     // число назовёт игрок (upTo: «сколько союзников согласились»): до ответа считать нечего
     const told = (/** @type {any} */ f) => !!a.upTo && /\bn\b/.test(String(f));
+    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : told(d.d) ? null : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : subst(d.t) }));
+    if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
     if (a.heal) {
       const more = laterHeal(ow);
       out.heal = told(a.heal) ? null : byN(a.heal) ? a.heal + (more.plus ? ` + ${more.plus}` : '') : dice(a.heal, ow, undefined, more.plus);

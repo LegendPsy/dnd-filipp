@@ -5,7 +5,7 @@
 import { evaluate } from '../format/formula.js';
 import { rollDice, cryptoSource } from '../core/dice.js';
 import { isUse } from '../core/ready.js';
-import { offered } from '../format/allow.js';
+import { enough, offered } from '../format/allow.js';
 
 /** Инструменты шарлатана («Книга игрока»): вещи без записи в правилах, своими словами. */
 export const CON_TOOLS = [
@@ -34,10 +34,7 @@ export function fitsAny(any, it) {
 /** Что можно выбрать под «любое …»: [{id, n}]; своё без записи — id 'name:<имя>'. @param {string} any @param {any} rules */
 export function anyOptions(any, rules) {
   if (any === 'con-tool') return CON_TOOLS.map((n) => ({ id: `name:${n}`, n }));
-  /** @type {Array<{id:string, n:string}>} */
-  const out = [];
-  for (const it of offered(rules.items)) if (!it.magic && fitsAny(any, it)) out.push({ id: it.id, n: it.n });
-  return out;
+  return enough((even) => offered(rules.items, even).filter((it) => !it.magic && fitsAny(any, it)).map((it) => ({ id: it.id, n: it.n })));
 }
 
 /** Словами: «любое простое оружие». @param {string} any */

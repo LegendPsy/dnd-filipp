@@ -24,7 +24,7 @@ import { walkHero, checkHero, slotTop, sharedSwap, grpFits } from '../format/her
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
-import { mayTake, offered, onList, tableOf } from '../format/allow.js';
+import { enough, EVEN, mayTake, offered, onList, tableOf } from '../format/allow.js';
 import { grown } from './grown.js';
 import { uselessOf, wantsProf } from './useless.js';
 
@@ -86,8 +86,13 @@ export function leveler(rules) {
     return v;
   };
 
-  /** Запись включена: книга, необязательное правило, мир героя (hero.camp). @param {any} hero @param {any} rec @param {string} [inherit] */
-  const allowed = (hero, rec, inherit) => mayTake(hero, R, rec, { inherit });
+  /** Запись включена: книга, необязательное правило, мир героя (hero.camp). @param {any} hero @param {any} rec @param {boolean} [even] и то, чего стол не берёт */
+  const allowed = (hero, rec, even) => mayTake(hero, R, rec, { even });
+  /** Подклассы на выбор: на этот вопрос отвечают обязательно, пустым стол его не оставит. @param {any} hero @param {string} cls @returns {any[]} */
+  const subsOf = (hero, cls) => enough((even) => [...R.subclasses.values()].filter((s) => s.cls === cls && allowed(hero, s, even)));
+  /** Запись ответа, о которой решает стол. @param {any} f from выбора @param {any} id @returns {any} */
+  const recOf = (f, id) => (f?.opts ? f.opts.find((/** @type {any} */ o) => o.id === id)
+    : (f?.feats ? R.feats : f?.spells ? R.spells : f?.grp ? R.options : f?.tools ? R.items : undefined)?.get(id));
   /** @param {any} hero @param {string} o */
   const opt = (hero, o) => D.optOn(hero.house, o);
 
@@ -230,8 +235,7 @@ export function leveler(rules) {
     const turned = seed.v === 1 && (seed.roll ?? null) !== roll;
     if (!only && (seed.hp === 'avg' || num) && (!turned || (!roll && seed.hp !== seed.roll))) dr.hp = seed.hp;
     if (typeof dr.hp === 'number' && dr.hp !== roll) dr.own = true;
-    const s = R.subclasses.get(seed.sub);
-    if (s && s.cls === cls && nextK(hero, cls) === R.classes.get(cls)?.sub.at && allowed(hero, s)) dr.sub = s.id;
+    if (seed.sub && nextK(hero, cls) === R.classes.get(cls)?.sub.at && subsOf(hero, cls).some((s) => s.id === seed.sub)) dr.sub = seed.sub;
     if (seed.picks && typeof seed.picks === 'object') dr.picks = structuredClone(seed.picks);
     /** @type {Record<string, {out: string, in: string}>} */
     const swap = Array.isArray(seed.swap) ? {} : seed.swap;
@@ -266,21 +270,21 @@ export function leveler(rules) {
     return x?.owner?.kind === 'feat' && x.id !== x.owner.id ? { id: x.owner.id, n: R.feats.get(x.owner.id)?.n || x.n, owner: x.owner } : x;
   };
 
-  /** Кандидаты выбора по его источнику. @param {any} hero @param {LevelDraft} dr @param {any} d */
-  const candidates = (hero, dr, d) => {
+  /** Кандидаты выбора по его источнику. @param {any} hero @param {LevelDraft} dr @param {any} d @param {boolean} [even] и то, чего стол не берёт @returns {any[]} */
+  const candidates = (hero, dr, d, even) => {
     const f = d.from;
-    if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(hero, o)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
+    if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(hero, o, even)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
     const lv = f.onlyNot ? walk(hero, dr).w.levels : {};
-    if (f.grp) return [...R.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, lv) && allowed(hero, o)).map((o) => ({ id: o.id, n: o.n }));
+    if (f.grp) return [...R.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, lv) && allowed(hero, o, even)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {
-      return offered(R.items)
+      return offered(R.items, even)
         .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
         .map((it) => ({ id: it.id, n: it.n }));
     }
     if (f.dmg) return f.dmg.map((/** @type {string} */ t) => ({ id: t, n: /** @type {Record<string,string>} */ (D.DAMAGE)[t] || t }));
-    if (f.feats) return [...R.feats.values()].filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(hero, x)).map((x) => ({ id: x.id, n: x.n }));
+    if (f.feats) return [...R.feats.values()].filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(hero, x, even)).map((x) => ({ id: x.id, n: x.n }));
     if (f.creatures) return offered(R.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
     if (f.spells) {
       const sp = f.spells;
@@ -301,7 +305,7 @@ export function leveler(rules) {
         for (const g of o.f.spells || []) if (g.how === 'list' && (!g.cls || lists.has(g.cls))) more.add(g.id);
       }
       return [...R.spells.values()]
-        .filter((s) => (!lvls || lvls.includes(s.lvl)) && allowed(hero, s))
+        .filter((s) => (!lvls || lvls.includes(s.lvl)) && allowed(hero, s, even))
         .filter((s) => !sp.ids || sp.ids.includes(s.id))
         .filter((s) => !sp.lists || onList(hero, s, lists, more))
         .filter((s) => !sp.school || sp.school.includes(s.school))
@@ -357,9 +361,8 @@ export function leveler(rules) {
    * в нём нет). @param {any} hero @param {LevelDraft} dr @param {any} d @param {string} id
    */
   const deadEnd = (hero, dr, d, id) => {
-    const rec = d.from.opts ? d.from.opts.find((/** @type {any} */ o) => o.id === id) : d.from.grp ? R.options.get(id) : d.from.feats ? R.feats.get(id) : null;
-    return (rec?.choose || []).some((/** @type {any} */ c) => c.from?.spells && !c.opt && c.each === undefined && typeof (c.count ?? 1) === 'number' && c.total === undefined &&
-      candidates(hero, dr, { id: c.id, from: c.from, cls: d.cls, k: d.k }).length < (c.count ?? 1));
+    return (recOf(d.from, id)?.choose || []).some((/** @type {any} */ c) => c.from?.spells && !c.opt && c.each === undefined && typeof (c.count ?? 1) === 'number' && c.total === undefined &&
+      candidates(hero, dr, { id: c.id, from: c.from, cls: d.cls, k: d.k }, true).length < (c.count ?? 1));
   };
 
   /** Что волшебник уже переписал в книгу сам — для выбора, который туда же и кладёт. @param {any} hero @param {LevelDraft} dr @param {any} d @returns {Set<string>} */
@@ -377,8 +380,7 @@ export function leveler(rules) {
   };
 
   /** Варианты выбора: что годится, что уже есть и почему нельзя. @param {any} hero @param {LevelDraft} dr @param {any} d @returns {Option[]} */
-  const optionsOf = (hero, dr, d) => {
-    const cands = candidates(hero, dr, d);
+  const optionsOf = (hero, dr, d) => enough((even) => candidates(hero, dr, d, even), d.n, (cands) => {
     const f = d.from;
     const bad = f.feats
       ? rejectedOne(hero, dr, `.${d.id}`, cands, (t, c) => {
@@ -400,8 +402,9 @@ export function leveler(rules) {
     const know = new Set(spells.map((/** @type {any} */ x) => x.id));
     for (const id of twiceIn(spells, d)) no.set(id, 'у вас уже есть');
     // полезных не осталось (герой знает все языки): дубль не запрещён книгой, выбирать есть из чего
-    const lack = good.filter((/** @type {any} */ c) => !no.has(c.id) && !had(c.id)).length < d.n;
-    return good.map((/** @type {any} */ c) => {
+    const free = (/** @type {any} */ c) => !no.has(c.id) && !had(c.id);
+    const lack = good.filter(free).length < d.n;
+    const out = good.map((/** @type {any} */ c) => {
       /** @type {Option} */
       const o = { ...c, ok: true };
       const why = had(c.id) ? 'уже взято' : book.has(c.id) ? 'уже в книге' : no.get(c.id);
@@ -411,7 +414,8 @@ export function leveler(rules) {
       if (o.ok && deadEnd(hero, dr, d, c.id)) { o.ok = false; o.why = 'сейчас выбирать не из чего'; }
       return o;
     });
-  };
+    return { free: out.filter((/** @type {Option} */ o) => o.ok && free(o) && !book.has(o.id)).length, out };
+  });
   /** Первая прибавка полуторной черты, которая не упирается в 20 (проба «годится ли черта»). @param {any} hero @param {any} rec */
   const plusFirst = (hero, rec) => {
     const { scores, cap } = scoresNow(hero);
@@ -488,7 +492,9 @@ export function leveler(rules) {
       // выбор из своей книги заклинаний (Фирменное заклинание): экран скажет, что вписать в книгу, если выбирать не из чего
       ...(f.spells?.book ? { ofBook: Array.isArray(f.spells.lvl) ? f.spells.lvl : [] } : {}),
     };
-    return lazy(q, 'options', () => optionsOf(hero, dr, d));
+    lazy(q, 'options', () => optionsOf(hero, dr, d));
+    // стол чего-то не берёт, а без этого выбирать не из чего: сказать об этом у вопроса
+    return hero.house?.mix && !d.what ? lazy(q, 'about', () => (q.options.some((/** @type {Option} */ o) => recOf(f, o.id)?.off) ? EVEN : undefined)) : q;
   };
 
   /** Характеристики записи до нового уровня (без вещей и эффектов: увеличение считается от них) и предел 20. @param {any} hero */
@@ -609,24 +615,26 @@ export function leveler(rules) {
       if (dr.swap[x.ch]?.out === x.id) continue;
       const key = `${x.ch}@${x.id}`;
       const d = { id: x.ch, n: 1, from: ch?.c.from, cls: ch?.owner?.cls || dr.cls, k };
-      put(key, ch?.c.n || x.ch, ch?.c.from, [x.id], swapTo(key, d, w0.picked.get(x.ch) || []));
+      put(key, ch?.c.n || x.ch, ch?.c.from, [x.id], swapTo(key, d, w0.picked.get(x.ch) || [], true));
       const one = out[out.length - 1];
       one.need = true;
       one.done = !!dr.swap[key]?.in;
       if (!one.done) { one.value = { out: x.id }; one.todo = `«${nameOf(ch?.c.from, x.id)}» больше не подходит: выберите замену`; }
     }
-    /** На что меняют. @param {string} key @param {any} d @param {string[]} had @returns {(out: string) => Option[]} */
-    function swapTo(key, d, had) {
+    /** На что меняют; must — ответить обязательно. @param {string} key @param {any} d @param {string[]} had @param {boolean} [must] @returns {(out: string) => Option[]} */
+    function swapTo(key, d, had, must) {
       const cid = d.id;
       return (outId) => {
         const taken = [...had, ...asList(dr.picks[cid]), ...Object.entries(dr.swap).filter(([c]) => c !== key && c.split('@')[0] === cid).map(([, s]) => s.in)];
-        const cands = candidates(hero, dr, d).filter((/** @type {any} */ c) => !taken.includes(c.id));
-        // заклинания формат проверяет одним проходом (они ни от чего не зависят), варианты с требованиями — по одному
-        const no = d.from.spells ? new Map() : rejectedOne(hero, dr, 'swap', cands, (t, c) => { t.swap[key] = { out: outId, in: c.id }; });
-        const know = d.from.spells ? new Set(before(hero).spells.map((/** @type {any} */ s) => s.id)) : null;
-        const dull = useless(hero, { ...dr, swap: { ...dr.swap, [key]: { out: outId, in: '' } } }, d, cands);
-        for (const id of twiceIn(before(hero).spells, d)) dull.set(id, 'у вас уже есть');
-        return cands.filter((/** @type {any} */ c) => !no.has(c.id)).map((/** @type {any} */ c) => ({ ...c, ok: !dull.has(c.id) && !deadEnd(hero, dr, d, c.id), ...(dull.has(c.id) ? { why: dull.get(c.id) } : know?.has(c.id) ? { why: 'у вас уже есть' } : {}) }));
+        return enough((even) => candidates(hero, dr, d, even && must).filter((/** @type {any} */ c) => !taken.includes(c.id)), 1, (cands) => {
+          // заклинания формат проверяет одним проходом (они ни от чего не зависят), варианты с требованиями — по одному
+          const no = d.from.spells ? new Map() : rejectedOne(hero, dr, 'swap', cands, (t, c) => { t.swap[key] = { out: outId, in: c.id }; });
+          const know = d.from.spells ? new Set(before(hero).spells.map((/** @type {any} */ s) => s.id)) : null;
+          const dull = useless(hero, { ...dr, swap: { ...dr.swap, [key]: { out: outId, in: '' } } }, d, cands);
+          for (const id of twiceIn(before(hero).spells, d)) dull.set(id, 'у вас уже есть');
+          const out = cands.filter((/** @type {any} */ c) => !no.has(c.id)).map((/** @type {any} */ c) => ({ ...c, ok: !dull.has(c.id) && !deadEnd(hero, dr, d, c.id), ...(dull.has(c.id) ? { why: dull.get(c.id) } : know?.has(c.id) ? { why: 'у вас уже есть' } : {}) }));
+          return { free: out.filter((/** @type {Option} */ o) => o.ok).length, out };
+        });
       };
     }
     // заклинания, которые дало умение: меняют на другое того же круга из названных школ и списков
@@ -761,9 +769,10 @@ export function leveler(rules) {
     });
     // подкласс
     if (k === cls.sub.at) {
+      const subs = subsOf(hero, cls.id);
       qs.push({
         id: 'sub', kind: 'sub', title: cls.sub.n, n: 1, value: dr.sub, rec: null, need: true, done: !!dr.sub,
-        options: [...R.subclasses.values()].filter((s) => s.cls === cls.id && allowed(hero, s)).map((s) => ({ id: s.id, n: s.n, ok: true })),
+        options: subs.map((s) => ({ id: s.id, n: s.n, ok: true })), ...(subs.some((s) => s.off) ? { about: EVEN } : {}),
         todo: dr.sub ? undefined : 'Выберите, куда растёт ваш класс.',
       });
       if (!dr.sub) return qs; // выборы подкласса появятся после выбора
@@ -853,7 +862,7 @@ export function leveler(rules) {
    */
   const onlyWay = (hero, d) => {
     if (!d.from?.opts) return null;
-    const ids = d.from.opts.filter((/** @type {any} */ o) => allowed(hero, o)).map((/** @type {any} */ o) => o.id);
+    const ids = enough((even) => d.from.opts.filter((/** @type {any} */ o) => allowed(hero, o, even)), d.n).map((/** @type {any} */ o) => o.id);
     return ids.length === d.n ? ids : null;
   };
 
