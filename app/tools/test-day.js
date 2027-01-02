@@ -34,8 +34,9 @@ const T = (dir, names) => names.trim().split(/\s+/).map((n) => `tests/${dir}/${n
 
 /** Общий набор: лист, бой, броски, сумка и обходы всех экранов. Его берёт и правка одного уголка. */
 export const COMMON = [
-  ...T('ui', 'sweep same-buttons no-latin touch rows tile-size css-has skin-clean frame-safe skin-look sheet sample fight fight-read attack-quick'),
-  ...T('ui', 'use-close roll-ask asks desc char2 magic2 gear bag one-sign second-class-seen'),
+  ...T('ui', 'sweep same-buttons no-latin touch rows tile-size css-has skin-clean frame-safe sheet sample fight fight-read attack-quick'),
+  ...T('ui', 'use-close roll-ask asks desc char2 magic2 gear bag one-sign second-class-seen second-class-mind second-class-path'),
+  ...T('ui', 'skin-look'),
   ...T('shell', 'loader phones viewport'),
 ];
 
