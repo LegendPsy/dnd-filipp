@@ -726,7 +726,7 @@ function walkRaw(hero, rules, r) {
         }
     };
     const resolve = (path, queue, picks, at) => {
-        var _a;
+        var _a, _b;
         const used = new Set();
         for (let qi = 0; qi < queue.length; qi++) {
             const d = queue[qi];
@@ -741,6 +741,11 @@ function walkRaw(hero, rules, r) {
             }
             if (today !== undefined)
                 a = today;
+            if (a === undefined && Array.isArray((_a = d.from) === null || _a === void 0 ? void 0 : _a.feats) && d.from.feats.every((id) => { var _a; return feats.includes(id) && !((_a = rules.feats.get(id)) === null || _a === void 0 ? void 0 : _a.again); })) {
+                d.n = 0;
+                d.got = true;
+                continue;
+            }
             const recs = answer(today !== undefined ? `state.pick.${d.id}` : `${path}.${d.id}`, today !== undefined ? { ...d, day: true } : d, a);
             for (const rec of recs) {
                 if (!(rec === null || rec === void 0 ? void 0 : rec.id) || rec.school !== undefined || rec.cr !== undefined)
@@ -749,7 +754,7 @@ function walkRaw(hero, rules, r) {
                 owned.push({ f: rec, kind: isFeat ? 'feat' : 'option', id: rec.id, cls: isFeat ? undefined : at.cls, k0: at.k, ch: d.id, ...(at.cls ? { by: at.cls } : {}) });
                 for (const c of rec.choose || []) {
                     const n = dueCount(c, at.k, at.k, true, at.cls);
-                    const set = (_a = d.from.set) === null || _a === void 0 ? void 0 : _a[c.id];
+                    const set = (_b = d.from.set) === null || _b === void 0 ? void 0 : _b[c.id];
                     const from = set ? { ...c.from, opts: c.from.opts.filter((o) => o.id === set) } : c.from;
                     if (n > 0)
                         queue.push({ id: c.id, n, from, cls: at.cls, k: at.k, up: d.id, ...(c.late ? { late: true } : {}) });
