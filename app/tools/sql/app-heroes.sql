@@ -19,11 +19,12 @@ returns text language sql volatile set search_path = '' as $$
   select 'app-' || replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')
 $$;
 
+-- app.to — место того, кому прислали вещь (app_party_apply): только его телефон спросит новое, не дожидаясь открытой «Партии».
 -- Позвонить. Звонок не обязателен: сломается он — сохранение всё равно проходит (телефоны спросят сами).
 create or replace function public.app_ring(p_ch text, p_v bigint)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  perform realtime.send(jsonb_build_object('v', p_v), 'new', p_ch, true);
+  perform realtime.send(jsonb_strip_nulls(jsonb_build_object('v', p_v, 'to', nullif(current_setting('app.to', true), ''))), 'new', p_ch, true);
 exception when others then null;
 end $$;
 

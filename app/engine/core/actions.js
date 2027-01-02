@@ -713,7 +713,7 @@ export const HOOK_RUN = {
     check(c, a) {
       const r = c.sheet().res[a.regain.res];
       if (!r) c.no('none', `«${a.n}»: такого запаса у героя нет`);
-      if (r.left >= r.max) c.no('full', `«${r.n}»: запас полон, возвращать нечего`);
+      if (r.left >= r.max) c.no('full', `«${r.n || r.src.n}»: запас полон, возвращать нечего`);
     },
     run(c, a, opts, paid, rolls) {
       const { res } = a.regain;
@@ -1013,7 +1013,10 @@ export const HOOK_RUN = {
       const die = [...log].reverse().find((/** @type {any} */ x) => x.of === a.id);
       if (opts.roll === undefined || !die) return;
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
-      e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
+      const add = (opts.sign === -1 ? -1 : 1) * die.total;
+      e.mod += add;
+      // разбор броска называет прибавку именем умения, а не «другое» (ПВ-12)
+      e.parts = [...(e.parts || []), { n: a.n || a.id, v: add }];
       e.re = (e.re || 0) + 1;
       // на эту атаку приём уже взят (hitOne): к попаданию второй не добавить
       if (a.hitOne || a.check) e.one = [...(e.one || []), a.id];
@@ -3940,7 +3943,7 @@ export function use(c, cmd, redo = false) {
   if (!view && !basic) c.no('none', 'Такого умения у героя нет');
   if (view?.told) c.no('once', `«${view.n}» — один раз, и это уже было`);
   // при скорости 0 «Уклонение» ничего не даёт (PHB гл. 9): действие не пропадёт зря
-  if (basic?.id === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated')) c.no('speed', 'Скорость 0: Уклонение сейчас ничего не даст. Сначала верните себе скорость', { go: 'cond' });
+  if (basic?.id === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated') && !sh.no.action) c.no('speed', 'Скорость 0: Уклонение сейчас ничего не даст. Сначала верните себе скорость', { go: 'cond' });
   if (view?.recharge && !view.recharge.ready) c.no('recharge', `«${view.n}» ещё не готово: в начале вашего хода бросается к6, на ${view.recharge.at}–6 оно вернётся. Короткий отдых возвращает его сразу`);
   if (basic?.id === 'ready') c.no('bad', 'Подготовка: назовите условие и что сделаете, в «Общих действиях» → «Подготовка»');
   if (basic?.id === 'opportunity') c.no('bad', 'Провоцированная атака — бросок атаки: выберите рукопашную атаку в «Общих действиях» → «Провоцированная атака»');

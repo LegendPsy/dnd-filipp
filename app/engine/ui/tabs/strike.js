@@ -14,7 +14,7 @@ export function chargeNote(o, own) {
   if (!o) return '';
   const cond = o.cond ? condN(/** @type {string[]} */ ([]).concat(o.cond)[0]) : '';
   const bonus = o.bonus ? (own ? 'Если цель сбита с ног, вы можете сразу ударить её ещё раз бонусным действием.' : 'Цель сбита с ног — он может сразу ударить её ещё раз бонусным действием.') : '';
-  return [o.save ? `С разбега: цель делает спасбросок ${AB_SAVE[o.save]}, Сл ${o.dc}${cond ? `. Провал — она ${cond}` : ''}.` : '', bonus].filter(Boolean).join(' ');
+  return [o.save ? `С разбега: цель делает спасбросок ${AB_SAVE[o.save]}, Сл ${o.dc}${cond ? `. Провал: на цели состояние «${cond}»` : ''}.` : '', bonus].filter(Boolean).join(' ');
 }
 
 /**

@@ -108,8 +108,27 @@ test('прежнее согласие «Дополнительные умени�
   assert.equal(T.now(old, 'cf:monk:focused-aim'), 'yes');
   assert.equal(T.of(old), T.of({}), 'пока о книге не решали, набор прежний');
   const h = T.set(old, { k: 'book:tce/spell', v: 'no' });
-  assert.deepEqual(h, { mix: { 'book:tce/cf': 'yes', 'book:tce/opt': 'yes', 'book:tce/spell': 'no' } });
+  // замены при росте (swaps) входили в то же согласие: о них никто не просил, они остаются (СМ-4)
+  assert.deepEqual(h, { opt: { swaps: true }, mix: { 'book:tce/cf': 'yes', 'book:tce/opt': 'yes', 'book:tce/spell': 'no' } });
   assert.equal(T.now({ house: h }, 'cf:monk:focused-aim'), 'yes');
+  assert.deepEqual(T.set(old, { k: 'book:tce/cf', v: 'no' }), { mix: { 'book:tce/opt': 'yes', 'book:tce/cf': 'no' } }, 'не берём умения — не берём и замены');
+  assert.deepEqual(T.set(at({ 'book:tce': 'yes', 'book:tce/cf': 'no' }), { k: 'book:tce/cf' }), { opt: { swaps: true }, mix: { 'book:tce': 'yes' } }, 'раздел снова как вся книга, и замены с ним');
+});
+
+test('вещь, пришедшая вместе с хозяином из той же книги, уходит только с ним: вливания, руны, разновидность расы (СМ-6)', () => {
+  const off = (/** @type {any} */ h, /** @type {string} */ grp) => { const all = [...T.of(h).options.values()].filter((o) => o.grp === grp); return [all.filter((o) => o.off).length, all.length]; };
+  const h = at({ 'book:tce/opt': 'no' });
+  for (const grp of ['artificer-infusion', 'rune']) assert.equal(off(h, grp)[0], 0, grp);
+  assert.ok(off(h, 'maneuver')[0] > 0, 'приёмы, которые Таша добавила воину из другой книги, не берём');
+  assert.equal(off(at({ 'book:xge': 'no' }), 'arcane-shot')[0], 0);
+  assert.ok(off(at({ 'book:xge': 'no' }), 'invocation')[0] > 0);
+  // в счёт книги они не идут, но решить о каждой по отдельности можно
+  assert.equal(T.list().books.tce.opt, [...T.of({}).options.values()].filter((o) => o.book === 'tce' && o.opt).length);
+  const one = at({ 'opt:enhanced-weapon': 'no' });
+  assert.deepEqual([T.can('opt:enhanced-weapon', 'no'), T.now(one, 'opt:enhanced-weapon'), T.now(one, 'book:tce/opt')], [true, 'no', T.now(at(), 'book:tce/opt')]);
+  // раса взята, а книга нет: её разновидности с ней; разновидность из чужой книги подчиняется своей
+  const r = T.of(at({ 'book:phb': 'no', 'book:mtf': 'no', 'race:elf': 'yes' })).races.get('elf');
+  assert.deepEqual([r.off, r.subs.find((/** @type {any} */ s) => s.id === 'high').off, r.subs.find((/** @type {any} */ s) => s.book === 'mtf').off], [undefined, undefined, 'new']);
 });
 
 test('расширенный список заклинаний класса: берём, не берём, взятое раньше остаётся верным', () => {

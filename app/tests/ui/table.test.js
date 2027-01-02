@@ -129,7 +129,7 @@ test('выбор стоит и на обычной карточке вещи, с
   await page.click(`${top} [data-modes="table"] [data-mode="2024"]`);
   assert.notEqual(await page.innerText(top), was);
   await page.click('.drawer-close');
-  const at = await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.ctx.play({ t: 'surge', how: 'd20' }).events.find((/** @type {any} */ e) => e.t === 'roll')?.at);
+  const at = await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.ctx.play({ t: 'surge', how: 'd20' }).events.find((/** @type {any} */ e) => e.t === 'roll')?.wave);
   assert.equal(at, 20, 'следующий же бросок на волну идёт по новым правилам');
   await page.click('.insp-star');
   await stands(page, 'Вдохновение');

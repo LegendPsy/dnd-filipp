@@ -16,6 +16,7 @@ import { bindDesc, descSheet } from './desc.js';
 import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
+import { moveCmd } from './hand-over.js';
 import { seeSet } from '../core/see.js';
 import { resultMoved } from '../core/after.js';
 import { mountSwipe } from './swipe.js';
@@ -79,7 +80,7 @@ import { covered } from './covers.js';
  * @property {(from: HTMLElement, on: any[], k: number, fire: () => void) => void} throwFrom  бросок с карточки: применить выбранное и бросить
  * @property {() => void} throwAll  оставшиеся лучи одним броском
  * @property {(list: {n: string, main?: boolean, go: () => void}[] | null) => void} trayAsk  что спросить в лотке после броска
- * @property {(flow: HTMLElement, info: {name: string, tile?: () => (HTMLElement|null), steps?: string[], undone?: () => void}) => void} useFlow  узел шагов применения карточки (окно применения)
+ * @property {(flow: HTMLElement, info: {name: string, tile?: (slot?: number) => (HTMLElement|null), steps?: string[], undone?: () => void}) => void} useFlow  узел шагов применения карточки (окно применения)
  * @property {() => (HTMLElement|null)} useDock  место шагов в открытом окне применения
  * @property {() => boolean} useOn  окно применения есть: броски из карточек с шагами идут в окно
  * @property {() => void} useClose  применение кончилось само (ответ «Мимо»): окно и карточка под ним уходят без «Готово»
@@ -110,7 +111,7 @@ import { covered } from './covers.js';
  * @property {import('./settings.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
  * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
- * @property {() => ((it: any, n: number, then: () => void) => Promise<string>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
+ * @property {() => any} [partyHand]  отдать вещь другу или в запасы партии (hand-over.js); null — партии нет
  * @property {() => boolean} [partyWhole]  запасы партии хранят вещь целиком, с описанием и зарядами
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
@@ -303,11 +304,11 @@ export function mountSheet(root, opts) {
   // в окно броска, и оно живёт до конца применения. Карточка регистрирует свой узел шагов (ctx.useFlow).
   // undone — применение отменили целиком («Отменить всё»), а началось оно в окне со многими делами (шторка вещи):
   // это окно рисуется заново
-  /** @type {WeakMap<HTMLElement, {name: string, tile?: () => (HTMLElement|null), steps?: string[], undone?: () => void}>} */
+  /** @type {WeakMap<HTMLElement, {name: string, tile?: (slot?: number) => (HTMLElement|null), steps?: string[], undone?: () => void}>} */
   const useInfo = new WeakMap();
   /** Узел шагов, названный последним: в окне со многими делами (атаки существа, свойства вещи) его называют в миг нажатия. @type {HTMLElement | null} */
   let useLast = null;
-  /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number, cmd: any} | null} */
+  /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number, cmd: any, slot?: number} | null} */
   let useRun = null;
   /**
    * Начатое применение помнит телефон (store/unfinished.js): закроется приложение посреди него — лист спросит, что делать.
@@ -341,6 +342,8 @@ export function mountSheet(root, opts) {
     if (surgeWay() === 'ask' || j.hero.state?.surge) { surgeOpen(ctx, !j.hero.state?.surge); return; }
     rollWin().alone(() => ctx.play({ t: 'surge', how: 'd20', step: true }), () => { draw(); if (j.hero.state?.surge?.due) surgeOpen(ctx, false); });
   };
+  /** Команды, после которых идёт уже другой ход: кубики, увиденные до отмены, к нему не относятся. */
+  const MOVES_ON = /^(turn|rest|time)\.|^fight\.(start|end)$/;
   /** Команды, с которых начинается применение. */
   const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use', 'surge', 'surge.pick']);
   // СДЕЛАЛ ДЕЛО, И ОКНО УШЛО САМО (Алексей 2026-12-23: «я хочу, чтобы все после использования закрывались»; 2026-12-25:
@@ -387,7 +390,7 @@ export function mountSheet(root, opts) {
     return f instanceof HTMLElement && useInfo.has(f) ? f : null;
   };
   /** @param {HTMLElement} flow @returns {import('./roll2.js').UseSpec} */
-  const useSpecOf = (flow) => ({ flow, .../** @type {{name: string}} */ (useInfo.get(flow)), undo: useUndo, done: useDone });
+  const useSpecOf = (flow) => ({ flow, .../** @type {{name: string}} */ (useInfo.get(flow)), slot: useRun?.slot, undo: useUndo, done: useDone });
   // карточка под окном применения сменилась или закрылась (шаг открыл другую карточку, отказ увёл на другую вкладку,
   // бросок отменён): применение ушло вместе с ней — окно уходит без вопросов
   drawer.watch((what) => {
@@ -417,6 +420,8 @@ export function mountSheet(root, opts) {
   /** На какой кнопке сейчас живёт вкладка. @param {string} id */
   // на планшете и компьютере обе стороны монетки лежат рядом: одна кнопка, переворачивать нечего
   const slot = (id) => (coins || wide() ? slotOf(id) : id);
+  /** Значок стороны. Скин рисует его по имени раздела (cover.css, data-icon), а не по кнопке: у монетки кнопка одна, а разделов два. @param {string} id */
+  const tabIcon = (id) => { const x = icon(id, 'tab-ic'); x.dataset.icon = id; return x; };
   for (const t of TABS) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -424,7 +429,7 @@ export function mountSheet(root, opts) {
     b.dataset.tab = t.id;
     const lbl = document.createElement('span');
     lbl.className = 'tab-n';
-    b.append(icon(t.icon, 'tab-ic'), lbl);
+    b.append(tabIcon(t.icon), lbl);
     if (FLIPS[t.id]) face[t.id] = slotOf(tab) === t.id ? tab : t.id;
     showFace(b, t.id);
     // уже на «Бое»: повторное нажатие включает бой, ещё одно выключает (вне боя «Начать бой» есть и в шторке монеты хода)
@@ -448,7 +453,7 @@ export function mountSheet(root, opts) {
     if (b.dataset.face === id) return;
     const had = !!b.dataset.face;
     b.dataset.face = id;
-    /** @type {Element} */ (b.querySelector('.tab-ic')).replaceWith(icon(t.icon, 'tab-ic'));
+    /** @type {Element} */ (b.querySelector('.tab-ic')).replaceWith(tabIcon(t.icon));
     /** @type {HTMLElement} */ (b.querySelector('.tab-n')).textContent = t.n;
     const other = !b.classList.contains('is-coin') ? '' : FLIPS[b.dataset.tab || ''] === id ? b.dataset.tab : FLIPS[b.dataset.tab || ''];
     const on = TABS.find((x) => x.id === other);
@@ -602,7 +607,10 @@ export function mountSheet(root, opts) {
           useSee.disconnect();
           useSee.observe(flowEl, { attributes: true, attributeFilter: ['data-pend'] });
         }
+        // какой ячейкой наложили: шапка окна броска называет этот круг и его кости, а не свои у заклинания (ПМ-8)
+        if (useRun && r.out?.cast?.slot !== undefined) useRun.slot = r.out.cast.slot;
         if (hasDice(r.events)) diceN++;
+        if (MOVES_ON.test(cmd.t)) memo = null;
         const leave = card ? leaveAfter(cmd, r, hasDice(r.events), card, holdWhy) : 'окна нет';
         if (leave === LEAVE) {
           if (hasDice(r.events)) usedCard = true; else closeUsed();
@@ -758,8 +766,9 @@ export function mountSheet(root, opts) {
     // бросок идёт (кубик в руке, окно применения), палец на экране или игрок печатает: герой и лист сейчас не меняются
     busy: () => !!roll2?.isOpen || finger || typing() || borning(),
     touched,
+    play: (e) => live.play(e),
     waits: () => owed,
-    adopt(j2, cmds) {
+    adopt(j2, cmds, deal) {
       const before = { hero: j.hero, sheet };
       j = j2;
       sheet = know();
@@ -768,6 +777,8 @@ export function mountSheet(root, opts) {
         live.did(cmd);
         panelLive.take(before, { hero: j.hero, sheet }, cmd, false);
       }
+      const way = deal && moveCmd(ctx, deal);
+      if (way) live.did(way);
       party.touch();
       magic?.refresh();
       draw();
@@ -789,7 +800,7 @@ export function mountSheet(root, opts) {
     for (const x of /** @type {any[]} */ ([useRun, pending, sess])) if (x) for (const k of ['base', 'after']) if (x[k]) x[k] = seeSet(x[k], ch);
     keep();
   };
-  ctx.partyGive = () => party.give();
+  ctx.partyHand = () => party.hand();
   ctx.partyWhole = () => !!party.party?.whole;
   ctx.partyMates = () => party.mates();
   ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);
@@ -975,6 +986,8 @@ export function mountSheet(root, opts) {
   // убранный кубик возвращается тем же числом своему же броску.
   // Память живёт, пока окно бросков не закрыли после броска («Готово», ответ «Мимо»). Переброс и Везунчик «после броска» —
   // новый кубик: память им не даётся.
+  // И живёт только в том же ходу: пошёл другой ход, начался или кончился бой, прошёл отдых или время — та же атака теперь
+  // другая, и кубик у неё новый (MOVES_ON). Раньше отменённая единица возвращалась и в следующем раунде (СМ-8).
   /** @typedef {Map<string, Record<number, number[]>>} Facts бросок («attack|scorching-ray|#1») → грани → числа по порядку */
   /** @type {Facts | null} числа, что лежали на столе до «Назад» или «Отменить всё» */
   let memo = null;

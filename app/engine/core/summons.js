@@ -46,8 +46,8 @@ import { makeSubst } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
-import { endAct } from './life.js';
-import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
+import { breakConc, endAct } from './life.js';
+import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts, nowAct } from './strike.js';
 import { hardy, poolLeft, poolOf } from './being.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -380,7 +380,9 @@ export function putSummons(c, o) {
   for (let i = 0; i < (o.n ?? 1); i++) {
     const uid = newUid(st.sum.map((/** @type {any} */ s) => s.uid));
     const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: thp } };
-    // в бою призванный приходит без своего хода: его ход начнётся по правилу хода
+    // в бою призванный приходит без своего хода: его ход начнётся по правилу хода. Кто ходит в ваш ход, а ход уже ваш,
+    // действует сразу: иначе приказ отдан и оплачен, а кусать нельзя, и «Мой ход» нажать незачем (ПВ-5)
+    if (c.fight && st.turn?.me && turnOf(one) === 'my-turn') Object.assign(one, { on: true, used: {} });
     st.sum.push(one);
     uids.push(uid);
     c.emit('summon.in', { uid, creature: x.id });
@@ -577,6 +579,10 @@ function dropOne(c, uid, why) {
     const a = (st.act || []).find((/** @type {any} */ x) => x.src === 'act' && x.id === was.via);
     if (a) endAct(c, a);
   }
+  // заклинание с концентрацией держало только их, а последнего не стало (Могучая рука на 0 хитов, звери убиты или
+  // отпущены): держать больше нечего, концентрация свободна (ОЩ-191). why 'spell' — концентрация и так кончается
+  if (was && !was.free && (why === 'zero' || why === 'gone') && st.conc?.id === was.via && st.conc.src !== 'other' && c.rules.spells.get(was.via)?.summon
+    && !st.sumRoll?.[was.via] && !(st.sum || []).some((/** @type {any} */ s) => s.via === was.via && !s.free)) breakConc(c, 'gone');
   // что держится на нём (Аватар эха: смотреть больше неоткуда), кончается, когда ушёл последний такой
   const here = new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via]));
   for (const a of [...(st.act || [])]) {
@@ -1500,8 +1506,9 @@ function atkAdv(c, s, x, a, cmd) {
 export function summonAttack(c, cmd) {
   const s = find(c, cmd.uid);
   const x = c.rules.creatures.get(s.id);
-  const a = actOf(x, cmd.with);
-  if (!a || !a.atk) c.no('bad', 'У него нет такой атаки');
+  const a0 = actOf(x, cmd.with);
+  if (!a0 || !a0.atk) c.no('bad', 'У него нет такой атаки');
+  const a = nowAct(a0, { cur: s.hp.cur, max: hpMaxOf(c, s) });
   const mode = cmd.mode ?? 'hit';
   const p = propsOf(x);
   if (mode === 'dmg' || mode === 'crit') {

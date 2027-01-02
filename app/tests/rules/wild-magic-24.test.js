@@ -9,6 +9,7 @@ import { apply } from '../../engine/core/apply.js';
 import { journal, play } from '../../engine/core/journal.js';
 import { derive } from '../../engine/core/derive.js';
 import { rollInfo } from '../../engine/core/rolls.js';
+import { rollMeaning } from '../../engine/ui/roll-meaning.js';
 import { makeTables } from '../../rules/table.js';
 import { SURGE_ROWS } from '../../rules/2014/classes/sorcerer/wild-surge.js';
 import { leveler } from '../../engine/create/levelup.js';
@@ -99,6 +100,23 @@ test('таблица 2024 года: 25 строк по четыре числа, 
   assert.equal(SURGE_ROWS.find((r) => r.id === 'surge-91')?.eff.dur, '1 min');
 });
 
+test('окно броска называет число волны этого стола, а журнал помнит время броска (СМ-9)', () => {
+  // приложение бросает со временем нажатия (now): время и число волны не занимают место друг друга
+  const now = Date.UTC(2027, 0, 2, 5, 48);
+  const say = (/** @type {any} */ h, /** @type {number} */ v) => {
+    const c = run(h, [{ t: 'cast', spell: 'magic-missile', slot: 1 }], [1, 1, 1]).hero;
+    const r = /** @type {any} */ (apply(c, { t: 'surge', step: true }, R, { src: seq([v]), now }));
+    assert.ok(!r.no, r.no?.n);
+    assert.equal(r.hero.log.at(-1).at, now);
+    const e = r.events.find((/** @type {any} */ x) => x.t === 'roll');
+    assert.deepEqual(checkEvent(e), []);
+    return rollMeaning(e, r.events);
+  };
+  const h14 = run(H5, [{ t: 'fight.start' }, { t: 'turn.start' }]).hero, h24 = at24(H5);
+  assert.deepEqual([say(h14, 1), say(h14, 12)], ['Единица: волна дикой магии', 'Волны нет: она только на единице']);
+  assert.deepEqual([say(h24, 20), say(h24, 12), say(h24, 1)], ['20: волна дикой магии', 'Волны нет: она только на 20', 'Волны нет: она только на 20']);
+});
+
 test('волна только на «20», только после заклинания с ячейкой, раз в ход', () => {
   const h = at24(H5);
   const mm = { t: 'cast', spell: 'magic-missile', slot: 1 };
@@ -107,7 +125,7 @@ test('волна только на «20», только после заклин�
   assert.equal(c.hero.state.surge, undefined, '«Поток хаоса» цел: сама волна не приходит');
   const one = run(c.hero, [{ t: 'surge', step: true }], [1]);
   assert.equal(one.hero.state.surge, undefined, 'единица теперь ничего не значит');
-  assert.equal(one.events.find((e) => e.t === 'roll').at, 20, 'экран узнаёт число волны от броска');
+  assert.equal(one.events.find((e) => e.t === 'roll').wave, 20, 'экран узнаёт число волны от броска');
   assert.equal(no(one.hero, { t: 'surge' }).code, 'once');
   const twenty = run(c.hero, [{ t: 'surge', step: true }], [20]);
   assert.equal(twenty.hero.state.surge.due, true);

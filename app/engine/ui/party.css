@@ -89,3 +89,7 @@ html:root body .party-tag.party-tag { max-width: 100%; white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .party, .party-dim { transition: none; } }
 /* вкладка «Партия» под общей шапкой героя: занимает остаток окна, а не всю высоту */
 .sheet-pane > .hero-top + .party-tab { height: auto; padding-top: 4px; }
+
+/* окошко «вам передали» (hand-over.js): плитка вещи и слова под ней */
+.hand-got { display: grid; gap: 10px; }
+.hand-got .drawer-text { margin: 0; }

@@ -38,7 +38,7 @@
 {"k":"item:boots-of-elvenkind","b":"dmg","p":155,"ok":"e4da4c7539","m":"ЕЧУТР"}
 {"k":"item:boots-of-levitation","b":"dmg","p":155,"ok":"c645e2bd17","m":"ЕЧУТР"}
 {"k":"item:boots-of-speed","b":"dmg","p":155,"ok":"2e26a210c0","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:boots-of-striding-and-springing","b":"dmg","p":156,"ok":"3aebdcd760","m":"ЕЧУТР"}
+{"k":"item:boots-of-striding-and-springing","b":"dmg","p":156,"ok":"5f755ad5ad","m":"ЕЧУТР"}
 {"k":"item:boots-of-the-winterlands","b":"dmg","p":156,"ok":"b953a0fd53","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bowl-of-commanding-water-elementals","b":"dmg","p":156,"ok":"156dbd169a","m":"ЕЧУТР"}
 {"k":"item:bracers-of-archery","b":"dmg","p":156,"ok":"be8e7faee4","m":"ЕЧУТР"}
@@ -112,7 +112,7 @@
 {"k":"item:gem-of-seeing","b":"dmg","p":172,"ok":"e091533372","m":"ЕЧУТР"}
 {"k":"item:glamoured-studded-leather","b":"dmg","p":172,"ok":"6bf8c5d7fc","m":"ЕЧУТР"}
 {"k":"item:gloves-of-missile-snaring","b":"dmg","p":172,"ok":"9df058cf9e","m":"ЕЧУТР"}
-{"k":"item:gloves-of-swimming-and-climbing","b":"dmg","p":172,"ok":"4f48843571","m":"ЕЧУТР"}
+{"k":"item:gloves-of-swimming-and-climbing","b":"dmg","p":172,"ok":"ac95140691","m":"ЕЧУТР"}
 {"k":"item:gloves-of-thievery","b":"dmg","p":172,"w":["состояние invisible только словами"],"ok":"1701e7aad5","m":"ЕЧУТР"}
 {"k":"item:goggles-of-night","b":"dmg","p":172,"ok":"dda02bd708","m":"ЕЧУТР"}
 {"k":"item:gold-dragon-scale-mail","b":"dmg","p":165,"ok":"2a5b2be83b","m":"ЕЧУТР"}
@@ -267,8 +267,8 @@
 {"k":"item:ring-of-three-wishes","b":"dmg","p":193,"ok":"44eec7e0c1","m":"ЕЧУТР"}
 {"k":"item:ring-of-thunder-resistance","b":"dmg","p":192,"ok":"a2c597b5e1","m":"ЕЧУТР"}
 {"k":"item:ring-of-warmth","b":"dmg","p":193,"ok":"10129b685b","m":"ЕЧУТР"}
-{"k":"item:ring-of-water-elemental-command","b":"dmg","p":190,"ok":"2279287f53","m":"ЕЧУТР"}
-{"k":"item:ring-of-water-walking","b":"dmg","p":193,"ok":"3954a56bda","m":"ЕЧУТР","n":"ведёт мастер: хождение по воде и лаве"}
+{"k":"item:ring-of-water-elemental-command","b":"dmg","p":190,"ok":"07de633e2b","m":"ЕЧУТР"}
+{"k":"item:ring-of-water-walking","b":"dmg","p":193,"ok":"5f26862b83","m":"ЕЧУТР","n":"ведёт мастер: хождение по воде и лаве"}
 {"k":"item:ring-of-x-ray-vision","b":"dmg","p":193,"w":["состояние exhaustion только словами","спасбросок con не в данных"],"ok":"762bc03989","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:robe-of-eyes","b":"dmg","p":193,"w":["5 фт только словами","Сл 11 только словами","Сл 15 только словами","состояние blinded только словами","спасбросок con не в данных"],"ok":"af47d3bebb","m":"ЕЧУТР","n":"ведёт мастер: ослепление ярким светом"}
 {"k":"item:robe-of-scintillating-colors","b":"dmg","p":194,"ok":"a5b74bab4f","m":"ЕЧУТР"}

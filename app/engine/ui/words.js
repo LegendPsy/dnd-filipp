@@ -1,4 +1,8 @@
 // Слова и числа на экране: знак прибавки, склонения. Без сокращений (завет: слова целиком).
+import { costNow } from '../core/ready.js';
+
+
+import { SIZES, CREATURE_TYPES } from '../format/dict.js';
 
 /** «+2», «−1», «+0» (настоящий минус, а не дефис). @param {number} n */
 export function signed(n) {
@@ -77,8 +81,25 @@ export function span(t) {
   return `${up ? 'до ' : ''}${n} ${word}`;
 }
 
+/** Размеры женского и среднего рода: «Маленькая фея», «Большое растение». @type {Record<string, Record<string, string>>} */
+const SIZES_BY = {
+  f: { tiny: 'Крошечная', small: 'Маленькая', medium: 'Средняя', large: 'Большая', huge: 'Огромная', gargantuan: 'Громадная' },
+  n: { tiny: 'Крошечное', small: 'Маленькое', medium: 'Среднее', large: 'Большое', huge: 'Огромное', gargantuan: 'Громадное' },
+};
+/** Виды существ не мужского рода. @type {Record<string, 'f'|'n'>} */
+const KIND_SEX = { aberration: 'f', fey: 'f', ooze: 'f', undead: 'f', fiend: 'n', plant: 'n' };
+
+/**
+ * Размер и вид существа в согласии: «Большой зверь», «Маленькая фея» (ОЩ-105: было «Маленький фея»).
+ * @param {string|undefined} size @param {string|undefined} type вид из словаря @param {string} [it] своё слово среднего рода вместо вида («создание заклинания»)
+ */
+export function kindWords(size, type, it) {
+  const of = SIZES_BY[it ? 'n' : KIND_SEX[type || '']] || SIZES;
+  return [/** @type {Record<string, string>} */ (of)[size || ''], it || (/** @type {Record<string, string>} */ (CREATURE_TYPES)[type || ''] || '').toLowerCase()].filter(Boolean).join(' ');
+}
+
 /** Время накладывания у этого героя: умение может его менять (Круг смертности). @param {any} sheet @param {any} rec */
-export const spellTime = (sheet, rec) => sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time;
+export const spellTime = (sheet, rec) => costNow(sheet, sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time);
 
 /**
  * Основа заклинания словами, без сокращений: время, дальность, длительность, компоненты.
@@ -88,7 +109,7 @@ export const spellTime = (sheet, rec) => sheet?.spells?.find((/** @type {any} */
  */
 export function spellFacts(rec, far, sheet) {
   const own = sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id && (s.time || s.range));
-  const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[/** @type {string} */ (own?.time ?? rec.time)] || span(String(rec.time));
+  const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[/** @type {string} */ (costNow(sheet, own?.time ?? rec.time))] || span(String(rec.time));
   const r = far ?? own?.range ?? rec.range;
   const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
     : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля', sight: 'пока видите', special: 'по-разному' }[/** @type {string} */ (r)] || String(r);
@@ -118,12 +139,6 @@ export function coins(n, coin) {
 export function costWords(cost) {
   const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));
   return m ? coins(Number(m[1]), m[2]) : '';
-}
-
-/** Цена для плитки: «5 зм», «2 см». @param {string} cost */
-export function costShort(cost) {
-  const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));
-  return m ? `${num(Number(m[1]))} ${{ cp: 'мм', sp: 'см', ep: 'эм', gp: 'зм', pp: 'пм' }[m[2]]}` : '';
 }
 
 /** Чем существо двигается. @type {Record<string, string>} */

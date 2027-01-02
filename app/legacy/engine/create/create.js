@@ -7,7 +7,7 @@ import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { houseWith } from '../core/things.js';
 import { STEPS } from './steps.js';
-import { mayTake, offered, shown, tableOf } from '../format/allow.js';
+import { enough, EVEN, mayTake, offered, shown, tableOf } from '../format/allow.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
@@ -107,9 +107,16 @@ function creating(rules, opt) {
             return 'Навыки класса';
         return ((_a = choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.c.n) || d.id;
     };
-    const inCamp = (dr, rec, inherit, race) => shown(dr, rules, rec, { inherit, race });
+    const inCamp = (dr, rec, inherit, race, even) => shown(dr, rules, rec, { inherit, race, even });
     const hasCamps = (((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.size) || 0) > 1;
-    const allowed = (dr, rec, inherit) => mayTake(dr, rules, rec, { inherit });
+    const allowed = (dr, rec, inherit, even) => mayTake(dr, rules, rec, { inherit, even });
+    const offer = (dr, recs, o = () => ({})) => enough((even) => recs.filter((r) => inCamp(dr, r, o(r).inherit, o(r).race, even))
+        .map((r) => ({ id: r.id, n: r.n, ok: allowed(dr, r, o(r).inherit, even), ...(r.off ? { off: true } : {}) })));
+    const subsOf = (dr, cls) => offer(dr, [...rules.subclasses.values()].filter((s) => s.cls === cls));
+    const kinsOf = (dr, race) => offer(dr, (race === null || race === void 0 ? void 0 : race.subs) || [], () => ({ inherit: race.book, race: race.id }));
+    const classesOf = (dr) => offer(dr, [...rules.classes.values()]);
+    const racesOf = (dr) => offer(dr, [...rules.races.values()], (r) => ({ race: r.id }));
+    const bgsOf = (dr) => offer(dr, [...rules.backgrounds.values()]);
     const heroOf = (dr, real) => {
         var _a;
         const ten = {};
@@ -189,19 +196,19 @@ function creating(rules, opt) {
         const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
         return (bg === null || bg === void 0 ? void 0 : bg.kit) ? rules.backgrounds.get(dr.gear.pick['gear:kit']) || null : bg;
     };
-    const kits = (dr) => [...rules.backgrounds.values()].filter((g) => !g.kit && allowed(dr, g));
-    const candidates = (dr, d) => {
+    const kits = (dr) => enough((even) => [...rules.backgrounds.values()].filter((g) => !g.kit && allowed(dr, g, undefined, even)));
+    const candidates = (dr, d, even) => {
         const f = d.from;
         if (f.opts)
-            return f.opts.filter((o) => allowed(dr, o)).map((o) => ({ id: o.id, n: o.n }));
+            return f.opts.filter((o) => allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
         if (f.grp)
-            return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
+            return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
         if (f.skills)
             return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((s) => { var _a; return ({ id: s, n: ((_a = D.SKILLS[s]) === null || _a === void 0 ? void 0 : _a.n) || s }); });
         if (f.langs)
             return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((s) => ({ id: s, n: D.LANGS[s] || s }));
         if (f.tools) {
-            return offered(rules.items)
+            return offered(rules.items, even)
                 .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
                 .map((it) => ({ id: it.id, n: it.n }));
         }
@@ -209,7 +216,7 @@ function creating(rules, opt) {
             return f.dmg.map((t) => ({ id: t, n: (D.DAMAGE)[t] || t }));
         if (f.feats) {
             return [...rules.feats.values()]
-                .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x))
+                .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x, undefined, even))
                 .map((x) => ({ id: x.id, n: x.n }));
         }
         if (f.creatures)
@@ -223,7 +230,7 @@ function creating(rules, opt) {
                     lvls.unshift(0);
             }
             return [...rules.spells.values()]
-                .filter((s) => lvls.includes(s.lvl) && allowed(dr, s))
+                .filter((s) => lvls.includes(s.lvl) && allowed(dr, s, undefined, even))
                 .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
                 .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
         }
@@ -244,6 +251,11 @@ function creating(rules, opt) {
                 out.add(c.id);
         }
         return out;
+    };
+    const recOf = (f, id) => {
+        var _a;
+        return ((f === null || f === void 0 ? void 0 : f.opts) ? f.opts.find((o) => o.id === id)
+            : (_a = ((f === null || f === void 0 ? void 0 : f.feats) ? rules.feats : (f === null || f === void 0 ? void 0 : f.spells) ? rules.spells : (f === null || f === void 0 ? void 0 : f.grp) ? rules.options : (f === null || f === void 0 ? void 0 : f.tools) ? rules.items : undefined)) === null || _a === void 0 ? void 0 : _a.get(id));
     };
     const asList = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
     const featId = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' && !Array.isArray(v) ? v.feat : undefined);
@@ -323,14 +335,19 @@ function creating(rules, opt) {
         }
     };
     const fitting = (dr, d) => {
-        const cands = candidates(dr, d);
-        const bad = rejected(dr, d, cands);
-        return cands.filter((c) => !bad.has(c.id) && !deadEnd(dr, d, c.id));
+        const why = new Map();
+        const cands = enough((even) => candidates(dr, d, even), d.n, (list) => {
+            const bad = rejected(dr, d, list);
+            const out = list.filter((c) => !bad.has(c.id) && !deadEnd(dr, d, c.id));
+            for (const [id, x] of blocked(dr, d, out))
+                why.set(id, x);
+            return { free: out.filter((c) => !why.has(c.id)).length, out };
+        });
+        return { cands, why };
     };
     const deadEnd = (dr, d, id) => {
-        const f = d.from;
-        const rec = f.opts ? f.opts.find((o) => o.id === id) : f.grp ? rules.options.get(id) : f.feats ? rules.feats.get(id) : null;
-        return ((rec === null || rec === void 0 ? void 0 : rec.choose) || []).some((c) => { var _a; return ((_a = c.from) === null || _a === void 0 ? void 0 : _a.feats) && !candidates(dr, { ...d, from: c.from }).length; });
+        var _a;
+        return (((_a = recOf(d.from, id)) === null || _a === void 0 ? void 0 : _a.choose) || []).some((c) => { var _a; return ((_a = c.from) === null || _a === void 0 ? void 0 : _a.feats) && !candidates(dr, { ...d, from: c.from }, true).length; });
     };
     const blocked = (dr, d, cands) => {
         var _a, _b, _c;
@@ -351,8 +368,7 @@ function creating(rules, opt) {
     };
     const dueQuestion = (dr, d, all) => {
         var _a, _b;
-        const cands = fitting(dr, d);
-        const why = blocked(dr, d, cands);
+        const { cands, why } = fitting(dr, d);
         const lack = cands.filter((c) => !why.has(c.id)).length < d.n && !wantsProf(d.from);
         const know = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.spells) ? knownSpells(dr, d) : null;
         const opts = cands.map((c) => {
@@ -372,6 +388,7 @@ function creating(rules, opt) {
             id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
             rec: adviceFor(dr, d, opts), need: true, done: have === d.n,
             todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
+            ...(cands.some((c) => { var _a; return (_a = recOf(d.from, c.id)) === null || _a === void 0 ? void 0 : _a.off; }) ? { about: EVEN } : {}),
         };
     };
     const halfFeatQuestion = (dr, d, step) => {
@@ -396,7 +413,7 @@ function creating(rules, opt) {
             return null;
         const v = dr.picks0[id];
         const order = abOrder(dr);
-        const all = kind === 'skill' ? Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n })) : candidates(dr, { from: { tools: 'any' } });
+        const all = kind === 'skill' ? Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n })) : enough((even) => candidates(dr, { from: { tools: 'any' } }, even), dups, (l) => ({ free: l.filter((o) => !had.has(o.id)).length, out: l }));
         const options = all.map((o) => ({ ...o, ok: !had.has(o.id), why: had.get(o.id) }));
         const ok = options.filter((o) => o.ok);
         if (kind === 'skill')
@@ -410,7 +427,7 @@ function creating(rules, opt) {
     const questions = (dr) => {
         var _a, _b, _c, _d, _f, _g, _h, _j, _k, _l, _m, _o, _p;
         const qs = [];
-        const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...q });
+        const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...(q.options.some((o) => o.off) ? { about: EVEN } : {}), ...q });
         const cls = dr.cls ? rules.classes.get(dr.cls) : null;
         const race = dr.race ? rules.races.get(dr.race) : null;
         const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
@@ -441,24 +458,24 @@ function creating(rules, opt) {
         });
         push({
             id: 'class', step: 'class', kind: 'class', title: 'Класс', n: 1, value: dr.cls, rec: null, need: true,
-            options: [...rules.classes.values()].filter((c) => inCamp(dr, c)).map((c) => ({ id: c.id, n: c.n, ok: allowed(dr, c) })),
+            options: classesOf(dr),
         });
         qs.push(...picksOf('class'));
         if (cls && cls.sub.at === 1) {
             push({
                 id: 'sub', step: 'source', kind: 'sub', title: cls.sub.n, n: 1, value: dr.sub, rec: null, need: true,
-                options: [...rules.subclasses.values()].filter((s) => s.cls === cls.id && inCamp(dr, s)).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s) })),
+                options: subsOf(dr, cls.id),
             });
             qs.push(...picksOf('source'));
         }
         push({
             id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
-            options: [...rules.races.values()].filter((r) => inCamp(dr, r, undefined, r.id)).map((r) => noFeat({ id: r.id, n: r.n, ok: allowed(dr, r) }, r)),
+            options: racesOf(dr).map((o) => noFeat(o, rules.races.get(o.id))),
         });
         if ((_g = race === null || race === void 0 ? void 0 : race.subs) === null || _g === void 0 ? void 0 : _g.length) {
             push({
                 id: 'race-sub', step: 'race', kind: 'race-sub', title: 'Разновидность', n: 1, value: dr.rsub, rec: null, need: true,
-                options: race.subs.filter((s) => inCamp(dr, s, race.book, race.id)).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s, race.book) })),
+                options: kinsOf(dr, race),
             });
         }
         const rsub = (_h = race === null || race === void 0 ? void 0 : race.subs) === null || _h === void 0 ? void 0 : _h.find((s) => s.id === dr.rsub);
@@ -496,7 +513,7 @@ function creating(rules, opt) {
         push({
             id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
             rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
-            options: [...rules.backgrounds.values()].filter((g) => inCamp(dr, g)).map((g) => noFeat({ id: g.id, n: g.n, ok: allowed(dr, g) }, g)),
+            options: bgsOf(dr).map((o) => noFeat(o, rules.backgrounds.get(o.id))),
         });
         qs.push(...picksOf('past'));
         qs.push(...picksOf('skills').filter((q) => !wantsProf(q.from)));
@@ -631,11 +648,8 @@ function creating(rules, opt) {
         });
     };
     const hiddenPick = (dr, d, id) => {
-        if (typeof id !== 'string')
-            return false;
-        const f = d.from || {};
-        const rec = f.feats ? rules.feats.get(id) : f.spells ? rules.spells.get(id) : f.grp ? rules.options.get(id) : null;
-        return !!rec && !inCamp(dr, rec);
+        const rec = typeof id === 'string' ? recOf(d.from, id) : null;
+        return !!rec && !allowed(dr, rec) && !fitting(dr, d).cands.some((c) => c.id === id);
     };
     const prune = (dr, just) => {
         var _a, _b, _c, _d;
@@ -808,26 +822,24 @@ function creating(rules, opt) {
         return !q || q.kind === 'gold' || q.rec === null || q.rec === undefined ? d0 : answer(d0, id, q.rec, 1);
     };
     const fitWorld = (dr) => {
-        var _a, _b;
+        var _a;
         const race = dr.race ? rules.races.get(dr.race) : null;
-        if (dr.cls && !inCamp(dr, rules.classes.get(dr.cls))) {
+        const gone = (list, id) => !!id && !list.some((o) => o.id === id);
+        if (gone(classesOf(dr), dr.cls)) {
             dr.cls = null;
             dr.sub = null;
             dr.picks1 = {};
             dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
         }
-        if (dr.sub && (!inCamp(dr, rules.subclasses.get(dr.sub)) || ((_a = rules.classes.get(dr.cls || '')) === null || _a === void 0 ? void 0 : _a.sub.at) !== 1))
+        if (gone(subsOf(dr, dr.cls), dr.sub) || ((_a = rules.classes.get(dr.cls || '')) === null || _a === void 0 ? void 0 : _a.sub.at) !== 1)
             dr.sub = null;
-        if (race && !inCamp(dr, race, undefined, race.id)) {
+        if (race && gone(racesOf(dr), race.id)) {
             dr.race = null;
             dr.rsub = null;
         }
-        else if (race && dr.rsub) {
-            const s = (_b = race.subs) === null || _b === void 0 ? void 0 : _b.find((x) => x.id === dr.rsub);
-            if (s && !inCamp(dr, s, race.book, race.id))
-                dr.rsub = null;
-        }
-        if (dr.bg && !inCamp(dr, rules.backgrounds.get(dr.bg)))
+        else if (gone(kinsOf(dr, race), dr.rsub))
+            dr.rsub = null;
+        if (gone(bgsOf(dr), dr.bg))
             dr.bg = null;
     };
     const put = (d0, id, value) => {

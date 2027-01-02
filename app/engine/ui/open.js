@@ -15,7 +15,7 @@ import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { desksOf } from './create/desks.js';
 import { mountSheet } from './sheet.js';
-import { savedLook, wearLook } from './skin.js';
+import { savedLook, skinClass, wearLook } from './skin.js';
 import { heartReady } from './live/born.js';
 import { toBase } from './win-back.js';
 import { makeLearn } from './learn/host.js';
@@ -48,7 +48,7 @@ const ENTER_WORDS = 'Чтобы он не потерялся вместе с у�
 function askCard(root, s, words) {
   root.replaceChildren();
   root.classList.add('is-sheet');
-  const box = el('div', 'sheet ask'), card = el('div', 'ask-card');
+  const box = el('div', 'sheet ask ' + skinClass()), card = el('div', 'ask-card');
   card.append(el('h1', 'ask-q', s.journal.hero.who?.name || 'Герой'), el('p', 'ask-s', words));
   box.append(card);
   root.append(box);
@@ -229,7 +229,7 @@ export async function openSheet(root, id, party) {
     return sheet;
   }
 
-  // вид, который игрок собрал этому герою («Оформление»): лист открывается уже в нём
+  // вид, который игрок выбрал этому герою («Оформление»): лист открывается уже в нём
   await wearLook(savedLook(s.id));
   if (s.readonly) askOld(root, s, show);
   else if (s.mode === null) {

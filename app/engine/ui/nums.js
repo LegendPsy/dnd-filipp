@@ -53,7 +53,7 @@ export function numTile(o, onTap, cls) {
   if (o.mod) v.append(node('i', 'num-m', o.mod));
   b.append(l, v);
   if (o.note) b.append(typeof o.note === 'string' ? node('small', 'num-s', o.note) : o.note);
-  return /side-r/.test(cls || '') ? b : keepFit(b);
+  return keepFit(b);
 }
 
 /**

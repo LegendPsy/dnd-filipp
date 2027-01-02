@@ -102,7 +102,7 @@ test('просто число: «Лекарь» спрашивает, сколь
   await page.locator('.drawer.is-in .use-btn').first().click();
   for (let i = 0; i < 6 && !await page.locator('.nq-n').count(); i++) {
     await page.waitForTimeout(400);
-    if (!await page.locator('.nq-n').count()) await page.locator('.app-notice.is-on .go:not(.ask-no)').first().click();
+    if (!await page.locator('.nq-n').count()) await page.locator('.app-notice.is-on :is(.ft-card, .go:not(.ask-no))').first().click();
   }
   const card = page.locator('.app-notice-card');
   assert.match(await card.innerText(), /Сколько всего костей хитов/);

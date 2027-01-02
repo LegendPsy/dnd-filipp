@@ -41,9 +41,12 @@ import { bare, faceOf } from './whole.js';
  * @property {string} n               словами для игрока
  * @property {number} at              когда нажали
  * @property {Move} [own]             взять: что придёт герою; положить: что вернётся, если сервер откажет
+ * @property {string} [from]          вещь от друга: чьё имя сказать, когда она ляжет в сумку
  * @property {string} [res]           ответ сервера, если герой его ещё не получил: 'yes' или причина отказа
  *
- * @typedef {{wait: Intent[], led: {n: number, move: Move, op?: string, at?: number}[], num: number, said?: {n: string, no: string, kind: string}}} Box
+ * @typedef {{wait: Intent[], led: {n: number, move: Move, op?: string, at?: number}[], num: number, said?: {n: string, no: string, kind: string}, got?: Got[]}} Box
+ * @typedef {{x: Omit<Intent, 'at'>, move: Move, uid?: string}} Deal
+ * @typedef {{by: string, it: any, n: number, uid: string}} Got  вещь пришла от друга, а игрок ещё не нажал «Понятно»
  *   wait — очередь; led — перекладывания для догоняющего героя; num — номер последнего; said — отказ, который игрок ещё не видел
  *
  * @typedef {{op: string, move: Move, at: number}} Moved  перекладывание, учтённое в герое
@@ -82,7 +85,7 @@ const same = (a, b) => (a.id !== undefined || b.id !== undefined ? a.id === b.id
 /**
  * Перенести на героя. То, что приходит, приходит всегда (ядро отказало — кладём сами: монеты уже сняты с казны).
  * @param {any} hero @param {Move} move @param {any} rules
- * @returns {{hero: any, cmds: any[], no?: undefined} | {no: {n: string}}}
+ * @returns {{hero: any, cmds: any[], uid?: string, no?: undefined} | {no: {n: string}}}
  */
 export function moveOn(hero, move, rules) {
   const by = (/** @type {any} */ cmd) => {
@@ -120,13 +123,16 @@ export function moveOn(hero, move, rules) {
     return r.no ? raw((bag) => put(bag, { ...move.in })) : r;
   }
   if ('got' in move) {
-    // готовая вещь ложится целиком: заклинание свитка, заряды, описание; такая же уже есть — в её стопку
+    // готовая вещь ложится целиком: заклинание свитка, заряды, описание, «не изучено»; такая же уже есть — в её стопку
     const it = bare(move.got.it), { n } = move.got;
-    return raw((bag) => {
+    let uid = '';
+    const r = raw((bag) => {
       const pile = bag.items.find((/** @type {any} */ x) => x.eq === undefined && faceOf(x) === faceOf(it));
       if (pile) pile.n = (pile.n ?? 1) + n;
       else put(bag, { ...it, uid: 'i1', ...(n > 1 ? { n } : {}) });
+      uid = (pile || bag.items.at(-1)).uid;
     });
+    return { ...r, uid };
   }
   if ('back' in move) {
     return raw((bag) => {
@@ -208,7 +214,7 @@ const newOp = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(
  * @typedef {Object} Host  лист на экране
  * @property {any} rules
  * @property {() => boolean} busy   сейчас герой меняться не должен: идёт бросок, игрок печатает
- * @property {(j: Journal, cmds: any[]) => void} adopt  герой сменился: показать
+ * @property {(j: Journal, cmds: any[], deal?: Deal) => void} adopt  герой сменился: показать; deal — чем сменился: само действие, что перешло и куда легло
  * @property {(r: any) => void} answer  ответ сервера о партии
  * @property {() => void} changed   очередь изменилась
  *
@@ -248,25 +254,30 @@ export function makePost(o) {
     asks.delete(op);
   };
 
-  /** Записать новую очередь, а с нею и героя, если к нему что-то перешло. @param {Box} b @param {Move | null} move @param {string} mark номер перекладывания @returns {{n: string} | null} почему нельзя */
-  function write(b, move, mark) {
+  /** Записать новую очередь, а с нею и героя, если к нему что-то перешло. @param {Box} b @param {Move | null} move @param {string} mark номер перекладывания @param {Omit<Intent, 'at'>} x само действие @returns {{n: string} | null} почему нельзя */
+  function write(b, move, mark, x) {
     const now0 = store.journal();
     const up = catchUp(now0, box(), host?.rules);
     let j = up.no ? now0 : up.journal;
     /** @type {any[]} */
     let cmds = [];
+    /** @type {Deal | undefined} */
+    let deal;
     if (move && !has(j.hero, mark)) { // учтено — его уже принесла соседняя закладка
       const r = moveOn(j.hero, move, host?.rules);
       if (r.no) return r.no;
       cmds = r.cmds;
+      deal = { x, move, uid: r.uid };
       const num = b.num + 1, at = now();
       j = { ...j, hero: noted(r.hero, { op: mark, move, at }), num, nums: numsOf(j) };
       // перекладывания, которые есть уже во всех прошлых шагах, помнить незачем
       const need = Math.min(num, .../** @type {number[]} */ (j.nums));
       b = { ...b, num, led: [...b.led, { n: num, move, op: mark, at }].filter((x) => x.n > need || x.n > num - LED_KEEP) };
+      // окошко «вам передали» помнится вместе с вещью: закрыли приложение — оно придёт при следующем открытии
+      if (x.from && 'got' in move) b = { ...b, got: [...(b.got || []), { by: x.from, it: move.got.it, n: move.got.n, uid: r.uid || '' }] };
     }
     if (!store.write(j, b)) return FULL;
-    if (j !== now0) host?.adopt(j, cmds);
+    if (j !== now0) host?.adopt(j, cmds, deal);
     return null;
   }
 
@@ -277,7 +288,7 @@ export function makePost(o) {
     if (b.wait.some((w) => w.key === x.key)) return { no: { n: 'Прошлое такое действие ещё ждёт связи. Оно дойдёт само' } };
     const op = newOp();
     const { said, ...rest } = b;
-    const no = write({ ...rest, wait: [...b.wait, { ...x, op, at: now() }] }, lose, op);
+    const no = write({ ...rest, wait: [...b.wait, { ...x, op, at: now() }] }, lose, op, { ...x, op });
     if (no) return { no };
     /** @type {Promise<'yes' | 'no' | 'wait'>} */
     const done = new Promise((ok) => asks.set(op, ok));
@@ -300,7 +311,7 @@ export function makePost(o) {
       return true;
     }
     const rest = { ...b, wait: b.wait.filter((w) => w.op !== x.op) };
-    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move, x.kind === 'take' ? x.op : x.op + '-')) return false;
+    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move, x.kind === 'take' ? x.op : x.op + '-', x)) return false;
     tell(x.op, yes ? 'yes' : 'no');
     host?.changed();
     return true;
@@ -371,7 +382,7 @@ export function makePost(o) {
       host = h;
       void flush();
     },
-    /** Взять из общего себе. @param {{ch: any, own: Move, key: string, n: string}} x */
+    /** Взять из общего себе. @param {{ch: any, own: Move, key: string, n: string, from?: string}} x */
     take: (x) => begin({ kind: 'take', ...x }, null),
     /** Положить своё в общее; back — что вернуть, если откажут. @param {{ch: any, lose: Move, back: Move, key: string, n: string}} x */
     give: ({ lose, back, ...x }) => begin({ kind: 'give', ...x, own: back }, lose),
@@ -386,6 +397,12 @@ export function makePost(o) {
     seen() {
       const { said, ...b } = boxNow();
       if (said) store.write(store.journal(), b);
+    },
+    /** Вещи от друзей, о которых игрок ещё не нажал «Понятно»; gotSeen — нажал. */
+    got: () => box().got || [],
+    gotSeen() {
+      const { got, ...b } = boxNow();
+      if (got) store.write(store.journal(), b);
     },
     /** Герой после отмены догоняет партию. @param {Journal} j */
     catchUp: (j) => catchUp(j, store.box(), host?.rules),

@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { walkHero } from '../format/hero.js';
-import { shown, tableOf } from '../format/allow.js';
+import { mayTake, tableOf } from '../format/allow.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 /**
@@ -102,7 +102,7 @@ export function restPicks(hero, rulesIn) {
 
 /** Все записи, откуда вообще можно выбирать: негодное отсеет формат. @param {any} hero @param {any} rules @param {any} f from выбора @returns {string[]} */
 function pool(hero, rules, f) {
-  const ok = (/** @type {any} */ x) => shown(hero, rules, x);
+  const ok = (/** @type {any} */ x) => mayTake(hero, rules, x);
   if (f.opts) return f.opts.filter(ok).map((/** @type {any} */ x) => x.id);
   if (f.grp) return [...rules.options.values()].filter((x) => x.grp === f.grp && ok(x)).map((x) => x.id);
   if (f.spells) return [...rules.spells.values()].filter((x) => ok(x) && !(Array.isArray(f.spells.lvl) && !f.spells.lvl.includes(x.lvl))).sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru')).map((x) => x.id);

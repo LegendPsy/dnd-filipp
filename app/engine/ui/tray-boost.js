@@ -21,7 +21,7 @@ import { sayLines } from '../../texts/ru/describe.js';
 import { textsOf } from './texts.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
-import { plural } from './words.js';
+import { plural, roman } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
 import { tileOf, tileEl, wayTile } from './tile.js';
@@ -790,7 +790,7 @@ export function costOf(def, sh, sh2, h, h2, own) {
   const s0 = lv(sh), s1 = lv(sh2);
   (sh.slots || []).forEach((/** @type {any} */ x, /** @type {number} */ k) => {
     const d = s0[k] - (s1[k] ?? 0);
-    if (d > 0) out.push(`${d > 1 ? d + ' ' : ''}${plural(d, 'ячейка', 'ячейки', 'ячеек')} ${x.lvl} круга`);
+    if (d > 0) out.push(`${d > 1 ? d + ' ' : ''}${plural(d, 'ячейка', 'ячейки', 'ячеек')} ${roman(x.lvl)} круга`);
   });
   for (const [uid, c] of Object.entries(sh.charges || {})) {
     const d = (/** @type {any} */ (c).left ?? 0) - (sh2.charges?.[uid]?.left ?? 0);
@@ -824,7 +824,7 @@ export function payWords(def, sh, own) {
       const r = sh.res?.[p.res] ?? sh.res?.[p.also];
       if (r?.free) continue;
       out.push(`${n ?? ''}${n !== undefined ? ' · ' : ''}${r?.n || p.res}`);
-    } else if (p.slot !== undefined) out.push(p.slot === 'any' ? 'ячейка' : `ячейка ${p.slot} круга`);
+    } else if (p.slot !== undefined) out.push(p.slot === 'any' ? 'ячейка' : `ячейка ${roman(p.slot)} круга`);
     else if (p.charges !== undefined) out.push(n !== undefined ? `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}` : 'заряды');
     else if (p.item !== undefined) out.push('вещь расходуется');
     else if (p.gp !== undefined) out.push(`${p.gp} зм`);
@@ -1048,8 +1048,13 @@ export function zoneUp(onTap, from = 'К броску') {
  */
 export function read(zone, d, rules) {
   readLinks(zone, rules);
-  const prev = [...zone.childNodes];
   const from = zone.querySelector(':scope > .tb-desc-h > .tb-desc-n')?.textContent || undefined;
+  // это же объяснение уже открыто (второй раз нажали на сумму броска): второй такой же слой не кладём (ЛМ-3)
+  const same = `${d.title}|${d.sub || ''}|${d.text}`;
+  if (zone.classList.contains('is-desc') && from && OPEN_DESC.get(zone) === same) return;
+  const before = OPEN_DESC.get(zone);
+  OPEN_DESC.set(zone, same);
+  const prev = [...zone.childNodes];
   const wasDesc = zone.classList.contains('is-desc');
   zone.replaceChildren();
   zone.classList.add('is-desc');
@@ -1064,11 +1069,15 @@ export function read(zone, d, rules) {
   const back = zoneUp(() => {
     zone.replaceChildren(...prev);
     zone.classList.toggle('is-desc', wasDesc);
+    if (before) OPEN_DESC.set(zone, before); else OPEN_DESC.delete(zone);
   }, from);
   back.classList.add('tb-read-back');
   zone.append(back, head, body);
   zone.scrollTop = 0;
 }
+
+/** Какое объяснение сейчас открыто в зоне: название, подпись и слова. @type {WeakMap<HTMLElement, string>} */
+const OPEN_DESC = new WeakMap();
 
 /** Лист героя для справки в зоне лотка: источник «own:…» ищется среди умений героя. @type {WeakMap<HTMLElement, {rules: any, sheet: any}>} */
 const ZONE_CTX = new WeakMap();
@@ -1265,7 +1274,7 @@ export function attackItems(ctx, ev) {
     const lucky = def?.hook === 'lucky';
     const what = lucky ? 'ещё к20, берётся больший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
     return {
-      key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : x.cmd.via === 'pact' ? ', ячейкой договора' : ''), what,
+      key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${roman(x.cmd.slot)} круга` : x.cmd.via === 'pact' ? ', ячейкой договора' : ''), what,
       res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
       text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
       cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),

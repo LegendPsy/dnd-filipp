@@ -51,6 +51,10 @@ export function breakConc(c, why) {
   const over = gone.map((/** @type {any} */ a) => effOver(c, a)).reduce((/** @type {any} */ s, /** @type {any} */ x) => ({ ...s, ...x }), {});
   if (why) c.out.concWhy = why;
   c.dirty();
+  // «Аура жизни» держала максимум хитов: он снова меньше, и текущие хиты не выше него
+  const hp = st.hp?.cur ?? 0;
+  hpFit(c, gone);
+  if (st.hp && st.hp.cur < hp) over.hp = hp - st.hp.cur;
   return { conc, acts: gone, ...(Object.keys(over).length ? { over } : {}) };
 }
 
@@ -187,6 +191,7 @@ export function concAfterRoll(c, e) {
     for (const a of acts) c.emit('act.on', { id: a.id });
     e.then.lost = null;
     c.dirty();
+    if (over?.hp) st.hp.cur = Math.min(c.sheet().hp.max, st.hp.cur + over.hp);
   }
   c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
 }
@@ -259,8 +264,11 @@ export function damage(c, cmd) {
     const ask = askDefense(c, sh, cmd);
     const has = (/** @type {string} */ k) => sh.defense[k].includes(type) || ask.has(k) || (form && (Array.isArray(form[k]) ? form[k].includes(type) : false));
     if (has('imm')) {
+      // иммунитет уже был, а маска дракона его повторяет: половина пришедшего возвращается хитами (defense.absorb)
+      const back = sh.defense.absorb?.includes(type) ? Math.floor(n / 2) : 0;
       n = 0;
       res = 'imm';
+      if (back) { healBy(c, back); c.out.absorbed = back; }
     } else {
       if (resHit || has('res')) {
         n = Math.floor(n / 2);
@@ -298,7 +306,7 @@ export function damage(c, cmd) {
   if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
     const from = (/** @type {string} */ k) => sh.defense.from?.[`${k}.${type}`] || [];
     const src = (/** @type {string} */ k) => sh.defense.src?.[`${k}.${type}`] || [];
-    c.out.def = res ? { k: res, type, from: from(res), src: src(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
+    c.out.def = res ? { k: res, type, from: from(res), src: src(res), back: c.out.absorbed } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
   }
   if (n <= 0) return;
   rageSaw(c, { hurt: true });

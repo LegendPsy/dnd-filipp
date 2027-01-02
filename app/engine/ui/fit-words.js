@@ -16,6 +16,11 @@ const SHORT_WORDS = {
   'Общие действия': ['Действия'],
   Преимущество: ['Преимущ.'],
   Временные: ['Времен.'],
+  // состояния на кнопке «Состояния»: рядом ещё «+4»
+  Ослеплённый: ['Ослеплён', 'Ослепл.', 'Ослеп.', 'Осл.'], Очарованный: ['Очарован', 'Очаров.', 'Очар.'], Оглохший: ['Оглох'], Испуганный: ['Испуган', 'Испуг.'],
+  Схваченный: ['Схвачен', 'Схвач.', 'Схв.'], Недееспособный: ['Недееспос.', 'Недеесп.', 'Недеес.', 'Недее.', 'Нед.'], Невидимый: ['Невидим', 'Невид.', 'Нев.'], Парализованный: ['Парализован', 'Парализ.', 'Парал.', 'Пар.'],
+  Окаменевший: ['Окаменел', 'Окамен.', 'Окам.'], Отравленный: ['Отравлен', 'Отравл.', 'Отрав.'], 'Сбитый с ног': ['Сбит с ног', 'Сбит'], Опутанный: ['Опутан', 'Опут.'],
+  Ошеломлённый: ['Ошеломлён', 'Ошелом.', 'Ошел.'], Бессознательный: ['Без сознания', 'Бессозн.', 'Бессоз.', 'Бесс.'], Истощение: ['Истощ.', 'Ист.'],
 };
 
 /** Вернуть полное слово. @param {HTMLElement} t */
@@ -27,7 +32,7 @@ function fullWord(t) {
 }
 
 /**
- * Слово внутри рамы: мельче, не вошло — сокращение; ни одно не вошло — полное слово мелко, переносом.
+ * Слово внутри рамы: мельче, не вошло — сокращение; ни одно не вошло — полное слово мелко, переносом; не вошло и оно — самое короткое.
  * @param {HTMLElement} t @param {() => boolean} cut не входит ли сейчас @param {number} [min] мельче этого шрифта нельзя
  * @param {boolean} [short] можно ли сокращать @returns {boolean} вошло ли
  */
@@ -40,13 +45,13 @@ export function fitWord(t, cut, min = 11, short = true) {
     return !cut();
   };
   if (shrink()) return true;
-  const full = t.textContent || '', clean = full.replace(/\u00AD/g, '');
-  for (const s of (short && SHORT_WORDS[clean]) || []) {
-    t.textContent = s;
-    if (shrink()) { t.dataset.full = full; t.title = clean; return true; }
-  }
-  t.textContent = full;
-  return shrink();
+  const full = t.textContent || '', clean = full.replace(/\u00AD/g, ''), list = (short && SHORT_WORDS[clean]) || [];
+  const brief = (/** @type {string} */ s) => { t.textContent = s; return shrink(); };
+  const keep = (/** @type {boolean} */ ok) => { t.dataset.full = full; t.title = clean; return ok; };
+  for (const s of list) if (brief(s)) return keep(true);
+  if (brief(full) || !list.length) return !cut();
+  // мешает не только это слово (рядом тесно соседу): остаётся самое короткое, дальше место уступает сосед
+  return keep(brief(list[list.length - 1]));
 }
 
 /** Переход (buttons.js footBtn): слова внутри рамы. @param {HTMLElement} b */
@@ -55,10 +60,21 @@ function fitFoot(b) {
   if (!box || !n || !b.clientWidth) return;
   const words = !n.firstElementChild; // «Усиления · 4 / К броскам» состоит из двух частей, их не трогать
   b.classList.remove('is-tight', 'is-tighter');
-  const cut = () => box.scrollWidth > box.clientWidth + 0.5 || box.offsetHeight > b.clientHeight;
+  // по высоте место тоже даёт рама: три строки в кнопку с кромкой не входят
+  const room = b.clientHeight - 2 * (parseFloat(getComputedStyle(b).getPropertyValue('--fy')) || 0);
+  const cut = () => box.scrollWidth > box.clientWidth + 0.5 || box.offsetHeight > room;
   if (words) fullWord(n);
   n.style.removeProperty('font-size');
+  const on = /** @type {HTMLElement | null} */ (b.querySelector('.foot-on > span'));
+  if (on) { on.parentElement?.classList.remove('is-line'); fullWord(on); }
   if (!cut()) return;
+  // под словом стоит включённое: сперва оно, одной строкой и короче («Отравл. +4»), имя кнопки остаётся целым
+  if (on) {
+    const line = /** @type {HTMLElement} */ (on.parentElement);
+    line.classList.add('is-line');
+    if (!fitWord(on, () => line.scrollWidth > line.clientWidth + 0.5)) { line.classList.remove('is-line'); fitWord(on, cut); }
+    if (!cut()) return;
+  }
   if (words && fitWord(n, cut, 12, false)) return;
   b.classList.add('is-tight');
   if (!cut() || (words && fitWord(n, cut, 11, false))) return;
@@ -66,10 +82,31 @@ function fitFoot(b) {
   if (cut() && words) fitWord(n, cut);
 }
 
-/** Плитка числа (nums.js): слово над числом. Броски шторки ровняет kit.js fitRolls: у них один размер на весь лист. @param {HTMLElement} b */
+const spills = (/** @type {HTMLElement} */ t) => t.scrollWidth > t.clientWidth + 0.5 || t.scrollHeight > t.clientHeight + 2;
+/**
+ * Названия бросков (kit.js rollTile): одной строкой, чуть мельче, потом сокращение; нет его — по слогам в две.
+ * @param {HTMLElement[]} all названия
+ */
+export function fitRollWords(all) {
+  for (const t of all) { t.classList.add('is-line'); t.style.fontSize = ''; }
+  // замер всех разом, потом подгонка только тех, кто не вошёл или был сокращён раньше
+  const long = all.filter((t) => t.dataset.full !== undefined || spills(t));
+  for (const t of long) if (!fitWord(t, () => spills(t))) { t.classList.remove('is-line'); fitWord(t, () => spills(t), 11, false); }
+}
+
+/** Плитка числа (nums.js): слово над числом. Броски левой шторки ровняет kit.js fitRolls разом, сразу на весь лист. @param {HTMLElement} b */
 function fitNum(b) {
   const t = /** @type {HTMLElement | null} */ (b.querySelector('.num-l > .num-lt'));
   if (!t || t.firstElementChild || !b.clientWidth) return;
+  if (b.matches('.side-r')) {
+    if (b.closest('.side2')) return;
+    fitRollWords([t]);
+    // «+3 на зрение»: добавка рядом с числом тоже не заходит на раму
+    const v = /** @type {HTMLElement | null} */ (b.querySelector('.num-v')), u = /** @type {HTMLElement | null} */ (v?.querySelector('.num-u')), cs = getComputedStyle(b);
+    const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (v && u && !u.firstElementChild) fitWord(u, () => v.scrollWidth > room + 0.5 || v.offsetWidth > room + 0.5);
+    return;
+  }
   fitWord(t, () => t.scrollWidth > t.clientWidth + 0.5);
 }
 
