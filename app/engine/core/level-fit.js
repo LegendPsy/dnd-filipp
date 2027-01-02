@@ -22,7 +22,7 @@ import { basicAct } from '../format/basic.js';
 /** Отчёт, который ничего не хранит: нужен только обход героя. */
 const quiet = /** @type {any} */ ({ add() {}, errs: [] });
 /** Части состояния, которые зависят от уровня. */
-const PARTS = ['slots', 'res', 'hd', 'prep', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
+const PARTS = ['slots', 'res', 'hd', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
 
 /** @param {any} v */
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
@@ -117,6 +117,8 @@ function fitSpells(c, w, up) {
       return always.has(id) || ++n <= lim;
     });
   }
+  // готовить больше некому: день выбирать не из чего
+  if (st.prepOpen && !c.sheet().spellcasting.some((/** @type {any} */ x) => x.prep)) delete st.prepOpen;
 }
 
 /** Настройка: лишнее снимается с последних. @param {Ctx} c */

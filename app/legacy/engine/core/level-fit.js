@@ -8,7 +8,7 @@ import { endAct } from './life.js';
 import { summonEnd, summonsGrown } from './summons.js';
 import { fitPicks } from './repick.js';
 const quiet = ({ add() { }, errs: [] });
-const PARTS = ['slots', 'res', 'hd', 'prep', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
+const PARTS = ['slots', 'res', 'hd', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
 const same = (a, b) => JSON.stringify(a !== null && a !== void 0 ? a : null) === JSON.stringify(b !== null && b !== void 0 ? b : null);
 function ownActs(c, w) {
@@ -127,6 +127,8 @@ function fitSpells(c, w, up) {
             return always.has(id) || ++n <= lim;
         });
     }
+    if (st.prepOpen && !c.sheet().spellcasting.some((x) => x.prep))
+        delete st.prepOpen;
 }
 function fitAttune(c) {
     var _a, _b, _c;

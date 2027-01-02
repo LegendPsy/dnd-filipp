@@ -37,7 +37,7 @@ export function prepSheet(ctx, { rest = false, cls, done, gone }) {
         if (many) was ||= [...sub.childNodes];
         if (many && !more && was) sub.replaceChildren(...was); else sub.textContent = more || under();
       };
-      if (!many) say(box, 'Выберите, какие заклинания готовы на день. Отмечены прежние.');
+      if (!many) say(box, `Выберите, какие заклинания готовы на день. ${plan[0]?.have.length ? 'Отмечены прежние.' : 'Сменить их можно после долгого отдыха.'}`);
       let now = plan.find((p) => p.cls === cls) || plan[0];
       /** @type {Map<string, HTMLElement>} страницы классов: собирается та, которую открыли */
       const pages = new Map();

@@ -22,6 +22,9 @@ import { lineIcon } from './icons.js';
 import { WARD_HP, wardOf } from '../core/ward.js';
 import { itemCast } from '../core/ready.js';
 import { isDoor } from './own.js';
+import { prepSheet } from './prep.js';
+import { restSheet } from './rest.js';
+import { prepPlan } from '../create/prep.js';
 const PET_ICON = { 'pet-own': () => lineIcon('tab-fight'), 'pet-re': () => lineIcon('tab-gear'), 'pet-both': () => lineIcon('tab-party'), 'pet-auto': () => tabIcon('feats') };
 const TAB_WORDS = ({ acts: 'Умения', spells: 'Заклинания', items: 'Предметы', feats: 'Особенности' });
 const SRC_KIND = { class: 'класс', common: 'класс', subclass: 'подкласс', race: 'раса', bg: 'предыстория', feat: 'черта', option: 'выбор' };
@@ -39,6 +42,16 @@ export function featSrc(ctx, f, form) {
         return { n: (og.kind || alt).toLowerCase(), alt };
     const host = (_a = og.chain[og.chain.length - 1]) === null || _a === void 0 ? void 0 : _a.n;
     return { n: host || alt, alt };
+}
+function dayCell(ctx, h) {
+    var _a;
+    const open = !!((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen);
+    const p = prepPlan(ctx.hero, ctx.rules).find((x) => (open ? x.have.length < Math.min(x.max, x.options.length) : !x.have.length && x.max > 0 && x.options.length > 0));
+    if (!p)
+        return null;
+    return { t: tileOf(h, { kind: 'opt', id: 'prep', n: 'Выбрать на день', gist: open ? `${p.n}: ${p.have.length} из ${p.max}` : 'в долгий отдых' }), cls: 'm2-sp m2-day',
+        tap: () => (open ? prepSheet(ctx, { cls: p.cls, done: (r) => { ctx.redraw(); if (!r.no)
+                ctx.drawer.hide(); } }) : restSheet(ctx)) };
 }
 export function magicSections(ctx) {
     var _a, _b, _c, _d, _e, _f;
@@ -97,8 +110,9 @@ export function magicSections(ctx) {
     }
     if (acts.length)
         out.push({ key: 'acts', title: 'Умения', tab: TAB_WORDS.acts, groups: acts });
-    if (m.spells.length) {
-        const groups = [];
+    const day = dayCell(ctx, h);
+    if (m.spells.length || day) {
+        const groups = day ? [{ key: 'day', cells: [day] }] : [];
         const pact = ((_f = m.pact) === null || _f === void 0 ? void 0 : _f.n) > 0 ? m.pact : null;
         const slotsRead = { open: () => slotsSheet(ctx), quiet: true };
         if (pact)

@@ -116,7 +116,6 @@ test('взяли не тем классом: на ступени «Пути ге
   await page.locator('.hero-top .who').first().click();
   await page.locator('.pt-row[data-lvl="2"]').click();
   await page.locator('[data-recls="2"]').click();
-  await page.getByText('Выбрать класс', { exact: true }).last().click();
   await page.locator('.lv-layer.is-open .lv-page').waitFor();
   assert.equal((await levelAt(page)).title, 'Чей 2 уровень?');
   await page.locator('.lv-page [data-id="bard"]').click();
