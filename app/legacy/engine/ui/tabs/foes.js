@@ -5,7 +5,7 @@ import { rollTile } from '../kit.js';
 import { moreBtn } from '../buttons.js';
 import { partHead } from '../heads.js';
 import { signed } from '../words.js';
-import { beingGlyph } from '../being-signs.js';
+import { enemyGlyph } from '../being-signs.js';
 import { rollInfo } from '../../core/rolls.js';
 import { SKILLS } from '../../format/dict.js';
 import { textsOf } from '../texts.js';
@@ -15,7 +15,7 @@ export function foeStock(ctx) {
     const x = foesOf(ctx.sheet);
     if (!x)
         return null;
-    const signs = [...x.e.map((y) => pic(beingGlyph('', y.k))), ...(x.e.length && x.t.length ? [el('i')] : []), ...x.t.map((y) => pic(landGlyph(y.k)))];
+    const signs = [...x.e.map((y) => pic(enemyGlyph(y.k))), ...(x.e.length && x.t.length ? [el('i')] : []), ...x.t.map((y) => pic(landGlyph(y.k)))];
     return { id: 'foes', n: foesName(x), left: 1, max: 1, signs, say: `${foesName(x)}: ${[...x.e, ...x.t].map((y) => y.n).join(', ')}. Открыть`, open: (c = ctx) => foeSheet(c) };
 }
 const TRAVEL = ['Отряд не вязнет в трудных местах', 'Отряд не заблудится, разве что собьёт магия', 'Вы замечаете опасность, даже когда заняты другим', 'В одиночку крадётесь обычным шагом', 'Еды находите вдвое больше', 'По следам узнаёте, сколько их, какие и когда прошли'];
@@ -55,7 +55,7 @@ export function foeSheet(ctx) {
                 out.replaceChildren(...result(ctx, en, ln, x));
             };
             if (x.e.length)
-                root.append(partHead('Кого ищете', { s: true, cls: 'ps-h' }), grid(x.e, (k) => beingGlyph('', k), (y) => { en = en === y ? null : y; }));
+                root.append(partHead('Кого ищете', { s: true, cls: 'ps-h' }), grid(x.e, enemyGlyph, (y) => { en = en === y ? null : y; }));
             if (x.t.length)
                 root.append(partHead('Где вы сейчас', { s: true, cls: 'ps-h' }), grid(x.t, landGlyph, (y) => { ln = ln === y ? null : y; }));
             root.append(out);

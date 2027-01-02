@@ -1,6 +1,7 @@
 // ОБЛИКИ (Дикий облик): плитка «Облики» в «Запасах» (показ одобрен Алексеем 2026-12-25). Здесь о зверях читают и отмечают
 // любимых, облик от этого не тратится; превращаются по-прежнему умением «Дикий облик». Каких зверей можно, решает ядро
 // (formBeasts), звезда — loved.js.
+import { markEl } from '../sign-art.js';
 import { formBeasts } from '../../core/actions.js';
 import { signed, MOVE_WORDS } from '../words.js';
 import { dice } from '../level-words.js';
@@ -17,8 +18,8 @@ const SHAPE = 'wild-shape';
 const plain = (t) => t.toLowerCase().replace(/ё/g, 'е');
 const AB = { str: 'Сила', dex: 'Ловкость', con: 'Телосложение' };
 
-/** Лапа: рисунок плитки «Запасов». */
-export const pawPic = () => svg('ow-ic is-full', '0 0 24 24', '<ellipse cx="6" cy="10" rx="2.1" ry="3"/><ellipse cx="10" cy="5.5" rx="2.1" ry="3"/><ellipse cx="14.5" cy="5.5" rx="2.1" ry="3"/><ellipse cx="18.5" cy="10" rx="2.1" ry="3"/><path d="M12.2 11c3 0 6 4.5 5.5 7-.5 2.3-3 1.5-5.5 1.5S7.3 20.3 6.8 18c-.5-2.5 2.4-7 5.4-7z"/>');
+/** Голова зверя: рисунок плитки «Запасов». Не лапа: лапой отмечен сам запас «Дикий облик», они стоят рядом. */
+export const beastPic = () => markEl('beasts', 'ow-ic');
 /** Есть ли у героя Дикий облик (и в самом облике тоже: читать о зверях можно всегда). @param {any} ctx */
 export const hasShapes = (ctx) => (ctx.sheet.feats || []).some((/** @type {any} */ f) => f.id === SHAPE);
 
