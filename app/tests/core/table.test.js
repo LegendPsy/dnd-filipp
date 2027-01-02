@@ -183,6 +183,12 @@ test('новое умение с вопросом: отказ говорит, ч
   assert.ok(derive(g, R).feats.some((/** @type {any} */ f) => f.id === 'primal-knowledge'));
 });
 
+test('замены при росте снимаются отдельно от умений «Котла Таши», хотя раньше их включали одной отметкой', () => {
+  const g = done({ ...made('wizard', 1), house: { opt: { tce: true } } }, { t: 'house.set', opt: 'swaps', on: false });
+  assert.equal(g.house.opt, undefined);
+  assert.equal(T.now(g, 'book:tce/cf'), 'yes');
+});
+
 test('создание за своим столом: вопросы по его правилам, решение посреди создания, герой запоминает стол', () => {
   const C = creator(T.of({}), { quick });
   let d = C.answer(C.start(), 'class', 'sorcerer');
