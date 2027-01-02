@@ -20,13 +20,10 @@
 // знака, лежит число вверх и переворачивается, как монета, снова плюсом. Числа, что выросли, на миг теплеют.
 // Любое нажатие пропускает всё это. Просят без движения — его нет.
 //
-// УРОВНИ ПОДРЯД. Герой начинает не с первого (create/raise.js): окно то же, но не закрывается, взял уровень — сразу
-// следующий; крестика нет, потому что листа под ним ещё нет, а «Назад» с первого шага ведёт к прошлому уровню.
-//
 // Вид — level.css, знак — level-sign.js. Проверка: tests/ui/level.test.js.
 
 import { tableLeveler } from '../create/levelup.js';
-import { needsPrep } from '../create/raise.js';
+import { needsPrep } from '../create/prep.js';
 import { asideEntry } from '../core/level-fit.js';
 import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
@@ -48,7 +45,7 @@ import { descSheet, hasDesc, nameTag } from './desc.js';
 import { anchorNext } from './cards.js';
 import { medal, takeWords } from './level-sign.js';
 import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
-import { takeFx, takeNext, openFx, shutFx, flyTo, nudge } from './level-fx.js';
+import { takeFx, openFx, shutFx, flyTo, nudge } from './level-fx.js';
 import { gainCells, gainPower, gainTags, gainFeats, newCircle, effectChips, stepWords, optionRef } from './level-words.js';
 import { signed, spellFacts, roman } from './words.js';
 import { tagEl, numTile, stepNum } from './nums.js';
@@ -115,11 +112,6 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   const dock = el('footer', 'lv-dock');
   win.append(head, name, body, dock);
   layer.append(win);
-  /** Герой ещё создаётся: уровни идут подряд. @type {import('./sheet.js').Raise | undefined} */
-  const raise = ctx.raise;
-  /** Соседняя страница широкого экрана: «Ваш герой». */
-  const beside = el('aside', 'lv-side');
-  if (raise) layer.append(beside);
   app.append(layer);
 
   let open = false;
@@ -262,12 +254,6 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     drawBody(dir);
     drawDock();
   }
-  /** «Ваш герой» рядом: с тем, что выбрано сейчас. */
-  function drawSide() {
-    if (!raise) return;
-    raise.side(beside, { sheet: L.after(hero(), dr) || sheetNow(), lvl, ...(dr.hp === null ? { hp: sheetNow().hp.max } : {}),
-      sub: [clsName(), subName(), ctx.rules.races.get(hero().build.race)?.n].filter(Boolean).join(' · ') });
-  }
 
   let headKey = '';
   /** Дорожка: ромб прежнего уровня, узлы шагов, ромб нового. */
@@ -276,7 +262,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const k = `${past ? 'past' : ''}${lvl}|${dr.cls}|${path.map((s) => s.id).join()}`;
     if (k !== headKey) {
       headKey = k;
-      const x = raise ? '' : closeBtn(() => close(), 'lv-x', past ? 'Закрыть, ничего не меняя' : 'Закрыть. Выборы сохранятся');
+      const x = closeBtn(() => close(), 'lv-x', past ? 'Закрыть, ничего не меняя' : 'Закрыть. Выборы сохранятся');
       const way = el('nav', 'lv-way');
       way.setAttribute('aria-label', `Шаги ${lvl} уровня`);
       way.append(medal(lvl - 1, { cls: 'lv-from' }), stepSeg());
@@ -322,7 +308,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     let p = '';
     const many = Object.keys(sheetNow().levels || {}).length > 1 || !sheetNow().levels?.[dr.cls];
     if (past && s.kind === 'end') p = 'Уровень уже взят: хиты и прежние выборы останутся';
-    else if (s.kind === 'new' || s.kind === 'end') p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '') + (raise ? `. Создаём героя ${raise.aim} уровня` : '');
+    else if (s.kind === 'new' || s.kind === 'end') p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '');
     else if (s.kind === 'class') p = redo ? `Пока не возьмёте новый, уровень остаётся у класса «${ctx.rules.classes.get(redo.was)?.n}»` : 'Своего класса или нового';
     else if (s.kind === 'swap') p = s.q?.value?.out ? `Что взять вместо «${optN(/** @type {Question} */ (s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять';
     else if (s.kind === 'sub') p = 'Выбор на всю игру: от него зависят умения';
@@ -335,8 +321,6 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       } else p = [clsName(), subName()].filter(Boolean).join(', ');
     }
     name.replaceChildren(stepHead(s.title, p));
-    // та же кнопка, что на каждом шаге создания
-    if (raise?.onMenu) name.append(softBtn('В меню', () => { if (!busy) { save(); raise.onMenu?.(); } }, 'mk-menu'));
   }
 
   /** @param {number} dir */
@@ -899,7 +883,6 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** @param {string} [words] вместо описания: почему не вышло и что сделать */
   function drawDock(words = '') {
     const s = now();
-    drawSide();
     dock.replaceChildren();
     dock.dataset.kind = s.kind;
     if (s.kind === 'new') hpDock();
@@ -928,7 +911,6 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const next = steps.slice(i + 1).find((x) => !x.done) || steps[i + 1];
     const back = steps[i - 1]?.id;
     if (back) row.append(softBtn('Назад', () => go(back), 'lv-back'));
-    else if (raise) row.append(softBtn('Назад', prev, 'lv-back'));
     const g = deedBtn('', () => {
       if (busy) return;
       const must = s.kind === 'end' && steps.every((x) => x === s || x.done) ? owed() : null;
@@ -1008,6 +990,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Очки характеристик и что они изменят. @param {Step} s @param {string} words */
   function asiDock(s, words) {
     const q = /** @type {Question} */ (s.q);
+    if (q.counted) { dock.append(sayBox(q, words || 'Прибавка этого уровня уже есть в числах, которые вы вписали. Если взяли черту, выберите её.', '')); return; }
     const spent = Object.values(q.value?.ab || {}).reduce((/** @type {number} */ a, b) => a + Number(b), 0);
     const gems = el('div', 'lv-gems');
     gems.append(el('i', 'lv-gem' + (spent > 0 ? ' is-spent' : '')), el('i', 'lv-gem' + (spent > 1 ? ' is-spent' : '')), el('span', '', spent === 0 ? 'Два очка: одной характеристике или двум' : spent === 1 ? 'Осталось одно очко' : 'Оба очка розданы'));
@@ -1149,18 +1132,6 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (r.no) { drawDock(r.no.code === 'invalid' ? 'Ответы не сходятся с правилами. Нажмите «Выбрать всё заново».' : r.no.n); nudge(dock); return; }
     busy = true;
     open = false;
-    if (raise) {
-      const last = lvl >= raise.aim;
-      ctx.redraw();
-      takeNext({ layer, win, head, last, done: () => {
-        busy = false;
-        if (last) { raise.onDone(); return; }
-        begin();
-        open = true;
-        render(1);
-      } });
-      return;
-    }
     if (redo) { write(lvl, null); redo = null; }
     const plusNow = () => /** @type {HTMLElement | null} */ (app.querySelector('.lv-plus'));
     ctx.redraw();
@@ -1210,11 +1181,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     openFx({ layer, win, from: src, still: still() });
     layer.classList.add('is-open');
   }
-  /** Черновик уровня этого класса. Герой создаётся: хиты считают так же, как на прошлом уровне, «Среднее» выбирают один раз. @param {string} cls @param {any} [seed] */
-  function draft(cls, seed) {
-    const lv = hero().build.lv, d = L.start(hero(), cls, seed);
-    return raise && d.hp === null && lv.length > 1 && lv[lv.length - 1].hp === 'avg' ? L.answer(hero(), d, 'hp', 'avg') : d;
-  }
+  /** Черновик уровня этого класса. @param {string} cls @param {any} [seed] */
+  const draft = (cls, seed) => L.start(hero(), cls, seed);
   /** Черновик следующего уровня: начатый раньше или новый. */
   function begin() {
     lvl = need();
@@ -1233,7 +1201,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const own = Object.keys(sheetNow().levels || {});
     const begun = saved(), was = begun && fits(begun.dr.cls) ? begun : null;
     // уровень отменили, а второй класс за столом берут: отменяют часто ради него, поэтому «чей» спрашивают снова
-    askCls = own.length > 1 || !!was?.cls || !!(begun && !was) || !!(!raise && begun?.back && optOn(hero().house, 'multi'));
+    askCls = own.length > 1 || !!was?.cls || !!(begun && !was) || !!(begun?.back && optOn(hero().house, 'multi'));
     const last = hero().build.lv[hero().build.lv.length - 1]?.cls;
     kept.clear();
     dr = draft(was?.dr.cls || last || own[0], was?.dr);
@@ -1243,8 +1211,6 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     else if (was?.wish && ctx.rules.classes.has(was.wish)) wish = was.wish;
     steps = stepsNow();
     at = was?.at && !(was.back && askCls) && (was.at.startsWith('swap:') || steps.some((s) => s.id === was.at)) ? was.at : askCls ? 'class' : 'new';
-    // уровень уже выбирали (вернулись к нему или поменяли ответ в создании): сразу его итог
-    if (raise && was && ready() && !at.startsWith('swap:')) at = home();
     sure = '';
     headKey = '';
     const s = now();
@@ -1257,19 +1223,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   const fits = (cls) => L.classes(hero()).some((o) => o.id === cls && takes(o));
   /** Взять можно: по книге или по слову мастера. @param {Option} o */
   const takes = (o) => o.ok || o.gm === 'may';
-  /** Уровни подряд, «Назад» с первого шага: прошлый уровень снова не взят и стоит на своём итоге; раньше второго — создание. */
-  function prev() {
-    if (!raise || busy) return;
-    if (lvl <= 2) { save(); raise.onBack(); return; }
-    open = false;
-    ctx.play({ t: 'level.down' });
-    ctx.redraw();
-    begin();
-    open = true;
-    render(-1);
-  }
   function close() {
-    if (!open || busy || raise) return;
+    if (!open || busy) return;
     save();
     past = null;
     redo = null;

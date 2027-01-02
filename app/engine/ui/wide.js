@@ -311,7 +311,7 @@ export function mountWide(app, ctx, o) {
       to.scrollIntoView({ block: 'nearest' });
       return;
     }
-    if (typing || ctx.raise) return; // героя ещё нет: ни вкладок, ни отмены шага, ни поиска по листу
+    if (typing) return;
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ') {
       if (rolling()) return;
       e.preventDefault();
