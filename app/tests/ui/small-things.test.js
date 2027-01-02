@@ -57,3 +57,22 @@ for (const ph of PHONES) {
     await ctx.close();
   });
 }
+
+// Учебная тревога 2027-01-02: бросок инструментом мог уйти без владения, и ни одна проверка этого не замечала
+test('«Бросить: Воровские инструменты»: бонус мастерства доходит до броска, а не только до числа в строке', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true });
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?hero=swash&tab=char');
+  assert.equal(await waitReady(page), '1');
+  await page.locator('.num-t', { hasText: 'Инструменты' }).first().click();
+  await page.getByText('Бросить: Воровские инструменты').click();
+  await page.locator('.drawer .rolls > *', { hasText: 'Ловкость' }).click();
+  const r = await page.evaluate(() => {
+    const A = /** @type {any} */ (window).APP_SHEET, e = A.journal.hero.log.at(-1);
+    return { total: e.total, die: e.dice[0].v ?? e.dice[0], mod: A.ctx.sheet.mod.dex, pb: A.ctx.sheet.pb };
+  });
+  // плут 13 уровня: «Надёжный талант» считает 9 и ниже на к20 за 10
+  assert.equal(r.total, Math.max(10, r.die) + r.mod + r.pb, JSON.stringify(r));
+  assert.deepEqual(errors, []);
+  await page.close();
+});

@@ -80,6 +80,7 @@ test('основа 2024 с вещью 2014 года — та же вещь, чт
   assert.equal(r.feats.get('lightly-armored').year, '2024');
   // требование «4 уровень» есть только там, где каждый начинает с черты происхождения
   assert.equal(r.feats.get('lightly-armored').pre.lvl, 4);
+  assert.equal(r.feats.get('moderately-armored').pre.lvl, 4);
   assert.equal(T.of(at({ 'feat:lightly-armored': '2024' })).feats.get('lightly-armored').pre, undefined);
 });
 
