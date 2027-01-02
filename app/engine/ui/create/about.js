@@ -2,15 +2,42 @@
 // Сам список, выбор и карточку рисует make.js.
 import * as D from '../../format/dict.js';
 import { equipName } from '../../create/equip.js';
-import { costShort } from '../words.js';
+import { costWords } from '../words.js';
+import { recGist } from '../item-gist.js';
+import { PROPS } from '../tabs/bag.js';
 import { textsOf } from '../texts.js';
 import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
+
+const cap = (/** @type {string} */ t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Чьё снаряжение взять в «Свою предысторию»: вещи и деньги набора словами. @param {any} g @param {any} rules */
 function kitWords(g, rules) {
   const one = (/** @type {any} */ e) => (e.or ? e.or.map((/** @type {any[]} */ alt) => alt.map((x) => equipName(x, rules)).join(' и ')).join(' или ') : equipName(e, rules));
   const list = (g?.equip || []).flatMap((/** @type {any} */ e) => (Array.isArray(e) ? e.map(one) : [one(e)]));
-  return `${[...list, costShort(g?.gold)].filter(Boolean).join('; ')}.`;
+  return `${[...list, costWords(g?.gold)].filter(Boolean).join('; ')}.`;
+}
+
+/**
+ * Вариант набора: что даёт каждая вещь в нём. Одна вещь — её описание; несколько — урон или защита каждой строкой (ВП-25).
+ * @param {any} rules @param {any} W тексты набора @param {{items?: any[]}} o
+ */
+function altAbout(rules, W, o) {
+  const list = (o.items || []).map((/** @type {any} */ e) => {
+    const rec = e.id ? rules.items.get(e.id) : null;
+    const t = rec ? W.item(e.id) : null;
+    return { n: equipName(e, rules), s: rec ? factWords(rec) : e.any ? 'какое именно, спросим следующим шагом' : '', t };
+  });
+  if (list.length === 1) { const [x] = list; return { s: [x.s && `${cap(x.s)}.`, x.t?.s].filter(Boolean).join(' '), f: x.t?.f && [x.s && `${cap(x.s)}.`, x.t.f].filter(Boolean).join('\n') }; }
+  const parts = list.map((x) => ({ n: x.n, s: [x.s && `${cap(x.s)}.`, x.t?.s].filter(Boolean).join(' ') })).filter((x) => x.s);
+  return { s: list.filter((x) => x.s).map((x) => `${cap(x.n)}: ${x.s}.`).join(' '), ...(parts.length ? { parts } : {}) };
+}
+
+/** Чем вещь полезна, в строку: «1к6 дробящий, двумя руками 1к8, универсальное». @param {any} rec */
+function factWords(rec) {
+  const w = rec.weapon;
+  if (!w) return recGist(rec);
+  return [recGist(rec), w.vers ? `двумя руками ${String(w.vers).replace(/d/g, 'к')}` : '', w.rng ? `дальность ${w.rng[0]} / ${w.rng[1]} футов` : '',
+    ...(w.props || []).filter((/** @type {string} */ p) => p !== 'versatile').map((/** @type {string} */ p) => PROPS[p] || '')].filter(Boolean).join(', ');
 }
 
 /** Особенности расы или разновидности. @param {any} W тексты набора @param {any} r @param {string} top */
@@ -78,6 +105,7 @@ export function aboutOf(rules, d, q, o) {
     return own ? { s: own.s, f: own.f } : {};
   }
   if (q.kind === 'gear-any') { const t = W.item(o.id); return t ? { s: t.s, f: t.f } : {}; }
+  if (q.kind === 'gear-or') return altAbout(rules, W, o);
   if (q.kind === 'gen') return { s: o.why };
   if (q.kind === 'gear-mode') return { s: o.id === 'gold' ? 'Кубики скажут, сколько у вас монет, и всё нужное вы купите сами.' : 'Оружие, доспех и вещи из прошлого героя, как в книге. Дальше останется выбрать между похожими.' };
   if (q.kind === 'camp') return { s: rules.campaigns?.get(o.id)?.about };
@@ -121,11 +149,11 @@ export function gistOf(rules, d, q, o) {
     case 'race-sub': return asiWords(rules.races.get(d.race)?.subs?.find((/** @type {any} */ x) => x.id === o.id));
     case 'bg': {
       const g = rules.backgrounds.get(o.id);
-      if (q.id === 'gear:kit') return costShort(g?.gold) || 'без денег';
+      if (q.id === 'gear:kit') return costWords(g?.gold) || 'без денег';
       return (g?.skills || []).map((/** @type {string} */ k) => skillN(k)?.n || k).join(' · ') || 'навыки на выбор';
     }
     case 'gen': return optHints[`gen:${o.id}`] || '';
-    case 'gear-mode': return o.id === 'gold' ? (o.n.match(/\((.+)\)/)?.[1] || '').replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ') + ' зм' : 'вещи уже собраны';
+    case 'gear-mode': return o.id === 'gold' ? (o.n.match(/\((.+)\)/)?.[1] || '').replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ') + ' золотых' : 'вещи уже собраны';
     default: break;
   }
   const ft = q.kind === 'pick' ? rules.feats.get(o.id) : null;

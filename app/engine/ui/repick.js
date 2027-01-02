@@ -125,7 +125,7 @@ function valueEl(ctx, x) {
 
 /**
  * Строка выбора: подпись, под ней выбранное и что с ним сделать.
- * @param {any} ctx @param {{n: string, src?: any, value: HTMLElement, act: Element, sign?: boolean, data?: Record<string, string>}} o
+ * @param {any} ctx @param {{n: string, src?: any, value: HTMLElement, act: Element | null, sign?: boolean, data?: Record<string, string>}} o
  */
 function dayRow(ctx, o) {
   const row = markPlace(el('div', 'rest-pick ft-new is-roomy'), 'rest.pick');
@@ -134,7 +134,8 @@ function dayRow(ctx, o) {
   if (o.sign) cap.append(infoEl({ must: true, in: true }));
   cap.append(el('b', '', o.n));
   if (o.src?.n) cap.append(' ', descLink(ctx, o.src.n, srcRef(ctx, o.src), 'src-link'));
-  row.append(cap, o.value, o.act);
+  row.append(cap, o.value);
+  if (o.act) row.append(o.act); else row.classList.add('is-told');
   return settle(row);
 }
 
@@ -183,14 +184,17 @@ export function dayBlock(ctx, open, again, prep) {
     const day = !!prep || list.some((x) => x.kind === 'pick' && !x.none);
     wrap.append(el('p', 'rs-line rp-say', `Если не менять, всё останется как есть.${day ? ' Сменить можно до боя, первой ячейки и короткого отдыха.' : ''}`));
   }
+  // срок у закрытых выборов почти всегда один: он сказан раз под названием раздела, у строки остаётся только свой, другой (ВП-30)
+  const common = !open && list.length > 1 ? list.map((x) => x.when).sort((a, b) => list.filter((x) => x.when === b).length - list.filter((x) => x.when === a).length)[0] : '';
+  if (common) wrap.append(el('p', 'rs-line rp-say', `Сменится ${common}.`));
   const rows = list.map((x) => {
     const out = el('div', 'ft-note');
-    /** @type {HTMLElement} */
-    let act;
+    /** @type {HTMLElement | null} */
+    let act = null;
     if (x.open) {
       act = softBtn(x.none ? 'Выбрать' : 'Сменить', () => change(ctx, x, out, again), 'nw-b');
       act.setAttribute('aria-label', `${act.textContent}: ${x.n}`);
-    } else act = el('small', 'rp-when', `Сменится ${x.when}`);
+    } else if (x.when !== common) act = el('small', 'rp-when', `Сменится ${x.when}`);
     const row = dayRow(ctx, { n: x.n, src: x.src && x.src.n !== x.n ? x.src : null, value: valueEl(ctx, x), act, sign: x.none, data: { pick: x.id } });
     // умение зовётся так же, как выбор («Звериная душа»): нажимается сама подпись
     if (x.src && x.src.n === x.n) row.querySelector('.rp-cap > b')?.replaceWith(descLink(ctx, x.n, srcRef(ctx, x.src), 'src-link rp-own'));

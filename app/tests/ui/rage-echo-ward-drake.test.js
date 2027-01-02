@@ -51,8 +51,8 @@ test('Ярость: конец хода спрашивает, отвечают �
   assert.equal(await s.shown('.drawer input'), 0, 'урон в этом окне не записывают');
   assert.equal(await s.shown('.drawer .mode-sw-b'), 3);
   // без ответа ход не кончается и окно говорит, что сделать
-  await s.tap('.ft-sticky button');
-  assert.match(await s.vis('.ft-sticky .ft-note').innerText(), /Отметьте/);
+  assert.equal(await s.vis('.ft-sticky button').innerText(), 'Отметьте, как было');
+  assert.ok(await s.vis('.ft-sticky button').isDisabled(), 'и нажать её ещё нельзя: тусклая');
   assert.equal((await s.state()).turn.me, true);
   const hp = (await s.state()).hp.cur;
   await s.tap('.mode-sw-b[data-mode="hurt"]');
@@ -167,8 +167,8 @@ test('Укрыть другого: шаг с возвратом, реакция 
 
 test('Дрейк: призыв на вкладке, имя, шторки «Вы | Дрейк»', async () => {
   const s = await open(drakeHero(), 'summon');
-  await s.tap('.drake-call .use-btn');
-  assert.match(await s.vis('.drake-call .ft-note').innerText(), /Выберите сущность/);
+  assert.match(await s.vis('.drake-call .use-btn').innerText(), /Выберите сущность/);
+  assert.ok(await s.vis('.drake-call .use-btn').isDisabled(), 'пока не выбрано, кнопка тусклая');
   await s.tap('.drake-call .ft-card[data-dmg="cold"]');
   await s.narrow();
   await s.tap('.drake-call .use-btn');

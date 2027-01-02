@@ -6,7 +6,7 @@
 .pk-sec { min-width: 0; }
 .pk-sec[hidden], .pk [hidden], .wr [hidden] { display: none !important; }
 .pk-tray {
-  display: grid; grid-template-columns: repeat(2, min(calc((100vw - 86px) / 2), calc(50% - 3px))); justify-content: space-between; gap: 5px 0;
+  display: grid; row-gap: 5px; /* колонки и просвет: «ПЛИТКА ОДНОГО РАЗМЕРА», windows.css */
   padding: 7px 9px; border-radius: 10px; background: var(--groove-bg); box-shadow: inset 0 1px 3px var(--groove-in);
 }
 .pk-none { margin: 6px 2px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }

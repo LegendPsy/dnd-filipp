@@ -221,12 +221,14 @@ async function sweep(page, scope, where, miss) {
       const lost = info.m.filter((k) => (k === 'lvl' ? !card.lvl : k === 'conc' ? !card.conc : !card.ks.includes(k)));
       if (lost.length) miss.push(`${where} «${info.n}» → «${card.title}»: на плитке [${info.m}], в описании нет [${lost}]`);
       // сверх плитки описание говорит только цену зарядами: на плитке её место занято остатком зарядов (tile.js, also)
-      // и остаток, когда он стоит в шапке вещи над плиткой
-      const extra = card.ks.filter((k) => !info.m.includes(k) && !(k === 'charge' && info.m.includes('left')) && !(k === 'left' && info.headRes));
+      // и остаток, когда он стоит в шапке вещи над плиткой или плитка называет цену из того же запаса (сверка знаков ниже)
+      const extra = card.ks.filter((k) => !info.m.includes(k) && !(k === 'charge' && info.m.includes('left')) && !(k === 'left' && (info.headRes || info.m.includes('price'))));
       if (extra.length) miss.push(`${where} «${info.n}» → «${card.title}»: в описании знак [${extra}], которого на плитке нет`);
       if (!card.whole) miss.push(`${where} «${info.n}»: у знака в описании нет самого знака или слов`);
       const said = await page.locator('.drawer').evaluate(signsIn, /** @type {[Record<string, string>, string]} */ ([AT.card, lookOf.toString()]));
       const box = await page.locator('.drawer').evaluate(costColor, true);
+      // умение платит из общего запаса (ци, облики): на плитке цена, в плашке «Осталось» тот же знак того же запаса (ВП-19)
+      if (!info.m.includes('left') && !info.headRes && drawn.price?.length && said.left?.length && !drawn.price.some((x) => said.left?.includes(x))) miss.push(`${where} «${info.n}»: цена на плитке и «Осталось» в описании нарисованы разными знаками\n  плитка:   ${drawn.price}\n  описание: ${said.left}`);
       if (frame && box && frame !== box) miss.push(`${where} «${info.n}»: цена хода на плитке ${frame}, в описании ${box}`);
       for (const k of Object.keys(drawn)) {
         const a = drawn[k] || [];

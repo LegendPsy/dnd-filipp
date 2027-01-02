@@ -228,22 +228,19 @@
 .skin-on .sg-moon { background: var(--art-moon) center / contain no-repeat; }
 .skin-on :is(.hero-top .lv-plus, .lv-go) .lv-m { background: var(--art-level) center / contain no-repeat; }
 .skin-on :is(.sg-star, .sg-nest, .sg-moon, .lv-plus .lv-m, .lv-go .lv-m) > :not(.lv-m-g) { opacity: var(--vec-sign); }
-.skin-on .tabbar .tab[data-tab='char'] { --art-tab: var(--art-tab-char); }
-.skin-on .tabbar .tab[data-tab='talk'] { --art-tab: var(--art-tab-talk); }
-.skin-on .tabbar .tab[data-tab='fight'] { --art-tab: var(--art-tab-fight); }
-.skin-on .tabbar .tab[data-tab='field'] { --art-tab: var(--art-tab-fight); }
-.skin-on .tabbar .tab[data-tab='bag'] { --art-tab: var(--art-tab-bag); }
-.skin-on .tabbar .tab[data-tab='gear'] { --art-tab: var(--art-tab-gear); }
-.skin-on .tabbar .tab[data-tab='party'] { --art-tab: var(--art-tab-party); }
-.skin-on .tabbar .tab[data-tab='summon'] { --art-tab: var(--art-tab-summon); }
+/* рисунок вкладки идёт за разделом, который сейчас наверху монетки, а не за кнопкой: иначе перевёрнутая показывает прежний */
+.skin-on .tabbar [data-icon='tab-char'] { --art-tab: var(--art-tab-char); }
+.skin-on .tabbar [data-icon='tab-talk'] { --art-tab: var(--art-tab-talk); }
+.skin-on .tabbar [data-icon='tab-fight'] { --art-tab: var(--art-tab-fight); }
+.skin-on .tabbar [data-icon='tab-field'] { --art-tab: var(--art-tab-fight); }
+.skin-on .tabbar [data-icon='tab-bag'] { --art-tab: var(--art-tab-bag); }
+.skin-on .tabbar [data-icon='tab-gear'] { --art-tab: var(--art-tab-gear); }
+.skin-on .tabbar [data-icon='tab-party'] { --art-tab: var(--art-tab-party); }
+.skin-on .tabbar [data-icon='tab-summon'] { --art-tab: var(--art-tab-summon); }
 html:root .sheet.skin-on .tabbar .tab.tab.tab .tab-ic { background-image: var(--art-tab); background-position: center; background-size: contain; background-repeat: no-repeat; background-origin: border-box; }
-.skin-on .tabbar .tab[data-tab='magic'] { --art-tab: var(--art-tab-magic); }
+.skin-on .tabbar [data-icon='tab-magic'] { --art-tab: var(--art-tab-magic); }
 .skin-on .tabbar .tab-ic > * { opacity: var(--vec-tab); }
-/* малый значок оборота: тот же рисунок, что у этого раздела на своей вкладке */
-.skin-on .tab-rev[data-icon='tab-char'] { --art-tab: var(--art-tab-char); }
-.skin-on .tab-rev[data-icon='tab-talk'] { --art-tab: var(--art-tab-talk); }
-.skin-on .tab-rev[data-icon='tab-bag'] { --art-tab: var(--art-tab-bag); }
-.skin-on .tab-rev[data-icon='tab-gear'] { --art-tab: var(--art-tab-gear); }
+/* малый значок оборота берёт рисунок по тому же имени раздела */
 html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 92% no-repeat, var(--tb-coin); }
 .skin-on .tab-rev > * { opacity: var(--vec-tab); }
 /* ── ВСЕ ЗНАКИ РИСУНКОМ (sign-art.js): у знака есть картинка скина (data-art) и клетка на ней (--sg-x, --sg-y).
@@ -252,6 +249,9 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on svg[data-art='signs'], .skin-on .bg-ic[data-art='signs'] { background-image: var(--art-signs); background-size: 1600% 1600%; }
 .skin-on svg[data-art='figures'] { background-image: var(--art-figures); background-size: 1000% 1000%; }
 .skin-on svg[data-art] > * { opacity: var(--vec-art); }
+/* бесплатный раз от расы: рисунок не красится словом, поэтому «есть» и «потрачен» различает свет */
+.skin-on .tk-mk-race > svg[data-art] { opacity: var(--mk-out); }
+.skin-on .tk-mk-race.is-on > svg[data-art] { opacity: 1; filter: var(--mk-lit); }
 /* знак вещи красится маской: у нарисованного маски нет, иначе она обрежет рисунок по линиям кода */
 :where(.skin-on) .bg-ic[data-art] { background-color: var(--art-tint, var(--c-icon)); }
 .skin-on .bg-ic[data-art] { -webkit-mask-image: var(--art-mask, var(--ic-m)); mask-image: var(--art-mask, var(--ic-m)); }

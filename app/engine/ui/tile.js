@@ -21,7 +21,7 @@ import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
 import { itemCast } from '../core/ready.js';
 import { sumFree } from '../core/summons.js';
-import { roman, signed, spellFacts, spellTime, plural, costShort, num, leftSay, MOVE_WORDS } from './words.js';
+import { roman, signed, spellFacts, spellTime, plural, costWords, num, leftSay, MOVE_WORDS } from './words.js';
 import { pane } from './live/glass.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
@@ -476,7 +476,7 @@ function tileWhat(ctx, x) {
   if (x.kind === 'ware') {
     // вещь из правил, ещё не героя («Добавить вещь»): тот же значок вида, под именем что она даёт, цена последней
     const r = x.rec;
-    return { kind: 'ware', id: r.id, n: r.n, lvl: 0, cost: '', gist: [recGist(r), costShort(r.cost)].filter(Boolean).join(' · '), res: null, pay: [], spent: false, ic: iconOf({}, r) };
+    return { kind: 'ware', id: r.id, n: r.n, lvl: 0, cost: '', gist: [recGist(r), costWords(r.cost)].filter(Boolean).join(' · '), res: null, pay: [], spent: false, ic: iconOf({}, r) };
   }
   if (x.kind === 'being') {
     const c = x.c;
