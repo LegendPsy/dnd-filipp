@@ -411,11 +411,12 @@ export function derive(hero, rulesIn, opt = {}) {
     addMods(body0 ? (o.f.mods || []).filter((/** @type {any} */ m) => !bodyOwn(o.kind, m.k)) : o.f.mods, ow, ownerLvl(ow), true);
   }
   if (gm) addMods(gm.nums, GM_SRC);
-  // ступени складываются: одно и то же число разных ступеней (−2 и ещё −2) — одна строка, а не по строке на ступень
+  // ступени складываются: одно и то же число разных ступеней (−2 и ещё −2) — одна строка, а не по строке на ступень.
+  // Множители («скорость вдвое», «скорость 0») не складываются: действует строжайший
   /** @type {any[]} */
   const exhMods = [];
   for (const m of (rules.conditions.get('exhaustion')?.steps || []).slice(0, exh).flat()) {
-    const at = typeof m.v === 'number' ? exhMods.findIndex((x) => x.k === m.k && typeof x.v === 'number') : -1;
+    const at = typeof m.v === 'number' && !m.k.endsWith('.mul') ? exhMods.findIndex((x) => x.k === m.k && typeof x.v === 'number') : -1;
     if (at < 0) exhMods.push(m); else exhMods[at] = { ...exhMods[at], v: exhMods[at].v + m.v };
   }
   addMods(exhMods, { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
