@@ -122,7 +122,7 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
         continue;
       }
       const col = (cs.backgroundImage.match(COLOR) || [cs.backgroundColor])[0], mask = maskOf(cs);
-      // объём знака запаса (облик, --m-res-relief): рисунок тут одной краской, свет и тень ложатся на него сверху
+      // рисунок облика под маской знака: знак тут одной краской, свет и тень ложатся на него сверху
       const carved = /^url\((["']?)(?!data:)/.test(cs.backgroundImage) && picOf(urlOf(cs.backgroundImage.split('), ')[0].replace(/\)?$/, ')')));
       if (carved) {
         const q = layerAt(b, 0, cs.backgroundSize.split(', ')[0], cs.backgroundPosition.split(', ')[0]), a = fade(n, pane);

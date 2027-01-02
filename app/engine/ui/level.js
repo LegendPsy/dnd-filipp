@@ -35,6 +35,7 @@ import { classHints } from '../../texts/ru/create.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
+import { withArt } from './sign-art.js';
 import { classGlyph } from './class-signs.js';
 import { optionPicker, pickList, sayCard, OUT_GROUP, OUT_SAY, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile, allDmg } from './tile.js';
@@ -1056,7 +1057,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const con = L.hpParts(hero(), dr)?.con ?? 0;
     const maxOf = (/** @type {any} */ v) => L.after(hero(), L.answer(hero(), { ...dr, roll: null }, 'hp', v))?.hp.max ?? 0;
     const line = el('div', 'lv-hp');
-    const heart = lineIcon('', 'lv-hp-i');
+    const heart = withArt(lineIcon('', 'lv-hp-i'), 'ic-on-g-hp'); // то же сердце, что в наложении рук
     heart.innerHTML = HEART;
     line.append(heart, el('span', 'lv-hp-n', 'Хиты'));
     const v = stepNum(String(g.hp.from), dr.hp === null ? '?' : String(g.hp.to));

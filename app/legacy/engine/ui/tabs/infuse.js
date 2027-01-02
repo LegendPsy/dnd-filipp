@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/infuse.js
+import { markEl } from '../sign-art.js';
 import { ARMOR_PARTS } from '../../format/dict.js';
 import { goesOut, infusions, seatName, seats, suitParts, wornArmor } from '../../core/artificer.js';
 import { partHead } from '../heads.js';
@@ -24,7 +25,7 @@ export const hasInfuse = (ctx) => !!actOf(ctx, 'infuse-item');
 const deedOf = (o) => o.acts.find((a) => { var _a, _b; return (_b = (_a = a.eff) === null || _a === void 0 ? void 0 : _a.tags) === null || _b === void 0 ? void 0 : _b.includes('infusion'); });
 const made = (o) => { var _a; return !!((_a = deedOf(o)) === null || _a === void 0 ? void 0 : _a.eff.gives) || o.id === HOMUNCULUS; };
 const shortN = (o) => o.n.replace(/^Копия: /, '');
-export const forgePic = () => svg('ow-ic', '0 0 24 24', '<path d="M3 7h13c0 3-2 5-5 5.500V16h3v3H5v-3h3v-3.500C5 12 3 10 3 7z"/><path d="M19 4l.8 2.200L22 7l-2.200.8L19 10l-.8-2.200L16 7l2.200-.8z"/>');
+export const forgePic = () => markEl('forge', 'ow-ic');
 export const seatPic = (on) => svg('ow-seat' + (on ? ' is-on' : ''), '0 0 28 28', '<path d="M14 2l10 6v12l-10 6-10-6V8z"/><path class="i" d="M14 8l5 3v6l-5 3-5-3v-6z"/>');
 function seatRow(n, text, on, tap) {
     const x = row(n, '', text, tap, 'is-seat' + (on ? ' is-on' : ' is-empty') + (text ? '' : ' is-one'));

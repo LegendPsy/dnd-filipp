@@ -15,8 +15,7 @@ import { heroCard as cardOf } from './hero-card.js';
 import { mountRaise, plan } from './raise.js';
 import { shrink } from '../portrait.js';
 import { aboutOf, gistOf } from './about.js';
-import { OWN } from './desks.js';
-import { tableSheet, deskSay } from '../table.js';
+import { deskNote } from './desks.js';
 import { numTile } from '../nums.js';
 import { partHead, stepHead } from '../heads.js';
 import { lvlTitle, pickList, sayCard, setPicked } from '../picks.js';
@@ -43,8 +42,8 @@ export function mountCreate(root, opts) {
     const c = creator(opts.rules, { quick: opts.quick || {}, ...(opts.desks ? { desks: opts.desks } : {}) });
     const known = () => c.rulesOf(d);
     let d = ((_a = opts.saved) === null || _a === void 0 ? void 0 : _a.d) && opts.saved.d.v === 1 ? opts.saved.d : c.start();
-    if (opts.desks && d.desk === undefined && d.cls)
-        d = { ...d, desk: 'book' };
+    if (opts.desks && d.cls && !opts.desks.some((x) => x.id === d.desk))
+        d = { ...d, desk: known().table.base(d) };
     let cur = ((_b = opts.saved) === null || _b === void 0 ? void 0 : _b.cur) || '';
     let up = ((_c = opts.saved) === null || _c === void 0 ? void 0 : _c.up) || null;
     const aim = () => { var _a; return (_a = d.lvl) !== null && _a !== void 0 ? _a : 1; };
@@ -76,18 +75,6 @@ export function mountCreate(root, opts) {
     };
     fit();
     const drawer = createDrawer(app);
-    const desk = {
-        drawer, draft: true,
-        get rules() { return known(); },
-        get hero() { return { edition: d.edition, house: d.house }; },
-        play: (cmd) => {
-            d = cmd.t === 'table.set' ? c.table(d, cmd) : c.house(d, cmd.opt ? 'opt' : 'rules', cmd.opt || cmd.rule, cmd.on);
-            save();
-            return { events: [], out: {} };
-        },
-        redraw: () => { fresh = null; draw(); },
-    };
-    drawer.bind(desk);
     const list = () => c.questions(d).filter((q) => q.need || q.kind === 'portrait');
     const save = () => { var _a; return (_a = opts.onSave) === null || _a === void 0 ? void 0 : _a.call(opts, { d, cur, ...(up ? { up } : {}) }); };
     const put = (id, v) => {
@@ -144,7 +131,7 @@ export function mountCreate(root, opts) {
         drawFoot(qs, q, st);
     }
     function drawHead(qs, q, st) {
-        var _a;
+        var _a, _b;
         head.replaceChildren();
         const steps = st.steps.filter((s) => !s.skip);
         const stepId = q ? q.step : 'done';
@@ -194,8 +181,9 @@ export function mountCreate(root, opts) {
             return;
         }
         head.append(stepHead(q.ask || ((_a = STEPS.find((s) => s.id === q.step)) === null || _a === void 0 ? void 0 : _a.q), [`Шаг ${at + 1} из ${steps.length}`, subTitle(q), countText(q)].filter(Boolean).join(' · ')));
-        if (q.about)
-            head.append(el('p', 'mk-about', q.about));
+        const about = q.about || (((_b = list()[0]) === null || _b === void 0 ? void 0 : _b.id) === q.id ? deskNote(known(), d, !!opts.desks) : '');
+        if (about)
+            head.append(el('p', 'mk-about', about));
     }
     function subTitle(q) {
         var _a;
@@ -345,12 +333,6 @@ export function mountCreate(root, opts) {
         let look = '';
         const tap = (x) => {
             look = x.o.id;
-            if (q.kind === 'table' && x.o.id === OWN) {
-                if (d.desk !== OWN)
-                    put(q.id, OWN);
-                tableSheet(desk);
-                return;
-            }
             const now = (list().find((y) => y.id === q.id)) || q;
             const have = chosenOf(now);
             const on = have.includes(x.o.id);
@@ -372,7 +354,7 @@ export function mountCreate(root, opts) {
         const tiles = items.map((x) => {
             var _a;
             const n = nameOf(x.o);
-            const gist = q.kind === 'table' ? (x.o.id === OWN && d.desk === OWN ? deskSay(desk) : x.o.s) : [gistOf(known(), d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
+            const gist = q.kind === 'table' ? x.o.s : [gistOf(known(), d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
             const sp = spells ? known().spells.get(x.o.id) : null;
             const ware = q.kind === 'gear-any' ? (_a = known().items) === null || _a === void 0 ? void 0 : _a.get(x.o.id) : null;
             const b = rows ? pickRow(n, gist, () => tap(x), { cls: 'mk-opt' })
@@ -447,8 +429,9 @@ export function mountCreate(root, opts) {
             listEl.scrollTop = keep;
         else {
             const on = (_a = tiles.find(({ b }) => b.classList.contains('is-on'))) === null || _a === void 0 ? void 0 : _a.b;
-            if (on && on.offsetTop + on.offsetHeight > listEl.clientHeight)
-                requestAnimationFrame(() => { listEl.scrollTop = Math.max(0, on.offsetTop - listEl.clientHeight / 2); });
+            const y = on ? on.getBoundingClientRect().top - listEl.getBoundingClientRect().top : 0;
+            if (on && y + on.offsetHeight > listEl.clientHeight)
+                requestAnimationFrame(() => { listEl.scrollTop = Math.max(0, y - listEl.clientHeight / 2); });
         }
     }
     function fullHint(q) {

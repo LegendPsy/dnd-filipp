@@ -13,6 +13,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { SORC5 } from '../../samples/sorc5.js';
 import { collect, measure, ownRules, tappable } from './collect.js';
 import { KINDS, SCREENS } from './kinds.js';
+import { BY_CODE, COMMON, NAMED, strangers } from './signs.js';
 
 /** @typedef {import('playwright').Page} Page */
 /** @typedef {{ code: string, state: string[], cls: string[], look: string, inner: string, w: number, h: number, d: string, text: string, html: string, up: [string, Record<string, string>][], torn: boolean, paper: boolean, title?: string, sub?: string, has?: string[], true: ReturnType<typeof measure>, at: string, ord: number }} Piece */
@@ -72,12 +73,14 @@ function sameDice() {
   };
 }
 
-/** Собрать всё. @param {{ say?: (s: string) => void, only?: RegExp }} [o] @returns {Promise<{ pieces: Piece[], bad: string[], rules: string[] }>} */
+/** Собрать всё. @param {{ say?: (s: string) => void, only?: RegExp }} [o] @returns {Promise<{ pieces: Piece[], bad: string[], rules: string[], odd: [string, string][] }>} */
 export async function gather(o = {}) {
   const say = o.say || (() => {});
   const server = await startServer(), calm = await launch(), dicey = await launch({ tray: true, hold: true });
   /** @type {Piece[]} */ const pieces = [];
   /** @type {string[]} */ const bad = [];
+  /** @type {Map<string, string>} */ const odd = new Map(); // знаки, о которых скин не знает, и где они
+  const mine = [...COMMON, ...Object.keys(NAMED), ...Object.keys(BY_CODE)].join();
   /** @type {Set<string>} */ const rules = new Set(); // стили, дописанные приложением на ходу
   /** @type {Set<string>} */ const pressed = new Set();  // что уже нажимали: вид детали и место
   /** @type {Map<string, number>} */ const count = new Map();
@@ -120,6 +123,7 @@ export async function gather(o = {}) {
     await p.evaluate(async () => { await document.fonts.ready; await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }); });
     const got = await p.evaluate(collect, { kinds: SEL, screen: screen ? SCREENS[screen][0] : '' });
     for (const r of await p.evaluate(ownRules)) rules.add(r);
+    for (const s of await p.evaluate(strangers, { known: mine })) if (!odd.has(s)) odd.set(s, at);
     pieces.push(...got.map((/** @type {any} */ x) => ({ ...x, at, ord })));
     return got;
   };
@@ -400,5 +404,5 @@ export async function gather(o = {}) {
   }));
   await calm.close(); await dicey.close(); await server.close();
   pieces.sort((a, b) => a.ord - b.ord);
-  return { pieces, bad, rules: [...rules].sort() };
+  return { pieces, bad, rules: [...rules].sort(), odd: [...odd] };
 }
