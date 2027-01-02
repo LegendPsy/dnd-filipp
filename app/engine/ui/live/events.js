@@ -34,7 +34,7 @@ import { SOULS } from '../../core/souls.js';
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {{x: number, y: number}} Dot */
 
-const PATCH = '.ft-card, .ps-bar, .ft-cls-g';
+const PATCH = '.ft-card, .ps-bar, .ft-cls-g, .p2-st';
 /** У дела есть свой рисунок: одно нажатие играет один эффект. @param {string} id */
 const drawn = (id) => SCENES.includes(id) || id in OWN;
 const paneOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement} */ (app.querySelector('.sheet-pane'));
@@ -62,14 +62,14 @@ export const resBack = {
   pre: ({ app }) => oldParts(app, PATCH),
   post: ({ app }, d, was) => {
     // знак снимают с новой плитки, пока на неё не вернули прежний вид
-    const mine = seen(app, `.sheet-pane :is(.ps-bar, .ft-cls-g)[data-res="${CSS.escape(d.id)}"]`);
+    const mine = seen(app, `.sheet-pane :is(.ps-bar, .ft-cls-g, .p2-st)[data-res="${CSS.escape(d.id)}"]`);
     const fresh = /** @type {HTMLElement[]} */ ([...app.querySelectorAll(`.sheet-pane :is(${PATCH})`)]).filter((x) => x.getClientRects().length && full(x).length);
     const pics = new Map(fresh.map((x) => [x, full(x)[0]]));
     const o = app.getBoundingClientRect(), pic = [...pics.values()][0];
     const pips = new Map(fresh.map((x) => [x, full(x).map((p) => { const r = p.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width }; })]));
     const src = mine && pics.get(mine) || pic, coin = src && shot(/** @type {HTMLElement} */ (src));
     const h = holdParts(app, was, PATCH), changed = h.list.filter((x) => pips.has(x.n));
-    const goal = changed.find((x) => x.n === mine) || changed.find((x) => x.n.matches('.ps-bar, .ft-cls-g')) || changed[0];
+    const goal = changed.find((x) => x.n === mine) || changed.find((x) => x.n.matches('.ps-bar, .ft-cls-g, .p2-st')) || changed[0];
     const all = goal ? pips.get(goal.n) || [] : [];
     if (!goal || !coin || !all.length) { h.drop(); return null; }
     return { drop: h.drop, go: () => {
