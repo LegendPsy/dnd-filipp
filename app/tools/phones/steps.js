@@ -307,7 +307,7 @@ export function makeSteps(phone, o) {
       const b = await inPage('find', '.fresh-b');
       const how = b.ok ? await press(b.x, b.y, 60) : await go('');
       let now = was;
-      while (sec() < 90) {
+      while (sec() < 180) { // запасная машина айфона медленная: за полторы минуты честное обновление может не успеть
         await wait(1500);
         now = await ask().catch(() => was); // страница как раз перезагружается
         if (/^\w{6,}$/.test(now) && now !== was) { await ready(); return `обновилось за ${sec()} с: ${was} → ${now}`; }
