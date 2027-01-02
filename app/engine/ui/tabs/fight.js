@@ -4469,7 +4469,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const ways = castWays(sh, ctx.rules, rec.id, cls).filter((/** @type {any} */ w) => w.via !== 'ritual' && w.ok).sort((/** @type {any} */ a, /** @type {any} */ b) => rank(a) - rank(b));
     // обычные ячейки у героя тоже есть: «II круг» бывает дважды, поэтому плитка договора названа
     const both = (sh.slots || []).some((/** @type {any} */ x) => x.max > 0);
-    /** @type {{n: string, lvl?: number, via?: string, say?: string, sub?: Element | null, cmd: any, mark: () => Element | null}[]} */
+    /** @type {{n: string, lvl?: number, via?: string, res?: string, say?: string, sub?: Element | null, cmd: any, mark: () => Element | null}[]} */
     const list = [];
     if (!rec.lvl) list.push({ n: '', cmd: ways.find((/** @type {any} */ w) => w.via === 'free')?.cmd || { t: 'cast', spell: rec.id, ...(cls ? { cls } : {}) }, mark: () => null });
     else {
@@ -4492,11 +4492,12 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
         const n = w.via === 'free' ? 'Без ячейки' : w.via === 'alt' ? 'Вместо ячейки' 
           // свой запас назван тем, что его дало (черта, раса): таких способов бывает два сразу
           : w.via === 'act' ? String(w.n) : r?.src?.n || w.from || 'Своим запасом';
-        list.push({ n, say: `${n}${r ? `, ${leftOf(r.left, r.max)}` : w.left !== undefined && w.max ? `, ${leftOf(w.left, w.max)}` : ''}`, sub: mk(), cmd: w.via === 'act' ? { t: 'cast', spell: rec.id, act: /** @type {any} */ (w.cmd).act } : w.cmd, mark: mk });
+        list.push({ n, res: w.via === 'res' ? w.res : undefined, say: `${n}${r ? `, ${leftOf(r.left, r.max)}` : w.left !== undefined && w.max ? `, ${leftOf(w.left, w.max)}` : ''}`, sub: mk(), cmd: w.via === 'act' ? { t: 'cast', spell: rec.id, act: /** @type {any} */ (w.cmd).act } : w.cmd, mark: mk });
       }
     }
     if (!list.length) return false;
-    let at = 0;
+    // пришли из окна, что обещало свой запас («с карты, даром»): он и выбран (ОБ-5). Кончился — первый способ, как везде
+    let at = Math.max(0, mode.pay ? list.findIndex((x) => x.res === mode.pay) : 0);
     const many = !!rec.atk && rec.rep !== undefined;
     /** Броски по одному: лучи или две цели «Удвоенного заклинания» (его отмечают здесь же, на карточке). */
     const twin = () => !!rec.atk && !!ctx.useOn?.() && twinOf(ctx, addPair(picks ? withPicked(list[at].cmd, picks()) : list[at].cmd));
@@ -5991,6 +5992,7 @@ export function openPinned(ctx, p, mode) {
     const sp = entryOf(s, p.id, p.cls);
     if (!rec || !sp) return false;
     const a = spellRow(s, p.id, p.cls);
+    if (p.pay) mode = { ...mode, pay: p.pay };
     if (a) atkSheet(ctx, a, mode); else spellSheet(ctx, { rec, sp }, mode);
     return true;
   }

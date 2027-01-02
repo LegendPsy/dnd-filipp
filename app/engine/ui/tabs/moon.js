@@ -73,7 +73,7 @@ export function moonSheet(ctx, o = {}) {
     const b = useBtn(() => go(ctx, out, { t: 'mode.set', mode: MODE, opt: ph }, { again: () => moonSheet(ctx, { ...o, at: ph }) }));
     const draw = () => {
       const x = of(ph), on = ph === now, sp = ctx.rules.spells.get(x.free), used = ctx.sheet.res?.[x.free], boons = ctx.sheet.res?.[BOONS];
-      const list = tray('own.moon', x.spells.filter((s) => L >= s.at).map((s) => tile(ctx, { kind: 'spell', rec: ctx.rules.spells.get(s.id), sp: ctx.sheet.spells.find((/** @type {any} */ y) => y.id === s.id) }, () => { openPinned(ctx, { k: 'spell', id: s.id }); })));
+      const list = tray('own.moon', x.spells.filter((s) => L >= s.at).map((s) => tile(ctx, { kind: 'spell', rec: ctx.rules.spells.get(s.id), sp: ctx.sheet.spells.find((/** @type {any} */ y) => y.id === s.id) }, () => { openPinned(ctx, { k: 'spell', id: s.id, ...(s.id === x.free ? { pay: x.free } : {}) }); })));
       list.dataset.stay = '';
       say.replaceChildren(
         keep(`Даром раз в день: «${sp?.n}»`, used && !used.left ? 'Сегодня уже было. Вернётся после долгого отдыха.' : 'Без ячейки, пока на небе эта фаза.', on),

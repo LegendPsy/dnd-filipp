@@ -35,7 +35,7 @@ test('Звёзды: «Направляющий снаряд» с карты на
   const s = await open(starDruid(6));
   await s.tap(BAR);
   await s.tap(line('Направляющий снаряд'));
-  await s.tap('.drawer.is-in .slot-tile:has-text("Звёздная карта")');
+  // карта выбрана сразу: окно обещало «без ячейки» (ОБ-5), поэтому проверка способ не нажимает
   await s.tap(GO);
   const st = await s.state();
   assert.equal(st.res?.['guiding-bolt'], 1);
@@ -203,5 +203,17 @@ test('Луна: фаза дня выбирается даром и та, что 
   await s.tap(GO);
   const st = await s.state();
   assert.deepEqual([st.modes['lunar-phase'], st.res['sorcery-points']], ['crescent', 2]);
+  await s.done();
+});
+
+test('Луна: «даром раз в день» выбрано сразу, ячейка цела', async () => {
+  const h = sorcHero(6, 'lunar-sorcery', 2);
+  h.state.modes = { ...h.state.modes, 'lunar-phase': 'new' };
+  const s = await open(h);
+  await s.tap(BAR);
+  await s.tap('.drawer.is-in [data-spell="ray-of-sickness"]');
+  await s.tap(GO);
+  const st = await s.state();
+  assert.deepEqual([st.res['ray-of-sickness'], st.slots?.used || {}], [1, {}]);
   await s.done();
 });

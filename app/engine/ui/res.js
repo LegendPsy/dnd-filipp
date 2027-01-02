@@ -54,10 +54,11 @@ export function backShort(r) {
 export const FROM_KIND = { feat: 'от черты', race: 'от расы', item: 'от вещи', background: 'от предыстории', class: 'от умения класса', subclass: 'от умения класса' };
 
 /**
- * «Раз в день от расы», «раз от черты»: бесплатный раз словами (запас, что возвращается коротким отдыхом, «в день» не зовётся).
+ * «Раз в день от расы», «раз от черты»: бесплатный раз словами (запас, что возвращается коротким отдыхом, «в день» не зовётся,
+ * как и запас, где разов несколько: «раз от умения класса», осталось 3 из 3).
  * @param {any} r запись запаса (on — когда вернётся, src — откуда)
  */
-export const timesWords = (r) => `раз${/** @type {string[]} */ ([]).concat(r?.on || []).includes('short') ? '' : ' в день'}${FROM_KIND[r?.src?.kind] ? ' ' + FROM_KIND[r.src.kind] : ''}`;
+export const timesWords = (r) => `раз${/** @type {string[]} */ ([]).concat(r?.on || []).includes('short') || r?.max > 1 ? '' : ' в день'}${FROM_KIND[r?.src?.kind] ? ' ' + FROM_KIND[r.src.kind] : ''}`;
 
 /** Вид запаса по его id в sheet.res. @param {string} [id] */
 export function resKind(id = '') {
