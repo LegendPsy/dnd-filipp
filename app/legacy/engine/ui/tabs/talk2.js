@@ -2,8 +2,7 @@
 // Исходник: engine/ui/tabs/talk2.js
 import { shadeTalk } from './shade.js';
 import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
-import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { raceTexts } from '../../../texts/ru/races/index.js';
+import { textsOf } from '../texts.js';
 import { el, say } from './parts.js';
 import { modeSwitch, modeShow } from '../modes.js';
 import { deedBtn, addBtn } from '../kit.js';
@@ -79,11 +78,11 @@ function whoStrip(ctx) {
     const bg = (_e = (_d = ctx.rules.backgrounds) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, b.bg);
     const al = (_f = ctx.hero.who) === null || _f === void 0 ? void 0 : _f.align;
     const parts = [];
-    const textOf = (t) => (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || '';
+    const textOf = (t) => (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || '', W = textsOf(ctx.rules);
     if (race)
-        parts.push({ k: 'race', n: ((_g = raceOf(ctx.rules, b)) === null || _g === void 0 ? void 0 : _g.n) || race.n, texts: [textOf(raceTexts[b.race]), sub ? textOf(raceTexts[`${b.race}/${b.sub}`]) : ''] });
+        parts.push({ k: 'race', n: ((_g = raceOf(ctx.rules, b)) === null || _g === void 0 ? void 0 : _g.n) || race.n, texts: [textOf(W.race(b.race)), sub ? textOf(W.race(`${b.race}/${b.sub}`)) : ''] });
     if (bg)
-        parts.push({ k: 'bg', n: bg.n, texts: [textOf(backgroundTexts[b.bg])] });
+        parts.push({ k: 'bg', n: bg.n, texts: [textOf(W.bg(b.bg))] });
     if (al && ALIGN_WHY[al])
         parts.push({ k: 'align', n: ALIGNMENTS[al], texts: [`${ALIGN_WHY[al]}\nМировоззрение подсказывает, как герой обычно поступает. Это не запрет: можно сыграть иначе, если есть причина.`] });
     if (!parts.length)

@@ -8,6 +8,16 @@ import { MAKER, MAKER_SUBS } from './maker.js';
 import { ARMS } from './arms.js';
 import { CASTERS } from './casters.js';
 import { wide } from '../wide-mode.js';
+const surgeSteps = (first, came) => [
+    tap(first, has('.foot-b', 'Запасы')),
+    tap('Нажмите «Волна дикой магии»', has('.p2-st', 'Волна дикой')),
+    read('Здесь решают, кто о ней помнит', '«Спросить»: лист напомнит после каждого заклинания. «Летит сам»: кубик бросится без вопросов.', has('.drawer.is-in .mode-sw', 'Спросить')),
+    press('Бросить 1к20', 'Нажмите «Бросить 1к20»'),
+    read(came, 'На любом другом числе ничего бы не случилось.', '.r2-res.is-shown'),
+    tap('Бросайте по таблице', () => q('.r2-foot .go:not(.r2-done):not(.r2-undo)')),
+    result('Вот что случилось', 'Лист сам нашёл исход и сделает всё, что может. Остальное за мастером.'),
+    ready(),
+];
 const extra = (n) => has('.r2-layer .ft-card', n);
 const apply2 = (more = '') => tap('Нажмите «Применить»', '.r2-layer .tb-apply', more);
 const plus = (i) => () => ([...document.querySelectorAll('.k-step')]).filter((e) => shown(e) && /^\+/.test(e.textContent || ''))[i] || null;
@@ -45,16 +55,16 @@ export const CLASS = {
         ], subs: [
             { id: 'surge', n: 'Дикая магия: волна', s: 'Когда она приходит и что делать', dice: { 20: [1], 100: [47] },
                 can: 'После заклинания мастер может попросить к20. Единица, и начинается волна.',
-                steps: [
-                    tap('Вы наложили заклинание, и мастер просит волну. Нажмите «Запасы»', has('.foot-b', 'Запасы')),
-                    tap('Нажмите «Волна дикой магии»', has('.p2-st', 'Волна дикой')),
-                    read('Здесь решают, кто о ней помнит', '«Спросить»: лист напомнит после каждого заклинания. «Летит сам»: кубик бросится без вопросов.', has('.drawer.is-in .mode-sw', 'Спросить')),
-                    press('Бросить 1к20', 'Нажмите «Бросить 1к20»'),
-                    read('Единица: волна пришла', 'На любом другом числе ничего бы не случилось.', '.r2-res.is-shown'),
-                    tap('Бросайте по таблице', () => q('.r2-foot .go:not(.r2-done):not(.r2-undo)')),
-                    result('Вот что случилось', 'Лист сам нашёл исход и сделает всё, что может. Остальное за мастером.'),
-                    ready(),
-                ] },
+                steps: surgeSteps('Вы наложили заклинание, и мастер просит волну. Нажмите «Запасы»', 'Единица: волна пришла'),
+                byTable(rules) {
+                    var _a, _b, _c;
+                    const s = (_a = rules.subclasses) === null || _a === void 0 ? void 0 : _a.get('wild-magic'), at = (s === null || s === void 0 ? void 0 : s.year) && ((_c = (_b = rules.tables) === null || _b === void 0 ? void 0 : _b.get('wild-surge')) === null || _c === void 0 ? void 0 : _c.t.at);
+                    return at ? {
+                        dice: { 20: [at], 100: [50] }, can: `После заклинания с ячейкой бросают к20. Выпало ${at}, и начинается волна.`,
+                        set: (h) => { var _a; h.house = { ...h.house, mix: { ...(_a = h.house) === null || _a === void 0 ? void 0 : _a.mix, 'sub:wild-magic': s.year } }; },
+                        steps: surgeSteps('Вы наложили заклинание с ячейкой. Нажмите «Запасы»', `Выпало ${at}: волна пришла`),
+                    } : {};
+                } },
             ...CASTERS.sorcerer,
         ] },
     wizard: { lessons: [

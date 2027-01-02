@@ -1,12 +1,15 @@
 // @ts-check
-// Волна дикой магии (PHB 2014, чародей, происхождение «Дикая магия»): к20 по просьбе мастера, таблица к100,
-// «Поток хаоса» возвращается волной, «Контролируемый хаос» (14 уровень) — два броска по таблице и выбор.
+// Волна дикой магии (чародей, происхождение «Дикая магия»): к20 после заклинания, таблица к100, «Поток хаоса» возвращается
+// волной, «Контролируемый хаос» (14 уровень) — два броска по таблице и выбор, «Укрощённая волна» (18) — исход без броска.
 //
 // Сама таблица — данные (rules/2014/classes/sorcerer/wild-surge.js): строки — умения «само» с диапазоном lo–hi.
+// Она же говорит, как приходит волна: at — на каком числе к20, slot — только от заклинания с потраченной ячейкой,
+// auto — пока этот ресурс потрачен, такое заклинание приводит волну само. Ни года, ни книги здесь не знают.
+// У строки бывает второй бросок (sub: «бросьте к8, какая причуда»): его исход играется как обычная строка.
 // Здесь только порядок: бросить, выбрать, доиграть строку (эффект, лечение, урон, заклинание без ячейки и без
 // концентрации, кость строки). Бросок никогда не повторяется: что выпало, то и было (кубик честный); если строке
 // чего-то не хватает (сколько существ) или нужно выбрать из двух, выпавшее ждёт в state.surge.
-// На «1» по шагам (step) там же ждёт сам бросок таблицы: due.
+// Волна случилась, а таблицу ещё не бросали (по шагам, step, или волна пришла сама): там же ждёт сам бросок, due.
 
 import { breakConc, healBy } from './life.js';
 import { addAct, cast } from './actions.js';
@@ -27,12 +30,36 @@ const rowOf = (t, v) => t.rows.find((/** @type {any} */ r) => v >= r.lo && v <= 
 
 /** Строке нужно что-то от игрока: сколько существ получили урон (лечение «по сумме урона»). @param {any} row */
 const needsN = (row) => typeof row.heal === 'string' && /\bn\b/.test(row.heal);
+/** Сколько существ получили урон: без ответа — вопрос. @param {Ctx} c @param {any} row @param {any} opts */
+function askN(c, row, opts) {
+  const max = row.upTo?.n ?? 20;
+  if (!needsN(row) || (Number.isInteger(opts.n) && opts.n >= 0 && opts.n <= max)) return;
+  const ask = row.upTo?.ask ?? 'Сколько существ в 30 футах получили урон?';
+  c.no('need', ask, { need: { field: 'n', n: 'Сколько существ', from: Array.from({ length: max + 1 }, (_, i) => i) } });
+}
 
 /**
- * surge {how?, step?}: мастер попросил бросок. 'd20' — к20 после заклинания чародея 1 круга и выше (раз в ход), «1» — таблица;
+ * Заклинание чародея наложено: звать ли волну. true — можно бросить к20 (out.cast.surgeAsk). Таблица с auto: «Поток хаоса» был
+ * потрачен — заклинание вернуло его, и волна уже случилась: к100 ждёт в state.surge. Прошлая волна ещё не доиграна — новой нет.
+ * @param {Ctx} c @param {any} rec @param {boolean} paid потрачена ячейка @returns {boolean}
+ */
+export function surgeAfter(c, rec, paid) {
+  const sh = c.sheet(), t = c.rules.features.get(sh.hooks?.['wild-surge'])?.f.table;
+  if (!t || rec.lvl < 1 || (t.slot && !paid)) return false;
+  if (t.auto && !c.st.surge && sh.res[t.auto]?.left < sh.res[t.auto]?.max) {
+    recharge(c, ['surge']);
+    c.st.surge = { table: t.id, rolls: [], due: true, auto: true };
+    c.dirty();
+    return true;
+  }
+  return !(c.fight && c.st.turn?.used?.surge);
+}
+
+/**
+ * surge {how?, step?}: мастер попросил бросок. 'd20' — к20 после заклинания чародея (раз в ход); число волны (at) — таблица;
  * 'table' — сразу таблица (мастер возвращает «Поток хаоса»: можно, только пока он потрачен).
  * step — по шагам, как за столом (Алексей 2026-12-23: кубик, которого ещё не бросили, не должен ничего показывать):
- * на «1» к100 не бросается сам, волна ждёт в state.surge {due: true}, пока игрок не бросит таблицу ('due').
+ * на числе волны к100 не бросается сам, волна ждёт в state.surge {due: true}, пока игрок не бросит таблицу ('due').
  * @param {Ctx} c @param {any} cmd
  */
 export function surge(c, cmd) {
@@ -59,9 +86,10 @@ export function surge(c, cmd) {
     if (u.surge) c.no('once', 'В этот ход к20 на волну уже бросали: мастер просит не больше раза за ход');
     u.surge = 1;
   }
-  const e = c.dice('1d20', { kind: 'surge', of: 'wild-magic-surge' });
+  const at = t.at ?? 1;
+  const e = c.dice('1d20', { kind: 'surge', of: 'wild-magic-surge', wave: t.at });
   c.out.surge = { d20: e.total, roll: e.id };
-  if (e.total !== 1) return;
+  if (e.total !== at) return;
   if (!cmd.step) { rollTable(c, t, false); return; }
   c.st.surge = { table: t.id, rolls: [], due: true };
   c.out.surge.due = true;
@@ -69,7 +97,7 @@ export function surge(c, cmd) {
 }
 
 /**
- * В начале хода, пока идёт строка «бросать снова каждый ход» (01–02): ещё бросок по таблице; эта строка теперь не в счёт.
+ * В начале хода, пока идёт первая строка, «бросать снова каждый ход»: ещё бросок по таблице; эта строка теперь не в счёт.
  * @param {Ctx} c
  */
 export function surgeTurn(c) {
@@ -94,7 +122,7 @@ function rollTable(c, t, again) {
   /** @type {number[]} */
   const rolls = [];
   for (let i = 0; i < (two ? 2 : 1); i++) rolls.push(c.dice(`1d${t.die}`, { kind: 'surge-table', of: t.id }).total);
-  // «Поток хаоса» возвращает бросок после своего заклинания, а не те, что строка 01–02 велит делать каждый ход
+  // «Поток хаоса» возвращает бросок после своего заклинания, а не те, что первая строка велит делать каждый ход
   if (!again) recharge(c, ['surge']);
   if (!two && !needsN(rowOf(t, rolls[0]))) {
     runRow(c, t, rowOf(t, rolls[0]), rolls[0], {}, again);
@@ -122,13 +150,32 @@ export function pick(c, cmd) {
   const t = c.rules.tables.get(w.table)?.t;
   const row = rowOf(t, cmd.roll);
   const opts = cmd.opts || {};
-  if (needsN(row) && !(Number.isInteger(opts.n) && opts.n >= 0)) {
-    c.no('need', 'Сколько существ в 30 футах получили урон?', { need: { field: 'n', n: 'Сколько существ', from: Array.from({ length: 21 }, (_, i) => i) } });
-  }
+  askN(c, row, opts);
   const was = snap(c);
   delete c.st.surge;
   c.dirty();
   runRow(c, t, row, cmd.roll, opts, !!w.again);
+  count(c, was);
+}
+
+/**
+ * «Укрощённая волна» (умение с hook 'tamed-surge'): исход не бросают, а выбирают, любой, кроме последнего. Кости самого исхода,
+ * второй бросок тоже, игрок бросает. Волна, что уже ждёт броска по таблице, этим и доиграна.
+ * @param {Ctx} c @param {any} opts row — id строки, n — сколько существ, если строке нужно
+ */
+export function tameCheck(c, opts) {
+  const t = tableOf(c), free = t.rows.slice(0, -1), row = free.find((/** @type {any} */ r) => r.id === opts.row);
+  if (c.st.surge && !c.st.surge.due) c.no('wait', 'По таблице уже бросили: выберите, какой бросок взять', { go: 'surge.pick' });
+  if (!row) c.no('need', 'Какой исход случится?', { need: { field: 'row', n: 'Исход', from: free.map((/** @type {any} */ r) => r.id) } });
+  askN(c, row, opts);
+}
+/** @param {Ctx} c @param {any} opts */
+export function tame(c, opts) {
+  const t = tableOf(c), was = snap(c);
+  delete c.st.surge;
+  c.dirty();
+  c.out.surge = { tame: true };
+  runRow(c, t, t.rows.find((/** @type {any} */ r) => r.id === opts.row), undefined, opts, false);
   count(c, was);
 }
 
@@ -169,19 +216,28 @@ function count(c, was) {
 
 /**
  * Доиграть строку таблицы.
- * @param {Ctx} c @param {any} t @param {any} row @param {number} v выпавшее @param {any} opts @param {boolean} again
+ * @param {Ctx} c @param {any} t @param {any} row @param {number | undefined} v выпавшее; нет — исход выбрали, не бросая
+ * @param {any} opts @param {boolean} again
  */
 function runRow(c, t, row, v, opts, again) {
-  c.emit('surge', { roll: v, row: row.id });
+  const own = c.rules.tables.get(t.id)?.owner;
+  const owner = { cls: own?.cls };
+  // второй бросок: какой именно исход у этой строки
+  if (row.sub) {
+    const e = c.dice(`1d${row.sub.die}`, { kind: 'die', of: row.id, owner });
+    c.out.surge = { ...(c.out.surge || {}), up: row.id, die2: e.total };
+    return runRow(c, t, rowOf(row.sub, e.total), v, opts, false);
+  }
+  c.emit('surge', { ...(v === undefined ? {} : { roll: v }), row: row.id });
   /** @type {any} */
-  const out = { roll: v, row: row.id };
+  const out = { ...(v === undefined ? {} : { roll: v }), row: row.id };
   c.out.surge = { ...(c.out.surge || {}), ...out };
   if (again && row.lo === 1) {
     c.out.surge.skip = true; // «бросать снова каждый ход» в повторных бросках ничего не делает
     return;
   }
-  const own = c.rules.tables.get(t.id)?.owner;
-  const owner = { cls: own?.cls };
+  // все исходы другой строки разом
+  for (const x of t.rows.find((/** @type {any} */ r) => r.id === row.every)?.sub.rows || []) addAct(c, { id: x.id, src: 'act', left: x.eff.dur, opts: { self: true } });
   // кость строки: рост, возраст, сколько фламфов, сколько дней
   if (row.roll !== undefined) out.die = c.dice(String(row.roll), { kind: 'die', of: row.id, owner }).total;
   // урон вокруг (существам рядом) и лечение по сумме урона

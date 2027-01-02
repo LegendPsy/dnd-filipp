@@ -5,7 +5,7 @@
 // дикой магии, своё умение. Не меняет ничего — выбора нет, классы названы плашкой: две кнопки с одним делом не стоят рядом.
 import { ABILITY_NAMES } from '../format/dict.js';
 import { clsPerks, ownersOf } from '../core/whose.js';
-import { spellTexts } from '../../texts/ru/spells/index.js';
+import { textsOf } from './texts.js';
 import { modeSwitch } from './modes.js';
 import { signed } from './words.js';
 
@@ -17,7 +17,7 @@ function takes(ctx, rec) {
   const own = JSON.stringify(rec), all = own + JSON.stringify((rec.summon?.creature && ctx.rules.creatures?.get(rec.summon.creature)) || '');
   return {
     atk: own.includes('"atk":') || all.includes('spell.atk'),
-    dc: own.includes('"save":') || own.includes('"saveLater":') || all.includes('spell.dc') || DC_WORDS.test(`${rec.note || ''} ${JSON.stringify(/** @type {any} */ (spellTexts)[rec.id] || '')}`),
+    dc: own.includes('"save":') || own.includes('"saveLater":') || all.includes('spell.dc') || DC_WORDS.test(`${rec.note || ''} ${JSON.stringify(textsOf(ctx.rules).spell(rec.id) || '')}`),
     mod: all.includes('spell.mod') || own.includes('"skill":"cast"'),
   };
 }

@@ -10,6 +10,20 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
+import { makeRules } from '../../engine/format/check.js';
+import { apply } from '../../engine/core/apply.js';
+import { leveler } from '../../engine/create/levelup.js';
+import { rules2014 } from '../../rules/2014/index.js';
+import { newHero, nextLevel } from '../helpers/new-hero.js';
+import { walkLesson } from '../helpers/learn-walk.js';
+
+/** Чародей «Дикой магии» уровня lv. @param {number} lv */
+function sorcerer(lv) {
+  const R = makeRules(rules2014()), L = leveler(R), s = R.subclasses.get('wild-magic');
+  let h = newHero('sorcerer', { sub: 'wild-magic' });
+  while (h.build.lv.length < lv) h = apply(h, { t: 'level.up', entry: nextLevel(L, h, s).entry }, R).hero;
+  return h;
+}
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -23,10 +37,10 @@ after(async () => {
   await server?.close();
 });
 
-/** Лист чародея: состояние поверх обычного, кубики по заказу (номер грани с нуля). @param {any} [state] @param {string} [tab] */
-async function open(state = {}, tab = 'char') {
+/** Лист чародея: состояние поверх обычного, кубики по заказу (номер грани с нуля). @param {any} [state] @param {string} [tab] @param {any} [made] */
+async function open(state = {}, tab = 'char', made = FIXTURE.hero) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const hero = structuredClone(FIXTURE.hero);
+  const hero = structuredClone(made);
   Object.assign(hero.state, state);
   await ctx.addInitScript((h) => {
     /** @type {any} */ (globalThis).APP_STAND_HERO = h;
@@ -141,4 +155,72 @@ test('«Спасброски с помехой» напоминает о себ�
   await two.page.locator('.drawer .ft-note', { hasText: 'спасбросок от этого заклинания с помехой' }).waitFor();
   assert.deepEqual(two.errors, []);
   await two.ctx.close();
+});
+
+// ——— стол «основа 2014, дикая магия 2024» ———
+
+/** Тот же герой за столом, где дикая магия по правилам 2024 года. @param {any} h */
+const at24 = (h) => ({ ...h, house: { ...h.house, mix: { 'sub:wild-magic': '2024' } } });
+const NEXT = at24(FIXTURE.hero);
+
+test('дикая магия 2024: волна на «20», у исхода свой второй бросок, слова и числа свои', async () => {
+  const { ctx, page, errors } = await open({ res: SPENT }, 'char', NEXT);
+  await sheet(page);
+  assert.match(await page.locator('.drawer .sg-way-say').innerText(), /После заклинания чародея с ячейкой/);
+  await feed(page, [1]);
+  await page.click('.drawer .r3-go');
+  await page.locator('.drawer .ft-note', { hasText: 'к20: 1. Волны нет.' }).waitFor();
+  await feed(page, [20]);
+  await page.click('.drawer .r3-go');
+  await page.locator('.drawer .ft-note', { hasText: '20: случается волна дикой магии' }).waitFor();
+  await feed(page, [18, 6]);
+  await page.click('.drawer .go:has-text("Бросить 1к100")');
+  await page.locator('.drawer .sgn[data-row="surge-25"]').waitFor();
+  const d = await page.locator('.drawer .sgn-d').allInnerTexts();
+  assert.deepEqual(d, ['Причуда: на к8 выпало 6', 'Длится: 1 минута']);
+  assert.match(await page.locator('.drawer .sgn').innerText(), /преимущество уже стоит/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('дикая магия 2024: «Поток хаоса» потрачен, и заклинание с ячейкой приводит волну само', async () => {
+  const { ctx, page, errors } = await open({ res: SPENT }, 'fight', NEXT);
+  await page.evaluate(() => { const s = /** @type {any} */ (window).APP_SHEET.ctx; s.play({ t: 'cast', spell: 'magic-missile', slot: 1 }); });
+  await page.locator('.drawer .ft-note', { hasText: '«Поток хаоса» вернулся к вам, и волна пришла сама' }).waitFor();
+  await feed(page, [34]);
+  await page.click('.drawer .r3-go');
+  await page.locator('.drawer .sgn[data-row="surge-71"]').waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('«Укрощённая волна»: исход выбирают из списка, «сколько существ» спрашивают, раз до отдыха', async () => {
+  const { ctx, page, errors } = await open({ hp: { cur: 5, temp: 0 } }, 'char', at24(sorcerer(18)));
+  await sheet(page);
+  await page.click('.drawer .sg-tame');
+  const rows = page.locator('.drawer .pk-row:visible');
+  await rows.first().waitFor();
+  assert.equal(await rows.count(), 24, 'все, кроме последнего');
+  assert.ok(!(await rows.allInnerTexts()).some((t) => /[{}|]/.test(t)), 'в словах строки нет пометок кубиков');
+  const go = page.locator('.drawer .pk-go');
+  assert.equal(await go.isDisabled(), true);
+  await rows.filter({ hasText: 'Некротическая волна' }).click();
+  assert.equal(await go.innerText(), 'Некротическая волна');
+  await go.click();
+  await page.locator('.drawer .sgn-q', { hasText: 'До трёх' }).waitFor();
+  for (let i = 0; i < 2; i++) await page.click('.drawer .k-step[aria-label="Больше на 1"]');
+  assert.equal(await page.locator('.drawer .k-step[aria-label="Больше на 1"]').isDisabled(), true, 'больше трёх нельзя');
+  await feed(page, [6]);
+  await page.click('.drawer .go:has-text("Бросить урон")');
+  await page.locator('.drawer .sgn[data-row="surge-83"]').waitFor();
+  assert.deepEqual(await nums(page), ['Хиты5→23']);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('урок про волну учит тому, как играют за этим столом: 2014 на единице, 2024 на двадцатке', async () => {
+  const slow = await launch({ tray: true, hold: true });
+  const got = await Promise.all([undefined, { house: NEXT.house }].map((who) => walkLesson(slow, server.appUrl, 'surge', { width: 390, height: 780 }, false, who)));
+  await slow.close();
+  assert.deepEqual(got, [[], []]);
 });

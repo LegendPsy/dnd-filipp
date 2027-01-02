@@ -1281,7 +1281,7 @@ export function mountRoll2(app, opts = {}) {
   /** Чем только что изменили лежащий бросок (id умения, «insp-die»): от этого зависит, кто и как ударит кубик. */
   let because = '', shown = '';
   // эффекты броска: лучи, взрывы, звезда вдохновения (roll-fx/)
-  const fx = mountRollFx({ layer, cube: () => cv, tray: () => t3, rules: opts.rules, hop, calm, name: (e) => opts.name?.(e) || '', active: opts.active });
+  const fx = mountRollFx({ layer, cube: () => cv, tray: () => t3, get rules() { return opts.rules; }, hop, calm, name: (e) => opts.name?.(e) || '', active: opts.active });
   let warmed = false;
   /** Стекло стоит за краем экрана, пока идёт подготовка (warm). */
   let parked = false;
@@ -1727,7 +1727,7 @@ export function mountRoll2(app, opts = {}) {
     if (calm()) return;
     const n = /** @type {HTMLElement | null} */ (res.querySelector('.r2-total'));
     if (!n || rolls.length > 1) return;
-    if (rolls[0].crit || (rolls[0].kind === 'surge' && rolls[0].total === 1)) {
+    if (rolls[0].crit || (rolls[0].kind === 'surge' && rolls[0].total === (rolls[0].wave ?? 1))) {
       n.animate([{ transform: 'translateY(-10px) scale(2.1)', opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 190, easing: 'cubic-bezier(.6, 0, .95, .5)' });
       const my = turn;
       setTimeout(() => {

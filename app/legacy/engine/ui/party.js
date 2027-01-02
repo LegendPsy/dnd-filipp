@@ -802,7 +802,7 @@ export function mountParty(app, ctx, link, lay) {
             return;
         if (link.invite)
             invited(link.invite);
-        post.attach({ rules: ctx.rules, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy)
+        post.attach({ get rules() { return ctx.rules; }, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy)
                 paint(); },
             answer: (r) => { take(r); if (r.ok)
                 note = ''; } });

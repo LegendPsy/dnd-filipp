@@ -51,6 +51,10 @@ export function breakConc(c, why) {
   const over = gone.map((/** @type {any} */ a) => effOver(c, a)).reduce((/** @type {any} */ s, /** @type {any} */ x) => ({ ...s, ...x }), {});
   if (why) c.out.concWhy = why;
   c.dirty();
+  // «Аура жизни» держала максимум хитов: он снова меньше, и текущие хиты не выше него
+  const hp = st.hp?.cur ?? 0;
+  hpFit(c, gone);
+  if (st.hp && st.hp.cur < hp) over.hp = hp - st.hp.cur;
   return { conc, acts: gone, ...(Object.keys(over).length ? { over } : {}) };
 }
 
@@ -187,6 +191,7 @@ export function concAfterRoll(c, e) {
     for (const a of acts) c.emit('act.on', { id: a.id });
     e.then.lost = null;
     c.dirty();
+    if (over?.hp) st.hp.cur = Math.min(c.sheet().hp.max, st.hp.cur + over.hp);
   }
   c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
 }

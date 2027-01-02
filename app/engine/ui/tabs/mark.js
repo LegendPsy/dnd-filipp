@@ -9,8 +9,7 @@ import { descSheet } from '../desc.js';
 import { flagSign, foeOf, foesOn, foeName, marksNow, gainWords } from '../foe-mark.js';
 import { OTHER, moveCost } from '../../core/foes.js';
 import { actRec } from '../../core/ctx.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { actText } from '../../../texts/ru/describe.js';
+import { textsOf } from '../texts.js';
 import { noLine } from './fight.js';
 import { COST_WORDS, spellGist } from '../tile.js';
 
@@ -36,7 +35,7 @@ export function markSwitch(ctx, a, now, set, label = 'По кому бьёте')
 /** Карточка метки, которая стоит: на ком она, перенести, снять. @param {any} ctx @param {any} m запись state.act */
 export function markSheet(ctx, m) {
   const spell = m.src === 'spell', rec = actRec(ctx.rules, m), on = foesOn(ctx, m), f = on[0], ref = `${spell ? 'spell' : 'act'}:${m.id}`;
-  const text = spell ? spellTexts[m.id] : actText(rec || m.id);
+  const text = spell ? textsOf(ctx.rules).spell(m.id) : textsOf(ctx.rules).act(rec || m);
   ctx.drawer.push({
     title: rec?.n || m.id, stay: { 'foe.name': 'имя записывается само, когда из поля ушли' }, sub: m.conc ? 'метка стоит · концентрация' : 'метка стоит',
     body: (/** @type {HTMLElement} */ box) => {

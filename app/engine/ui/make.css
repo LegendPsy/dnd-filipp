@@ -37,6 +37,8 @@
 .mk-opts { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
 /* список плиток (picks.js) катается, слова о выбранном стоят под ним на месте; поиск всегда сверху */
 .mk-list { flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 8px; }
+/* галочка строки выходит за её угол: место под неё, чтобы список её не срезал */
+.mk-list .pk-rows { padding: 7px 6px 0 0; }
 .mk-list::-webkit-scrollbar { display: none; }
 .mk-say { flex: none; padding: 9px 12px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); }
 

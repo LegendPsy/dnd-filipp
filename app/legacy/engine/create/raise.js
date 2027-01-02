@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/create/raise.js
 import { apply } from '../core/apply.js';
+import { gmClamp } from '../core/gm.js';
 import { prepPlan } from './prep.js';
 const bare = (hero) => {
     const { portrait: _pic, ...who } = hero.who || {};
@@ -12,10 +13,10 @@ function mark(hero, change) {
     return Object.keys(prefs).length ? { ...rest, prefs } : rest;
 }
 function ruled(base, was) {
-    var _a, _b;
+    var _a, _b, _c;
     const house = { ...(base.house || {}) };
     const from = JSON.parse(was.key).house || {}, now = was.hero.house || {};
-    for (const kind of ['opt', 'rules']) {
+    for (const kind of ['opt', 'rules', 'mix']) {
         const part = { ...(house[kind] || {}) };
         for (const k of new Set([...Object.keys(from[kind] || {}), ...Object.keys(now[kind] || {})])) {
             if (part[k] !== ((_a = from[kind]) === null || _a === void 0 ? void 0 : _a[k]))
@@ -31,6 +32,11 @@ function ruled(base, was) {
             delete house[kind];
     }
     const { house: _was, ...rest } = base;
+    const gm = (_c = was.hero.build) === null || _c === void 0 ? void 0 : _c.gm;
+    if (Array.isArray(gm)) {
+        rest.build = { ...base.build, gm };
+        gmClamp(rest.build, 1);
+    }
     return Object.keys(house).length ? { ...rest, house } : rest;
 }
 export const pack = (base, hero) => ({ key: JSON.stringify(bare(base)), hero: bare(hero) });

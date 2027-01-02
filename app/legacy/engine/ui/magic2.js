@@ -19,6 +19,7 @@ import { partHead } from './heads.js';
 import { petOf, petOnOpen, petSections, petSwitch } from './tabs/drake.js';
 import { lineIcon } from './icons.js';
 import { WARD_HP, wardOf } from '../core/ward.js';
+import { itemCast } from '../core/ready.js';
 import { isDoor } from './own.js';
 const PET_ICON = { 'pet-own': () => lineIcon('tab-fight'), 'pet-re': () => lineIcon('tab-gear'), 'pet-both': () => lineIcon('tab-party'), 'pet-auto': () => tabIcon('feats') };
 const TAB_WORDS = ({ acts: 'Умения', spells: 'Заклинания', items: 'Предметы', feats: 'Особенности' });
@@ -48,7 +49,7 @@ export function magicSections(ctx) {
             offSheet(ctx, h, { no, ...o }); },
         ...(no === 'worn' ? { state: 'действует' } : { lit: false, t: { ...c.t, spent: true } }),
     });
-    const actInfo = (a) => { var _a, _b; return ({ n: actLabel(a), refs: a.spell && a.item ? [`spell:${a.spell}`, `item:${(_a = a.src) === null || _a === void 0 ? void 0 : _a.id}`] : [`act:${a.id}`, ...(a.item ? [`item:${(_b = a.src) === null || _b === void 0 ? void 0 : _b.id}`] : [])], note: a.note }); };
+    const actInfo = (a) => { var _a, _b; return ({ n: actLabel(a), refs: itemCast(a) ? [`spell:${a.spell}`, `item:${(_a = a.src) === null || _a === void 0 ? void 0 : _a.id}`] : [`act:${a.id}`, ...(a.item ? [`item:${(_b = a.src) === null || _b === void 0 ? void 0 : _b.id}`] : [])], note: a.note }); };
     const out = [];
     const actCell = (a, head) => shut(a.no, actInfo(a), {
         t: tileOf(h, { kind: 'act', act: a, head }), cls: 'm2-act',

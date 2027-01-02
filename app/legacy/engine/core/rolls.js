@@ -67,6 +67,8 @@ export function rollInfo(sheet, q) {
             return m[1] === 'save' && (m[2] === 'all' || m[2] === (q.kind === 'conc' ? 'con' : q.ab));
         if (q.kind === 'skill')
             return (m[1] === 'skill' && (m[2] === q.skill || m[2] === `exp.${q.skill}`)) || (m[1] === 'check' && (m[2] === 'all' || m[2] === 'fail' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
+        if (q.kind === 'attack')
+            return m[1] === 'atk' && plusKeys(q).includes(h.k);
         if (q.kind === 'check' || q.kind === 'init')
             return m[1] === 'check' && (m[2] === 'all' || (m[2] === 'fail' && q.kind === 'check') || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
         return false;

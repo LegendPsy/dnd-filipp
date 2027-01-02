@@ -123,6 +123,31 @@ export const actText = (a) => {
   return anyText(a.id) || (src.id ? featureText({ id: src.id, kind: src.kind, cls }) || bySuffix(src.id) : undefined) || (a.note ? { s: a.note } : undefined);
 };
 
+/** Числа, которые в описаниях пишут словами: «дважды», «втрое», «четырьмя». @type {Record<string, RegExp>} */
+const NUM_WORDS = {
+  0: /нол|нул|нет|не /, 1: /один|одн|перв|раз|ещ/, 2: /дв[аеу]|втор|удво|вдвое/, 3: /тр[иёе]/, 4: /четыр/, 5: /пят/, 6: /шест/, 7: /сем|недел/, 8: /вос/, 9: /девят/, 10: /десят/, 24: /сут|день/,
+};
+/** Стоит ли в описании каждое число пояснения: «с 17 уровня», «Сл 15», «1к6». @param {string} note @param {string} text */
+const numsIn = (note, text) => {
+  const t = text.toLowerCase();
+  return [...note.toLowerCase().matchAll(/\d+(?:к\d+)?/g)].every(([x]) => t.includes(x) || NUM_WORDS[x]?.test(t) || (x.startsWith('1к') && t.includes(x.slice(1))));
+};
+
+/**
+ * Что делает именно эта кнопка: её пояснение из правил (note). Нужно окну, когда описание одно на несколько кнопок («Посох силы»)
+ * или в описании нет числа, которое стоит в пояснении. В остальном описание полнее, и повторять за ним нечего: пустая строка.
+ * @param {any} a умение листа @param {string|undefined} note его пояснение в правилах @param {any[]} acts умения того же листа
+ * @param {(a: any) => Text|undefined} [textOf] откуда описание: у записи набора бывают свои слова (engine/ui/texts.js)
+ * @returns {string}
+ */
+export const actLine = (a, note, acts, textOf = actText) => {
+  if (!note || a.spell) return '';
+  const all = (/** @type {any} */ x) => { const t = textOf(x); return t?.f || t?.s || ''; }, text = all(a);
+  const kin = acts.some((x) => x.id !== a.id && !x.spell && x.src?.kind === a.src?.kind && x.src?.id === a.src?.id && all(x) === text);
+  if (text === note || (text && !kin && numsIn(note, `${text} ${textOf(a)?.up || ''}`))) return '';
+  return `${note[0].toUpperCase()}${note.slice(1)}${/[.!?]$/.test(note) ? '' : '.'}`;
+};
+
 /**
  * Коротко и полностью одним списком строк. У вариантов выбора полный текст сам начинается с короткого (picks.js): дважды его не пишем.
  * @param {{s?: string, f?: string}|undefined} t @returns {string[]}

@@ -2,15 +2,8 @@
 // Исходник: engine/ui/desc.js
 import { CONDITIONS, BASIC_ACTS, LANGS, SKILLS, DAMAGE } from '../format/dict.js';
 import { GIFTS } from '../format/gifts.js';
-import { ruleTips } from '../../texts/ru/rules.js';
-import { conditionTexts } from '../../texts/ru/features/conditions.js';
-import { spellTexts } from '../../texts/ru/spells/index.js';
-import { charFeatTexts } from '../../texts/ru/feats/index.js';
-import { raceTexts, raceFeatText } from '../../texts/ru/races/index.js';
-import { backgroundTexts } from '../../texts/ru/backgrounds/index.js';
-import { classAboutTexts, langTexts, damageTexts } from '../../texts/ru/words.js';
-import { itemText } from '../../texts/ru/items/index.js';
-import { featureText, actText, anyText } from '../../texts/ru/describe.js';
+import { langTexts, damageTexts } from '../../texts/ru/words.js';
+import { textsOf } from './texts.js';
 import { spellFacts, roman } from './words.js';
 import { setDescIndex } from './marks.js';
 import { sayMarked } from './tabs/parts.js';
@@ -19,6 +12,7 @@ import { liftText } from './lifts.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
 import { tagEl, factBox } from './nums.js';
+import { tableFoot } from './table.js';
 const full = (t) => (t ? [t.f || t.s || '', t.up || ''].filter(Boolean) : []);
 function all(src) {
     if (!src)
@@ -58,20 +52,20 @@ export function descOf(ctx, ref) {
 function descRaw(ctx, ref) {
     var _a, _b, _c, _d, _e;
     const [k, a = '', b = ''] = String(ref).split(':');
-    const R = (ctx === null || ctx === void 0 ? void 0 : ctx.rules) || {};
+    const R = (ctx === null || ctx === void 0 ? void 0 : ctx.rules) || {}, W = textsOf(R);
     switch (k) {
         case 'rule': {
-            const t = ruleTips[a];
+            const t = W.rule(a);
             return t ? { title: t.n, sub: 'правило', text: t.f } : undefined;
         }
         case 'cond': {
-            const t = conditionTexts[a];
+            const t = W.cond(a);
             const n = (CONDITIONS)[a];
             return t && n ? { title: n, sub: 'состояние', text: t.f || t.s || '' } : undefined;
         }
         case 'spell': {
             const rec = get(R.spells, a);
-            const t = spellTexts[a];
+            const t = W.spell(a);
             if (!t)
                 return undefined;
             const f = rec ? spellFacts(rec) : null;
@@ -86,59 +80,59 @@ function descRaw(ctx, ref) {
             const g = (GIFTS)[a];
             if (!g)
                 return undefined;
-            const own = anyText(a);
+            const own = W.any(a);
             return { title: g.n, sub: g.who, text: [g.note ? `Что это делает с вами: ${g.note}.` : '', ...full(own)].filter(Boolean).join('\n') };
         }
         case 'feat': {
             const rec = get(R.feats, a);
-            const t = charFeatTexts[a] || anyText(a);
+            const t = W.feat(a) || W.any(a);
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: 'черта', text: full(t).join('\n') } : undefined;
         }
         case 'opt': {
             const rec = optRec(R, a);
-            const t = featureText({ id: a, kind: 'option' });
+            const t = W.feature({ id: a, kind: 'option' });
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: 'умение', text: full(t).join('\n') } : undefined;
         }
         case 'cf': {
             const owner = get(R.classes, a) || get(R.subclasses, a);
             const f = ((owner === null || owner === void 0 ? void 0 : owner.feats) || []).find((x) => x.id === b) || get(R.common, b);
-            const t = (get(R.subclasses, a) ? featureText({ id: b, from: a }) : undefined) || featureText({ id: b, cls: (owner === null || owner === void 0 ? void 0 : owner.cls) || a, from: a });
+            const t = (get(R.subclasses, a) ? W.feature({ id: b, from: a }) : undefined) || W.feature({ id: b, cls: (owner === null || owner === void 0 ? void 0 : owner.cls) || a, from: a });
             return t ? { title: (f === null || f === void 0 ? void 0 : f.n) || b, sub: (owner === null || owner === void 0 ? void 0 : owner.n) || 'умение', text: full(t).join('\n') } : undefined;
         }
         case 'rf': {
             const race = get(R.races, a);
             const f = ((race === null || race === void 0 ? void 0 : race.feats) || []).find((x) => x.id === b);
-            const t = raceFeatText(a, b) || anyText(b);
+            const t = W.raceFeat(a, b) || W.any(b);
             return t ? { title: (f === null || f === void 0 ? void 0 : f.n) || b, sub: (race === null || race === void 0 ? void 0 : race.n) || 'раса', text: full(t).join('\n') } : undefined;
         }
         case 'race': {
             const rec = get(R.races, a);
-            const t = raceTexts[a];
+            const t = W.race(a);
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || subRaceName(R, a) || a, sub: 'раса', text: full(t).join('\n') } : undefined;
         }
         case 'bg': {
             const rec = get(R.backgrounds, a);
-            const t = backgroundTexts[a];
+            const t = W.bg(a);
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: 'предыстория', text: full(t).join('\n') } : undefined;
         }
         case 'cls': {
             const rec = get(R.classes, a);
-            const t = classAboutTexts[a];
+            const t = W.cls(a);
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: 'класс', text: full(t).join('\n') } : undefined;
         }
         case 'sub': {
             const rec = get(R.subclasses, a);
-            const t = (rec && featureText({ id: a, cls: rec.cls })) || anyText(a);
+            const t = (rec && W.feature({ id: a, cls: rec.cls })) || W.any(a);
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: ((_a = get(R.classes, rec === null || rec === void 0 ? void 0 : rec.cls)) === null || _a === void 0 ? void 0 : _a.n) || 'подкласс', text: full(t).join('\n') } : undefined;
         }
         case 'item': {
             const rec = get(R.items, a);
-            const t = itemText(a);
+            const t = W.item(a);
             return t ? { title: (rec === null || rec === void 0 ? void 0 : rec.n) || a, sub: 'предмет', text: full(t).join('\n') } : undefined;
         }
         case 'act': {
             const v = (((_b = ctx === null || ctx === void 0 ? void 0 : ctx.sheet) === null || _b === void 0 ? void 0 : _b.acts) || []).find((x) => x.id === a);
-            const t = v ? actText(v) : anyText(a);
+            const t = v ? W.act(v) : W.any(a);
             return t ? { title: (v === null || v === void 0 ? void 0 : v.n) || a, sub: 'умение', text: full(t).join('\n') } : undefined;
         }
         case 'lang': {
@@ -147,7 +141,7 @@ function descRaw(ctx, ref) {
             return t && n ? { title: n, sub: 'язык', text: full(t).join('\n') } : undefined;
         }
         case 'skill': {
-            const t = anyText(a);
+            const t = W.any(a);
             const n = (_c = (SKILLS)[a]) === null || _c === void 0 ? void 0 : _c.n;
             return t && n ? { title: n, sub: 'навык', text: full(t).join('\n') } : undefined;
         }
@@ -158,7 +152,7 @@ function descRaw(ctx, ref) {
         }
         case 'own': {
             const f = (((_d = ctx === null || ctx === void 0 ? void 0 : ctx.sheet) === null || _d === void 0 ? void 0 : _d.feats) || []).find((x) => x.id === b && x.kind === a) || (((_e = ctx === null || ctx === void 0 ? void 0 : ctx.sheet) === null || _e === void 0 ? void 0 : _e.feats) || []).find((x) => x.id === b);
-            const t = featureText(f || { id: b, kind: a });
+            const t = W.feature(f || { id: b, kind: a });
             if (!t)
                 return undefined;
             const owner = f && (get(R.subclasses, f.from) || get(R.classes, f.cls || f.from) || get(R.races, String(f.from || '').split('/')[0]));
@@ -187,7 +181,16 @@ export function descSheet(ctx, ref, act) {
                 box.append(o);
             if ((_a = d.facts) === null || _a === void 0 ? void 0 : _a.length)
                 box.append(factBox(d.facts));
-            sayMarked(box, d.text, { self: ref });
+            const text = document.createElement('div');
+            const say = () => { const t = descOf(ctx, ref); text.replaceChildren(); if (t)
+                sayMarked(text, t.text, { self: ref }); };
+            const foot = tableFoot(ctx, ref, false, say);
+            if (!foot) {
+                sayMarked(box, d.text, { self: ref });
+                return;
+            }
+            say();
+            box.append(text, foot);
         },
     });
 }
@@ -226,62 +229,63 @@ export function nameNode(label, cls = '', inline = false) {
 export const nameTag = (label, cls) => tagEl(label, current.get(String(label).trim().toLowerCase()), cls);
 export function buildIndex(rules) {
     const m = new Map();
+    const W = textsOf(rules);
     const put = (n, ref) => { const k = String(n || '').trim().toLowerCase(); if (k && !m.has(k))
         m.set(k, ref); };
-    for (const [id, t] of Object.entries(ruleTips))
-        put(t.n, 'rule:' + id);
+    for (const t of W.rules())
+        put(t.n, 'rule:' + t.id);
     for (const [id, n] of Object.entries(CONDITIONS))
-        if (conditionTexts[id])
+        if (W.cond(id))
             put((n), 'cond:' + id);
     for (const s of all(rules === null || rules === void 0 ? void 0 : rules.spells))
-        if (spellTexts[s.id])
+        if (W.spell(s.id))
             put(s.n, 'spell:' + s.id);
     for (const b of BASIC_ACTS || [])
         if ((BASIC_TEXT)[b.id])
             put(b.n, 'basic:' + b.id);
     for (const f of all(rules === null || rules === void 0 ? void 0 : rules.feats))
-        if (charFeatTexts[f.id] || anyText(f.id))
+        if (W.feat(f.id) || W.any(f.id))
             put(f.n, 'feat:' + f.id);
     for (const c of all(rules === null || rules === void 0 ? void 0 : rules.classes)) {
-        if (classAboutTexts[c.id])
+        if (W.cls(c.id))
             put(c.n, 'cls:' + c.id);
         for (const f of c.feats || [])
-            if (featureText({ id: f.id, cls: c.id }))
+            if (W.feature({ id: f.id, cls: c.id }))
                 put(f.n, `cf:${c.id}:${f.id}`);
     }
     for (const s of all(rules === null || rules === void 0 ? void 0 : rules.subclasses)) {
-        if (featureText({ id: s.id, cls: s.cls }) || anyText(s.id))
+        if (W.feature({ id: s.id, cls: s.cls }) || W.any(s.id))
             put(s.n, 'sub:' + s.id);
         for (const f of s.feats || [])
-            if (featureText({ id: f.id, cls: s.cls, from: s.id }))
+            if (W.feature({ id: f.id, cls: s.cls, from: s.id }))
                 put(f.n, `cf:${s.id}:${f.id}`);
     }
     for (const o of all(rules === null || rules === void 0 ? void 0 : rules.options))
-        if (featureText({ id: o.id, kind: 'option' }))
+        if (W.feature({ id: o.id, kind: 'option' }))
             put(o.n, 'opt:' + o.id);
     for (const [id, g] of Object.entries(GIFTS))
         put((g).n, 'gift:' + id);
     for (const r of all(rules === null || rules === void 0 ? void 0 : rules.races)) {
-        if (raceTexts[r.id])
+        if (W.race(r.id))
             put(r.n, 'race:' + r.id);
         for (const f of r.feats || [])
-            if (raceFeatText(r.id, f.id))
+            if (W.raceFeat(r.id, f.id))
                 put(f.n, `rf:${r.id}:${f.id}`);
     }
     for (const [id, n] of Object.entries(LANGS))
         if (langTexts[id])
             put((n), 'lang:' + id);
     for (const [id, x] of Object.entries(SKILLS))
-        if (anyText(id))
+        if (W.any(id))
             put((x).n, 'skill:' + id);
     for (const [id, n] of Object.entries(DAMAGE))
         if (damageTexts[id])
             put((n), 'dmg:' + id);
     for (const b of all(rules === null || rules === void 0 ? void 0 : rules.backgrounds))
-        if (backgroundTexts[b.id])
+        if (W.bg(b.id))
             put(b.n, 'bg:' + b.id);
     for (const it of all(rules === null || rules === void 0 ? void 0 : rules.items))
-        if (itemText(it.id))
+        if (W.item(it.id))
             put(it.n, 'item:' + it.id);
     return m;
 }

@@ -183,7 +183,7 @@ export function pickList(id, picks, o = {}) {
             none.hidden = any;
         }, { cls: o.findCls });
         wrap.append(look.el);
-        if (groups.every((g) => g.fold)) {
+        if (!o.seek && groups.every((g) => g.fold)) {
             look.el.hidden = true;
             seek = look.el;
         }

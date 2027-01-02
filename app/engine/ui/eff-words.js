@@ -7,7 +7,7 @@
 
 import { effMods, NOW_MOD } from '../core/gather.js';
 import { condText } from '../core/when.js';
-import { SKILLS, DAMAGE, CONDITIONS } from '../format/dict.js';
+import { SKILLS, DAMAGE, CONDITIONS, SIZES } from '../format/dict.js';
 
 const AB_GEN = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
 const AB_DAT = /** @type {Record<string, string>} */ ({ str: 'Силе', dex: 'Ловкости', con: 'Телосложению', int: 'Интеллекту', wis: 'Мудрости', cha: 'Харизме' });
@@ -78,6 +78,9 @@ function sheetWords(m) {
   if (k === 'speed.walk.add') return `${v} к скорости`;
   if ((r = /^speed\.(fly|swim|climb)$/.exec(k))) return `${({ fly: 'полёт', swim: 'плавание', climb: 'лазание' })[r[1]]}${n ? ` ${n} футов` : ''}`;
   if (k === 'breathe.water') return 'дыхание под водой';
+  if (k === 'size' && n) return 'вы становитесь крупнее на ступень';
+  if (k === 'size' && m.v < 0) return 'вы становитесь мельче на ступень';
+  if (k === 'size.min' && n !== null) return `размер не меньше, чем «${Object.values(SIZES)[n]}»`;
   if (k === 'no.action') return 'нельзя совершать действия';
   if (k === 'no.bonus') return 'нельзя совершать бонусные действия';
   if (k === 'no.reaction') return 'нельзя совершать реакции';

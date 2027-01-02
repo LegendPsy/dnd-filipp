@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rules, D, hero, run, FIGHT, use, act } from './final-kit.js';
-import { onClassList } from '../../engine/format/hero.js';
+import { onList } from '../../engine/format/allow.js';
 import { offers } from '../../engine/core/offers.js';
 import { LAST_SPELLS } from './helpers.js';
 
@@ -25,7 +25,7 @@ test('дунамантия: обе традиции получают все пя
   assert.equal(all.length, 15);
   for (const sub of ['chronurgy-magic', 'graviturgy-magic', 'evocation']) {
     const adds = D(hero('wizard', 5, sub)).spellcasting.find((/** @type {any} */ c) => c.cls === 'wizard').adds;
-    for (const id of all) assert.equal(onClassList(rules.spells.get(id), 'wizard', false, adds), sub !== 'evocation', `${sub}: ${id}`);
+    for (const id of all) assert.equal(onList({}, rules.spells.get(id), 'wizard', adds), sub !== 'evocation', `${sub}: ${id}`);
   }
 });
 

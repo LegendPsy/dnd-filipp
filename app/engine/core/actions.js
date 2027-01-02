@@ -9,7 +9,8 @@ import { ammoFire, ammoNock } from './ammo.js';
 import { compFor } from './comp.js';
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
-import { alwaysPrepared, castOf, maxSpellLvl, offered, onClassList, walkHero } from '../format/hero.js';
+import { alwaysPrepared, castOf, maxSpellLvl, walkHero } from '../format/hero.js';
+import { offered, onList } from '../format/allow.js';
 import { Report } from '../format/check.js';
 import { slotOwn, ritualsOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { defaultWay, hdWays, slotsBack, BACK_WORDS } from './slots.js';
@@ -37,6 +38,7 @@ import { actPick } from './repick.js';
 import { wardCheck, wardOnCast, wardTakes } from './ward.js';
 import { drakeStrike } from './drake.js';
 import { inAttack } from './flow.js';
+import { surgeAfter, tame, tameCheck } from './surge.js';
 import { shadeTake } from './shades.js';
 import { SOULS, soulCheck, soulDrop, soulTake } from './souls.js';
 
@@ -74,6 +76,12 @@ function alive(c) {
   if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if ((st.hp.cur ?? 1) <= 0 && !st.form && !c.sheet().flags.zeroAwake) c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
 }
+
+/** Чей это эффект, по имени для отказа: вещь, заклинание или само умение (внутренний номер на экран не выходит). @param {any} rules @param {string} id */
+const ownerN = (rules, id) => {
+  const x = rules.acts.get(id), o = x?.owner;
+  return (o?.kind === 'item' ? rules.items.get(o.id)?.n : o?.n) ?? x?.a?.n ?? rules.spells.get(id)?.n ?? 'Другое умение';
+};
 
 /** Какая вещь накладывает заклинание (вид умения с листа), или undefined. @param {Ctx} c @param {any} view */
 function thingFrom(c, view) {
@@ -705,7 +713,7 @@ export const HOOK_RUN = {
     check(c, a) {
       const r = c.sheet().res[a.regain.res];
       if (!r) c.no('none', `«${a.n}»: такого запаса у героя нет`);
-      if (r.left >= r.max) c.no('full', `«${r.n}»: запас полон, возвращать нечего`);
+      if (r.left >= r.max) c.no('full', `«${r.n || r.src.n}»: запас полон, возвращать нечего`);
     },
     run(c, a, opts, paid, rolls) {
       const { res } = a.regain;
@@ -973,6 +981,7 @@ export const HOOK_RUN = {
     },
   },
   'tides-of-chaos': {},
+  'tamed-surge': { check: (c, _a, opts) => tameCheck(c, opts), run: (c, _a, opts) => tame(c, opts) },
   // кость умения к уже сделанному броску к20 (opts.roll — номер в журнале): «Любимчик богов» к проваленному спасброску
   // или промаху; «Подчинение удачи» — к чужому броску (его нет в журнале: кость просто бросается), opts.sign −1 — вычесть
   'add-to-roll': {
@@ -1463,6 +1472,8 @@ export function cast(c, cmd) {
   const st = c.st;
   let rec = rules.spells.get(cmd.spell);
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
+  // вещь переносит без ошибки (sure): своей кости заклинания и кнопки «неудача» нет (Раковина телепортации, ОЩ-210)
+  if (c.viaAct?.sure) rec = { ...rec, roll: undefined, eff: undefined };
   alive(c);
   // Подготовка заклинания (PHB, гл. 9): накладывается сейчас, энергия держится концентрацией до условия
   const ready = cmd.ready !== undefined;
@@ -1554,7 +1565,7 @@ export function cast(c, cmd) {
       const prepNow = c.st.prepOpen ? 'Его ещё можно подготовить: день не начался' : 'Подготовьте его после долгого отдыха';
       const prepGo = c.st.prepOpen ? 'prep.set' : 'rest.long';
       if (bookCls) c.no('not-prepared', `«${rec.n}» в книге, но не подготовлено. ${prepNow}${rec.ritual ? ' или наложите ритуалом' : ''}`, { go: prepGo });
-      const prepCls = sh.spellcasting.find((/** @type {any} */ x) => x.prep && onClassList(rec, castOf(rules, x.cls, sh.subs[x.cls])?.list, c.h.house?.opt?.tce === true, x.adds));
+      const prepCls = sh.spellcasting.find((/** @type {any} */ x) => x.prep && onList(c.h, rec, castOf(rules, x.cls, sh.subs[x.cls])?.list, x.adds));
       if (prepCls && sh.book?.[prepCls.cls] && rec.lvl > 0) c.no('not-in-book', `«${rec.n}» нет в книге заклинаний. Перепишите его в книгу, потом подготовьте`, { go: 'book.copy' });
       if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. ${prepNow}`, { go: prepGo });
       c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
@@ -1657,7 +1668,7 @@ export function cast(c, cmd) {
   }
   if (metaActs.filter((m) => !m.raw.combo).length > 1) c.no('meta-one', 'К одному заклинанию — один вариант метамагии (Усиленное можно вместе с другим)');
   const lone = metaActs.length ? (st.act || []).find((/** @type {any} */ x) => { const e = actRec(rules, x)?.eff; return e?.alone && (e.alter || []).some((/** @type {any} */ al) => fits(al.if)); }) : undefined;
-  if (lone) c.no('alone', `«${rules.acts.get(lone.id)?.owner?.n ?? lone.id}» уже меняет это заклинание, вместе с метамагией нельзя. Уберите метамагию`);
+  if (lone) c.no('alone', `«${ownerN(rules, lone.id)}» уже меняет это заклинание, вместе с метамагией нельзя. Уберите метамагию`);
   for (const { raw } of metaActs) {
     for (const al of raw.alter || []) {
       if (al.k === 'time') time = al.v;
@@ -2154,8 +2165,8 @@ export function cast(c, cmd) {
   if (durMul !== 1) out.dur = dur;
   if (time !== rec.time) out.time = time;
   if (maxDmg) out.max = true;
-  // волна дикой магии: мастер может попросить к20 (заклинание чародея 1 круга и выше, раз в ход)
-  if (!surge && rec.lvl >= 1 && entry?.cls === 'sorcerer' && sh.hooks?.['wild-surge'] && !(c.fight && st.turn?.used?.surge)) out.surgeAsk = true;
+  // волна дикой магии: после заклинания чародея бросают к20, или она приходит сама (surge.js)
+  if (!surge && entry?.cls === 'sorcerer' && surgeAfter(c, rec, via === 'slot' || via === 'pact' || !!entry.pact)) out.surgeAsk = true;
   // подготовленное своё уже дало при накладывании: выпустить — не наложить снова
   if (!c.viaAct?.held) wardOnCast(c, rec, slot);
   c.out.cast = out;
@@ -4136,7 +4147,7 @@ export function use(c, cmd, redo = false) {
   const gun = cannonFor(c, raw, opts);
   // одно заклинание меняет что-то одно из семьи (кристаллы разума)
   const alone = raw.eff?.alone && (st.act || []).find((/** @type {any} */ x) => x.id !== raw.id && actRec(c.rules, x)?.eff?.alone === raw.eff.alone);
-  if (alone) c.no('alone', `Одно заклинание меняет только один кристалл, а «${c.rules.acts.get(alone.id)?.owner?.n ?? alone.id}» уже ждёт. Сначала наложите заклинание или закончите его в «Действует сейчас»`, { go: 'act.end' });
+  if (alone) c.no('alone', `Одно заклинание меняет только один кристалл, а «${ownerN(c.rules, alone.id)}» уже ждёт. Сначала наложите заклинание или закончите его в «Действует сейчас»`, { go: 'act.end' });
   // мистическим делают доспех, который сейчас на герое
   if (raw.eff?.suit && !wornArmor(c.h)) c.no('need-armor', `«${name}» делают из доспеха, который на вас. Наденьте его в «Экипировке»`, { go: 'item.wear' });
   const joined = c.fight && st.turn.me && joinsAt(raw, sh, view) && raw.joins.includes(st.turn.used?.[byKey]);
@@ -4471,7 +4482,7 @@ export function use(c, cmd, redo = false) {
   if (raw.spell) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, cls: owner.cls, item: view?.item, ofItem: view?.src?.kind === 'item', thing: thingFrom(c, view), worn: raw.worn ? raw.id : undefined, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, cls: owner.cls, item: view?.item, ofItem: view?.src?.kind === 'item', thing: thingFrom(c, view), worn: raw.worn ? raw.id : undefined, sure: raw.sure, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
     // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
     // выбор, который сделала сама вещь (жаровня вызывает только огненного элементаля): raw.set
     cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });
@@ -4787,7 +4798,7 @@ function scrollPlan(c, raw, view, opts) {
   }
   const rec = rules.spells.get(id);
   if (!rec || rec.lvl !== raw.scroll) c.no('bad', raw.scroll ? `На этом свитке заклинание ${raw.scroll} круга` : 'На этом свитке заговор');
-  const mine = sh.spellcasting.filter((/** @type {any} */ x) => onClassList(rec, castOf(rules, x.cls, sh.subs[x.cls])?.list, c.h.house?.opt?.tce === true, x.adds));
+  const mine = sh.spellcasting.filter((/** @type {any} */ x) => onList(c.h, rec, castOf(rules, x.cls, sh.subs[x.cls])?.list, x.adds));
   // вор и изобретатель (x.anyitem) не смотрят на список класса; без своей магии проверка — голый к20
   if (!mine.length && sh.x?.anyitem) mine.push(...(sh.spellcasting.length ? sh.spellcasting : [{ mod: 0 }]));
   if (!mine.length) c.no('unreadable', `«${rec.n}» нет в списках заклинаний ваших классов: для вас это нечитаемая шифровка. Отдайте свиток тому, чей это список`);

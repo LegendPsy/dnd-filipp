@@ -3,6 +3,7 @@
 import * as D from '../format/dict.js';
 import { derive } from './derive.js';
 import { naturalSlot } from './wear.js';
+import { condsText } from './when.js';
 const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.natural', 'ac.min']);
 const HARD_KEYS = new Set(['dis.attacked', 'noadv.attacked']);
 const hasKey = (mods, keys) => (mods || []).some((m) => m && typeof m.k === 'string' && keys.has(m.k));
@@ -27,7 +28,7 @@ const IF_WORDS = {
     conc: 'пока держите концентрацию',
 };
 export function acUps(hero, rules, sheet = derive(hero, rules)) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const now = sheet.ac;
     const ups = [];
     const st = hero.state || {};
@@ -158,6 +159,12 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
             seen.add(`f:${f.id}`);
             ups.push({ kind: 'when', id: f.id, n: f.n, src: { kind: f.kind, id: f.id, n: f.n }, ac: null, plus: typeof m.v === 'number' ? m.v : undefined, note: IF_WORDS[m.if] || 'при особом условии' });
         }
+    }
+    for (const h of sheet.hints || []) {
+        if (h.k !== 'ac' || !((_k = h.ask) === null || _k === void 0 ? void 0 : _k.length) || seen.has(`f:${(_l = h.src) === null || _l === void 0 ? void 0 : _l.id}`))
+            continue;
+        seen.add(`f:${(_m = h.src) === null || _m === void 0 ? void 0 : _m.id}`);
+        ups.push({ kind: 'when', id: (_o = h.src) === null || _o === void 0 ? void 0 : _o.id, n: (_p = h.src) === null || _p === void 0 ? void 0 : _p.n, src: h.src, ac: null, plus: sheet.valueOf(h), note: condsText(h.ask).join(' и ') });
     }
     return { now, ups };
 }

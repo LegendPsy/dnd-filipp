@@ -3,12 +3,14 @@
 //  — все 156 упорядоченных пар классов, и по три-четыре класса: хиты, кости хитов, бонус мастерства, спасброски, ячейки,
 //    магия договора, число атак, владения второго класса;
 //  — повторное владение, которое пришло вторым классом или на новом уровне: вместо него берут другое;
-//  — требования 13: и новому классу, и прежнему; книги, навсегда поднявшие характеристику, считаются;
+//  — требования 13: и новому классу, и прежнему; книги, навсегда поднявшие характеристику, считаются; мастер может
+//    разрешить класс и так («Мастер разрешил», решение cls), и передумать — взятые уровни от этого не ломаются;
 //  — короткий отдых: какие кости хитов бросить, выбирает игрок.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
+import { gmView } from '../../engine/core/gm.js';
 import { checkCommand } from '../../engine/format/messages.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { leveler } from '../../engine/create/levelup.js';
@@ -177,6 +179,57 @@ test('требования 13: сказано, чего не хватает и �
   // то же говорит ядро
   const e = { cls: 'cleric', hp: 'avg', picks: {} };
   assert.ok(play(h({ wis: 10 }), { t: 'level.up', entry: e }).no);
+});
+
+/** Мастер разрешил (v 1) или передумал (v 0) пускать в класс без 13. @param {string} id @param {number} [v] */
+const allow = (id, v = 1) => ({ t: 'gm.set', k: 'cls', id, v });
+/** Лист числами и списками, без самих решений мастера: сравнить два листа. @param {any} h */
+const sheetOf = (h) => JSON.stringify(D(h), (k, v) => (k === 'gm' || k === 'changes' || typeof v === 'function' ? undefined : v instanceof Map || v instanceof Set ? [...v] : v));
+
+test('мастер разрешил класс и так: открылся он один, уровень берётся, герой верен — каждый из 13 классов и первым, и вторым', () => {
+  const base = { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
+  const ok = (/** @type {any} */ h) => L.classes(h).filter((o) => o.ok).map((o) => o.id);
+  for (const [i, cls] of CLS.entries()) {
+    const two = CLS[(i + 1) % CLS.length], n = `${cls} + ${two}`;
+    const one = mixHero(L, [[byCls(cls)[0], 1]], { base });
+    assert.deepEqual(ok(one), [cls], `${cls}: характеристик не хватает ни на один`);
+    assert.ok(L.classes(one).slice(1).every((o) => o.gm === 'may' && o.why), `${cls}: про каждый сказано, чего не хватает`);
+    const yes = play(one, allow(two)).hero;
+    assert.deepEqual(ok(yes), [cls, two]);
+    assert.equal(L.classes(yes).find((o) => o.id === two)?.gm, 'gave');
+    assert.equal(L.classes(yes).off, 'own', 'остальным по-прежнему нельзя');
+    assert.equal(sheetOf(yes), sheetOf(one), `${n}: чисел листа разрешение не меняет`);
+    const { entry, no } = nextLevel(L, yes, { id: byCls(two)[0], cls: two });
+    assert.ok(entry, `${n}: ${no}`);
+    assert.ok(play(one, { t: 'level.up', entry }).no, `${n}: без слова мастера ядро не пускает`);
+    const r = play(yes, { t: 'level.up', entry });
+    assert.equal(r.no, undefined, `${n}: ${r.no?.n}`);
+    assert.deepEqual(checkHero(r.hero, R), [], n);
+    assert.deepEqual(play(yes, allow(two, 0)).hero, one, `${n}: передумал раньше, чем взяли, — записи как не было`);
+  }
+  for (const bad of [allow('nope'), allow('wizard', 2), allow('wizard', -1)]) assert.ok(play(mixHero(L, [['champion', 1]]), bad).no, JSON.stringify(bad));
+});
+
+test('разрешение забрали, когда уровень уже взят: уровень остаётся, а требование снова держит следующие классы', () => {
+  const h = mixHero(L, [['champion', 3]], { base: { int: 10 } });
+  const of = (/** @type {any} */ x, /** @type {string} */ id) => L.classes(x).find((o) => o.id === id);
+  const up = (/** @type {any} */ x) => play(x, { t: 'level.up', entry: nextLevel(L, x, { id: 'school-of-evocation', cls: 'wizard' }).entry }).hero;
+  const two = up(play(h, allow('wizard')).hero);
+  assert.deepEqual(two.build.lv.map((/** @type {any} */ e) => e.cls), ['fighter', 'fighter', 'fighter', 'wizard']);
+  assert.equal(of(two, 'bard')?.ok, true, 'Интеллект волшебника больше никого не держит');
+  for (const cmd of [allow('wizard', 0), { t: 'gm.reset' }]) {
+    const off = play(two, cmd).hero;
+    assert.deepEqual(checkHero(off, R), []);
+    assert.deepEqual(off.build.lv, two.build.lv);
+    assert.deepEqual(off.build.gm.map((/** @type {any} */ g) => [g.v, g.at]), [[1, 3], [0, 4]], 'остаётся история: разрешил на 3, передумал на 4');
+    assert.deepEqual(gmView(off, R).list, [], 'отличий от правил нет');
+    assert.equal(of(off, 'bard')?.why, 'Требование есть и у своего класса. «Волшебник»: Интеллект 13 (у вас 10).');
+    assert.equal(up(off).build.lv.length, 5, 'взятый класс растёт дальше');
+  }
+  // уровень отменили: слово мастера в силе, взять его можно снова
+  const back = play(two, { t: 'level.down' }).hero;
+  assert.equal(of(back, 'wizard')?.ok, true);
+  assert.deepEqual(up(back).build.lv, two.build.lv);
 });
 
 test('книга, навсегда поднявшая Мудрость, открывает жреца', () => {

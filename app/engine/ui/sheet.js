@@ -6,6 +6,7 @@ import { remindRoll } from './remind.js';
 import { skinClass } from './skin.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
+import { tableOf } from '../format/allow.js';
 import { journal, play } from '../core/journal.js';
 import { cryptoSource, uniform } from '../core/dice.js';
 import { mountRefuse } from './refuse.js';
@@ -102,6 +103,7 @@ import { covered } from './covers.js';
  * @property {(from?: HTMLElement | null, n?: number) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется; n — взятый уровень, на котором меняют выбранное
  * @property {Raise} [raise]  герой ещё создаётся: уровни идут подряд до выбранного (create/raise.js)
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
+ * @property {'roll' | 'level' | 'surge' | undefined} unfinished  что начато и ещё не кончено: правила стола при этом не меняют (table.js)
  * @property {() => void} levelUndone  уровень отменили в «Пути героя»: окно уровня начнёт с его выборов (они в записи героя)
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок; внутри урока его нет
@@ -173,7 +175,8 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  */
 export function mountSheet(root, opts) {
   enablePress(document);
-  const rules = opts.rules;
+  /** Правила стола этого героя: меняются вместе с ним (table.set, «Отменить», герой с другого устройства). @type {any} */
+  let rules = opts.rules;
   let j = opts.journal || journal(opts.hero);
   let adv = 0;
   let tab = TABS.some((t) => t.id === opts.tab) ? /** @type {string} */ (opts.tab) : 'char';
@@ -276,7 +279,7 @@ export function mountSheet(root, opts) {
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
   /** Лист нового героя оживает («Герой готов»): перерисовать его посреди сцены значит показать всё разом. */
   const borning = () => app.dataset.live === born.id;
-  const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet, after: (/** @type {HTMLElement} */ box, /** @type {any} */ e) => remindRoll(ctx, box, e) }));
+  const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, get rules() { return rules; }, name: rollTitle, quiet, after: (/** @type {HTMLElement} */ box, /** @type {any} */ e) => remindRoll(ctx, box, e) }));
   // Окно бросков и сцена кубиков готовятся заранее, в свободные минуты после показа листа, по шагу
   // за раз. Раньше всё это (программы видеокарты, картинка цифр, память холста во весь экран) делалось в миг первого
   // нажатия на бросок: первый бросок запинался на десятые доли секунды. Игрок нажал раньше — бросок идёт как шёл.
@@ -332,9 +335,11 @@ export function mountSheet(root, opts) {
     if (finger || roll2?.isOpen || drawer.open || app.querySelector('.app-notice:not(.is-off), .drawer-layer .drawer.is-in')) { setTimeout(surgeWatch, 160); return; }
     surgeOf = null;
     // прошлая волна не доиграна: новая не бросается поверх, карточка напоминает про неё
-    if (surgeWay() === 'ask' || j.hero.state?.surge) { surgeOpen(ctx, true); return; }
+    if (surgeWay() === 'ask' || j.hero.state?.surge) { surgeOpen(ctx, !j.hero.state?.surge); return; }
     rollWin().alone(() => ctx.play({ t: 'surge', how: 'd20', step: true }), () => { draw(); if (j.hero.state?.surge?.due) surgeOpen(ctx, false); });
   };
+  /** Команды, после которых идёт уже другой ход: кубики, увиденные до отмены, к нему не относятся. */
+  const MOVES_ON = /^(turn|rest|time)\.|^fight\.(start|end)$/;
   /** Команды, с которых начинается применение. */
   const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use', 'surge', 'surge.pick']);
   // СДЕЛАЛ ДЕЛО, И ОКНО УШЛО САМО (Алексей 2026-12-23: «я хочу, чтобы все после использования закрывались»; 2026-12-25:
@@ -510,7 +515,16 @@ export function mountSheet(root, opts) {
     return t.hidden ? Infinity : t.clientWidth - 4;
   });
 
-  let sheet = derive(j.hero, rules);
+  /** Справка по нажатию знает правила стола: сменились — словарь собирается заново. @type {() => void} */
+  let learnNames = () => {};
+  /** Лист героя по правилам его стола. */
+  const know = () => {
+    const was = rules;
+    rules = tableOf(opts.rules, j.hero);
+    if (was !== rules) learnNames();
+    return derive(j.hero, rules);
+  };
+  let sheet = know();
   /** Команды шагов журнала (для подписи «отменить что»): идут вровень с j.past; шаги до открытия листа неизвестны. */
   /** @type {any[]} */
   let steps = [];
@@ -553,7 +567,8 @@ export function mountSheet(root, opts) {
   const ctx = {
     get sheet() { return sheet; },
     get hero() { return j.hero; },
-    rules,
+    get rules() { return rules; },
+    get unfinished() { return roll2?.isOpen ? 'roll' : ctx.levelBegun() ? 'level' : j.hero.state?.surge ? 'surge' : undefined; },
     get adv() { return adv; },
     drawer,
     setAdv(v) { adv = v; draw(); },
@@ -582,6 +597,7 @@ export function mountSheet(root, opts) {
           useSee.observe(flowEl, { attributes: true, attributeFilter: ['data-pend'] });
         }
         if (hasDice(r.events)) diceN++;
+        if (MOVES_ON.test(cmd.t)) memo = null;
         const leave = card ? leaveAfter(cmd, r, hasDice(r.events), card, holdWhy) : 'окна нет';
         if (leave === LEAVE) {
           if (hasDice(r.events)) usedCard = true; else closeUsed();
@@ -590,14 +606,14 @@ export function mountSheet(root, opts) {
         if (cmd.t === 'undo') steps = steps.slice(0, Math.max(0, steps.length - (before.past.length - j.past.length)));
         else if (r.step) steps = [...steps, cmd].slice(-j.past.length);
         const sheetWas = sheet;
-        sheet = derive(j.hero, rules);
+        sheet = know();
         live.did(cmd, hasDice(r.events));
         const rode = rider(cmd, hasDice(r.events), rules);
         if (rode) live.did(rode);
         glass.take(j.hero, cmd.t === 'undo');
         panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
         pipsLive(app, cmd);
-        if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
+        if (r.out?.cast?.surgeAsk && (surgeWay() !== 'self' || j.hero.state?.surge?.auto)) { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
         magic?.refresh();
         const win = rollWin();
         if (cmd.t !== 'undo' && win.again(r.events || [], cmd)) {
@@ -714,7 +730,8 @@ export function mountSheet(root, opts) {
   };
   // справка по нажатию (desc.js): названия в тексте узнаются, шторка знает лист
   drawer.bind(ctx);
-  bindDesc(ctx);
+  learnNames = () => { bindDesc(ctx); };
+  learnNames();
   // отказ ядра всегда виден: записка и рамка на том, что мешает (refuse.js)
   mountRefuse(app, ctx);
   // название или состояние вне шторки (на вкладке, в боковых шторках): описание открывается шторкой листа
@@ -740,7 +757,7 @@ export function mountSheet(root, opts) {
     adopt(j2, cmds) {
       const before = { hero: j.hero, sheet };
       j = j2;
-      sheet = derive(j.hero, rules);
+      sheet = know();
       if (!app.isConnected) return; // поверх идёт урок: лист покажет нового героя, когда вернётся
       for (const cmd of cmds) {
         live.did(cmd);
@@ -820,14 +837,14 @@ export function mountSheet(root, opts) {
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   warmPics();
   learnKin(rules); // у вещей рисунок один на род дела: какой вещи какой, видно из правил
-  const live = mountLive(app, { free, rules, effects: EFFECTS });
+  const live = mountLive(app, { free, rules: () => rules, effects: EFFECTS });
   // действует и кончилось: материал внутри плитки (live/glass.js)
   const glass = mountGlass(app);
   // рисунки эффектов этого героя собираются заранее, пока лист просто открыт (live/prepare.js)
   const prepare = mountPrepare(app, free);
   // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
   const panelLive = mountPanelLive(app, {
-    rules, wide: () => !!wide(),
+    rules: () => rules, wide: () => !!wide(),
     panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
     busy: () => !!roll2?.isOpen || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
     // у события большой эффект на самом листе (призвали, вылечились). Шторка стоит: своя плитка отвечает сразу ('both'), а
@@ -853,7 +870,7 @@ export function mountSheet(root, opts) {
   const pages = mountWide(app, ctx, { pane, bar, side, magic, tabs: TABS, tabBtns, tabOf: () => tab, setTab: (id) => { tab = id; draw(); }, redraw: () => { draw(); refit(); } });
   let shownSet = '';
   function draw() {
-    sheet = derive(j.hero, rules);
+    sheet = know();
     glass.take(j.hero);
     prepare(j.hero, sheet);
     if (hush) { late = true; return; }
@@ -953,6 +970,8 @@ export function mountSheet(root, opts) {
   // убранный кубик возвращается тем же числом своему же броску.
   // Память живёт, пока окно бросков не закрыли после броска («Готово», ответ «Мимо»). Переброс и Везунчик «после броска» —
   // новый кубик: память им не даётся.
+  // И живёт только в том же ходу: пошёл другой ход, начался или кончился бой, прошёл отдых или время — та же атака теперь
+  // другая, и кубик у неё новый (MOVES_ON). Раньше отменённая единица возвращалась и в следующем раунде (СМ-8).
   /** @typedef {Map<string, Record<number, number[]>>} Facts бросок («attack|scorching-ray|#1») → грани → числа по порядку */
   /** @type {Facts | null} числа, что лежали на столе до «Назад» или «Отменить всё» */
   let memo = null;
@@ -1221,7 +1240,7 @@ export function mountSheet(root, opts) {
       memo = s ? memoOf(s) : null;
       j = caught(u.base);
       steps = u.steps;
-      sheet = derive(j.hero, rules);
+      sheet = know();
       advAuto(u.adv0 ?? adv);
       keep();
       magic?.refresh();
@@ -1251,7 +1270,7 @@ export function mountSheet(root, opts) {
     memo = memoOf(s);
     j = caught(s.base);
     steps = s.steps;
-    sheet = derive(j.hero, rules);
+    sheet = know();
     advAuto(s.adv0 ?? adv);
     keep();
     magic?.refresh();
@@ -1275,7 +1294,7 @@ export function mountSheet(root, opts) {
     }
     j = caught(p.base);
     steps = p.steps;
-    sheet = derive(j.hero, rules);
+    sheet = know();
     advAuto(p.adv0 ?? adv);
     keep();
     magic?.refresh();
@@ -1357,7 +1376,7 @@ export function mountSheet(root, opts) {
     }
     j = r.journal;
     steps = [...spec.steps, ...did, ...(r.step ? [cmd2] : [])].slice(-j.past.length);
-    sheet = derive(j.hero, rules);
+    sheet = know();
     const own = addedTo(change.add, spec);
     if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }
     magic?.refresh();
@@ -1389,7 +1408,7 @@ export function mountSheet(root, opts) {
       memo = new Map(x.facts);
       j = caught(x.base);
       steps = [];
-      sheet = derive(j.hero, rules);
+      sheet = know();
       advAuto(x.adv);
       keep();
       magic.refresh();
@@ -1415,7 +1434,7 @@ export function mountSheet(root, opts) {
     useRun = null;
     left?.clear();
     usedCard = false;
-    sheet = derive(j.hero, rules);
+    sheet = know();
     if (!app.isConnected) return; // поверх идёт урок: лист покажет нового героя, когда вернётся
     party.touch();
     magic.refresh();

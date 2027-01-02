@@ -93,7 +93,7 @@ function partSheet(ctx, part) {
         if (l.length) {
             box.append(head('Что вложить'), rows(l.map((o) => {
                 const x = list.find((y) => y.inf === o.id);
-                return row(shortN(o), '', x ? `сейчас ${inWhere(ctx, x)}` : optText(o.id).s || '', () => infuseOne(ctx, o, part), x ? 'is-on' : '');
+                return row(shortN(o), '', x ? `сейчас ${inWhere(ctx, x)}` : optText(ctx, o.id).s || '', () => infuseOne(ctx, o, part), x ? 'is-on' : '');
             })));
         }
         else
@@ -105,7 +105,7 @@ export function infuseOne(ctx, o, part) {
     const deed = deedOf(o), aid = deed.id, { list, max, free } = infusions(ctx.hero, ctx.rules, ctx.sheet), used = list.find((x) => x.id === aid);
     win(ctx, shortN(o), used ? `вложено: ${low(whereOf(ctx, used))}` : 'вливание', (box, top, out) => {
         var _a, _b;
-        const t = optText(o.id);
+        const t = optText(ctx, o.id);
         sayMarked(box, t.f || t.s || '');
         if (t.up)
             sayMarked(box, t.up);
@@ -150,6 +150,6 @@ export function infuseOnItem(ctx, box, it) {
         return;
     box.append(head(l.length > 1 ? 'Вливания' : 'Вливание'), rows(l.map((x) => {
         const o = optOf(ctx, x.inf);
-        return row(shortN(o), x.opts.part ? low((ARMOR_PARTS)[x.opts.part]) : '', (optText(o.id).s || '') + idleWord(ctx, x), () => infuseOne(ctx, o), 'is-on');
+        return row(shortN(o), x.opts.part ? low((ARMOR_PARTS)[x.opts.part]) : '', (optText(ctx, o.id).s || '') + idleWord(ctx, x), () => infuseOne(ctx, o), 'is-on');
     })));
 }

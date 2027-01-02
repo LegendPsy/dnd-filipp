@@ -13,7 +13,7 @@
 //
 // <папка> — местная копия справочника: git clone --depth 1 https://github.com/5etools-mirror-3/5etools-src
 // Книжный текст печатается только на экран. В репозиторий его класть нельзя.
-import { rules2014 } from '../rules/2014/index.js';
+import { tableRules } from '../rules/table.js';
 import { appRows, print, flat, SECTIONS, MARKS } from './ledger/app.js';
 import { bookRows } from './ledger/books.js';
 import { pair } from './ledger/pair.js';
@@ -32,7 +32,7 @@ const src = opt('src'), note = opt('note'), marks = opt('marks') || MARKS, book 
 const all = flag('all'), sus = flag('sus');
 const [cmd, ...rest] = args;
 
-const app = appRows(rules2014());
+const app = appRows(tableRules());
 const byKey = new Map(app.map((r) => [r.key, r]));
 const led = readLedger();
 /** @param {string} text @returns {never} */

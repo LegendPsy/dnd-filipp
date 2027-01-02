@@ -11,9 +11,7 @@
 // Экран ничего не считает: что действует, лежит в hero.state, закончить — командой ядра.
 
 import { CONDITIONS, DAMAGE, GIFTS } from '../format/dict.js';
-import { conditionTexts, condGist } from '../../texts/ru/features/conditions.js';
-import { spellTexts } from '../../texts/ru/spells/index.js';
-import { actText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { markedBy } from '../core/foes.js';
 import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
 import { entryOf } from '../core/whose.js';
@@ -21,7 +19,7 @@ import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js'
 import { el, say, sayMarked } from './tabs/parts.js';
 import { softBtn } from './kit.js';
 import { actName, beadNow, concRings, concWords, giftShort, leftWords, onMeTagShort, zoneRow } from './tabs/fight.js';
-import { EXH_STEPS } from './tabs/character.js';
+import { exhWords } from './tabs/character.js';
 import { actRef, descLink } from './desc.js';
 import { effSays, effWords, saidIn } from './eff-words.js';
 import { VESSEL } from '../core/vessel.js';
@@ -48,9 +46,6 @@ const SIDES = /** @type {const} */ ([[['hold', 'Держу'], ['good', 'Помо
 const cap = (/** @type {string} */ t) => t.replace(/^./, (c) => c.toUpperCase());
 /** Срок для плитки: «1 минута», «до следующего броска»; срока словами нет — пусто. @param {string|undefined} t */
 const leftShort = (t) => (!t || t === 'special' || t === 'inst' ? '' : SPAN_WORDS[t] || span(t));
-
-/** Что добавила последняя ступень истощения, коротко для плитки. */
-const EXH_SHORT = ['помеха проверкам', 'скорость пополам', 'помеха броскам', 'хиты пополам', 'скорость 0', 'смерть'];
 
 /** К чему прибавляется кость или число частых даров. @type {Record<string, string>} */
 const GIVE_TO = { 'aura-of-protection': 'к спасброскам', 'flash-of-genius': 'к броску', 'emboldening-bond': 'к броску' };
@@ -136,15 +131,15 @@ function actItem(ctx, a) {
     ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
     : (rec?.eff?.many && way) || cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || (a.src === 'item' && rec?.n) || '';
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
-    : sp ? (UP_WHAT[spell]?.(a.slot || sp.lvl) || spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
-      : giveWords(ctx, a, rec) || (a.src === 'act' ? actText(a.id)?.s : '') || '';
+    : sp ? (UP_WHAT[spell]?.(a.slot || sp.lvl) || textsOf(ctx.rules).spell(spell)?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
+      : giveWords(ctx, a, rec) || (a.src === 'act' ? textsOf(ctx.rules).act(a)?.s : '') || '';
   const bead = !other && (rec?.hook === 'bead' || rec?.hook === 'contingency') && a.opts?.spell ? beadNow(ctx, a.opts.spell) : null;
   /** @type {NowItem} */
   const it = {
     key: `act:${a.id}${same ? `:${at}` : ''}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
-    facts: [leftShort(a.left) ? leftWords(a.left) : '', !other && sp?.lvl && a.slot > sp.lvl && !UP_WHAT[spell] && spellTexts[spell]?.up ? `наложено ячейкой ${roman(a.slot)} круга. ${spellTexts[spell].up.replace(/\.$/, '')}` : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+    facts: [leftShort(a.left) ? leftWords(a.left) : '', !other && sp?.lvl && a.slot > sp.lvl && !UP_WHAT[spell] && textsOf(ctx.rules).spell(spell)?.up ? `наложено ячейкой ${roman(a.slot)} круга. ${String(textsOf(ctx.rules).spell(spell)?.up).replace(/\.$/, '')}` : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
     acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',
@@ -203,7 +198,7 @@ function condItem(ctx, c) {
   /** @type {NowItem} */
   const it = {
     key: `cond:${c.id}${twin ? `:${c.by}` : ''}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, ref: `cond:${c.id}`,
-    ic: 'cond', gist: c.id === 'poisoned' && c.by ? c.by : condGist[c.id] || '', left: leftShort(c.left), what: c.id === 'prone' ? proneWords(ctx.sheet, conditionTexts[c.id]?.s || '') : conditionTexts[c.id]?.s || '',
+    ic: 'cond', gist: c.id === 'poisoned' && c.by ? c.by : textsOf(ctx.rules).condGist(c.id), left: leftShort(c.left), what: c.id === 'prone' ? proneWords(ctx.sheet, textsOf(ctx.rules).cond(c.id)?.s || '') : textsOf(ctx.rules).cond(c.id)?.s || '',
     // чем это кончается, говорит само заклинание: спасбросок в конце хода, урон будит
     facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : '', c.sp ? ctx.rules.spells.get(c.sp)?.on?.note || '' : ''].filter(Boolean), acts: [],
   };
@@ -250,9 +245,10 @@ export function nowList(ctx) {
       acts: [{ n: 'Снять', run: (tell) => { const r = ctx.play({ t: 'ill.off', n }); tell(r.no ? r.no.n : `«${n}» снята.`); } }] });
   }
   if (st.exh) {
+    const say = exhWords(ctx.rules, st.exh);
     out.push({
-      key: 'exh', grp: 'bad', n: `${CONDITIONS.exhaustion} ${st.exh}`, ref: 'cond:exhaustion', ic: 'cond', gist: EXH_SHORT[st.exh - 1], left: '',
-      what: `${cap(EXH_STEPS.slice(0, st.exh).join('; '))}. Долгий отдых с едой и водой снимает одну ступень.`, facts: [`ступень ${st.exh} из 6`],
+      key: 'exh', grp: 'bad', n: `${CONDITIONS.exhaustion} ${st.exh}`, ref: 'cond:exhaustion', ic: 'cond', gist: say.short, left: '',
+      what: `${cap(say.all.join('; '))}. ${say.rest}`, facts: [`ступень ${st.exh} из 6`],
       acts: [{ n: 'Снять ступень', run: (tell) => { const r = ctx.play({ t: 'exh.set', n: st.exh - 1 }); tell(r.no ? r.no.n : 'Одна ступень истощения снята.'); } }],
     });
   }

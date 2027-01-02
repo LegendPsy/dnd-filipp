@@ -39,6 +39,7 @@ import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
+import { itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
@@ -50,12 +51,13 @@ import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore, surpOpen } from '../../core/time.js';
 import { anchorNext, forgetTap } from '../cards.js';
-import { surgeTurn, surgeCard, SURGE_ACT } from '../surge.js';
+import { surgeTurn, surgeCard, tameBtn, SURGE_ACT, TAME_ACT } from '../surge.js';
+import { surgeTable } from '../surge-result.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { afterTexts } from '../../../texts/ru/spells/after.js';
-import { actText } from '../../../texts/ru/describe.js';
+import { saidIn } from '../eff-words.js';
 import { signed, plural, roman, minsWords, spellFacts, spellTime, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { throwOrUse, throwCard } from '../throw-card.js';
@@ -70,6 +72,7 @@ import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { heroRow, footBtn } from '../foot.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
+import { ownFoot } from '../table.js';
 
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, resClass, costPips, resPipsEl, slotGems, slotWords, leftOf, backWords, timesWords, backShort } from '../res.js';
@@ -786,7 +789,7 @@ export function surgeOpen(ctx, ask) {
   const at = [...document.querySelectorAll('.foot-stocks')].find((x) => /** @type {HTMLElement} */ (x).offsetHeight);
   if (at) anchorNext(at);
   ctx.drawer.push({
-    title: actN(a), sub: ask ? 'Мастер попросил бросок? Если нет, просто закройте' : 'после заклинания',
+    title: actN(a), sub: !ask ? 'после заклинания' : surgeTable(ctx)?.slot ? 'Бросать необязательно: не хотите, просто закройте' : 'Мастер попросил бросок? Если нет, просто закройте',
     body: (/** @type {HTMLElement} */ box) => {
       const flow = el('div', 'ft-flow');
       actsOf(box).append(flow);
@@ -2767,13 +2770,13 @@ export function atkSheet(ctx, a, mode = {}) {
         // умение-атака: его описание (своё или заметка), откуда оно
         if (a.kind === 'act') {
           const view = (ctx.sheet.acts || []).find((/** @type {any} */ v) => v.id === a.act);
-          const t = view ? actText(view) : null;
+          const t = view ? textsOf(ctx.rules).act(view) : null;
           const better = liftText(ctx, view);
           if (better) sayMarked(info, better);
           if (gunSay(a.act)) say(info, gunSay(a.act)); else if (t?.f) sayMarked(info, t.f); else if (t?.s) sayMarked(info, t.s); else if (view?.note || ctx.rules.acts?.get?.(a.act)?.a?.note) say(info, view?.note || ctx.rules.acts.get(a.act).a.note);
         }
         if (rec) {
-          const t = spellTexts[rec.id];
+          const t = textsOf(ctx.rules).spell(rec.id);
           farLine(ctx, info, rec);
           if (t?.f) sayMarked(info, t.f); else if (t?.s) sayMarked(info, t.s);
           if (t?.up) sayMarked(info, t.up);
@@ -4652,7 +4655,7 @@ export function spellSheet(ctx, x, mode = {}) {
         ['Когда', rec.when && [].concat(rec.when).map((/** @type {string} */ w) => TRIG_SHORT[w]).filter(Boolean).join(', ')], ['Класс', clsFact(ctx, rec, sp, mode)]]);
       let dl = facts();
       box.append(dl);
-      const t = spellTexts[rec.id];
+      const t = textsOf(ctx.rules).spell(rec.id);
       farLine(ctx, box, rec);
       spellTerms(ctx, box, rec);
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
@@ -4736,7 +4739,7 @@ const WAY_WORDS = { action: 'Действием', bonus: 'Бонусным', rea
  * @param {any} [did] команда прошлого нажатия: кому досталось (tell.js)
  */
 export function actSheet(ctx, a, note, done, me, did) {
-  if (a.item && a.spell) { itemSpellSheet(ctx, a, note, me); return; }
+  if (itemCast(a)) { itemSpellSheet(ctx, a, note, me); return; }
   // умение-атака (Психический клинок): шторка атаки — к20, «попал / мимо», урон с добавками
   const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'act' && x.act === a.id) : null;
   if (asRow) { atkSheet(ctx, asRow); return; }
@@ -4754,7 +4757,7 @@ export function actSheet(ctx, a, note, done, me, did) {
   const g = done ? null : actGroup(ctx.sheet, ctx.rules, a);
   if (g?.id === 'lay-on-hands') { handsSheet(ctx, a.one || !a.cure ? 'heal' : 'cure'); return; }
   if (a.one) a = a.one.ways.find((/** @type {any} */ x) => x.id === a.id) || a;
-  const t = actText(a);
+  const t = textsOf(ctx.rules).act(a);
   const def = ctx.rules.acts?.get?.(a.id)?.a || {};
   // свой запас умения стоит плашкой «Осталось», знак с плитки внутри неё; остальные знаки строкой под названием
   // сила псионики и приём стихий: короткий текст, сколько костей или ци останется, одна кнопка (power.js)
@@ -4795,10 +4798,15 @@ export function actSheet(ctx, a, note, done, me, did) {
       }
       const better = liftText(ctx, a);
       if (better) sayMarked(box, better);
+      // описание одно на все кнопки вещи или умения: сперва сказать, что делает эта (проверка promise-notes, 2027-01-02)
+      const mine = pw ? '' : textsOf(ctx.rules).actLine(a, def.note, ctx.sheet.acts);
+      if (mine && !saidIn(mine, t?.f || t?.s || '')) say(box, mine);
       if (pw) pw.text(box); else if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
       if (t?.up && !pw) sayMarked(box, t.up);
       const sv = pw ? '' : saveWords(ctx, a, done);
       if (sv) box.append(el('p', 'drawer-foot act-save', sv));
+      const table = done ? null : ownFoot(ctx, a.src);
+      if (table) box.append(table);
       if (!done) remind(ctx, box, 'use', { with: a.id });
       // кнопки и то, что они ответили, — сверху под названием (полоса действий шторки), текст листается под ними
       const top = actsOf(box);
@@ -4826,6 +4834,9 @@ export function actSheet(ctx, a, note, done, me, did) {
         if (a.id === SURGE_ACT) ctx.useFlow?.(flow, { name: actN(a), tile: () => useHead({ ...tileOf(ctx, { kind: 'act', act: a }), gist: '' }, actRef(ctx, a))() });
       }
       if (a.id === SURGE_ACT) { surgeCard(ctx, host); return; }
+      // «Укрощённая волна»: дело здесь одно, выбрать исход; потрачена — общая строка отказа ниже скажет, когда вернётся
+      const tame = a.id === TAME_ACT && tameBtn(ctx);
+      if (tame) { host.append(tame); return; }
       /** память шагов «попал или мимо» у дела с броском атаки */
       const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => actDone(ctx, /** @type {HTMLElement} */ (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1, blow.cmd) });
       let swapOk = false;
@@ -5216,8 +5227,10 @@ function itemSpellSheet(ctx, a, note, me) {
       const ch = ctx.sheet.charges?.[a.item];
       const facts = factBox([['Из вещи', a.src?.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? leftOf(ch.left, ch.max) : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
         ['Дальность', f.range], ['Длительность', f.dur]]);
+      // условие вещи первым: под «Читать целиком» уходит книжный текст, а не то, когда заклинание сработает
+      if (f.own) say(box, f.own);
       box.append(facts);
-      for (const n of f.notes) say(box, n);
+      for (const n of f.notes) if (n !== f.own) say(box, n);
       if (f.text) sayMarked(box, f.text);
       if (!note) remind(ctx, box, 'cast', ofSpell(rec));
       const out = el('div', 'ft-note');

@@ -29,7 +29,7 @@ export function sorcerySheet(ctx, o = {}) {
         rows(mm.map((/** @type {any} */ a) => {
           const id = a.id.slice(3), opt = ctx.rules.options.get(id) || { id, n: a.n }, c = a.pay?.[0]?.n, side = el('small', 'ow-price');
           side.append(...(typeof c === 'number' ? [stars(r, c)] : ['по кругу', pip(SP, r)]));
-          return row(opt.n, side, optText(id).s || '', () => optSheet(ctx, opt, typeof c === 'number' ? `стоит ${units(c)}` : 'стоит столько единиц, какой круг у заклинания, заговор одну'));
+          return row(opt.n, side, optText(ctx, id).s || '', () => optSheet(ctx, opt, typeof c === 'number' ? `стоит ${units(c)}` : 'стоит столько единиц, какой круг у заклинания, заговор одну'));
         })));
     }
     if (o.fix) fixPart(ctx, box, resFixes(ctx, SP), () => sorcerySheet(ctx, { fix: true }));
