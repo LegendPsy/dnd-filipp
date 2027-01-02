@@ -84,6 +84,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     let steps = [];
     let at = 'new';
     let askCls = false;
+    let wish = '';
     let look = null;
     let byFeat = false;
     const kept = new Map();
@@ -111,7 +112,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         catch (_a) { }
     };
     const save = () => { if (!past)
-        write(lvl, { dr, at, ...(askCls ? { cls: true } : {}) }); };
+        write(lvl, { dr, at, ...(askCls ? { cls: true } : {}), ...(wish ? { wish } : {}) }); };
     const undone = () => write(need(), null);
     const questions = () => (past ? past.questions(dr) : L.questions(hero(), dr));
     const hpQ = () => (questions().find((q) => q.kind === 'hp'));
@@ -130,7 +131,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             return out;
         }
         if (askCls)
-            out.push({ id: 'class', kind: 'class', short: 'класс', title: `Чей ${lvl} уровень?`, done: true });
+            out.push({ id: 'class', kind: 'class', short: 'класс', title: `Чей ${lvl} уровень?`, done: !wish });
         out.push({ id: 'new', kind: 'new', q: hpQ(), short: `что даёт ${lvl} уровень`, title: `Что даёт ${lvl} уровень`, done: hpQ().done });
         for (const q of qs) {
             if (q.kind === 'hp' || q.kind === 'plus' || q.kind === 'swap' || q.auto)
@@ -159,7 +160,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         at = to;
         sure = '';
         const s = now();
-        look = s.q && s.kind !== 'new' ? listOf(answerOf(s))[0] || null : null;
+        look = s.kind === 'class' ? wish || null : s.q && s.kind !== 'new' ? listOf(answerOf(s))[0] || null : null;
         byFeat = s.kind === 'asi' && !!((_b = (_a = s.q) === null || _a === void 0 ? void 0 : _a.value) === null || _b === void 0 ? void 0 : _b.feat);
         save();
         render(dir);
@@ -391,20 +392,15 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const list = opts.filter((o) => own(o) || opts.off !== 'rule');
         const picks = list.map((o) => {
             const mine = own(o);
-            const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || (o.gm === 'gave' ? 'мастер разрешил' : classHints[(o.id)] || '');
+            const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || (classHints[(o.id)] || '');
             const b = tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist }), () => pickClass(o), { lit: true });
             b.dataset.id = o.id;
-            b.classList.toggle('is-off', !o.ok);
-            b.classList.toggle('is-calm', !o.ok && !o.lack);
-            if (!o.ok)
-                b.setAttribute('aria-disabled', 'true');
-            setPicked(b, dr.cls === o.id);
-            return { el: b, n: o.n, g: mine ? 'own' : o.ok ? 'new' : 'no' };
+            setPicked(b, !wish && dr.cls === o.id);
+            return { el: b, n: o.n, g: mine ? 'own' : 'new' };
         });
         box.append(pickList('lv.cls', picks, { groups: [
                 { key: 'own', title: picks.filter((x) => x.g === 'own').length > 1 ? 'Ваши классы' : 'Ваш класс', bare: true },
-                { key: 'new', title: 'Начать новый', bare: true },
-                { key: 'no', title: 'Пока нельзя', bare: true, say: opts.ownWhy },
+                { key: 'new', title: 'Другой класс', bare: true },
             ] }));
         if (opts.off === 'rule') {
             const b = linkBtn('Мастер разрешает второй класс? Выбрать', toClasses, 'lv-link');
@@ -412,47 +408,40 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             box.append(b);
         }
     }
+    function turnTo(cls) {
+        wish = '';
+        if (cls !== dr.cls) {
+            kept.set(dr.cls, dr);
+            dr = draft(cls, kept.get(cls));
+        }
+        steps = stepsNow();
+    }
     function pickClass(o) {
         look = o.id;
-        if (o.ok && o.id !== dr.cls) {
-            kept.set(dr.cls, dr);
-            dr = draft(o.id, kept.get(o.id));
-            steps = stepsNow();
-            save();
-            mark(body, [o.id]);
-            drawHead();
-        }
+        turnTo(o.id);
+        save();
+        mark(body, [o.id]);
+        drawHead();
         drawDock();
     }
-    function allowClass(o) {
-        const b = linkBtn('Мастер разрешает и так? Взять класс', () => {
-            var _a;
-            if (ctx.play({ t: 'gm.set', k: 'cls', id: o.id, v: 1 }).no)
-                return;
-            ctx.redraw();
-            pickClass({ ...o, ok: true });
-            (_a = body.querySelector(`[data-id="${o.id}"]`)) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ block: 'nearest' });
-        }, 'lv-link');
-        b.dataset.allow = 'cls';
-        return b;
-    }
+    const allowed = () => { var _a; return ((_a = L.classes(hero()).find((o) => o.id === dr.cls)) === null || _a === void 0 ? void 0 : _a.gm) !== 'may' || !ctx.play({ t: 'gm.set', k: 'cls', id: dr.cls, v: 1 }).no; };
     function classDock() {
-        var _a;
+        var _a, _b;
         const opts = L.classes(hero());
         const o = opts.find((x) => x.id === look) || opts.find((x) => x.id === dr.cls);
         if (!o)
             return;
         const ref = 'cls:' + o.id;
         const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
-        if (!o.ok) {
-            dock.append(sayCard({ n: o.n, s: `${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap }));
-            if (o.gm === 'may')
-                dock.append(allowClass(o));
+        if (!takes(o)) {
+            dock.append(sayCard({ n: o.n, s: o.why, onTap }));
             return;
         }
         const feats = (((_a = L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))) === null || _a === void 0 ? void 0 : _a.feats) || []).map((f) => f.n);
         dock.append(sayCard({ n: o.n, facts: `${o.v} уровень класса · кость хитов к${ctx.rules.classes.get(o.id).hd}`,
             s: feats.length ? `Даст: ${feats.join(', ')}.` : 'Растут числа, новых умений нет.', onTap }));
+        if (o.gm === 'may')
+            dock.append(el('p', 'lv-note', `${(_b = o.why) === null || _b === void 0 ? void 0 : _b.replace(/^Нужно:/, 'По книге нужно:')} Мастер разрешил? Тогда берите.`));
     }
     function textOf(q, oid) {
         var _a, _b;
@@ -897,7 +886,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
                 trade();
                 return;
             }
-            if (!s.done) {
+            if (!s.done && s.kind !== 'end') {
                 drawDock(((_a = s.q) === null || _a === void 0 ? void 0 : _a.bad) || todo(s));
                 nudge(dock.querySelector('.lv-slots, .lv-gems, .lv-two') || dock.querySelector('.lv-acts'));
                 return;
@@ -922,13 +911,13 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             g.textContent = ready() ? (fresh() ? 'Заменить' : 'Ничего не менять') : 'Выбрать замену';
         else if (last) {
             if (ready())
-                takeWords(g, lvl);
+                takeWords(g, lvl, askCls || optOn(hero().house, 'multi') ? clsName().toLowerCase() : '');
             else {
                 g.textContent = 'Дойти до невыбранного';
             }
         }
         else
-            g.textContent = `Дальше: ${next.short}`;
+            g.textContent = `Дальше: ${s.kind === 'class' ? clsName().toLowerCase() : next.short}`;
         row.append(g);
         return row;
     }
@@ -937,6 +926,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const q = s.q;
         if (s.kind === 'new')
             return 'Выберите хиты';
+        if (s.kind === 'class')
+            return 'Выберите класс';
         if (!q)
             return 'Сделайте выбор';
         if (q.bad)
@@ -1165,6 +1156,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         close();
     }
     function finish() {
+        if (!allowed())
+            return;
         const { entry, problems } = L.finish(hero(), dr);
         if (problems.length) {
             const s = steps.find((x) => problems[0].startsWith(x.title));
@@ -1208,7 +1201,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         });
     }
     const keysOf = (g) => gainCells(ctx.rules, g, { scores: true }).map((c) => c.k);
-    function show(src = null, n = 0) {
+    function show(src = null, n = 0, cls) {
         if (open || busy)
             return;
         past = n ? L.past(ctx.hero, n) : null;
@@ -1219,6 +1212,15 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         card = !!(src === null || src === void 0 ? void 0 : src.closest('.drawer-layer'));
         ctx.drawer.hide();
         begin();
+        if (!past && cls !== undefined) {
+            askCls = true;
+            if (cls && fits(cls))
+                turnTo(cls);
+            else
+                steps = stepsNow();
+            at = 'class';
+            look = wish || null;
+        }
         open = true;
         from = src;
         layer.hidden = false;
@@ -1235,6 +1237,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         var _a, _b, _c;
         lvl = need();
         win.setAttribute('aria-label', past ? `Замены на ${lvl} уровне` : `${lvl} уровень`);
+        wish = '';
         if (past) {
             askCls = false;
             dr = past.start();
@@ -1247,25 +1250,32 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         }
         const own = Object.keys(ctx.sheet.levels || {});
         const begun = saved(), was = begun && fits(begun.dr.cls) ? begun : null;
-        askCls = own.length > 1 || !!(was === null || was === void 0 ? void 0 : was.cls) || !!(begun && !was);
+        askCls = own.length > 1 || !!(was === null || was === void 0 ? void 0 : was.cls) || !!(begun && !was) || !!(!raise && (begun === null || begun === void 0 ? void 0 : begun.back) && optOn(hero().house, 'multi'));
         const last = (_a = hero().build.lv[hero().build.lv.length - 1]) === null || _a === void 0 ? void 0 : _a.cls;
         kept.clear();
         dr = draft((was === null || was === void 0 ? void 0 : was.dr.cls) || last || own[0], was === null || was === void 0 ? void 0 : was.dr);
+        if (begun && !was)
+            wish = begun.dr.cls;
+        else if ((was === null || was === void 0 ? void 0 : was.wish) && fits(was.wish)) {
+            turnTo(was.wish);
+            was.at = 'class';
+        }
+        else if ((was === null || was === void 0 ? void 0 : was.wish) && ctx.rules.classes.has(was.wish))
+            wish = was.wish;
         steps = stepsNow();
-        at = (was === null || was === void 0 ? void 0 : was.at) && (was.at.startsWith('swap:') || steps.some((s) => s.id === was.at)) ? was.at : askCls ? 'class' : 'new';
+        at = (was === null || was === void 0 ? void 0 : was.at) && !(was.back && askCls) && (was.at.startsWith('swap:') || steps.some((s) => s.id === was.at)) ? was.at : askCls ? 'class' : 'new';
         if (raise && was && ready() && !at.startsWith('swap:'))
             at = home();
         sure = '';
         headKey = '';
         const s = now();
-        look = answerOf(s)[0] || null;
+        look = s.kind === 'class' ? wish || null : answerOf(s)[0] || null;
         byFeat = s.kind === 'asi' && !!((_c = (_b = s.q) === null || _b === void 0 ? void 0 : _b.value) === null || _c === void 0 ? void 0 : _c.feat);
-        if (begun && !was) {
-            look = begun.dr.cls;
+        if (begun && !was)
             kept.set(begun.dr.cls, begun.dr);
-        }
     }
-    const fits = (cls) => L.classes(hero()).some((o) => o.id === cls && o.ok);
+    const fits = (cls) => L.classes(hero()).some((o) => o.id === cls && takes(o));
+    const takes = (o) => o.ok || o.gm === 'may';
     function prev() {
         if (!raise || busy)
             return;
@@ -1349,7 +1359,7 @@ function readBegun(text, hero, rules) {
     var _a;
     const lvl = hero.build.lv.length + 1;
     const back = asideEntry(hero, lvl);
-    const v = drafts(text)[lvl] || (back && { dr: back, at: 'new' });
+    const v = drafts(text)[lvl] || (back && { dr: back, at: 'new', back: true });
     return ((_a = v === null || v === void 0 ? void 0 : v.dr) === null || _a === void 0 ? void 0 : _a.cls) && rules.classes.has(v.dr.cls) ? { ...v, lvl } : null;
 }
 const answered = (s) => !!s && (s.dr.hp !== null || !!s.dr.sub || Object.keys(s.dr.picks || {}).length > 0);

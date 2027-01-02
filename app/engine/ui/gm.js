@@ -1,22 +1,25 @@
 // «МАСТЕР РАЗРЕШИЛ» («Настройки»): чем этот герой по слову мастера отличается от книги (Алексей 2026-12-27: «пройтись по
 // всем характеристикам и вписать любые владения… не ломая дизайн-систему»). Показ и «да»: память проекта, app-gm-allows.
 //
-// Раздел за дверью: семь строк, в каждой сказано, что мастер решил иначе. Внутри — всё, чем вообще владеют, плитками списка
+// Раздел за дверью: девять строк, в каждой сказано, что мастер решил иначе. Внутри — всё, чем вообще владеют, плитками списка
 // выбора; нажал, и плитка сменила слово: «мастер разрешил», «мастер забрал», «по правилам». Числа — счётом «− 16 +».
-// Восьмая строка, «Второй класс», появляется, только когда есть что решать: герой не дотягивает до 13. Чаще это решение
-// записывают не здесь, а на листе «Чей уровень?» (ui/level.js), где оно понадобилось; здесь его видно и здесь забирают.
+// Девятая строка, «Второй класс». РАЗРЕШИТЬ И ВЗЯТЬ — ОДНО ДЕЛО (Алексей 2027-01-02: «нахрена это разрешение ты берёшь,
+// если ты не берёшь сам класс?»). Раньше здесь ставилась галочка «Бард» и ни слова о том, что уровня барда у героя нет.
+// Теперь нажали на класс — и сразу решают, какой уровень ему отдать: новый или последний взятый (что уйдёт и что придёт,
+// сказано до нажатия), и открывается окно уровня с этим классом (ui/level.js). Само разрешение пишется по пути.
 // Собрано из готовых деталей каталога (дверь, строка, плитка выбора, шаг, поле), своего вида у окна нет.
 //
 // Что положено по книге и что меняется, решает ядро (core/gm.js): окно только спрашивает его и показывает ответ.
 import * as D from '../format/dict.js';
 import { gmNow, OWN_N_MAX } from '../format/gm.js';
+import { mayTake } from '../format/allow.js';
 import { gmView } from '../core/gm.js';
 import { el } from './tabs/parts.js';
-import { stepBtn, addBtn, riskBtn } from './kit.js';
+import { stepBtn, addBtn, riskBtn, linkBtn } from './kit.js';
 import { doorBtn } from './door.js';
 import { lineIcon } from './icons.js';
 import { pickRow, rowList, workRow } from './rows.js';
-import { pickList, setHint, setPicked } from './picks.js';
+import { lvlTitle, pickList, setHint, setPicked } from './picks.js';
 import { tileEl, tileOf } from './tile.js';
 import { partHead } from './heads.js';
 import { textField } from './fields.js';
@@ -24,6 +27,8 @@ import { sureAsk } from './ask-box.js';
 import { signed, plural } from './words.js';
 import { PROF_CAT } from './tabs/character.js';
 import { levelerOf } from './level.js';
+import { stepWords } from './level-words.js';
+import { stairs } from './path.js';
 
 /** @typedef {ReturnType<typeof gmView>} View */
 /** @typedef {import('../core/gm.js').GmDiff} Diff */
@@ -39,7 +44,8 @@ const PARTS = [
   ['armor', 'Доспехи', TAP],
   ['tool', 'Инструменты', TAP],
   ['lang', 'Языки', TAP],
-  ['cls', 'Второй класс', 'Разрешить, хотя характеристик не хватает.'],
+  ['spell', 'Заклинания', 'Нажмите, чтобы добавить или убрать.'],
+  ['cls', 'Второй класс', 'Нажмите на класс и сразу возьмите его уровень.'],
 ];
 /** Виды инструментов: группа, свёрнутая под своим именем. @type {Record<string, string>} */
 const TOOLS = { music: 'Музыкальные', artisan: 'Ремесленные', kit: 'Наборы', thieves: 'Наборы', gaming: 'Игры', vehicle: 'Транспорт' };
@@ -54,6 +60,7 @@ export function gmName(ctx, k, id) {
   if (k === 'skill') return D.SKILLS[id].n;
   if (k === 'lang') return D.LANGS[id];
   if (k === 'num') return D.GM_NUMS[id].n;
+  if (k === 'spell') return ctx.rules.spells.get(id)?.n || id;
   if (k === 'cls') return ctx.rules.classes.get(id)?.n || id;
   return PROF_CAT[id] || ctx.rules.items.get(id)?.n || id;
 }
@@ -62,18 +69,10 @@ export function gmName(ctx, k, id) {
 const diffs = (ctx) => (ctx.hero.build.gm?.length ? gmView(ctx.hero, ctx.rules).list : []);
 const inPart = (/** @type {string} */ p) => (/** @type {Diff} */ d) => d.k === p || (p === 'ab' && d.k === 'num');
 
-/**
- * Классы, о которых есть что решать: не пускают одни характеристики или мастер уже разрешил. lack — чего не хватает, на плитку;
- * own — требование не выполняет и свой класс. Второй класс за столом не берут вовсе («Домашние правила») — и решать нечего.
- * @param {any} ctx @returns {{list: {id: string, lack: string}[], own: string}}
- */
-function seconds(ctx) {
-  const given = new Set([...gmNow(ctx.hero.build.gm).values()].filter((g) => g.k === 'cls' && g.v > 0).map((g) => g.id));
-  const all = levelerOf(ctx.rules).classes(ctx.hero);
-  const list = all.filter((o) => o.gm || given.has(o.id)).map((o) => ({ id: o.id, lack: o.lack || '' }));
-  for (const { id } of list) given.delete(id);
-  return { list: [...list, ...[...given].map((id) => ({ id, lack: '' }))], own: list.length && all.off === 'own' ? all.ownWhy || '' : '' };
-}
+/** Классы, как если бы второй класс за столом уже брали: чего не хватает каждому. @param {any} ctx */
+const classesOf = (ctx) => levelerOf(ctx.rules).classes({ ...ctx.hero, house: { ...ctx.hero.house, opt: { ...ctx.hero.house?.opt, multi: true } } });
+/** Классы, которые мастер разрешил, а уровня у героя в них ещё нет. @param {any} ctx @returns {string[]} */
+const untaken = (ctx) => [...gmNow(ctx.hero.build.gm).values()].filter((g) => g.k === 'cls' && g.v > 0 && !ctx.sheet.levels?.[g.id]).map((g) => g.id);
 
 /** Что мастер решил в разделе, словами: «Разрешил: Лютня, Флейта». @param {any} ctx @param {string} p @param {Diff[]} all @returns {string[]} */
 function partSay(ctx, p, all) {
@@ -113,8 +112,9 @@ function gmSheet(ctx, after) {
       const rows = rowList(), foot = el('div', 'gm-foot');
       const draw = () => {
         const all = diffs(ctx);
-        rows.replaceChildren(...PARTS.filter(([p]) => p !== 'cls' || seconds(ctx).list.length).map(([p, n, hint]) => {
+        rows.replaceChildren(...PARTS.map(([p, n, hint]) => {
           const say = partSay(ctx, p, all);
+          if (p === 'cls' && untaken(ctx).length) say.push('Уровень ещё не взят');
           const r = pickRow(n, say.length ? say : 'По правилам', () => partSheet(ctx, p, n, hint, draw), { go: true });
           r.dataset.gm = p;
           r.classList.toggle('is-on', say.length > 0);
@@ -209,11 +209,8 @@ const PAGE = {
   skill: (pg) => void pg.room.append(pickList('gm.skill', D.ABILITIES.flatMap((a) => Object.keys(D.SKILLS).filter((s) => D.SKILLS[s].ab === a)).map((s) => flagTile(pg, 'skill', s)), { find: false })),
   weapon: weaponPage,
   tool: (pg) => toolPage(pg),
-  cls: (pg) => {
-    const { list, own } = seconds(pg.ctx);
-    if (own) pg.room.append(el('p', 'drawer-text', own));
-    pg.room.append(pickList('gm.cls', list.map((o) => flagTile(pg, 'cls', o.id, o.lack)), { find: false }));
-  },
+  spell: spellPage,
+  cls: (pg) => secondPage(pg),
   lang: (pg) => {
     const has = new Set([...pg.view.have('lang'), ...pg.view.list.filter((d) => d.k === 'lang').map((d) => d.id)]);
     pg.room.append(pickList('gm.lang', Object.keys(D.LANGS).map((id, i) => ({ ...flagTile(pg, 'lang', id), g: has.has(id) ? 'on' : i < LANG_COMMON ? 'a' : i < LANG_RARE ? 'b' : 'c' })), {
@@ -221,6 +218,63 @@ const PAGE = {
     }));
   },
 };
+
+/** Второй класс: все, кого у героя ещё нет; взятые по разрешению — ниже, разрешение можно забрать. @param {Page} pg */
+function secondPage(pg) {
+  const { ctx } = pg, had = ctx.sheet.levels || {}, all = classesOf(ctx), wait = new Set(untaken(ctx));
+  if (all.off === 'own' && all.ownWhy) pg.room.append(el('p', 'drawer-text', all.ownWhy));
+  const picks = all.filter((o) => !had[o.id]).map((o) => {
+    const t = tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist: wait.has(o.id) ? 'разрешён, не взят' : o.lack || (o.gm ? '' : 'характеристик хватает') }), () => secondTake(ctx, o));
+    t.dataset.id = o.id;
+    return { el: t, n: o.n, g: 'new' };
+  });
+  const mine = [...gmNow(ctx.hero.build.gm).values()].filter((g) => g.k === 'cls' && g.v > 0 && had[g.id]).map((g) => ({ ...flagTile(pg, 'cls', g.id), g: 'own' }));
+  pg.room.append(pickList('gm.cls', [...picks, ...mine], { find: false, groups: [{ key: 'new', title: 'Взять второй класс', bare: true }, { key: 'own', title: 'Взяты по слову мастера', bare: true }] }));
+}
+
+/** Через запятую, с маленькой буквы внутри строки. @param {string[]} a */
+const inLine = (a) => a.map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(', ');
+
+/** Какой уровень отдать второму классу. Выбирать не из чего — сразу окно уровня. @param {any} ctx @param {{id: string, n: string, gm?: string}} o */
+function secondTake(ctx, o) {
+  const L = levelerOf(ctx.rules), lv = ctx.hero.build.lv, lvl = lv.length, name = (/** @type {string} */ id) => gmName(ctx, 'cls', id);
+  /** Освободить уровень, если его переделывают, и открыть окно с этим классом: слово мастера запишется с уровнем. @param {boolean} redo */
+  const take = (redo) => {
+    if (ctx.hero.house?.opt?.multi !== true && ctx.play({ t: 'house.set', opt: 'multi', on: true }).no) return;
+    if (redo) { if (ctx.play({ t: 'level.down' }).no) return; ctx.levelUndone?.(); }
+    ctx.redraw();
+    ctx.level(null, 0, o.id);
+  };
+  if (lvl < 2 && o.gm !== 'gave') { take(false); return; }
+  /** «Следопыт 1, бард 1». @param {any[]} list классы уровней */
+  const sum = (list) => inLine(Object.entries(list.reduce((/** @type {Record<string, number>} */ m, c) => ({ ...m, [c]: (m[c] || 0) + 1 }), {})).map(([c, k]) => `${name(c)} ${k}`));
+  const had = lv.map((/** @type {any} */ e) => e.cls);
+  /** Что даст уровень этого класса герою h. @param {any} h */
+  const gives = (h) => {
+    const d = L.start(h, o.id);
+    return inLine([...(L.diff(h, d)?.feats || []).map((f) => f.n), ...L.questions(h, d).filter((q) => q.kind === 'pick' && q.data?.from?.spells).map((q) => `${stepWords(q).short}: ${q.n}`)]);
+  };
+  ctx.drawer.push({
+    title: o.n, sub: 'Какой уровень ему отдать?',
+    body: (/** @type {HTMLElement} */ box) => {
+      const rows = rowList();
+      if (lvl > 1) {
+        const last = stairs(ctx)[lvl - 1], before = { ...ctx.hero, build: { ...ctx.hero.build, lv: lv.slice(0, -1) } };
+        const gone = inLine([...last.feats.map((f) => f.n), ...last.picks.flatMap((p) => p.xs.map((x) => x.n))]);
+        const a = pickRow(`Переделать ${lvl} уровень`, [`Станет: ${sum([...had.slice(0, -1), o.id])}`, `Уйдёт: ${gone || 'хиты этого уровня'}`, `Придёт: ${gives(before)}`], () => take(true), { go: true });
+        a.dataset.take = 'redo';
+        rows.append(a);
+      }
+      if (lvl < 20) {
+        const b = pickRow(`Взять новый, ${lvl + 1} уровень`, [`Станет: ${sum([...had, o.id])}`, `Придёт: ${gives(ctx.hero)}`], () => take(false), { go: true });
+        b.dataset.take = 'new';
+        rows.append(b);
+      }
+      box.append(rows);
+      if (o.gm === 'gave') box.append(linkBtn('Забрать разрешение', () => { if (!ctx.play({ t: 'gm.set', k: 'cls', id: o.id, v: 0 }).no) { ctx.redraw(); ctx.drawer.hide(); } }, 'lv-link'));
+    },
+  });
+}
 
 /** Своё или спорное: им герой владеет сейчас или владел бы по книге. @param {Page} pg @param {string} k @param {string} id */
 const about = (pg, k, id) => { const s = pg.view.state(k, id); return s.now > 0 || s.was > 0; };
@@ -266,6 +320,32 @@ function toolPage(pg, show) {
     ...all.map((i) => ({ ...flagTile(pg, 'tool', i.id), g: about(pg, 'tool', i.id) ? 'on' : TOOLS[i.kind] })),
   ], { find: 'Найти инструмент', groups: [{ key: 'on', title: 'Владеет', bare: true }, ...new Set(Object.values(TOOLS))].map((g) => (typeof g === 'string' ? { key: g, title: g, fold: true } : g)) }), mine);
   if (show) [...pg.room.querySelectorAll('.ft-card')].find((t) => /** @type {HTMLElement} */ (t).dataset.id === show)?.scrollIntoView({ block: 'center' });
+}
+
+/**
+ * Заклинания: что у героя есть, сверху, остальные по кругам, свёрнуто. Данное мастером накладывается как своё: теми же
+ * ячейками, сверх известных и подготовленных. @param {Page} pg
+ */
+function spellPage(pg) {
+  const { ctx } = pg, { rules, hero } = ctx;
+  /** @type {any[]} */
+  const all = [...rules.spells.values()].filter((r) => about(pg, 'spell', r.id) || mayTake(hero, rules, r)).sort(byName);
+  const lvls = [...new Set(all.map((r) => r.lvl))].sort((a, b) => a - b);
+  const draw = () => {
+    pg.paints.clear();
+    const had = all.filter((r) => about(pg, 'spell', r.id)).map((r) => r.id).join();
+    const list = pickList('gm.spell', all.map((r) => ({
+      ...flagTile(pg, 'spell', r.id, tileOf(ctx, { kind: 'book', rec: r }).gist || ''), g: about(pg, 'spell', r.id) ? 'on' : String(r.lvl),
+    })), { find: 'Найти заклинание', groups: [{ key: 'on', title: 'У героя', bare: true }, ...lvls.map((l) => ({ key: String(l), title: lvlTitle(l), fold: true }))] });
+    // выбранное остаётся под пальцем; стёрли поиск, чтобы искать дальше, — оно уже сверху, среди своих
+    list.addEventListener('input', (e) => {
+      if (/** @type {HTMLInputElement} */ (e.target).value || all.filter((r) => about(pg, 'spell', r.id)).map((r) => r.id).join() === had) return;
+      draw();
+      pg.room.querySelector('input')?.focus();
+    });
+    pg.room.replaceChildren(...(ctx.sheet.slotsPay.length ? [] : [el('p', 'drawer-text', 'Ячеек заклинаний у героя пока нет. Заговоры работают и без них, остальное ждёт ячеек.')]), list);
+  };
+  draw();
 }
 
 /** Характеристики и другие числа: счёт в строке. @param {Page} pg */

@@ -310,6 +310,22 @@ export function poolOf(sheet, rules, a) {
 export const fightPrefs = (hero, look) => (look ? hero.prefs?.forms?.[look.key] : hero.prefs?.fight) || {};
 
 /**
+ * Герой вырос: к полям, где плитки расставил игрок, добавить то новое, что встало бы само. Его порядок остаётся, новое — за ним;
+ * поле, которое он опустошил, остаётся пустым.
+ * @param {Record<string, string[]>} mine наборы игрока @param {ReturnType<typeof fightPlaces>} was места до уровня @param {ReturnType<typeof fightPlaces>} now после
+ * @param {number} max больше плиток в поле не бывает @returns {Record<string, string[]>}
+ */
+export function fightNew(mine, was, now, max) {
+  const names = (/** @type {PlaceRef} */ x) => [x.key, ...(x.also || [])];
+  return Object.fromEntries(Object.entries(mine).map(([k, list]) => {
+    const f = /** @type {'action' | 'bonus' | 'reaction' | 'cls'} */ (k);
+    if (!list.length || !now[f]) return [k, list];
+    const had = new Set([...was[f].all.flatMap(names), ...list]);
+    return [k, [...list, ...now[f].items.filter((x) => x.kind !== 'basic' && !names(x).some((n) => had.has(n))).map((x) => x.key)].slice(0, Math.max(max, list.length))];
+  }));
+}
+
+/**
  * Выбор игрока поверх списка «само»: выбранные по порядку (пропавшие пропускаются).
  * @param {string[]|undefined} keys что выбрал игрок @param {PlaceRef[]} all
  * @param {PlaceRef[]} [auto] что стоит само, пока игрок не выбирал (обычно всё)
