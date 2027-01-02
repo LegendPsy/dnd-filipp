@@ -162,7 +162,7 @@ test('до проверки, что сервер героев закрыт, пр
   const opened = /** @type {string[]} */ ([]);
   const phone = (/** @type {string} */ own, /** @type {string} */ far) => ({
     kind: 'android', size: async () => ({ w: 390, h: 800 }), open: async (/** @type {string} */ u) => { opened.push(u); },
-    js: async (/** @type {string} */ fn) => (/__reach;/.test(fn) ? { own, far } : /dataset/.test(fn) ? 'eyes|' : /location.href; }$/.test(fn) ? '' : { inset: [] }), shot: async () => {}, logs: async () => [],
+    js: async (/** @type {string} */ fn) => (/__reach;/.test(fn) ? { own, far } : /dataset/.test(fn) ? (opened.at(-1)?.endsWith('eyes.html') ? 'eyes|' : '1|') : /location.href; }$/.test(fn) ? '' : { inset: [] }), shot: async () => {}, logs: async () => [],
   });
   const o = { base: 'http://127.0.0.1:1/app/', dir: '/tmp', log: () => {}, net: async () => {} };
   for (const [own, far] of [['да', 'да'], ['нет', 'нет']]) assert.match(await makeSteps(phone(own, far), o).one('hero sorc5'), /СЕРВЕР ГЕРОЕВ НЕ ЗАКРЫТ/);
