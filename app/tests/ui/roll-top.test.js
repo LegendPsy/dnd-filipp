@@ -19,7 +19,9 @@ after(async () => {
 });
 
 const DIR = new URL('../../skins/', import.meta.url);
-const SKINS = readdirSync(DIR).filter((n) => { try { return /--roll-top:\s*block/.test(readFileSync(new URL(`${n}/skin.css`, DIR), 'utf8')); } catch { return false; } });
+const cssOf = (/** @type {string} */ n) => { try { return readFileSync(new URL(`${n}/skin.css`, DIR), 'utf8'); } catch { return ''; } };
+// список идёт от самого рисунка: забытый --roll-top не прячет скин от проверки
+const SKINS = readdirSync(DIR).filter((n) => /--art-roll:\s*(?!none)\S/.test(cssOf(n)));
 
 /** Следить за кубиками и полосой каждый кадр. @param {import('playwright').Page} page */
 const watch = (page) => page.evaluate(() => {
@@ -42,7 +44,10 @@ const watch = (page) => page.evaluate(() => {
   tick();
 });
 
-test('есть скины с полосой над броском', () => assert.ok(SKINS.length >= 4, SKINS.join()));
+test('у каждого скина с рисунком --art-roll полоса включена (--roll-top: block)', () => {
+  assert.ok(SKINS.length >= 4, SKINS.join());
+  assert.deepEqual(SKINS.filter((n) => !/--roll-top:\s*block/.test(cssOf(n))), [], 'рисунок есть, а --roll-top: block забыт');
+});
 
 for (const skin of SKINS) for (const how of ['сам', 'смахом вверх']) {
   test(`${skin}: кубик не залетает под полосу, бросок ${how}`, async () => {
