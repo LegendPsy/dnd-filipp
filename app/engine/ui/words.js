@@ -1,7 +1,5 @@
 // Слова и числа на экране: знак прибавки, склонения. Без сокращений (завет: слова целиком).
-import { costNow } from '../core/ready.js';
-
-
+import { costNow } from '../format/retime.js';
 import { SIZES, CREATURE_TYPES } from '../format/dict.js';
 
 /** «+2», «−1», «+0» (настоящий минус, а не дефис). @param {number} n */

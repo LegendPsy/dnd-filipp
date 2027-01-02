@@ -66,7 +66,7 @@ export async function picMark(text) {
  * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean, ch?: string, gone?: boolean, over?: boolean, was?: any} | Fail>} save
  *   was — запись другого устройства, поверх которой легла наша (без портрета; сервер прежнего вида её не шлёт)
  *   ch — канал героя, в который сервер звонит о новых сохранениях (live.js); gone — записано, но герой удалён; over — не записано
- * @property {(id: string, have?: {rev: number, hero: any}) => Promise<None | {ok: true, found: true, rev: number, hero: any, same?: boolean, ch?: string} | Fail>} load
+ * @property {(id: string, have?: {rev: number, hero: any}) => Promise<None | {ok: true, found: true, rev: number, hero: any, same?: boolean, ch?: string, at?: number} | Fail>} load
  *   have — что уже есть на телефоне: новее нет → same: true и без героя; портрет прежний → сервер его не шлёт
  * @property {(id: string) => Promise<{ok: true, found: boolean} | Fail>} [remove]  удалить: 30 дней можно вернуть, потом сервер стирает героя
  * @property {(id: string) => Promise<None | {ok: true, found: true, rev: number, hero: any, ch?: string} | Fail>} [back]  вернуть
@@ -149,7 +149,8 @@ export function makeCloud(o = {}) {
     const ch = r.data.ch ? { ch: r.data.ch } : {};
     if (Number.isInteger(rev) && r.data.same) return /** @type {const} */ ({ ok: true, found: true, rev, hero: null, same: true, ...ch });
     if (!Number.isInteger(rev) || !r.data.data) return /** @type {const} */ ({ ok: false, why: 'непонятный ответ сервера' });
-    return /** @type {const} */ ({ ok: true, found: true, rev, hero: r.data.data, ...ch });
+    const at = Date.parse(r.data.updated_at) || 0;
+    return /** @type {const} */ ({ ok: true, found: true, rev, hero: r.data.data, ...(at ? { at } : {}), ...ch });
   }
 
   return {
