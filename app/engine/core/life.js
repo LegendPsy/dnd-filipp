@@ -608,15 +608,19 @@ function hurt(c, n, crit, hit = {}) {
     c.dirty();
     return;
   }
-  if (over >= max) {
-    hp.cur = 0;
-    return die(c, 'massive');
-  }
   // Непоколебимая стойкость и подобное: вместо 0 остаётся 1
   // условие умения (Непреклонная ярость — только в Ярости: act:rage) решено в листе: view.ok
   // запас — использования умения или цена из общего запаса («Власть над смертью» монаха: 1 ци)
   const resOf = (/** @type {any} */ a) => a.res ?? (a.pay || []).find((/** @type {any} */ p) => typeof p.res === 'string')?.res;
-  const found = c.sheet().acts.find((/** @type {any} */ a) => a.hook === 'relentless' && a.ok !== false && resOf(a) && (c.sheet().res[resOf(a)]?.left ?? 0) > 0 && keepOk(c, a, crit, hit.type));
+  const rawOf = (/** @type {any} */ a) => c.rules.acts.get(a.id)?.a;
+  // смертельный урон (лишнего не меньше максимума) переживёт только то, что отменяет само падение до 0 (heal: Дар восстановления)
+  const mass = over >= max;
+  const ready = c.sheet().acts.filter((/** @type {any} */ a) => a.hook === 'relentless' && a.ok !== false && resOf(a) && (c.sheet().res[resOf(a)]?.left ?? 0) > 0 && keepOk(c, a, crit, hit.type));
+  const found = ready.find((/** @type {any} */ a) => !mass || rawOf(a)?.heal !== undefined);
+  if (mass && !found) {
+    hp.cur = 0;
+    return die(c, 'massive');
+  }
   if (found && hit.ask && c.rules.acts.get(found.id)?.a?.noCrit) askCrit(c);
   const keep = found ? { ...found, res: resOf(found) } : undefined;
   if (keep && keep.save && !graveSave(c, keep, hit.taken ?? n)) {
@@ -635,6 +639,9 @@ function hurt(c, n, crit, hit = {}) {
     c.out.kept = keep.id;
     didNote(c, { id: keep.id }, c.sheet());
     c.dirty();
+    // и сразу лечит (Дар восстановления: 1 хит и ещё половина максимума)
+    const more = rawOf(keep)?.heal;
+    if (more !== undefined) { healBy(c, c.num(more, keep.src ?? {})); c.out.keptHeal = c.out.healed; }
     return;
   }
   hp.cur = 0;
@@ -868,12 +875,28 @@ export function heal(c, cmd) {
 /** Хиты облика — временные хиты (form.thp: Множественное превращение): лечат своё тело, чужие временные их не заменяют. @param {Ctx} c */
 export const formThp = (c) => !!(c.st.form && c.rules.spells.get(c.st.form.via)?.form?.thp);
 
+/**
+ * «Восстанавливая хиты, восстанавливаете ещё» (heal.more: Дар крепости). Раз до начала своего следующего хода: в бою — запас
+ * `<черта>-more`, который возвращается в начале хода; вне боя ходов нет, и прибавка есть у каждого лечения.
+ * @param {Ctx} c @param {number} n @param {any} sh @returns {number}
+ */
+function moreHeal(c, n, sh) {
+  const e = n > 0 ? sh.changes.get('heal.more', undefined, sh.hpOk)[0] : undefined;
+  const plus = e ? Math.max(0, sh.valueOf(e)) : 0;
+  const res = e ? `${e.src.id}-more` : '';
+  if (!e || !plus || (c.fight && !(sh.res[res]?.left > 0))) return 0;
+  if (c.fight) c.st.res = { ...(c.st.res || {}), [res]: (c.st.res?.[res] || 0) + 1 };
+  c.out.healMore = { n: plus, by: e.src.n ?? '' };
+  return plus;
+}
+
 /** @param {Ctx} c @param {number} n */
 export function healBy(c, n) {
   const st = c.st;
   if (st.death?.dead) c.no('dead', 'Герой мёртв: лечение уже не поможет, вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if (n < 0) c.no('bad', 'Лечение — число не меньше 0');
   const sh = c.sheet();
+  n += moreHeal(c, n, sh);
   if (st.form && sh.form && !sh.form.missing && !formThp(c)) {
     const before = st.form.hp.cur;
     st.form.hp.cur = Math.min(sh.form.hp.max, before + n);

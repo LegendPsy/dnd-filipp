@@ -37,7 +37,9 @@ export function says(sheet, when, c = {}) {
   const out = [];
   for (const m of sheet.changes?.get(`say.${when}`, c, sheet.hpOk) || []) {
     const n = m.src?.n || '';
-    if (!out.some((x) => x.n === n && x.v === m.v)) out.push({ n, v: m.v, src: m.src });
+    // число героя в словах: «Сл {8 + pb + mod.cha}» — считает лист
+    const v = typeof m.v === 'string' && m.v.includes('{') ? m.v.replace(/\{([^}]+)\}/g, (/** @type {string} */ _a, /** @type {string} */ f) => String(sheet.valueOf({ ...m, v: f }))) : m.v;
+    if (!out.some((x) => x.n === n && x.v === v)) out.push({ n, v, src: m.src });
   }
   for (const a of BY_WHEN[when] ? sheet.acts || [] : []) {
     if (!a.item || a.ok === false || a.cost === 'auto' || !listOf(a.when).some((w) => BY_WHEN[when].includes(w))) continue;

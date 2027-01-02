@@ -975,6 +975,9 @@ function turnSheet(ctx, note, after) {
           go('Второй ход', [{ t: 'turn.start', second: true }], undefined, softBtn);
         }
       }
+      // инициатива брошена, ходы только начинаются: поменяться местом с союзником (Бдительный)
+      const swap = ts.init !== undefined && ts.round <= 1 ? offers(ctx.hero, { t: 'init' }, ctx.rules).list.filter((/** @type {any} */ o) => o.can) : [];
+      if (swap.length) { box.append(el('h3', 'ft-h3', 'Сразу после инициативы можно')); offerTiles(ctx, box, swap); }
       if (ts.init === undefined) go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), softBtn);
       box.append(el('p', 'drawer-foot', `Бой закончился — ещё раз нажмите «Бой» ${tabsAt()}.`));
     },
@@ -1973,7 +1976,7 @@ function hurtPart(ctx, box, done) {
       else if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
       else if ((r.out.taken ?? n) < (wd ? wd.rest : n)) parts.push('Часть урона поглотили временные хиты.');
       // упал бы, но умение оставило 1 хит (Непоколебимая стойкость, Дух Гундрена): молча это выглядит ошибкой листа
-      if (typeof r.out.kept === 'string') parts.push(`«${ctx.rules.spells.get(r.out.kept)?.n || rawOf(r.out.kept)?.n || sh.acts.find((/** @type {any} */ a) => a.id === r.out.kept)?.src?.n}»: вместо 0 у вас остался 1 хит.`);
+      if (typeof r.out.kept === 'string') parts.push(`«${ctx.rules.spells.get(r.out.kept)?.n || rawOf(r.out.kept)?.n || sh.acts.find((/** @type {any} */ a) => a.id === r.out.kept)?.src?.n}»: вместо 0 у вас остался 1 хит${r.out.keptHeal ? ` и сразу вернулось ещё ${r.out.keptHeal}` : ''}.`);
       if (r.out.woke) parts.push(`Урон вас разбудил: «${r.out.woke.join('», «')}» больше не действует.${(sh.cond || []).includes('prone') ? ' Вы лежите: чтобы встать, снимите «Сбитый с ног».' : ''}`);
       if (r.out.hardy) parts.push('Неутомимый: облик удержался на 1 хите. Снова так сможет после отдыха.');
       // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;

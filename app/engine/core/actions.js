@@ -1104,6 +1104,23 @@ export const HOOK_RUN = {
       c.out.roll = e.id;
     },
   },
+  // «Бдительный» 2024 года: сразу после броска инициативы — поменяться местом в очереди с согласным союзником
+  'init-swap': {
+    check(c, a, opts) {
+      const t = c.st.turn;
+      if (!t || t.init === undefined) c.no('no-init', 'Сначала начните бой и бросьте инициативу: меняются сразу после неё');
+      if (t.round > 1) c.no('late', 'Меняются сразу после броска инициативы, а бой уже идёт. В следующем бою получится');
+      if (c.sheet().cond.includes('incapacitated')) c.no('incapacitated', `Герой недееспособен: ${condWhy(c.sheet())}. Поменяться нельзя`);
+      if (c.sheet().res[a.id]?.left === 0) c.no('used', 'В этом бою вы уже поменялись местами');
+      if (!Number.isInteger(opts.n)) c.no('need', 'Какая инициатива у союзника?', { need: { field: 'n', n: 'Инициатива союзника', from: range(1, 40) } });
+    },
+    run(c, a, opts) {
+      const was = c.st.turn.init;
+      c.st.turn = { ...c.st.turn, init: opts.n };
+      c.out.say = [...(c.out.say || []), { n: a.n || a.id, v: `ваша инициатива теперь ${opts.n}, у союзника ${was}. Скажите мастеру` }];
+      c.dirty();
+    },
+  },
   // Удача плута (20 уровень): проваленная проверка — на к20 считается 20
   'roll-twenty': {
     check(c, _a, opts) {
@@ -1848,8 +1865,14 @@ export function cast(c, cmd) {
   }
 
   // ячейка, ячейка договора, ресурс или единицы
-  if (via === 'slot') spendSlot(c, paySlot);
-  if (via === 'pact' || (via === 'res' && entry.pact)) spendPact(c);
+  // «Дар памяти на заклинания»: ячейка 1–4 круга, к4 показал её круг — ячейка не потрачена (и ячейка договора тоже)
+  const paid = via === 'slot' ? paySlot : via === 'pact' || (via === 'res' && entry.pact) ? sh.pact?.lvl ?? slot : 0;
+  const keeper = paid >= 1 && paid <= 4 ? sh.acts.find((/** @type {any} */ a) => a.ok !== false && rules.acts.get(a.id)?.a?.hook === 'slot-keep') : undefined;
+  const luck = keeper ? c.dice(String(rules.acts.get(keeper.id)?.a?.roll ?? '1d4'), { kind: 'die', of: keeper.id }) : undefined;
+  const kept = luck?.total === paid;
+  if (luck) c.out.say = [...(c.out.say || []), { n: keeper.n ?? keeper.src?.n, v: `выпало ${luck.total}, ячейка ${paid} круга ${kept ? 'не потрачена' : 'потрачена'}` }];
+  if (via === 'slot' && !kept) spendSlot(c, paySlot);
+  if ((via === 'pact' || (via === 'res' && entry.pact)) && !kept) spendPact(c);
   if (via === 'res') {
     st.res = { ...(st.res || {}), [entry.res]: (st.res?.[entry.res] || 0) + 1 };
     c.emit('res.spend', { res: entry.res, n: 1 });
@@ -2074,7 +2097,7 @@ export function cast(c, cmd) {
     const sum = (/** @type {string} */ k) => sh.changes.get(k, hctx, sh.hpOk).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (die(x) ? 0 : x.v === undefined ? 1 : c.num(x.v, owner, { slot })), 0);
     const full = rollsHeal(rec.heal) ? fullFor(c, true) : null;
     const allMax = sh.changes.get('heal.max', hctx, sh.hpOk).length > 0 || (sh.healMax && opts.self && !allies.length) || (!!opts.full && !!full?.who.length);
-    const e = c.dice([rec.heal, ...sh.changes.get('heal.spell', hctx, sh.hpOk).filter(die).map((/** @type {any} */ x) => x.v)].join(' + '), { kind: 'heal', of: rec.id, owner, more: { slot }, plus: sum('heal.spell') || undefined, max: allMax || undefined });
+    const e = c.dice([rec.heal, ...sh.changes.get('heal.spell', hctx, sh.hpOk).filter(die).map((/** @type {any} */ x) => x.v)].join(' + '), { kind: 'heal', of: rec.id, owner, more: { slot }, plus: sum('heal.spell') || undefined, max: allMax || undefined, reroll: rerollLow(sh, () => true, hctx) });
     rolls.push(e.id);
     const toAlly = healWho(c, e, full, allMax || oneTold(c, rec, opts, allies, owner, slot, twin));
     if (opts.self) healBy(c, mineHp ?? mineOf(sh, e));
@@ -2115,7 +2138,7 @@ export function cast(c, cmd) {
   if (!surge) {
     for (const view of sh.acts) {
       const raw = rules.acts.get(view.id)?.a;
-      if (!raw || raw.cost !== 'auto' || !/** @type {string[]} */ ([]).concat(raw.when ?? []).includes('cast') || view.ok === false || !fits(raw.if)) continue;
+      if (!raw || raw.cost !== 'auto' || raw.hook === 'slot-keep' || !/** @type {string[]} */ ([]).concat(raw.when ?? []).includes('cast') || view.ok === false || !fits(raw.if)) continue;
       c.emit('use', { act: raw.id });
       for (const d of raw.dmg || []) {
         const t = Array.isArray(d.t) ? (d.t.includes(opts.type ?? oneType) ? (opts.type ?? oneType) : d.t.find((/** @type {string} */ x) => types.includes(x)) ?? d.t[0]) : c.subst()(d.t);
@@ -2438,6 +2461,9 @@ function healWho(c, e, full, all) {
   if (full?.who.length && !all && top > e.total) c.out.healFull = { n: top, who: full.who };
   return (id) => (full?.allies.has(id) ? top : e.total);
 }
+
+/** До какого числа перебрасывается выпавшее на кости лечения (heal.reroll); undefined — не перебрасывается. @param {any} sh @param {(x: any) => boolean} mine чьё умение годится @param {any} [ctx] */
+const rerollLow = (sh, mine, ctx) => Math.max(0, ...sh.changes.get('heal.reroll', ctx, sh.hpOk).filter(mine).map((/** @type {any} */ x) => sh.valueOf(x))) || undefined;
 
 /** Даёт хиты, временные хиты, снимает недуг или чужое заклинание. @param {any} rec */
 export const helps = (rec) => rec?.heal !== undefined || rec?.thp !== undefined || rec?.cure !== undefined || !!rec?.endSpell;
@@ -4142,7 +4168,8 @@ export function use(c, cmd, redo = false) {
     if (raw.takes.ask && own.length && opts.type === undefined) c.no('need', `«${name}»: какой это урон?`, { need: { field: 'type', n: 'Вид урона', from: Object.keys(D.DAMAGE), words: D.DAMAGE, dmg: true } });
   }
   const upTo = raw.upTo ? c.num(raw.upTo.n, owner) : 0;
-  if (raw.upTo && !(Number.isInteger(opts.n) && opts.n >= 1 && opts.n <= upTo)) c.no('need', raw.upTo.ask, { need: { field: 'n', n: raw.upTo.ask, from: range(1, upTo) } });
+  const upFrom = raw.upTo?.of ?? range(1, upTo);
+  if (raw.upTo && !upFrom.includes(opts.n)) c.no('need', raw.upTo.ask, { need: { field: 'n', n: raw.upTo.ask, from: upFrom } });
   const sameBonus = raw.cost === 'bonus' && c.fight && st.turn.me && st.turn.used?.mode && raw.if === `mode:${st.turn.used.mode}`;
   // то же действие или бонусное, которым в этот ход уже сделано парное умение (руки и лик астрального тела, две пушки)
   const byKey = raw.cost === 'action' ? 'actionBy' : 'bonusBy';
@@ -4298,7 +4325,9 @@ export function use(c, cmd, redo = false) {
     const bySpell = view?.src?.kind === 'spell';
     const full = rollsHeal(raw.heal) && !ownTgt(raw) ? fullFor(c, bySpell) : null;
     const allMax = (sh.healMax && onlyMe) || !!view?.healFull || (!!opts.full && !!full?.who.length);
-    const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more, ...(view?.healPlus ? { plus: view.healPlus } : {}), ...(allMax ? { max: true } : {}) });
+    // переброс единиц черты «Лекарь» — у заклинаний и у её же кнопок
+    const low = rerollLow(sh, (x) => view?.src?.kind === 'spell' || (x.src.kind === view?.src?.kind && x.src.id === view.src.id));
+    const e = c.dice(raw.heal, { kind: 'heal', of: raw.id, owner, more, ...(view?.healPlus ? { plus: view.healPlus } : {}), ...(allMax ? { max: true } : {}), ...(low ? { reroll: low } : {}) });
     const toAlly = healWho(c, e, full, allMax || oneTold(c, raw, opts, uAllies, owner, opts.slot ?? 0));
     // «не меньше N» (Вызов смерти: 1к8 + Телосложение, минимум 1): кости бросает ядро, предел — после броска
     if (raw.healMin !== undefined && e.total < raw.healMin) e.total = raw.healMin;
