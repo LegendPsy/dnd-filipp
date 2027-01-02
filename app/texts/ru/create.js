@@ -104,7 +104,7 @@ export const raceGroups = [
  * @type {Record<string, [string, string, string]>}
  */
 export const raceLooks = {
-  dwarf: ['known', 'коренастый бородач', 'гном дварфы дворф'],
+  dwarf: ['known', 'коренастый бородач', 'гном дварфы'],
   elf: ['known', 'острые уши, изящный', 'эльфийка'],
   halfling: ['known', 'ростом с ребёнка', 'хоббит маленький'],
   human: ['known', 'обычный человек', 'люди'],
