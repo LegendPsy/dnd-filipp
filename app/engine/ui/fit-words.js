@@ -78,6 +78,9 @@ const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(
   for (const e of list) { const b = /** @type {HTMLElement | null} */ (e.target.closest('.foot-b')); if (b) fitFoot(b); else fitNum(/** @type {HTMLElement} */ (e.target)); }
 });
 
+/** Слова сменились, а ширина та же (сцена вернула детали новое нутро): уместить ещё раз. @param {HTMLElement} b */
+export const refit = (b) => (b.matches('.foot-b') ? fitFoot(b) : fitNum(b));
+
 /** @template {HTMLElement} T @param {T} b @returns {T} */
 export function keepFit(b) {
   watch?.observe(b);

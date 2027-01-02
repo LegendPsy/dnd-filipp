@@ -38,7 +38,7 @@ testPart({
   name: 'метамагия и воззвания', mats,
   uses: [
     ...MM.map(([mm, spell, slot, opts]) => /** @type {any} */ ([`mm-${mm}`, [['web', 'haste', 'invisibility'].includes(spell) ? 'ties.focus' : 'tile.deed', sorc(mm, spell), 'fight', [], [cast(mm, spell, slot, opts)]]])),
-    ...TILES.map(([id, boon, inv, set = []]) => /** @type {any} */ ([id, [id === 'ghostly-gaze' ? 'ties.focus' : 'tile.deed', () => pactHero(boon, inv), 'fight', set, [use(id)]]])),
+    ...TILES.map(([id, boon, inv, set = []]) => /** @type {any} */ ([id, [id === 'ghostly-gaze' ? 'ties.focus' : 'tile.deed', () => pactHero(boon, inv), 'fight', set, [use(id, id === 'pact-weapon' ? { uid: 'longsword' } : undefined)]]])),
     ['magic-awareness', ['tile.deed', () => waveHero(''), 'fight', [], [use('magic-awareness')]]],
   ],
   scenes: { WAYS: Object.fromEntries([...Object.keys(scenes.WAYS), ...Object.keys(scenes.HOLDS)].filter((id) => ![...SIDE, 'bolstering-magic-slot'].includes(id)).map((id) => [id, /** @type {any} */ (scenes.WAYS)[id]])) },

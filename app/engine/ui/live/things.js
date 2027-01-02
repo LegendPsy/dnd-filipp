@@ -252,7 +252,9 @@ export const found = {
 /** Взяли в руку, надели. @type {import('./live.js').Effect} */
 export const worn = {
   id: 'things.worn',
-  when: ({ a, b }) => {
+  when: ({ a, b, cmds }) => {
+    // «Оружие договора» само ложится в руку: играет сцена умения, а не «взяли в руку»
+    if (cmds.some((c) => c.t === 'use' && PART_WAYS[c.act])) return null;
     if ((a.hero.state?.form?.id || '') !== (b.hero.state?.form?.id || '')) return null;
     const was = new Map(items(a.hero).map((x) => [x.uid, x.eq || ''])), on = items(b.hero).filter((x) => x.eq && was.get(x.uid) !== x.eq).map((x) => x.uid);
     return on.length ? { on, ac: b.sheet.ac - a.sheet.ac } : null;
@@ -286,7 +288,8 @@ export const gone = {
     const now = new Map(items(b.hero).map((x) => [x.uid, x])), x = items(a.hero).find((y) => !now.has(y.uid) || y.eq && !now.get(y.uid).eq);
     // последнюю вещь бросили, выпили, прочитали: играет сцена самого дела (parts/items.js), а не «выбросили»
     // а компонент, который съело заклинание, не выбросили: играет само заклинание («Магический круг», Алексей 2026-12-29)
-    if (x && !now.has(x.uid) && cmds.some((c) => c.t === 'cast' || (c.t === 'use' && PART_WAYS[c.act]))) return null;
+    // и умение со своей сценой, которое вынуло из руки прежнее оружие («Оружие договора»), тоже играет само
+    if (x && cmds.some((c) => (c.t === 'cast' && !now.has(x.uid)) || (c.t === 'use' && PART_WAYS[c.act]))) return null;
     return x ? { uid: x.uid, lost: !now.has(x.uid), ac: b.sheet.ac - a.sheet.ac } : null;
   },
   pre: ({ app }, { uid }) => { const n = card(app, uid); return { parts: oldParts(app, PARTS), at: spots(app), pic: n && shot(n) }; },

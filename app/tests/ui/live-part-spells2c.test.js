@@ -34,7 +34,7 @@ testPart({
   name: 'заклинания 2 круга, часть 3', mats, jobs: 4,
   scenes: { HOLDS: scenes.HOLDS, WAYS: Object.fromEntries(Object.entries(scenes.WAYS).filter(([id]) => alone(id))) },
   casts: [
-    ['flock-of-familiars', mage('flock-of-familiars'), 2, { opts: { creature: 'owl', as: 'celestial' } }], ['magic-weapon', mage('magic-weapon'), 2, { opts: { uid: 'o1' } }], ['branding-smite', paladin('branding-smite'), 2],
+    ['flock-of-familiars', mage('flock-of-familiars'), 2, { opts: { creature: 'owl', creature2: 'same', creature3: 'same', as: 'celestial' } }], ['magic-weapon', mage('magic-weapon'), 2, { opts: { uid: 'o1' } }], ['branding-smite', paladin('branding-smite'), 2],
     ['wristpocket', sorc('wristpocket'), 2], ['ray-of-enfeeblement', warlock('ray-of-enfeeblement'), 3],
   ],
   uses: [

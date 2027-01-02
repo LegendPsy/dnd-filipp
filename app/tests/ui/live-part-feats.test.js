@@ -31,7 +31,7 @@ testPart({
 
 /** Рисунки у кубиков: чей рисунок, герой, что было до, что нажать: «>имя» плитка в правой шторке, «^слово» кнопка сверху, или команда. @type {[string, string, any[], any[]][]} */
 const AT_DICE = [
-  ['feats-meal', 'chef-meal', [], ['>chef-meal', '^Выбрать, на кого', '^Только другие', '^Готово']], ['feats-gems', 'telekinetic-reprisal', [], ['>telekinetic-reprisal', '^Бросить', '^Готово']],
+  ['feats-meal', 'chef-meal', [{ t: 'rest.short' }], ['>chef-meal', '^Выбрать, на кого', '^Только другие', '^Готово']], ['feats-gems', 'telekinetic-reprisal', [], ['>telekinetic-reprisal', '^Бросить', '^Готово']],
   ['feats-surge', 'aberrant-surge', [], ['>aberrant-surge', '^Бросить', '^Готово']], ['feats-ignite', 'searing-ignition', [], ['>searing-ignition', '^Бросить', '^Готово']],
   ['feats-rime', 'frigid-retaliation', [], ['>frigid-retaliation', '^Бросить', '^Готово']], ['feats-boulder', 'stone-throw', [], ['^Чуткость', '^Бросить', '^Попал', '^Готово']],
   ['feats-order', 'commanding-rally', [], ['>commanding-rally', '^Бросить', '^Готово']], ['feats-rose', 'bolstering-rally', [], ['>bolstering-rally', '^Выбрать, на кого', '^Другому', '^Готово']],

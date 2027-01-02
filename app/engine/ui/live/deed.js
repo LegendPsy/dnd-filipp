@@ -15,6 +15,8 @@ import { put, stay } from './stay.js';
 
 /** Свой рисунок у дела есть. @param {any} cmd */
 const mine = (cmd) => !!PART_WAYS[cmd.spell || cmd.act];
+/** Дело отдыха («Благословение кузни», транс эльфа) применяют в окне «Отдых»: плитки на «Бое» у него нет. @param {any} a */
+const atRest = (a) => { const w = [a?.when ?? []].flat(); return w.length > 0 && w.every((/** @type {string} */ x) => x.startsWith('rest-')); };
 const PARTS = '.ft-card, .ft-now, .tk-slot, .ps-bar', KINDS = ['act', 'wait', 'pay'];
 
 /** Применённое к удару в окне броска, которое кубиков не прибавило: команда для своей сцены. Остальное играет сам бросок.
@@ -53,7 +55,7 @@ export const deed = {
     if (under && !named(pane, d, a, b, cmd) && tileFor(pane, under)) return { d: { ...d, pool: under } };
     // принятый удар («Гробница Левистуса») берут в окне урона: оно закрылось, и сцена тоже идёт от этой строки
     // умение живёт в своём окне (волшебное перо, быстрый ритуал — в «Книге заклинаний»): окно закрылось, плитки на листе нет, сцена играет от строки «Действует»
-    const lodged = mine(cmd) && (cmd.soak || rules.acts.get(cmd.act)?.a?.spot === 'window') && !!nowRow(app);
+    const lodged = mine(cmd) && (cmd.soak || rules.acts.get(cmd.act)?.a?.spot === 'window' || atRest(rules.acts.get(cmd.act)?.a)) && !!nowRow(app);
     if (named(pane, d, a, b, cmd) || gone(b, cmd) || lodged || flat) return { d, flat, keep };
     if (tap && tileFor(pane, tap)) return { d: { ...d, pool: tap }, flat };
     // ход потрачен, и плитка дела ушла с «Боя» («Удержать взгляд»): играет плитка умения, которое его дало

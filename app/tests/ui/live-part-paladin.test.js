@@ -25,8 +25,10 @@ const TILES = [
   use('watchers-will', 'oath-of-the-watchers', { self: true }), use('abjure-the-extraplanar', 'oath-of-the-watchers'), use('mortal-bulwark', 'oath-of-the-watchers'),
 ];
 const USE = '^Использовать';
+/** Чужой урон на себя: окно спрашивает, сколько приняли. */
+const TOOK = ['^Выбрать, сколько', '10$', '^Дальше'];
 /** Реакции нажимают в правой шторке: умение, клятва, кнопки. «Упрёк» живёт в плитке общего запаса. @type {[string, string, string[]][]} */
-const PRESS = [['divine-allegiance', 'oath-of-the-crown', [USE]], ['rebuke-the-violent', 'oath-of-redemption', ['^Упрёк жестоким', USE]], ['aura-of-the-guardian', 'oath-of-redemption', [USE]]];
+const PRESS = [['divine-allegiance', 'oath-of-the-crown', TOOK], ['rebuke-the-violent', 'oath-of-redemption', ['^Упрёк жестоким', USE]], ['aura-of-the-guardian', 'oath-of-redemption', TOOK]];
 /** Отдельная проверка ниже: сначала кубики, потом сцена. */
 const APART = ['inspiring-smite'];
 
@@ -44,7 +46,7 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** @typedef {import('playwright').Page} Page */
 /** Кнопка верхнего окна: бросок и описание лежат над шторкой и листом. @param {Page} page @param {string} re */
 async function tap(page, re) {
-  const has = { hasText: new RegExp(re) }, top = page.locator(':is(.r3-card, .drawer-layer) :is(button, .ft-card):visible').filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
+  const has = { hasText: new RegExp(re) }, top = page.locator(':is(.r3-card, .drawer-layer, .app-notice-card) :is(button, .ft-card):visible').filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
   await any.first().waitFor();
   await ((await top.count()) ? top : any).last().click();
 }
@@ -66,7 +68,7 @@ for (const [say, o] of /** @type {[string, any][]} */ ([['телефоне', PHO
   for (const [id, sub, keys] of PRESS) {
     const { ctx, page, errors } = await open(paladinHero(sub), o);
     await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
-    const tile = page.locator('.mg-layer .ft-card:visible').and(page.locator(keys.length > 1 ? ':has-text("Божественный канал")' : `[data-act="${id}"]`)).first();
+    const tile = page.locator('.mg-layer .ft-card:visible').and(page.locator(keys !== TOOK && keys.length > 1 ? ':has-text("Божественный канал")' : `[data-act="${id}"]`)).first();
     await tile.waitFor();
     await tile.evaluate((n) => n.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(400);
