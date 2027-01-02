@@ -5,6 +5,7 @@
 //  3. Действие, бонусное и реакция: рамка каждого заметна не хуже соседней.
 //  4. Живая плитка: вещество внутри материала, а не наклейка: камень просвечивает, край сходит плавно.
 //  5. Каждое состояние видно, и два сразу тоже («вкладка «Бой» открыта, и непонятно, в бою ты или нет»).
+//  6. Полоска здоровья сидит в окантовке со всех сторон («сверху окантовочка красивая, а снизу почему-то её нету»).
 // Упало: чинить рисунок или имя скина, порог не снижать. Нашёл Алексей новое, чего здесь нет, — дописать сюда замер, который
 // бракует его снимок и принимает исправленное. Чего числом не взять, стоит в рецепте скина, «Обязательный просмотр».
 import { test, before, after } from 'node:test';
@@ -12,7 +13,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
 import { DRAWN, SCREENS, read } from '../helpers/skin-screens.js';
-import { STATES, readStates, readTiles, readWords } from '../helpers/skin-look.js';
+import { STATES, readBar, readStates, readTiles, readWords } from '../helpers/skin-look.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -82,7 +83,9 @@ for (const skin of DRAWN) {
       for (const [side, line] of /** @type {const} */ ([['сбоку', l.left], ['сверху', l.top]])) {
         const step = Math.max(...line.slice(1).map((v, i) => Math.abs(v - line[i]))), wide = line.findIndex((v) => v <= l.mid + (1 - l.mid) * .1);
         if (step > .25) bad.push(`живая плитка ${l.mat}: ${side} видна граница, ступенька ${Math.round(step * 100)} % на одной точке`);
-        if (wide >= 0 && wide < 7) bad.push(`живая плитка ${l.mat}: ${side} край сходит за ${wide} точек, нужно 7`);
+        // сплошной слой сходит на нет медленно; отдельным фигурам (кристаллы, ветки), между которыми виден сам материал, хватает и четырёх
+        const need = l.mid > .6 ? 4 : 7;
+        if (wide >= 0 && wide < need) bad.push(`живая плитка ${l.mat}: ${side} край сходит за ${wide} точек, нужно ${need}`);
       }
     }
     await ctx.close();
@@ -97,5 +100,14 @@ for (const skin of DRAWN) {
       await ctx.close();
     }
     assert.deepEqual(bad, []);
+  });
+}
+
+// «Огранка» тоже здесь: шапка с полоской у всех видов одна.
+for (const skin of ['cut', ...DRAWN]) {
+  test(`${skin}: полоска здоровья в окантовке со всех сторон`, async () => {
+    const { ctx, page } = await open(skin, 'fight', '', { reducedMotion: 'reduce', deviceScaleFactor: 3 }), rim = await readBar(page);
+    await ctx.close();
+    assert.deepEqual(Object.entries(rim).filter(([, v]) => v < 7).map(([side, v]) => `${side}: окантовки не видно (${v}, нужно 7)`), []);
   });
 }

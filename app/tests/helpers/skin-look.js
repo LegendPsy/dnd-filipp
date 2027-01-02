@@ -192,3 +192,42 @@ export async function readStates(page, tab) {
   }
   return out;
 }
+
+/**
+ * Полоска здоровья сидит в окантовке: между фоном листа и красным со всех сторон есть кромка, непохожая ни на то, ни на другое.
+ * Отвечает, насколько кромка видна сверху, снизу и слева (справа сердце). 
+ * @param {import('playwright').Page} page снимок страницы втрое крупнее обычного
+ */
+export async function readBar(page) {
+  const box = await page.evaluate(() => {
+    const top = /** @type {HTMLElement} */ (document.querySelector('.hero-top')), n = /** @type {HTMLElement} */ (top.querySelector('.hp-bar'));
+    for (const t of /** @type {NodeListOf<HTMLElement>} */ (top.querySelectorAll('*'))) { t.style.setProperty('color', 'transparent', 'important'); t.style.setProperty('text-shadow', 'none', 'important'); }
+    const r = n.getBoundingClientRect();
+    const f = /** @type {HTMLElement} */ (n.querySelector('.hp-fill')).getBoundingClientRect();
+    return { clip: { x: r.x - 9, y: r.y - 9, width: 120, height: r.height + 18 }, room: [f.y - r.y, r.bottom - f.bottom, f.x - r.x] };
+  });
+  const png = (await page.screenshot({ clip: box.clip })).toString('base64');
+  return page.evaluate(async ({ png, room }) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${png}`;
+    await img.decode();
+    const { width: W, height: H } = img, g = /** @type {CanvasRenderingContext2D} */ (Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d'));
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, W, H).data, k = Math.round(W / 120), lin = (/** @type {number} */ v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+    const lab = (/** @type {number} */ x, /** @type {number} */ y) => {
+      const i = (y * W + x) * 4, r = lin(d[i]), g = lin(d[i + 1]), u = lin(d[i + 2]), l = Math.cbrt(.4122 * r + .5363 * g + .0815 * u), m = Math.cbrt(.2119 * r + .6807 * g + .1074 * u), s = Math.cbrt(.0883 * r + .2817 * g + .63 * u);
+      return [.2105 * l + .7936 * m - .0041 * s, 1.978 * l - 2.4286 * m + .4506 * s, .0259 * l + .7828 * m - .8087 * s];
+    };
+    /** Средний цвет черты вдоль края. @param {(j: number) => [number, number]} at @param {number} from @param {number} to */
+    const line = (at, from, to) => { const s = [0, 0, 0]; for (let j = from; j < to; j++) { const c = lab(...at(j)); for (const q of [0, 1, 2]) s[q] += c[q] / (to - from); } return s; };
+    const far = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 100;
+    /** @param {(i: number, j: number) => [number, number]} at @param {number} from @param {number} to */
+    const side = (at, from, to) => {
+      const L = Array.from({ length: 18 * k }, (_, i) => line((j) => at(i, j), from, to)), out = L[k], red = L[L.length - 1], v = L.map((c) => Math.min(far(c, out), far(c, red)));
+      // кромка не тоньше одной точки экрана: иначе за неё сойдёт размытый стык красного с фоном
+      return +Math.max(...v.slice(0, 1 - k).map((_, i) => Math.min(...v.slice(i, i + k)))).toFixed(1);
+    };
+    /** Красное доходит до самого края — места для кромки нет. */ const at = (/** @type {number} */ i, /** @type {number} */ v) => room[i] < 1.5 ? 0 : v;
+    return { сверху: at(0, side((i, j) => [j, i], 30 * k, W)), снизу: at(1, side((i, j) => [j, H - 1 - i], 30 * k, W)), слева: at(2, side((i, j) => [i, j], 15 * k, H - 15 * k)) };
+  }, { png, room: box.room });
+}
