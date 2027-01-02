@@ -36,7 +36,10 @@ test('слова: коротко и целиком, кости те же, что
 });
 
 /** Провал значит только урон (или ничего, кроме состояния, которое лист говорит сам). */
-const ONLY_DMG = new Set(['acid-splash', 'inflict-wounds', 'conjure-animals', 'conjure-barrage', 'glyph-of-warding', 'wind-wall', 'spirit-guardians', 'hunger-of-hadar']);
+const ONLY_DMG = new Set([
+  'acid-splash', 'inflict-wounds', 'shatter', 'wither-and-bloom', // круги 0–2
+  'conjure-animals', 'conjure-barrage', 'glyph-of-warding', 'wind-wall', 'spirit-guardians', 'hunger-of-hadar', // круг 3
+]);
 test('после броска: лист знает, что при провале; фраза без точки, попадание с точкой', () => {
   for (const s of all) {
     const t = W.after(s.id) || {};
@@ -57,7 +60,7 @@ test('плитка: подпись не длиннее 16 знаков, длин
 });
 
 test('атака со сроком: сказано, что с заклинанием после промаха', () => {
-  const fine = new Set(['produce-flame', 'starry-wisp', 'melfs-acid-arrow', 'spiritual-weapon']);
+  const fine = new Set(['produce-flame', 'starry-wisp', 'melfs-acid-arrow', 'spiritual-weapon', 'witch-bolt']);
   for (const s of all) {
     if (!s.atk || (s.dur === 'inst' && !s.eff?.dur) || fine.has(s.id)) continue;
     assert.ok([].concat(s.eff?.endBy ?? []).includes(/** @type {never} */ ('miss')), `${s.id}: впишите eff.endBy: 'miss' или добавьте в список повторяемых`);

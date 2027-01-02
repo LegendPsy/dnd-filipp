@@ -2279,6 +2279,8 @@ function empower(c, ids, n, spell, redice) {
       }
     }
   }
+  // и одинаковые числа, от которых снаряд скачет дальше, считаются заново
+  if (changed.size && entries.length === 1 && rec?.dmg?.some((/** @type {any} */ x) => x.leap)) leapDice(c, rec, entries[0], c.sheet().spells.find((/** @type {any} */ s) => s.id === spell), castSlot(c, rec));
   return { n: pool.length, max: n, ids: [...changed].map((e) => e.id), add };
 }
 
@@ -2840,11 +2842,34 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
     const ev = [...c.events].reverse().find((x) => x.t === 'roll' && x.id === e.id);
     if (ev) ev.tags = kinds;
     const leap = d8.length === 2 && d8[0] === d8[1];
-    c.out.chaos = { types: kinds, leap };
-    // дубль: снаряд перескакивает, ещё одна атака по другой цели уже оплачена (бросается как следующий луч)
-    if (leap && c.st) c.st.rays = { spell: rec.id, left: 1, n: 2, ...(slot ? { slot } : {}), ...(ownersOf(sh, rec.id).length > 1 ? { cls: entry?.cls } : {}) };
+    c.out.chaos = { types: kinds };
+    if (leap) leapOn(c, rec, entry, slot);
   }
+  if (d.leap) leapDice(c, rec, e, entry, slot);
   return e;
+}
+
+/**
+ * Снаряд перескакивает: ещё одна атака по другой цели уже оплачена (бросается как следующий луч, attack {ray}).
+ * @param {Ctx} c @param {any} rec @param {any} entry @param {number|undefined} slot @param {number} [nth] какой по счёту бросок это был
+ */
+function leapOn(c, rec, entry, slot, nth = 1) {
+  c.out.leap = true;
+  if (c.st) c.st.rays = { spell: rec.id, left: 1, n: nth + 1, ...(slot ? { slot } : {}), ...(ownersOf(c.sheet(), rec.id).length > 1 ? { cls: entry?.cls } : {}) };
+}
+
+/**
+ * На двух костях урона одно число — снаряд скачет дальше, не больше max раз за заклинание (Damage.leap: Цветной шарик 2024).
+ * Какой это по счёту бросок, помнит сама атака в журнале. Зовут и после переброса костей: решает то, что лежит в конце.
+ * @param {Ctx} c @param {any} rec @param {any} e бросок урона @param {any} entry @param {number|undefined} slot
+ */
+function leapDice(c, rec, e, entry, slot) {
+  const d = rec.dmg.find((/** @type {any} */ x) => x.leap), vals = e.dice.map((/** @type {any} */ x) => x.v);
+  const nth = [...(c.h.log || [])].reverse().find((/** @type {any} */ x) => x.kind === 'attack' && x.of === rec.id)?.ray || 1;
+  delete c.out.leap;
+  if (c.st?.rays?.spell === rec.id) delete c.st.rays;
+  const max = c.num(d.leap.max, entry ? { cls: entry.cls, ab: entry.cls ? undefined : entry.ab } : undefined, { slot }) || 0;
+  if (nth <= max && new Set(vals).size < vals.length) leapOn(c, rec, entry, slot, nth);
 }
 
 /**
@@ -3259,6 +3284,7 @@ export function attack(c, cmd) {
     }
     const e = c.d20({ kind: 'attack', attack: q }, { adv, advBy, of: row.with, tags: cmd.tags, yes: cmd.yes, add: cmd.power ? [{ n: 'мощный удар: −5 к попаданию ради +10 к урону', v: -5 }] : undefined });
     if (raySlot) e.slot = raySlot;
+    if (ray) e.ray = c.out.ray;
     // удар оплачен приёмом (Ответный удар): на эту атаку приём уже взят, второго не добавить
     if (gUsed && c.rules.acts.get(gUsed.by)?.a?.hitOne) e.one = [gUsed.by];
     if (row.kind === 'spell' && (rayCls ?? cmd.cls)) e.cls = rayCls ?? cmd.cls; // урон после «Попал» возьмёт тот же класс (shotCls)
@@ -3308,7 +3334,7 @@ export function attack(c, cmd) {
     /** @type {any[]} */
     const each = [];
     cmd.rays.forEach((/** @type {boolean} */ cr, /** @type {number} */ i) => {
-      for (const k of ['dmg', 'adds', 'sum', 'plus', 'apart', 'chaos', 'empowered']) delete c.out[k];
+      for (const k of ['dmg', 'adds', 'sum', 'plus', 'apart', 'chaos', 'leap', 'empowered']) delete c.out[k];
       // добавки, которые выбрал игрок, — к первому лучу; то, что срабатывает само (Сглаз), — к каждому
       // урон по максимуму (волна дикой магии) — у всех лучей, уходит после последнего
       const ri = from + i;
@@ -4253,8 +4279,11 @@ export function use(c, cmd, redo = false) {
       const wait = st.wait?.[raw.id];
       c.no('used', `«${name}» уже использовано${wait > 1 ? `. Вернётся: через ${wait} продолжительных отдыха` : backText(r?.on ?? raw.use.on)}${or}`, { go: onGo(r?.on ?? raw.use.on) });
     }
-    st.res = { ...(st.res || {}), [raw.id]: (st.res?.[raw.id] || 0) + 1 };
-    c.emit('res.spend', { res: raw.id, n: 1 });
+    // потратится ли раз, решит бросок (use.hit: двойник принял удар или нет)
+    if (raw.use.hit === undefined) {
+      st.res = { ...(st.res || {}), [raw.id]: (st.res?.[raw.id] || 0) + 1 };
+      c.emit('res.spend', { res: raw.id, n: 1 });
+    }
     // вернётся через 1к4 продолжительных отдыха (Малое желание): сколько — бросаем сразу, считает отдых
     if (raw.use.rests) {
       const e = c.dice(raw.use.rests, { kind: 'die', of: raw.id });
@@ -4451,7 +4480,19 @@ export function use(c, cmd, redo = false) {
   // состояние самому герою: вместе с уроном или без него (Облачение камня: вытолкнуло из камня — ошеломлён)
   if (raw.hurts || (view?.from && raw.tgt?.self === 'only')) for (const x of raw.cond || []) condMe(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}) });
   const drawn = raw.eff?.rows ? drawRows(c, raw, opts, owner, more, rolls) : null;
-  if (raw.roll && !byStep && !drawn) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, adv: raw.rollAdv, owner, more }).id);
+  if (raw.roll && !byStep && !drawn) {
+    const e = c.dice(raw.roll, { kind: 'die', of: raw.id, adv: raw.rollAdv, owner, more });
+    rolls.push(e.id);
+    if (raw.use?.hit !== undefined) {
+      const yes = e.dice.some((/** @type {any} */ x) => x.v >= raw.use.hit);
+      if (yes) {
+        st.res = { ...(st.res || {}), [raw.id]: (st.res?.[raw.id] || 0) + 1 };
+        c.emit('res.spend', { res: raw.id, n: 1 });
+        c.dirty();
+      }
+      c.out.say = [...(c.out.say || []), { n: name, v: raw.use.say[yes ? 0 : 1] }];
+    }
+  }
   if (lifted) {
     lifted.end();
     c.out.say = [...(c.out.say || []), { n: 'Закончилось', v: lifted.n }];
