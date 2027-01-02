@@ -481,7 +481,7 @@ export function rollPart(ctx, box, x, st) {
   for (const k of skills) {
     const sk = SKILLS[/** @type {keyof typeof SKILLS} */ (k)];
     if (!sk) continue;
-    const v = s.skills?.[k] ?? s.mod?.[sk.ab] ?? 0;
+    const v = s.skills?.[k] ?? (s.mod?.[sk.ab] ?? 0) + (s.every || 0);
     chip(sk.n, v, { skill: k }, sk.n);
     if (k === 'perception') for (const sense of keen) chip(sk.n, v, { skill: k, sense }, `${sk.n} ${SENSE_BY[sense] || sense}`, SENSE_BY[sense] || sense);
   }
@@ -491,7 +491,7 @@ export function rollPart(ctx, box, x, st) {
   for (const t of s.traits || []) if (!t.prop && /преимуществ|помех/i.test(t.note || '') && !/острые/i.test(t.n)) box.append(el('p', 'drawer-foot sm-why', `${t.n}: ${t.note}.`));
   const checks = el('div', 'k-rolls');
   for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
-    const b = rollTile('check', n, s.mod?.[ab] ?? 0, () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
+    const b = rollTile('check', n, (s.mod?.[ab] ?? 0) + (s.every || 0), () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
       again(`Проверка ${abWord(ab)}: ${r.out.check.total}. Сравните со Сл, которую назовёт мастер.`);
     }, () => again('')));
     b.dataset.check = ab;

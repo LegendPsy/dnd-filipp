@@ -503,7 +503,9 @@ function costs(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} u @param {Ctx} ctx */
 function uses(r, path, u, ctx) {
-  if (!shape(r, path, u, ['n', 'on'], ['cast', 'rests'])) return;
+  if (!shape(r, path, u, ['n', 'on'], ['cast', 'rests', 'hit', 'say'])) return;
+  // hit — раз тратится, только если на одной из костей броска этой кнопки (roll) выпало не меньше: двойник принял удар; say — слова об этом: [да, нет]
+  if (u.hit !== undefined && !(isInt(u.hit) && u.hit > 1 && Array.isArray(u.say) && u.say.length === 2 && u.say.every((/** @type {any} */ x) => typeof x === 'string' && x))) r.add(path + '.hit', 'число от 2 и say: [слова, когда раз потрачен, слова, когда нет]');
   // rests — вернётся не после первого продолжительного отдыха, а через столько (кость бросает само применение: Малое желание, 1к4)
   if (u.rests !== undefined && !(u.on === 'long' && /^\d*d\d+$/.test(u.rests))) r.add(path + '.rests', "кость вида '1d4' и только при on: 'long'");
   // cast — использование возвращает и такое заклинание (Безопасное перемещение: заклинание вызова 1 круга и выше)
@@ -1087,6 +1089,7 @@ function act(r, path, a, ctx) {
   if (a.pay !== undefined) costs(r, path + '.pay', a.pay, ctx);
   if (a.payAlt !== undefined) costs(r, path + '.payAlt', a.payAlt, ctx);
   if (a.use !== undefined) uses(r, path + '.use', a.use, ctx);
+  if (a.use?.hit !== undefined && a.roll === undefined) r.add(path + '.use.hit', 'нужен бросок roll');
   // ifOk — кость к броску тратится, только если бросок после неё удался
   if (a.ifOk !== undefined && !(a.ifOk === true && ((a.hook === 'add-to-roll' && a.pay) || (a.hook === 'reroll-fail' && a.use)))) r.add(path + '.ifOk', "только true, при hook 'add-to-roll' с pay или 'reroll-fail' с use");
   // needs — срабатывает только вместе с этим умением к тому же попаданию; joins — тем же бонусным действием, что и эти
@@ -1992,7 +1995,7 @@ const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote'
  * @param {Report} r @param {string} path @param {any} p @param {any} x существо @param {Ctx} ctx
  */
 function creatureProp(r, path, p, x, ctx) {
-  if (!isObj(p) || Object.keys(p).length !== 1) { r.add(path, 'одно свойство: {nm} | {magicRes} | {magicAtk} | {fort} | {charge} | {burst} | {frenzy} | {heat} | {absorb} | {noHeal} | {hardy}'); return; }
+  if (!isObj(p) || Object.keys(p).length !== 1) { r.add(path, 'одно свойство: {nm} | {magicRes} | {magicAtk} | {fort} | {charge} | {burst} | {frenzy} | {heat} | {absorb} | {noHeal} | {hardy} | {every}'); return; }
   const [k, v] = Object.entries(p)[0];
   if (!(k in D.CREATURE_PROPS)) { r.add(path, `свойства «${k}» нет`); return; }
   const dmgs = (/** @type {string} */ q, /** @type {any} */ list) => {
@@ -2013,6 +2016,7 @@ function creatureProp(r, path, p, x, ctx) {
     if (v.half !== undefined && v.half !== true) r.add(path + '.absorb.half', 'только true');
     return;
   }
+  if (k === 'every') { num(r, path + '.every', v, ctx, { dice: false }); return; }
   if (k === 'hardy') { if (!(isInt(v) && v > 0)) r.add(path + '.hardy', 'предел урона числом'); return; }
   if (k === 'nm') {
     if (!shape(r, path + '.nm', v, [], ['imm', 't', 'but'])) return;
@@ -2065,7 +2069,9 @@ function creatureRec(r, x, ctx) {
   for (const [k, v] of Object.entries(x.speed || {})) {
     if (k === 'hover') { if (v !== true) r.add(path + '.speed.hover', 'только true'); continue; }
     oneOf(r, path + '.speed', k, D.MOD_SLOTS.move || [], 'вид скорости');
-    if (!(isInt(v) && v >= 0)) r.add(path + '.speed', 'футы');
+    // у призванного скорость бывает от ячейки: 'step(slot, 2:0, 4:60)'
+    if (x.cr === null && typeof v === 'string') num(r, path + '.speed', v, ctx, { dice: false });
+    else if (!(isInt(v) && v >= 0)) r.add(path + '.speed', 'футы');
   }
   if (!isObj(x.ab) || D.ABILITIES.some((a) => !(isInt(x.ab[a]) && x.ab[a] >= 1 && x.ab[a] <= 30))) r.add(path + '.ab', 'шесть значений 1–30');
   // у призванного без показателя опасности (cr: null) бонусы — формулы от призвавшего: '2 + pb'

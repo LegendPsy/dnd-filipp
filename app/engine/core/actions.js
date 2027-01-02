@@ -4271,8 +4271,11 @@ export function use(c, cmd, redo = false) {
       const wait = st.wait?.[raw.id];
       c.no('used', `«${name}» уже использовано${wait > 1 ? `. Вернётся: через ${wait} продолжительных отдыха` : backText(r?.on ?? raw.use.on)}${or}`, { go: onGo(r?.on ?? raw.use.on) });
     }
-    st.res = { ...(st.res || {}), [raw.id]: (st.res?.[raw.id] || 0) + 1 };
-    c.emit('res.spend', { res: raw.id, n: 1 });
+    // потратится ли раз, решит бросок (use.hit: двойник принял удар или нет)
+    if (raw.use.hit === undefined) {
+      st.res = { ...(st.res || {}), [raw.id]: (st.res?.[raw.id] || 0) + 1 };
+      c.emit('res.spend', { res: raw.id, n: 1 });
+    }
     // вернётся через 1к4 продолжительных отдыха (Малое желание): сколько — бросаем сразу, считает отдых
     if (raw.use.rests) {
       const e = c.dice(raw.use.rests, { kind: 'die', of: raw.id });
@@ -4469,7 +4472,19 @@ export function use(c, cmd, redo = false) {
   // состояние самому герою: вместе с уроном или без него (Облачение камня: вытолкнуло из камня — ошеломлён)
   if (raw.hurts || (view?.from && raw.tgt?.self === 'only')) for (const x of raw.cond || []) condMe(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}) });
   const drawn = raw.eff?.rows ? drawRows(c, raw, opts, owner, more, rolls) : null;
-  if (raw.roll && !byStep && !drawn) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, adv: raw.rollAdv, owner, more }).id);
+  if (raw.roll && !byStep && !drawn) {
+    const e = c.dice(raw.roll, { kind: 'die', of: raw.id, adv: raw.rollAdv, owner, more });
+    rolls.push(e.id);
+    if (raw.use?.hit !== undefined) {
+      const yes = e.dice.some((/** @type {any} */ x) => x.v >= raw.use.hit);
+      if (yes) {
+        st.res = { ...(st.res || {}), [raw.id]: (st.res?.[raw.id] || 0) + 1 };
+        c.emit('res.spend', { res: raw.id, n: 1 });
+        c.dirty();
+      }
+      c.out.say = [...(c.out.say || []), { n: name, v: raw.use.say[yes ? 0 : 1] }];
+    }
+  }
   if (lifted) {
     lifted.end();
     c.out.say = [...(c.out.say || []), { n: 'Закончилось', v: lifted.n }];

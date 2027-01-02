@@ -36,7 +36,7 @@ test('слова: коротко и целиком, кости те же, что
 });
 
 /** Провал значит только урон (или ничего, кроме состояния, которое лист говорит сам). */
-const ONLY_DMG = new Set(['acid-splash', 'inflict-wounds']);
+const ONLY_DMG = new Set(['acid-splash', 'inflict-wounds', 'shatter', 'wither-and-bloom']);
 test('после броска: лист знает, что при провале; фраза без точки, попадание с точкой', () => {
   for (const s of all) {
     const t = W.after(s.id) || {};

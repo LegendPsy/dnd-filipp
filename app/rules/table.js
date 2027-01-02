@@ -18,7 +18,7 @@
 
 import { makeRules, collectChoices } from '../engine/format/check.js';
 import { rules2014 } from './2014/index.js';
-import { R24, TIED } from './2024/index.js';
+import { creatures, R24, TIED } from './2024/index.js';
 import { LISTS } from './2024/spells/lists.js';
 
 const BASE = '2014', NEXT = '2024';
@@ -42,6 +42,8 @@ const freshIds = new Set(Object.entries(FRESH).flatMap(([kind, { on }]) => on.ma
 const LATE = ['phb24', 'dmg24', 'mm24', 'frhof', 'efa', 'rhw', 'au'];
 /** Книги, в которых всё новое: пока стол молчит, в основе 2014 их не берут. */
 const freshBooks = new Set(Object.values(FRESH).flatMap(({ on }) => on.map((r) => NEWS[r.book] || r.book)));
+/** Призываемые существа, которых в 2014 году не было: есть в наборе всегда, зовёт их только своё заклинание или умение. */
+const BORN = Object.values(creatures).filter((r) => !r.by).map((r) => ({ ...r, year: NEXT }));
 /** Появилась ли вещь или книга только в 2024 году. @param {string} k ключ решения */
 const isFresh = (k) => (k.startsWith('book:') ? freshBooks.has(k.slice(5).split('/')[0]) : freshIds.has(k));
 
@@ -203,6 +205,7 @@ export function tableRules(hero = {}) {
   const mix = mixOf(hero), base = hero.edition || BASE;
   const plain = base === BASE && !Object.keys(mix).length;
   for (const [kind, list] of Object.entries(KINDS)) if (FRESH[kind].on.length) b[list] = [...b[list], ...FRESH[kind][plain ? 'off' : 'on']];
+  b.creatures = [...b.creatures, ...BORN];
   if (plain) return b;
   for (const [kind, list] of Object.entries(KINDS)) {
     b[list] = each(b[list], (/** @type {any} */ r) => {
@@ -215,6 +218,13 @@ export function tableRules(hero = {}) {
   const classes = new Map(b.classes.map((/** @type {any} */ c) => [c.id, c]));
   b.subclasses = each(b.subclasses, (/** @type {any} */ s) => (s.year || classes.get(s.cls)?.year ? atClass(s, classes.get(s.cls)) : s));
   b.spells = each(b.spells, (/** @type {any} */ s) => lists(mix, lists24(mix, base, s), classes));
+  // существо того же года, что и призвавшее его
+  b.creatures = each(b.creatures, (/** @type {any} */ c) => {
+    const x = creatures[c.id];
+    if (!x?.by) return c;
+    const [kind, ...id] = x.by.split(':');
+    return yearOf(hero, kind, id.join(':')) === NEXT ? { ...x.edit(c), year: NEXT } : c;
+  });
   for (const [id, x] of Object.entries(R24.rule)) {
     if (yearOf(hero, 'rule', id) !== NEXT) continue;
     b.conditions = each(b.conditions, (/** @type {any} */ c) => (x.cond?.[c.id] ? { ...x.cond[c.id](c), year: NEXT } : c));

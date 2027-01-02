@@ -3,6 +3,7 @@
 // что правда отличается. Чего тут нет, у того одна версия: стол получает запись 2014, и переключателя года у вещи не бывает.
 // Собирает набор rules/table.js. Внёс запись: node tools/ledger-2024.js done <вид:id>; слова игроку — полем text у самой записи.
 import { feats } from './feats/index.js';
+export { creatures } from './creatures.js';
 import { rule } from './rule.js';
 import { spells } from './spells/index.js';
 import { wildMagic24 } from './wild-magic.js';
