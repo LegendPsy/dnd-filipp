@@ -13,6 +13,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { SCENES, sceneOf } from '../../engine/ui/live/holds/index.js';
 import { HOLDS } from '../../engine/ui/live/parts/index.js';
+import { caster } from '../helpers/kit-24.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -40,6 +41,21 @@ test('своя сцена есть только у заклинаний и ум�
 });
 
 for (let i = 0; i < 4; i++) test(`сцена играет, прерывается и не оставляет следов (${i + 1} из 4)`, async () => { await playAll(browser, server, PLAYS.filter((_, n) => n % 4 === i)); });
+
+// «Дубовую кору» и «Божественное благоволение» по правилам 2014 года держат, а по правилам 2024 они просто действуют: рисунок у них один
+test('правила 2024: заклинание перестало требовать концентрации, а сцена у него прежняя', async () => {
+  await playAll(browser, server, [
+    ['tile.deed', () => caster('druid', 5, ['barkskin']), 'fight', [], [{ t: 'cast', spell: 'barkskin', slot: 2, opts: { self: true } }]],
+    ['tile.deed', () => caster('paladin', 5, ['divine-favor'], { items: [['longsword', 'main']] }), 'fight', [], [{ t: 'cast', spell: 'divine-favor', slot: 1 }]],
+  ]);
+  const { ctx, page, errors } = await openAt(browser, server, caster('druid', 5, ['barkskin']), 'fight');
+  assert.equal(await play(page, [{ t: 'cast', spell: 'barkskin', slot: 2, opts: { self: true } }]), 'tile.deed');
+  await page.locator('.live-fx .r2-fx').first().waitFor({ state: 'attached' }); // холст сцены, а не общий отблеск плитки
+  await page.waitForFunction(() => !document.querySelector('.live-fx, .live-twin, .live-old'));
+  assert.equal(await page.locator('.ft-conc.is-live').count(), 0, 'концентрации нет, и знака «держу» тоже');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
 
 test('шторка: сцена случается с плитками шторки и убирает за собой', async () => {
   const { ctx, page, errors } = await openAt(browser, server, priest(), 'fight'), q = '.side-layer.is-open .ft-card[data-spell="guidance"]';
