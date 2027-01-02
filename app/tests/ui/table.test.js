@@ -184,6 +184,47 @@ test('мастерство у готового воина: один список
   await ctx.close();
 });
 
+test('черты другого года у готового героя: «+1 к чему» числами, как на новом уровне; новый вопрос после ответа ведёт дальше на той же странице', async () => {
+  const R = makeTables().of({}), L = leveler(R), sub = R.subclasses.get('champion');
+  let h = newHero('fighter', { name: 'Борн' });
+  while (h.build.lv.length < 6) h = /** @type {any} */ (apply(h, { t: 'level.up', entry: nextLevel(L, h, sub).entry }, R)).hero;
+  h = { ...h, house: { ...h.house, opt: { ...h.house?.opt, feats: true } } };
+  h.build.lv[3].picks.asi = { feat: 'sentinel' };
+  Object.assign(h.build.lv[5].picks, { asi: { feat: 'magic-initiate' }, 'magic-initiate-class': 'magic-initiate-bard', 'magic-initiate-bard-cantrips': ['light', 'mending'], 'magic-initiate-bard-spell': 'sleep' });
+  const lv = (/** @type {import('playwright').Page} */ page, /** @type {number} */ i) => page.evaluate((n) => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.build.lv[n].picks, i);
+  for (const phone of [PHONES[0], PHONES[2]]) {
+    const { ctx, page, errors } = await open(h, phone.options);
+    await table(page);
+    await go(page, '.pk-row[data-sect="feat"]', 'Черты');
+    await go(page, '.ft-card[data-key="feat:sentinel"]', 'Страж');
+    await page.click(`${top} [data-mode="2024"]`);
+    await stands(page, 'Выберите вместе с правилом');
+    assert.match(await page.innerText(`${top} .drawer-body`), /Страж[\s\S]*4 уровень[\s\S]*\+1 к характеристике на выбор/i);
+    assert.deepEqual(await tidy(page), []);
+    await page.click(`${top} .lv-p1[data-ab="dex"]`);
+    assert.match(await page.innerText(`${top} .lv-p1[data-ab="dex"]`), /\d+ → \d+/);
+    await page.click(`${top} .drawer-acts button`);
+    await stands(page, 'Страж');
+    assert.deepEqual((await lv(page, 3)).asi, { feat: 'sentinel', ab: { dex: 1 } });
+    await back(page, 'Черты');
+    await go(page, '.ft-card[data-key="feat:magic-initiate"]', 'Посвящённый в магию');
+    await page.click(`${top} [data-mode="2024"]`);
+    await stands(page, 'Выберите вместе с правилом');
+    await page.click(`${top} .gr-opt[data-id="magic-initiate-druid"]`);
+    assert.equal(await page.innerText(`${top} .drawer-acts button`), 'Дальше');
+    await page.click(`${top} .drawer-acts button`);
+    assert.deepEqual(await tidy(page), []);
+    for (const id of ['magic-initiate-druid-ab-wis', 'druidcraft', 'guidance', 'cure-wounds']) await page.click(`${top} .gr-opt[data-id="${id}"]`);
+    assert.equal(await page.innerText(`${top} .drawer-acts button`), 'Взять');
+    await page.click(`${top} .drawer-acts button`);
+    await stands(page, 'Посвящённый в магию');
+    const got = await lv(page, 5);
+    assert.deepEqual([got['magic-initiate-class'], got['magic-initiate-druid-spell'], got['magic-initiate-bard-spell']], ['magic-initiate-druid', 'cure-wounds', 'sleep']);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
 test('волна ждёт таблицы: правила не меняются, сказано, что закончить, половинка вернулась', async () => {
   const h = sorc();
   const { ctx, page, errors } = await open({ ...h, state: { ...h.state, surge: { table: 'wild-surge', rolls: [], due: true } } });
