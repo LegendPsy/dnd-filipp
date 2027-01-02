@@ -475,7 +475,7 @@ export function condSheet(ctx) {
         }
         const ln = d.last && chk.notes[d.last];
         hint.classList.toggle('is-no', !!(ln && ln.no && d.on.has(d.last)));
-        hint.textContent = !d.last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, золотой «i»: что учесть.'
+        hint.textContent = !d.last ? '«i»: правило целиком, золотой «i»: что учесть.'
           : ln && d.on.has(d.last) ? `${CONDITIONS[d.last]}: ${ln.lines[0].t}${ln.lines.length > 1 ? ' Ещё под золотым «i».' : ''}`
             : `${CONDITIONS[d.last]}: ${condWords(ctx, d.last)}`;
         exh.replaceChildren(exhRow(ctx.rules, d, nowExh, draw));
@@ -487,8 +487,10 @@ export function condSheet(ctx) {
         if (off.length) parts.push(`Снимется: ${off.join(', ')}.`);
         if (d.exh !== nowExh) parts.push(`Истощение: ${nowExh} → ${d.exh}.`);
         if (no.length) parts.push(`Не включится: ${no.join(', ')}.`);
-        sum.textContent = parts.length ? parts.join(' ') : 'Отметьте состояния, затем «Применить».';
-        stick.classList.toggle('has-change', add.length + off.length > 0 || d.exh !== nowExh);
+        sum.textContent = parts.length ? parts.join(' ') : '';
+        const change = add.length + off.length > 0 || d.exh !== nowExh;
+        stick.classList.toggle('has-change', change);
+        go.disabled = !change; // отметить ещё нечего: кнопка тусклая (kit.css)
       };
       /** Отмеченное — на героя тем же порядком, что проба. Отказ ядра всё же случился — слова и «что сделать» под кнопкой. */
       const applyDraft = () => {

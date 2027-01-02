@@ -11,6 +11,7 @@ import { offered } from '../../format/allow.js';
 import { textsOf } from '../texts.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
 import { signed, roman, spellFacts } from '../words.js';
+import { partHead } from '../heads.js';
 import { el, useBtn, say, sayMarked, vals, modeRow } from './parts.js';
 import { throwCard } from '../throw-card.js';
 import { spendMarkOf, spellReady } from './charges.js';
@@ -22,7 +23,7 @@ import {
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
-import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
+import { rollTile, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
 import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { strikeInto, strikeWays } from './strike.js';
@@ -437,7 +438,7 @@ export function rollPart(ctx, box, x, st) {
   const out = el('div', 'ft-note');
   const advOpt = adv ? { adv } : {};
   // спасброски
-  box.append(el('h3', 'ft-h3', 'Спасбросок'));
+  box.append(partHead('Спасброски', { s: true, cls: 'sm-rh' }));
   if (s.props?.magicRes) {
     const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
     box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
@@ -461,7 +462,7 @@ export function rollPart(ctx, box, x, st) {
     box.append(out);
     return;
   }
-  box.append(el('h3', 'ft-h3', 'Проверка'));
+  box.append(partHead('Проверки', { s: true, cls: 'sm-rh' }));
   const chips = el('div', 'k-rolls');
   /** @param {string} label @param {number} v @param {any} cmd @param {string} what @param {string} [sub] каким чувством */
   const chip = (label, v, cmd, what, sub) => {
@@ -498,7 +499,6 @@ export function rollPart(ctx, box, x, st) {
     checks.append(b);
   }
   box.append(checks, out);
-  requestAnimationFrame(() => fitRolls(box));
 }
 
 /** «сопротивление: огонь; иммунитет: яд». @param {any} s */
@@ -533,12 +533,14 @@ function condPart(ctx, box, x) {
       draw();
     }, { on: on.has(id), changed: on.has(id) !== had.has(id), no: never(id), warn: never(id) })));
     hint.classList.toggle('is-no', !!last && never(last));
-    hint.textContent = !last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, красный «i»: этого у него не бывает.'
+    hint.textContent = !last ? '«i»: правило целиком, красный «i»: этого у него не бывает.'
       : never(last) ? `${word(last)}: у него иммунитет, это состояние на него не действует.` : `${word(last)}: ${textsOf(ctx.rules).cond(last)?.s || ''}`;
     const add = ids.filter((id) => on.has(id) && !had.has(id)).map(word);
     const off = ids.filter((id) => !on.has(id) && had.has(id)).map(word);
-    sum.textContent = [add.length ? `Включится: ${add.join(', ')}.` : '', off.length ? `Снимется: ${off.join(', ')}.` : ''].filter(Boolean).join(' ') || 'Отметьте состояния, затем «Применить».';
-    stick.classList.toggle('has-change', add.length + off.length > 0);
+    sum.textContent = [add.length ? `Включится: ${add.join(', ')}.` : '', off.length ? `Снимется: ${off.join(', ')}.` : ''].filter(Boolean).join(' ');
+    const change = add.length + off.length > 0;
+    stick.classList.toggle('has-change', change);
+    go.disabled = !change;
   };
   const go = deedBtn('Применить', () => {
     const cmds = [...ids.filter((id) => !on.has(id) && had.has(id)).map((id) => ({ t: 'summon.cond', uid: s.uid, id, off: true })), ...ids.filter((id) => on.has(id) && !had.has(id)).map((id) => ({ t: 'summon.cond', uid: s.uid, id }))];
@@ -597,7 +599,7 @@ function infoPart(ctx, box, x) {
   const own = ctx.rules.creatures.get(s.id)?.note || s.note;
   if (own) say(box, `${own[0].toUpperCase()}${own.slice(1)}${/[.!?]$/.test(own) ? '' : '.'}`);
   const ab = el('div', 'sm-abs');
-  for (const [k, n] of [['str', 'Сил'], ['dex', 'Лов'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {
+  for (const [k, n] of Object.entries(ABILITY_NAMES)) {
     const score = s.scores?.[k], mod = Math.floor(((score ?? 10) - 10) / 2), save = s.saves?.[k] ?? mod;
     // спасбросок пишем, когда он не равен прибавке: иначе одно число стояло бы дважды
     ab.append(numTile({ n, v: `${score ?? '—'}`, mod: signed(mod), note: save !== mod ? `спас ${signed(save)}` : undefined, sm: true }, null, 'sm-ab'));

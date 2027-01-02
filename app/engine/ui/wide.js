@@ -205,9 +205,10 @@ export function mountWide(app, ctx, o) {
     for (const id of Object.keys(BOTH)) delete tabBtns[id].dataset.face;
   }
 
-  // другая вкладка: недоотвеченный вопрос прежней закрывается, как от «Отмена»
+  // другая вкладка: недоотвеченный вопрос прежней закрывается, как от «Отмена» (ответ за игрока не нажимаем: ответы-числа тоже тихие кнопки)
+  const stops = () => /** @type {HTMLElement[]} */ ([...app.querySelectorAll('.app-notice:not(.is-off) :is(.ask-no, .r2-quit-stay)')]);
   const asks = () => /** @type {HTMLElement[]} */ ([...app.querySelectorAll('.app-notice:not(.is-off) .go-soft')]);
-  bar.addEventListener('click', (e) => { if (wide() && /** @type {Element} */ (e.target).closest('.tab')) for (const b of asks()) b.click(); }, true);
+  bar.addEventListener('click', (e) => { if (wide() && /** @type {Element} */ (e.target).closest('.tab')) for (const b of stops()) b.click(); }, true);
 
   // ——— мышь: вещь из сумки едет в руку ———
   /** @type {null | {c: HTMLElement, x: number, y: number, bag: boolean, g?: HTMLElement, spot?: HTMLElement | null}} */

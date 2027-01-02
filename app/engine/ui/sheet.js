@@ -416,6 +416,8 @@ export function mountSheet(root, opts) {
   /** На какой кнопке сейчас живёт вкладка. @param {string} id */
   // на планшете и компьютере обе стороны монетки лежат рядом: одна кнопка, переворачивать нечего
   const slot = (id) => (coins || wide() ? slotOf(id) : id);
+  /** Значок стороны. Скин рисует его по имени раздела (cover.css, data-icon), а не по кнопке: у монетки кнопка одна, а разделов два. @param {string} id */
+  const tabIcon = (id) => { const x = icon(id, 'tab-ic'); x.dataset.icon = id; return x; };
   for (const t of TABS) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -423,7 +425,7 @@ export function mountSheet(root, opts) {
     b.dataset.tab = t.id;
     const lbl = document.createElement('span');
     lbl.className = 'tab-n';
-    b.append(icon(t.icon, 'tab-ic'), lbl);
+    b.append(tabIcon(t.icon), lbl);
     if (FLIPS[t.id]) face[t.id] = slotOf(tab) === t.id ? tab : t.id;
     showFace(b, t.id);
     // уже на «Бое»: повторное нажатие включает бой, ещё одно выключает (вне боя «Начать бой» есть и в шторке монеты хода)
@@ -447,7 +449,7 @@ export function mountSheet(root, opts) {
     if (b.dataset.face === id) return;
     const had = !!b.dataset.face;
     b.dataset.face = id;
-    /** @type {Element} */ (b.querySelector('.tab-ic')).replaceWith(icon(t.icon, 'tab-ic'));
+    /** @type {Element} */ (b.querySelector('.tab-ic')).replaceWith(tabIcon(t.icon));
     /** @type {HTMLElement} */ (b.querySelector('.tab-n')).textContent = t.n;
     const other = !b.classList.contains('is-coin') ? '' : FLIPS[b.dataset.tab || ''] === id ? b.dataset.tab : FLIPS[b.dataset.tab || ''];
     const on = TABS.find((x) => x.id === other);

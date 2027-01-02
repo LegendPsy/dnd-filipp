@@ -79,7 +79,7 @@
   --s-night-16b: 14, 11, 20; --s-night-17: 16, 13, 21; --s-night-18: 18, 16, 22; --s-night-18b: 19, 16, 25; --s-night-20: 24, 18, 32; --s-night-21: 26, 23, 33;
   --s-night-21b: 27, 23, 34; --s-night-22: 28, 25, 36; --s-night-22b: 29, 26, 34; --s-night-23: 30, 27, 38; --s-night-23b: 31, 24, 45; --s-night-24: 33, 29, 41;
   --s-night-24c: 34, 29, 44; --s-night-24d: 34, 30, 41; --s-night-25: 34, 30, 43; --s-night-26: 38, 34, 48;
-  --s-night-26c: 38, 30, 54; --s-night-26d: 39, 33, 47; --s-night-27: 40, 35, 48; --s-night-27c: 42, 36, 50; --s-night-28: 43, 37, 53;
+  --s-night-26d: 39, 33, 47; --s-night-27: 40, 35, 48; --s-night-27c: 42, 36, 50; --s-night-28: 43, 37, 53;
   --s-night-29: 46, 38, 57; --s-night-29b: 44, 39, 56; --s-night-30: 47, 42, 59;
   --s-night-33b: 58, 51, 64; --s-night-34: 58, 50, 72; --s-night-35: 61, 53, 80;
   --s-night-39: 74, 64, 88; --s-night-43: 85, 72, 104;
@@ -189,6 +189,8 @@
   --m-line-gold: linear-gradient(90deg, rgba(var(--s-gold), .42), rgba(var(--s-gold), 0)); /* черта заголовка */
   --m-row-on: linear-gradient(rgba(var(--s-gold), .12), rgba(var(--s-gold), .12)), var(--num-bg); /* строка выбранная */
   --m-face: radial-gradient(circle at 38% 26%, rgb(92, 76, 122), rgb(44, 36, 58) 62%, rgb(28, 23, 38)); /* кружок лица */
+  --mk-lit: none; --mk-out: 1; /* знак расы на плитке рисунком: свет, пока раз есть, и сколько видно потраченного */
+  --c-step-done: rgb(var(--t-bark-24)); --step-edge: none; /* число и знак пройденного шага; тёмная кромка букв, если кружок рисунком */
   --m-steps: linear-gradient(180deg, rgb(var(--s-gold-95)), rgb(var(--s-gold-77)) 60%, rgb(var(--s-gold-60))); /* дорожка шагов */
   --m-level: radial-gradient(110% 34% at 78% 0%, rgba(var(--s-gold), .1), transparent 72%), linear-gradient(180deg, rgb(var(--s-night-27)), rgb(var(--s-night-21))); /* окно нового уровня */
   --m-level-dock: linear-gradient(180deg, rgba(var(--s-black), .2), rgba(var(--s-black), .1)); /* низ окна уровня */
@@ -335,6 +337,7 @@
   --c-pip: rgb(var(--t-gold));
   --frame: 1px solid rgba(var(--l-ink), .16);
   --frame-strong: 1px solid rgba(var(--l-gold), .42);
+  --ask-bg: rgb(var(--s-night-24d)); /* окошко-вопрос (kit.css) */
   --f-title: Georgia, 'Times New Roman', 'Noto Serif', serif;
   --f-num: Georgia, 'Times New Roman', 'Noto Serif', serif;
   --f-text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;

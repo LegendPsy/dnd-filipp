@@ -209,8 +209,8 @@ test('Всплеск дикости: следом за Яростью откры
   const t = await open(h);
   assert.match(await t.text(BAR), /выберите один/);
   await t.tap(BAR);
-  await t.tap(GO);
-  assert.match(await t.text('.drawer'), /Сначала отметьте исход/);
+  assert.match(await t.text(GO), /Выберите исход/);
+  assert.ok(await t.page.locator(GO).first().isDisabled(), 'пока не отмечено, кнопка тусклая');
   await t.tap('.drawer .as-row:has-text("Защитные огни")');
   await t.fits();
   await t.tap(GO);

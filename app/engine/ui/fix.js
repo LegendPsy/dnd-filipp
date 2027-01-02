@@ -3,8 +3,9 @@
 // ячейки кругов (slot.set), запасы умений (res.set), кости хитов (hd.set), вдохновение (insp.set). Прошло время без боя — отметить минуты (time.pass):
 // заклинания и эффекты кончаются своим временем. Экран ничего не считает, только просит ядро.
 
-import { el, say } from './tabs/parts.js';
+import { el } from './tabs/parts.js';
 import { stepBtn } from './kit.js';
+import { linkDesc } from './marks.js';
 import { roman } from './words.js';
 import { resPipsEl, slotRow } from './res.js';
 import { modeSwitch } from './modes.js';
@@ -91,7 +92,13 @@ export function slotsSheet(ctx) {
   }
   stockWindow(ctx, {
     title: 'Ячейки заклинаний', sub: SLOTS_BACK[slotsBack(ctx.sheet, 1)],
-    body: (box) => say(box, 'Тратятся сами, когда накладываете заклинание. Сыграли словами или ошиблись: поправьте здесь.'),
+    body: (box) => {
+      // первое слово ведёт к правилу именно этих ячеек; сама разметка увела бы «тратятся» к компонентам заклинания
+      const t = el('p', 'drawer-text');
+      t.dataset.mk = '1';
+      t.append(linkDesc(el('span', '', 'Ячейки'), fix.every((f) => f.pact) ? 'rule:pact' : 'rule:slots'), ' тратятся сами, когда накладываете заклинание. Сыграли словами или ошиблись: поправьте здесь.');
+      box.append(t);
+    },
     fix, again: () => slotsSheet(ctx),
   });
 }
