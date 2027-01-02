@@ -24,6 +24,17 @@ export function turnCost(rec, mine) {
   return own ? own.time : live.some((s) => !s.time) && TURN.includes(rec.time) ? rec.time : '';
 }
 
+/**
+ * Герой не может действовать вообще: погиб или лежит без сознания. Одно правило на ядро (отказ) и на карточки (красный знак
+ * сразу, до нажатия, ВП-41). В облике зверя свои хиты не в счёт; «Ярость превыше смерти» держит в сознании.
+ * @param {any} st состояние героя @param {any} flags признаки листа @returns {{code: string, n: string, go?: string} | null}
+ */
+export function outCold(st, flags) {
+  if (st.death?.dead) return { code: 'dead', n: 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг' };
+  if ((st.hp?.cur ?? 1) <= 0 && !st.form && !flags?.zeroAwake) return { code: 'zero', n: 'Герой без сознания: сейчас только спасброски от смерти', go: 'roll.death' };
+  return null;
+}
+
 export { costNow };
 
 /**

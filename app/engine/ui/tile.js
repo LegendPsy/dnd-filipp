@@ -12,8 +12,8 @@ import { textsOf } from './texts.js';
 import { surgeWay } from './surge-way.js';
 import { surgeTable } from './surge-result.js';
 import { kinOf } from './live/kin-way.js';
-import { evaluate } from '../format/formula.js';
-import { tierOf } from '../core/derive.js';
+import { evaluate, toDice } from '../format/formula.js';
+import { diceText, tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
 import { cellKind } from '../core/slots.js';
@@ -154,18 +154,50 @@ export function castLvl(ctx, rec) {
   return ways.length ? Math.max(own, Math.min(...ways)) : own;
 }
 
+/** «3 × »: сколько лучей или снарядов; один не называем (ВП-46). @param {any} n */
+export const times = (n) => (n > 1 ? `${n} × ` : '');
+
+/** Урон строкой: «3 × 1к4 + 1 силовое поле + 1к6 огонь». Вид не известен заранее — «3к8 урона». @param {{rep?: number, parts: {d: string, t?: any}[], extra?: any[]}} o */
+function hurtWords(o) {
+  const w = (/** @type {any} */ x) => { const t = x.t && x.t !== 'roll' ? dmgWord(x.t) : ''; return `${dice(x.d)} ${t || 'урона'}`; };
+  return times(o.rep) + [...o.parts, ...(o.extra || [])].map(w).join(' + ').replace(/\+ -/g, '− ');
+}
+
+/** Число без костей в записи урона: '1d4 + 1' → 1, '8d6' → 0. @param {string} d */
+const flatOf = (d) => [...String(d).replace(/\d*d\d+/g, '').matchAll(/([+-]?)\s*(\d+)/g)].reduce((s, m) => s + (m[1] === '-' ? -1 : 1) * Number(m[2]), 0);
+
+/**
+ * Урон заклинания: сколько лучей, кости, прибавки героя и вид. ОДИН расчёт на все плитки («Бой», правая шторка, окно применения):
+ * раньше шторка брала голые кости из книги и обещала «1к4» там, где летит «3 × 1к4 + 1» (ВП-38).
+ * Строку считает ядро (sheet.attacks); другим кругом меняются кости и число лучей, прибавки героя остаются.
+ * @param {any} ctx @param {any} rec @param {number | undefined} at круг, если назван @param {any} row строка атаки этого героя (нет — заклинания у него сейчас нет)
+ */
+function spellHurt(ctx, rec, at, row) {
+  const parts = row && (row.parts || (row.dmg ? [{ d: row.dmg, t: row.t }] : []));
+  if (row && at === undefined) return parts.length ? hurtWords({ rep: row.rep, parts, extra: row.extra }) : '';
+  const own = castLvl(ctx, rec), slot = at ?? own, lvl = ctx.sheet.lvl || 1;
+  /** Формула книги на этом круге; что знает только лист (spell.mod), здесь ноль: это приносит строка атаки. */
+  const at1 = (/** @type {number} */ n) => (/** @type {string} */ k) => (/** @type {Record<string, number>} */ ({ slot: n, lvl, clvl: lvl, tier: tierOf(lvl) })[k] ?? 0);
+  const list = (Array.isArray(rec.dmg) ? rec.dmg : [{ d: rec.dmg, t: rec.t }]).filter((/** @type {any} */ x) => !(x.up && slot <= (rec.lvl || 0)));
+  const now = list.map((/** @type {any} */ x, /** @type {number} */ i) => {
+    const r = toDice(String(x.d), at1(slot)), mine = parts?.[i];
+    if (mine) r.k += flatOf(mine.d) - toDice(String(x.d), at1(own)).k;
+    return { d: diceText(r), t: mine?.t ?? x.t };
+  }).filter((/** @type {any} */ x) => x.d !== '0');
+  return now.length ? hurtWords({ rep: rec.rep === undefined ? 1 : evaluate(String(rec.rep), at1(slot)), parts: now, extra: row?.extra }) : '';
+}
+
 /**
  * Смысл заклинания одной строкой для плитки «Боя» (Алексей 2026-12-14): урон — кости и вид; лечение; состояние;
  * призыв; перемещение; защита; иначе первая часть заметки. Длинное обрезает плитка многоточием.
  * @param {any} ctx @param {any} rec @param {number} [at] круг ячейки; не назван — тот, которым этот герой её и наложит
+ * @param {any} [row] строка атаки, если она уже в руках; null — накладывает вещь, прибавки героя не её
  */
-export function spellGist(ctx, rec, at) {
+export function spellGist(ctx, rec, at, row = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id)) {
   const slot = at ?? castLvl(ctx, rec), lvl = ctx.sheet.lvl || 1;
   if (rec.dmg) {
-    // урон записан строкой ('8d8' + rec.t) или списком частей [{d, t}] (заговоры: '(tier)d10')
-    const list = Array.isArray(rec.dmg) ? rec.dmg : [{ d: rec.dmg, t: rec.t }];
-    const p = list.map((/** @type {any} */ x) => { const d = gistDice(x.d, slot, lvl); return d ? `${d}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ' урона'}` : ''; }).filter(Boolean);
-    if (p.length) return p.join(' + ');
+    const d = spellHurt(ctx, rec, at, row);
+    if (d) return d;
   }
   if (rec.heal) { const d = gistDice(rec.heal, slot, lvl); return d ? `лечение ${d}` : 'лечение'; }
   const cond = [].concat(rec.cond || [])[0];
@@ -191,6 +223,12 @@ export function spellGist(ctx, rec, at) {
   if (heal) { const d = gistDice(heal, slot, lvl); if (d) return `лечение ${d}`; }
   if (rec.note) return String(rec.note).split(/[;.]/)[0];
   return '';
+}
+
+/** Строка атаки этого заклинания: его знают два класса — того, чьим накладывают. @param {any} ctx @param {any} rec @param {any} [sp] */
+function rowOf(ctx, rec, sp) {
+  const all = (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id);
+  return all.find((/** @type {any} */ a) => a.cls === sp?.cls) || all[0];
 }
 
 /** Имя умения. @param {any} a */
@@ -370,7 +408,7 @@ export function actGist(ctx, a) {
   // призыв: кто придёт (если это не само имя умения)
   if (def?.summon) { const who = whoComes(ctx, def.summon); if (who && who !== String(a.n || '').toLowerCase()) return who; }
   const sp = a.spell ? ctx.rules.spells.get(a.spell) : null;
-  const g = sp ? spellGist(ctx, sp, Number(def?.slot) || sp.lvl || 0) : ''; // вещь накладывает своим кругом
+  const g = sp ? spellGist(ctx, sp, Number(def?.slot) || sp.lvl || 0, a.item ? null : undefined) : ''; // вещь накладывает своим кругом
   if (g) return g;
   if (itemCast(a)) return actHint(ctx, a);
   const own = tileRes(ctx, a);
@@ -446,7 +484,7 @@ function tileSay(ctx, x) {
   const door = x.kind === 'act' ? ownTile(ctx, x.act) : null;
   if (door) return Object.assign(t, door, { says: !!door.gist });
   // заклинание есть только в хранящем предмете: подпись говорит, в какой вещи
-  if (t.kind === 'spell' && x.kind === 'spell' && storeOnly(ctx, t.id)) Object.assign(t, { gist: storeFrom(ctx), more: [] });
+  if (t.kind === 'spell' && x.kind === 'spell' && storeOnly(ctx, t.id)) Object.assign(t, { gist: [x.rec.dmg && t.gist, storeFrom(ctx)].filter(Boolean).join(' · '), more: [] });
   // подпись, которая повторяет имя («Волшебная рука» · «волшебная рука»), нового не говорит (вариант Б)
   if (t.gist && plain(t.gist) === plain(t.n)) t.gist = '';
   // метка уже стоит: плитка говорит, на ком она, а не сколько стоит наложить заново
@@ -530,7 +568,7 @@ function tileWhat(ctx, x) {
     return {
       kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost,
       // смысл одной строкой (урон, лечение, перемещение…); остальное — в описании
-      gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
+      gist: spellGist(ctx, rec, undefined, rowOf(ctx, rec, x.sp)) || (rec.dur === 'inst' ? f.range : f.dur) || '',
       // бесплатный раз до отдыха (раса, черта) — запасом у имени; ячейку показывает круг (римская цифра)
       res: free, race,
       // ячейкой — тот же знак ячейки, что у умений (payMarks): горит — есть ячейка этого круга, тускло — нет

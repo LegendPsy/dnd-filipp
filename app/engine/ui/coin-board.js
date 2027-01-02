@@ -17,7 +17,7 @@ import { COINS } from '../format/dict.js';
 import { el, btn } from './tabs/parts.js';
 import { softBtn } from './kit.js';
 import { stepRow } from './fields.js';
-import { coins, num, plural, pounds, COIN_WORDS } from './words.js';
+import { coins, coinsFor, num, plural, pounds, COIN_WORDS } from './words.js';
 import { stage, can, clamp, mix, inn, both, rnd, press, shove } from './live/kit.js';
 
 export const COIN_KINDS = ['pp', 'gp', 'ep', 'sp', 'cp'];
@@ -31,7 +31,7 @@ export const rate = (a, b) => (V[a] >= V[b] ? { give: 1, get: V[a] / V[b] } : { 
  * @returns {Record<string, number>} */
 export const minus = (now, was) => Object.fromEntries(COIN_KINDS.map((k) => [k, (now?.[k] || 0) - (was?.[k] || 0)]).filter(([, v]) => v));
 /** Кого меняли: «1 золотую», «15 золотых». @param {number} n @param {string} k */
-const whom = (n, k) => coins(n, k).replace(/ая$/, 'ую');
+const whom = (n, k) => coinsFor(coins(n, k));
 /** Сколько монет видно в руке: одну видно одной, сотню горстью. @param {number} n */
 const seen = (n) => (n <= 3 ? n : Math.min(9, Math.round(3 + (n - 3) ** .35)));
 

@@ -70,6 +70,8 @@
 /* дорожка шагов: число шага стоит в самом кружке */
 .r3 .r2-tile { flex: 1 1 150px; min-width: min(134px, 33vw); max-width: 200px; }
 .r3 .r2-track { flex: 1 0 146px; min-width: 146px; max-width: 200px; padding: 0 22px 16px 34px; }
+/* экран уже 360 («Увеличенный» дисплей айфона): плитка и дорожка уступают место крестику, раньше он уезжал за край (ВП-42) */
+@media (max-width: 359px) { .r3 .r2-head { gap: 6px; } .r3 .r2-tile { min-width: 0; } .r3 .r2-track { flex-shrink: 1; min-width: 128px; padding-inline: 20px 16px; } }
 .r3 .r2-track.is-many { flex: 0 1 auto; min-width: 138px; padding-inline: 18px 16px; }
 .r3 .r2-track.is-rays { flex: 0 0 auto; min-width: 120px; padding-inline: 8px; }
 .r3 .r2-track.is-rays .st-seg { flex: 0 0 10px; }

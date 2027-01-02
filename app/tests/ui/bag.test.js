@@ -106,6 +106,12 @@ test('инвентарь: шторка вещи, число, набор, пок�
   await page.click('.it-care-f');
   await page.click('.bg-count .k-step:first-of-type');
   await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '10');
+  // по одной тоже: нашли или потеряли одну стрелу; меньше десяти осталось — минус один всё ещё работает (ВП-39)
+  await page.locator('.bg-count .k-step', { hasText: /^−1$/ }).click();
+  await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '9');
+  assert.deepEqual(await page.locator('.bg-count .k-step').evaluateAll((l) => l.map((b) => [b.textContent, /** @type {HTMLButtonElement} */ (b).disabled])), [['−10', true], ['−1', false], ['+1', false], ['+10', false]]);
+  await page.locator('.bg-count .k-step', { hasText: /^\+1$/ }).click();
+  await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '10');
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   await still(page);

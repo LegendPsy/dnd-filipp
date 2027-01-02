@@ -134,3 +134,18 @@ test('спасбросок от смерти: смысл под числом, б
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('экран 320 («Увеличенный» дисплей): крестик окна броска целиком на экране (ВП-42)', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 693 }, hasTouch: true });
+  await midDice(ctx);
+  const page = await ctx.newPage();
+  await page.goto(server.appUrl + 'stand/sheet/?hero=berserk&tab=fight&roll=auto');
+  await waitReady(page);
+  const n = await lands(page);
+  await page.locator('.ft-fields .ft-card[data-atk]').first().click();
+  await page.locator('.drawer .ft-flow .r3-go').click();
+  await landed(page, n);
+  const head = await page.evaluate(() => [...document.querySelectorAll('.r2-head > *')].filter((e) => /** @type {HTMLElement} */ (e).offsetParent).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+  assert.ok(head.length >= 3 && head.every(([l, r], i) => l >= 0 && r <= 320 && (!i || l >= head[i - 1][1])), `плитка, шаги и крестик в ряд: ${JSON.stringify(head)}`);
+  await ctx.close();
+});

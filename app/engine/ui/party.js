@@ -10,7 +10,7 @@ import { stepBtn, deedBtn, softBtn, riskBtn, addBtn, pursePlate } from './kit.js
 import { modeSwitch } from './modes.js';
 import { tileOf, tileEl } from './tile.js';
 import { wholeWords, markPlace } from './place.js';
-import { coins, num } from './words.js';
+import { coins, coinsFor, num } from './words.js';
 import { coinBoard, minus } from './coin-board.js';
 import { findExact, NOTE_STAYS } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
@@ -684,7 +684,7 @@ export function mountParty(app, ctx, link, lay) {
     let fromBag = true;
     const swapKey = 'money:swap', off = () => !!link?.readonly || post.has(swapKey);
     /** Кого на что обменяли. @param {Record<string, number>} m */
-    const kinds = (m) => { const [a, b] = Object.keys(m).sort((x, y) => m[x] - m[y]); return `${coins(-m[a], a)} на ${coins(m[b], b)}`; };
+    const kinds = (m) => { const [a, b] = Object.keys(m).sort((x, y) => m[x] - m[y]); return `${coins(-m[a], a)} на ${coinsFor(coins(m[b], b))}`; };
     // доска одна, пока открыто окно: сервер ответил, окно перерисовано, а монеты ещё летят
     const board = coinBoard({
       row: 'party-coin-row', off, after: () => paint(),
@@ -726,7 +726,7 @@ export function mountParty(app, ctx, link, lay) {
 
   /** @param {string} k монета @param {number} d сколько (+ в казну, − из казны) @param {boolean} fromBag */
   function moveCoins(k, d, fromBag) {
-    const what = coins(Math.abs(d), k);
+    const what = coinsFor(coins(Math.abs(d), k));
     const words = fromBag ? (d > 0 ? `${what} — из своего кошелька в казну` : `${what} — из казны в свой кошелёк`) : (d > 0 ? `партия нашла ${what}` : `партия потратила ${what}`);
     const key = `money:${k}`, ch = { money: { [k]: d }, note: words };
     if (!fromBag) change(key, words, ch);

@@ -133,6 +133,9 @@ export function coins(n, coin) {
   return `${num(n)} ${plural(n, one, few, many)}`;
 }
 
+/** Деньги после «за», «на», «обменяли»: «за 1 золотую», а не «за 1 золотая» (ВП-44). @param {string} s слова о деньгах */
+export const coinsFor = (s) => s.replace(/(платинов|золот|электрумов|серебрян|медн)ая(?![а-яё])/g, '$1ую');
+
 /** Цена из правил ('5 gp', '2 sp') словами: «5 золотых». @param {string} cost */
 export function costWords(cost) {
   const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));

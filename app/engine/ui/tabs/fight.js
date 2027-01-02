@@ -39,7 +39,7 @@ import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
-import { costNow, itemCast } from '../../core/ready.js';
+import { costNow, itemCast, outCold } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
@@ -90,7 +90,7 @@ import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, turnCost, actWays, attackCost, atkLeft, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, castLvl, actN, ofCls, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg, resWords, usesPact } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, times, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, castLvl, actN, ofCls, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg, resWords, usesPact } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
@@ -2499,6 +2499,16 @@ function pickWord(ctx, id, v) {
   return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
 }
 
+/** Герой без сознания или погиб: отказ виден сразу, на месте «Использовать» (ВП-41). @param {any} ctx @param {HTMLElement} box @returns {boolean} */
+function coldLine(ctx, box) {
+  const why = outCold(ctx.hero.state, ctx.sheet.flags);
+  if (!why) return false;
+  const p = el('p', 'ft-note ft-lack');
+  noLine(ctx, p, why, () => {});
+  box.append(p);
+  return true;
+}
+
 /** Нельзя: что сделать — и кнопка туда, где это решается (завет 9). @param {any} ctx @param {HTMLElement} out @param {any} no @param {() => void} again */
 export function noLine(ctx, out, no, again) {
   out.replaceChildren(el('span', '', no.n));
@@ -2594,7 +2604,7 @@ function atkLine(a) {
   const p = [];
   if (a.hit !== undefined) p.push(!a.dc && (!a.dmg || a.dmg === '0') && !a.extra?.length ? `попадание ${signed(a.hit)}` : signed(a.hit));
   if (a.dc) p.push(`Сл ${a.dc} ${AB_SAVE[a.save] || ''}`.trim());
-  if (a.dmg && a.dmg !== '0') p.push(`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`);
+  if (a.dmg && a.dmg !== '0') p.push(`${times(a.rep)}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`);
   for (const x of a.extra || []) p.push(`${plusD(x.d)} ${dmgWord(x.t)}`.trim());
   return p.join(' · ');
 }
@@ -2604,7 +2614,7 @@ function atkDmg(a) {
   // сеть урона не наносит: «0 дробящий» не пишем (ОЩ-140)
   // а удар слабого героя без оружия это честный ноль (1 и отрицательная Сила): его говорим, иначе на плитке стояло попадание (ВП-27)
   if (!a.dmg || (a.dmg === '0' && !a.extra?.length && a.kind !== 'unarmed')) return '';
-  const p = [`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`];
+  const p = [`${times(a.rep)}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`];
   for (const x of a.extra || []) p.push(`${plusD(x.d)} ${dmgWord(x.t)}`.trim());
   return p.join(' ');
 }
@@ -2637,7 +2647,7 @@ function atkTile(ctx, a) {
     flag: flagFor(ctx, a) || undefined,
     n: atkName(ctx, a),
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
-    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [(rec && castLvl(ctx, rec) > (rec.lvl || 0) ? spellGist(ctx, rec) : atkDmg(a)) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : '', ammoLies(ctx, a) ? 'подобрать' : ''].filter(Boolean).join(' · '),
+    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [(rec ? spellGist(ctx, rec, undefined, a) : atkDmg(a)) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : '', ammoLies(ctx, a) ? 'подобрать' : ''].filter(Boolean).join(' · '),
     // нечем наложить (ячеек нужного круга нет) — карточка гаснет; нажатие скажет, что сделать
     spent: (!costOpen(ctx, cost) && !(cost === 'action' && atkLeft(ctx.hero, a))) || (!!a.ammo && !a.ammo.left && !a.ammo.nock) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
   });
@@ -2719,9 +2729,9 @@ export function useHead(t, ref, up) {
   };
 }
 
-/** Плитка заклинания, наложенного ячейкой другого круга: круг и кости той ячейки. @param {any} ctx @param {any} rec */
-const slotFace = (ctx, rec) => (/** @type {number} */ slot) => {
-  const gist = slot > (rec.lvl || 0) && rec.lvl ? spellGist(ctx, rec, slot) : '';
+/** Плитка заклинания, наложенного ячейкой другого круга: круг и кости той ячейки. @param {any} ctx @param {any} rec @param {any} [row] */
+const slotFace = (ctx, rec, row) => (/** @type {number} */ slot) => {
+  const gist = slot > (rec.lvl || 0) && rec.lvl ? spellGist(ctx, rec, slot, row) : '';
   return gist ? { lvl: slot, gist } : {};
 };
 
@@ -2787,7 +2797,7 @@ export function atkSheet(ctx, a, mode = {}) {
         if (x.hit !== undefined) fact('Попадание', `${signed(x.hit)} к к20`);
         if (x.dc) fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : x.full ? ', урон и при успехе' : ''}`);
         // сеть урона не наносит: числа «0» не пишем, условие сказано текстом
-        if (x.dmg && dd(x.dmg) !== '0') fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` ${plusD(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
+        if (x.dmg && dd(x.dmg) !== '0') fact('Урон', `${times(x.rep)}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` ${plusD(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
         if (a.kind === 'act') {
           if (thr || a.range === 'ranged') fact('Дальность', rngWords(ctx, x, thr));
           else fact('Дальность', `${a.reach || 5} футов`);
@@ -2834,7 +2844,7 @@ export function atkSheet(ctx, a, mode = {}) {
         ctx.useFlow?.(flow, {
           name,
           // та же плитка, что на «Бое» (снятая до нажатия: трата на ней ещё не погашена); нажатие — описание в окне
-          tile: useHead(atkTile(ctx, thr ? { ...a, dmg: x.dmg, t: x.t ?? a.t, extra: x.extra } : a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : '', rec ? slotFace(ctx, rec) : undefined),
+          tile: useHead(atkTile(ctx, thr ? { ...a, dmg: x.dmg, t: x.t ?? a.t, extra: x.extra } : a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : '', rec ? slotFace(ctx, rec, a) : undefined),
           steps: x.hit !== undefined && x.dmg ? ['Попадание', 'Урон'] : undefined,
         });
         if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
@@ -2843,7 +2853,7 @@ export function atkSheet(ctx, a, mode = {}) {
           flow.append(out);
           return;
         }
-        const lack = a.kind === 'spell' && !mode.held ? spellLack(ctx, rec, sp) : a.kind === 'weapon' && a.ammo && !thr && !a.ammo.left && !a.ammo.nock ? ammoLack(ctx.hero, ctx.rules, a) : null;
+        const lack = outCold(ctx.hero.state, ctx.sheet.flags) || (a.kind === 'spell' && !mode.held ? spellLack(ctx, rec, sp) : a.kind === 'weapon' && a.ammo && !thr && !a.ammo.left && !a.ammo.nock ? ammoLack(ctx.hero, ctx.rules, a) : null);
         // что сделать — сразу под шапкой, не под длинным описанием
         if (lack) { const out = el('p', 'ft-note ft-lack'); noLine(ctx, out, lack, () => {}); top.prepend(out); return; }
         if (a.kind !== 'spell') {
@@ -4291,6 +4301,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   const cls = mode.held ? undefined : clsOf(ctx, rec, sp);
   const wrap = el('div', 'tk-cast');
   const out = el('div', 'ft-note');
+  if (coldLine(ctx, box)) return;
   // всё, что выбирают до наложения (цели, фамильяр, метамагия), едет во всплывающее окошко вместе с кругами
   const pre = el('div', 'app-notice-pre');
   /** @type {any} открытое окошко-уведомление «Чем наложить» */
@@ -4938,6 +4949,8 @@ export function actSheet(ctx, a, note, done, me, did) {
         top.append(p);
         return;
       }
+      // без сознания можно только то, что ядро разрешает и на нуле (Пылающее возрождение, Везунчик к спасброску от смерти)
+      if (!done && ['zero', 'dead'].includes(askOf(ctx, { t: 'use', act: a.id }).no?.code) && coldLine(ctx, host)) return;
       if (def.check) { actChecks(ctx, host, a, a.check || def.check, send, out); return; }
       // меняет само заклинание (метамагия, Перегрузка): кнопка здесь ничего бы не изменила — выбирается на заклинании
       if (onSpell(a.id, def)) {
@@ -5297,6 +5310,7 @@ function itemSpellSheet(ctx, a, note, me) {
         ctx.useFlow?.(flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + rec.id), steps: blowSteps(ctx, a) });
         useMark(flow, true);
       } else actsOf(box).append(out);
+      if (!note && coldLine(ctx, out)) return;
       const blow = /** @type {any} */ ({ end: () => {} });
       castFlow(ctx, a, out, (r) => {
         ctx.redraw();

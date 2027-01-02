@@ -29,6 +29,7 @@ import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kind
 import { OTHER, foesOf, markOn, markedBy, pickFoe, pickOther, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
+import { outCold } from './ready.js';
 import { baseFits, basesOf, everFits, lastCharge, itemAdd, itemDrop, itemWear, itemAway, payGold, storeWhy } from './things.js';
 import { fullFor, fullOpts, fullWord, rollsHeal, topOfRoll } from './heal-full.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
@@ -72,9 +73,8 @@ const ifDead = (raw) => [].concat(raw.when ?? []).includes(/** @type {never} */ 
 
 /** Нельзя действовать: мёртв, без сознания. @param {Ctx} c */
 function alive(c) {
-  const st = c.st;
-  if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
-  if ((st.hp.cur ?? 1) <= 0 && !st.form && !c.sheet().flags.zeroAwake) c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
+  const why = outCold(c.st, c.sheet().flags);
+  if (why) c.no(why.code, why.n, why.go ? { go: why.go } : undefined);
 }
 
 /** Чей это эффект, по имени для отказа: вещь, заклинание или само умение (внутренний номер на экран не выходит). @param {any} rules @param {string} id */
