@@ -46,7 +46,7 @@ export const MORE = [
   ['goods.uncurse', lira, 'bag', [add('cloak-of-protection'), (/** @type {any} */ h) => ({ t: 'item.curse', uid: it(h) })], (h) => [{ t: 'item.uncurse', uid: it(h), how: 'spell' }]],
   ['goods.study', lira, 'bag', [{ t: 'item.add', name: 'Странное кольцо' }], (h) => [{ t: 'item.study', uid: it(h), how: 'rest', as: 'ring-of-protection' }]],
   ['goods.sell', lira, 'bag', [add('longsword')], (h) => [{ t: 'item.sell', uid: it(h), n: 1 }]],
-  ['goods.unpack', lira, 'bag', [add('explorers-pack')], (h) => [{ t: 'item.unpack', uid: it(h) }]],
+  ['goods.unpack', lira, 'bag', [add('explorers-pack')], (h) => [{ t: 'item.unpack', uid: h.bag.items.find((/** @type {any} */ x) => x.id === 'explorers-pack').uid }]],
   ['goods.put', lira, 'bag', [add('backpack'), add('hempen-rope')], (h) => [{ t: 'item.put', uid: it(h), into: it(h, 2) }]],
   ['goods.take', lira, 'bag', [add('backpack'), add('hempen-rope'), (/** @type {any} */ h) => ({ t: 'item.put', uid: it(h), into: it(h, 2) })], (h) => [{ t: 'item.put', uid: it(h) }]],
   ['goods.spend', lira, 'bag', [{ t: 'item.add', id: 'torch', n: 5 }], (h) => [{ t: 'item.n', uid: it(h), n: 4 }]],
