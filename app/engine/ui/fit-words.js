@@ -104,7 +104,11 @@ function fitNum(b) {
     // «+3 на зрение»: добавка рядом с числом тоже не заходит на раму
     const v = /** @type {HTMLElement | null} */ (b.querySelector('.num-v')), u = /** @type {HTMLElement | null} */ (v?.querySelector('.num-u')), cs = getComputedStyle(b);
     const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    if (v && u && !u.firstElementChild) fitWord(u, () => v.scrollWidth > room + 0.5 || v.offsetWidth > room + 0.5);
+    if (!v || !u || u.firstElementChild) return;
+    // мельче уже нельзя, а место кончилось: сближаются число и добавка, иначе на другом телефоне слово встаёт на кромку
+    v.style.removeProperty('gap');
+    const cut = () => v.scrollWidth > room + 0.5 || v.offsetWidth > room + 0.5;
+    if (!fitWord(u, cut)) v.style.gap = '2px';
     return;
   }
   fitWord(t, () => t.scrollWidth > t.clientWidth + 0.5);
