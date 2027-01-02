@@ -10,7 +10,10 @@ import fs from 'node:fs';
 import { modRule } from '../../engine/format/check.js';
 import { MODS } from '../../engine/format/dict.js';
 import { KINDS, ASKED } from '../helpers/promise-kinds.js';
-import { B, passAll } from '../helpers/promise-twin.js';
+import { rollInfo } from '../../engine/core/rolls.js';
+import { derive } from '../../engine/core/derive.js';
+import { itemHero } from '../helpers/item-hero.js';
+import { B, R, passAll } from '../helpers/promise-twin.js';
 
 /** Разобранные руками случаи: «запись вид» → почему так и надо. @type {Record<string, string>} */
 const KNOWN = {
@@ -57,4 +60,15 @@ test('двойник ловит пустое обещание', () => {
     assert.equal(got.find((x) => x.k === 'atk.weapon')?.out, 'пусто');
     assert.ok(got.filter((x) => x.k !== 'atk.weapon').every((x) => x.out !== 'пусто'));
   } finally { feat.mods = was; }
+});
+
+test('«+2 к атаке по конструктам»: окно атаки спрашивает, и «да» прибавляет', () => {
+  const h = itemHero('mace-of-smiting');
+  Object.assign(h.bag.items[0], { base: 'mace', eq: 'main', rdy: true });
+  const s = /** @type {any} */ (derive(h, R)), attack = s.attacks.find((/** @type {any} */ x) => x.uid === 't1');
+  /** @type {import('../../engine/core/rolls.js').RollQuery} */
+  const q = { kind: 'attack', attack };
+  const off = rollInfo(s, q), on = rollInfo(s, { ...q, yes: ['target:construct'] });
+  assert.deepEqual(off.hints.map((/** @type {any} */ x) => x.ask), [['target:construct']]);
+  assert.equal(on.mod - off.mod, 2);
 });

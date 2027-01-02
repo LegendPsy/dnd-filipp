@@ -1,52 +1,17 @@
 // Что вещь обещает, то и на экране (находки «Обещаний» ОЩ-125, 126, 136, 140, 143, 144, 147, 171, 183, 185): один телефон, у каждой вещи свой герой.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
-import { PHONES } from '../helpers/phones.js';
+import { launch } from '../helpers/browser.js';
+import { openHero, plain } from '../helpers/hero-page.js';
 import { itemHero } from '../helpers/item-hero.js';
 
-const SE = /** @type {any} */ (PHONES.find((p) => p.file === 'iphone-se'));
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
 before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); await server?.close(); });
 
-const plain = (/** @type {string} */ s) => s.replace(/\u00ad/g, '').replace(/\s+/g, ' ');
-
-/** Открыть героя в приложении. @param {any} hero */
-async function open(hero) {
-  const ctx = await browser.newContext({ ...SE.options, serviceWorkers: 'block' });
-  // до сервера проверка не доходит: ни запросом, ни каналом звонков
-  await ctx.route(/supabase\.co/, (r) => r.abort());
-  await ctx.routeWebSocket(/supabase\.co/, (w) => { w.close().catch(() => {}); });
-  const page = await ctx.newPage();
-  const errors = watchErrors(page);
-  await ctx.addInitScript(() => { /** @type {any} */ (globalThis).APP_MUST_LOGIN = false; /** @type {any} */ (globalThis).APP_TRAY_OFF = true; });
-  await page.goto(server.appUrl);
-  await waitReady(page);
-  const id = await page.evaluate(async (h) => {
-    // @ts-ignore — путь страницы приложения
-    const { createHero } = await import('./engine/store/session.js');
-    const x = createHero(h, { kv: localStorage, tab: sessionStorage });
-    x.close();
-    return x.id;
-  }, hero);
-  await page.goto(`${server.appUrl}?h=${id}`);
-  await waitReady(page);
-  const win = page.locator('.drawer.is-in').last();
-  return {
-    page, win,
-    text: async () => plain(await win.innerText()),
-    all: async () => plain(await page.locator('body').innerText()),
-    tab: async (/** @type {string} */ t) => { await page.click(`.tab[data-tab="${t}"]`); await page.waitForTimeout(250); },
-    item: async (/** @type {string} */ uid) => { await page.click(`.b2-it[data-uid="${uid}"]`); await win.waitFor(); await page.waitForTimeout(350); },
-    ask: (/** @type {RegExp} */ re) => page.locator('.app-notice').last().getByRole('button', { name: re }).first(),
-    shot: (/** @type {string} */ n) => page.screenshot({ path: join(OUT_DIR, `items-promise-${n}.png`) }),
-    end: async () => { assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), []); await ctx.close(); },
-  };
-}
+const open = (/** @type {any} */ hero) => openHero(browser, server, hero);
 
 test('Руна переходит на выбранную вещь: опал ушёл, меч стал рунным (ОЩ-185)', async () => {
   const p = await open(itemHero('opal-of-the-ild-rune', { more: [{ uid: 'q1', id: 'longsword' }] }));
