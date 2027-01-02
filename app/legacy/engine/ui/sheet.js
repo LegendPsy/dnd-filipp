@@ -594,7 +594,7 @@ export function mountSheet(root, opts) {
         get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
         get canUndo() { return j.past.length > 0; },
         grow: (o) => pathSheet(ctx, '', o),
-        level: (from = null, n = 0) => levelNow().open(from, n),
+        level: (from = null, n = 0, cls) => levelNow().open(from, n, cls),
         raise: opts.raise,
         levelUndone: () => levelNow().undone(),
         levelBegun: () => { var _a; return !!(level === null || level === void 0 ? void 0 : level.begun()) || levelBegun(growKv, (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id, j.hero, rules); },
@@ -1301,7 +1301,7 @@ export function mountSheet(root, opts) {
     const was = opts.was && (left === null || left === void 0 ? void 0 : left.read(opts.was));
     if (was)
         askLeft(was);
-    return { redraw: draw, born: () => live.play(born), side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
+    return { redraw: draw, born: () => live.play(born), side, party, magic, tabOrder, ctx, get journal() { return j; }, get tab() { return tab; }, calm, swap };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;

@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/settings.js
 import { el } from './tabs/parts.js';
-import { softBtn } from './kit.js';
+import { deedBtn, softBtn } from './kit.js';
 import { modeSwitch } from './modes.js';
 import { partHead } from './heads.js';
 import { facePic, pickRow } from './rows.js';
@@ -29,6 +29,8 @@ const OWN = ({
 });
 const OWN_SHORT = ({ sign: 'Войдите через Google', other: 'Герой другого аккаунта', left: 'Аккаунт удалён' });
 export function saveWords(st, phone = true, limit, own, account = false) {
+    if (st === 'view')
+        return 'Вы просто смотрите лист: изменения не сохраняются. Чтобы сохранялись, нажмите «Играю на сессии».';
     if (!phone)
         return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
     if (st === 'old')
@@ -46,6 +48,8 @@ export function saveWords(st, phone = true, limit, own, account = false) {
     return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
 function saveShort(st, phone, limit, own, account) {
+    if (st === 'view')
+        return 'Просмотр: не сохраняется';
     if (!phone)
         return 'На устройстве нет места';
     if (limit)
@@ -58,7 +62,7 @@ function statusLine(save, words, cls) {
     const line = el('span', cls);
     const paint = () => {
         const { server: st, phone, limit, own } = save.status();
-        line.dataset.st = phone && !own && st !== 'old' ? st : 'waiting';
+        line.dataset.st = phone && !own && st !== 'old' && st !== 'view' ? st : 'waiting';
         line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit, own, save.account())));
     };
     paint();
@@ -159,6 +163,9 @@ function heroPage(ctx) {
             const wrap = el('div', 'set-save'), st = statusLine(save, saveWords, 'set-status');
             wrap.append(partHead('Сохранение', { s: true }), st.line);
             sendNow(save, st);
+            const { play } = save;
+            if (play && save.status().server === 'view')
+                wrap.append(deedBtn('Играю на сессии', () => { ctx.drawer.hide(); play(); }, 'set-play'));
             box.append(wrap);
         },
     });
