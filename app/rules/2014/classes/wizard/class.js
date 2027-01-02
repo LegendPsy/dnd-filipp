@@ -83,8 +83,8 @@ export const wizard = {
       // Выше круга — ячейкой как обычно. 8 часов учёбы — заменить одно или оба на другие того же круга.
       id: 'spell-mastery', n: 'Мастерство заклинателя', en: 'Spell Mastery',
       choose: [
-        { id: 'spell-mastery-1', n: 'Заклинание 1 круга', from: { spells: { lists: ['wizard'], lvl: [1], book: true } }, count: { 18: 1 }, how: 'innate', swap: 'long' },
-        { id: 'spell-mastery-2', n: 'Заклинание 2 круга', from: { spells: { lists: ['wizard'], lvl: [2], book: true } }, count: { 18: 1 }, how: 'innate', swap: 'long' },
+        { id: 'spell-mastery-1', n: 'Заклинание I круга', from: { spells: { lists: ['wizard'], lvl: [1], book: true } }, count: { 18: 1 }, how: 'innate', swap: 'long' },
+        { id: 'spell-mastery-2', n: 'Заклинание II круга', from: { spells: { lists: ['wizard'], lvl: [2], book: true } }, count: { 18: 1 }, how: 'innate', swap: 'long' },
       ],
       note: 'без ячейки — только пока заклинание подготовлено; замена за 8 часов учёбы',
     },

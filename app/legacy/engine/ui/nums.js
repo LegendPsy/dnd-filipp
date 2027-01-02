@@ -33,7 +33,7 @@ export function numTile(o, onTap, cls) {
     b.append(l, v);
     if (o.note)
         b.append(typeof o.note === 'string' ? node('small', 'num-s', o.note) : o.note);
-    return /side-r/.test(cls || '') ? b : keepFit(b);
+    return keepFit(b);
 }
 export function addFact(dl, k, v) {
     if (!v)

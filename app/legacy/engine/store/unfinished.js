@@ -46,18 +46,19 @@ export function makeUnfinished(kv, id) {
             }
         },
         read(j) {
+            var _a;
             try {
                 const x = JSON.parse(kv.getItem(key) || 'null');
-                const at = j.past.length - (x === null || x === void 0 ? void 0 : x.back), from = (x === null || x === void 0 ? void 0 : x.back) === 0 ? j.hero : j.past[at];
+                const at = j.past.length - ((_a = x === null || x === void 0 ? void 0 : x.back) !== null && _a !== void 0 ? _a : 0), from = (x === null || x === void 0 ? void 0 : x.back) === 0 ? j.hero : j.past[at];
                 if (!x || !(x.back >= 0) || !from || x.mark !== mark(j.hero)) {
                     clear();
                     return null;
                 }
                 const num = x.back ? numsOf(j)[at] : j.num;
                 const log = (j.hero.log || []).filter((e) => !x.rolls.includes(e.id));
-                return { ...x, base: { hero: { ...structuredClone(from), log }, past: [], ...(num ? { num, nums: [] } : {}) } };
+                return { ...x, base: { hero: { ...structuredClone(from), log }, past: j.past.slice(0, at), ...(num ? { num, nums: numsOf(j).slice(0, at) } : {}) } };
             }
-            catch (_a) {
+            catch (_b) {
                 clear();
                 return null;
             }

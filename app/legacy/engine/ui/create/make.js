@@ -25,6 +25,7 @@ import { pickRow } from '../rows.js';
 import { stepRow, textField } from '../fields.js';
 import { sureAsk } from '../ask-box.js';
 import { deedBtn } from '../buttons.js';
+import { raceOf } from '../origin.js';
 import { wide, wideOf, setWide } from '../wide-mode.js';
 import { closeTop } from '../win-back.js';
 import { enterIsTabbed } from '../tabbed.js';
@@ -664,14 +665,12 @@ export function mountCreate(root, opts) {
     function heroCard(st, qs = null) {
         var _a;
         const sheet = c.preview(d, { full: st.ready });
-        const race = known().races.get(d.race);
-        const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === d.rsub);
         const cls = known().classes.get(d.cls);
         const sub = known().subclasses.get(d.sub);
         const bg = known().backgrounds.get(d.bg);
         const ready = d.cls && (!qs || qs.some((x) => x.kind === 'scores' && x.done));
         return cardOf({ name: d.name, sheet: ready ? sheet : null,
-            sub: [cls && `${cls.n}, ${aim() > 1 ? 'пока ' : ''}1 уровень`, sub === null || sub === void 0 ? void 0 : sub.n, rsub ? `${race.n}, ${rsub.n}` : race === null || race === void 0 ? void 0 : race.n, bg === null || bg === void 0 ? void 0 : bg.n].filter(Boolean).join(' · ') });
+            sub: [cls && `${cls.n}, ${aim() > 1 ? 'пока ' : ''}1 уровень`, sub === null || sub === void 0 ? void 0 : sub.n, (_a = raceOf(known(), { race: d.race, sub: d.rsub })) === null || _a === void 0 ? void 0 : _a.n, bg === null || bg === void 0 ? void 0 : bg.n].filter(Boolean).join(' · ') });
     }
     function drawDone(st) {
         var _a;

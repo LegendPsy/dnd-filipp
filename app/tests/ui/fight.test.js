@@ -333,7 +333,7 @@ test('бой: концентрация — строка с кольцами, с�
   await page.locator('.drawer .tk-cast > .use-btn').click();
   await page.locator(NOTICE).locator('.go', { hasText: 'Сменить на' }).click();
   // «Указание» касанием на одно существо: на кого — себе (следующий шаг того же окошка)
-  await page.locator(NOTICE).locator('.go', { hasText: 'На себя' }).click();
+  await page.locator(NOTICE).locator('.ft-card', { hasText: 'На себя' }).click();
   await page.locator('.app-notice').waitFor({ state: 'detached' });
   if (await page.locator('.drawer-layer.is-open').count()) await page.tap('.drawer-close');
   await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.magic.close()); // плитку могли открыть из правой шторки

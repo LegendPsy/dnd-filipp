@@ -8,18 +8,14 @@
 @font-face { font-family: 'Скин текст'; font-weight: 500 600; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-500-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
-.lk-shield-carnival {
+.lk-carnival {
   --m-shield: url('../../skins/carnival/img/shield.webp') center / 100% 100% no-repeat;
   --c-shield: rgb(255, 246, 224);
-}
-.lk-heart-carnival {
   --m-heart: url('../../skins/carnival/img/heart.webp') center / 100% 100% no-repeat;
   --m-heart-rim: url('../../skins/carnival/img/heart-rim.webp') center / 100% 100% no-repeat;
   --m-heart-ic: url('../../skins/carnival/img/heart.webp');
   --i-hp-seal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M93.9 50.0L93.3 52.3L91.9 54.4L89.5 56.2L87.6 58.0L86.9 59.9L86.1 61.7L84.8 63.4L83.1 64.8L81.2 65.9L79.1 66.8L76.3 67.1L75.2 68.3L74.6 69.9L73.7 71.3L72.7 72.7L71.3 73.7L70.2 75.0L70.3 78.0L70.0 80.8L68.8 82.5L66.9 83.2L63.4 80.0L61.6 80.2L60.1 81.0L58.6 82.0L57.1 83.3L55.5 84.9L54.1 89.0L52.2 92.8L50.0 96.1L47.7 93.3L45.9 88.8L44.4 85.3L42.9 83.6L41.4 82.2L39.9 81.2L38.3 80.4L36.7 79.8L33.1 83.2L31.1 82.7L29.7 81.2L29.3 78.6L29.8 75.0L28.5 73.9L27.3 72.7L26.3 71.3L25.4 69.9L24.6 68.4L19.6 69.8L17.1 69.0L15.3 67.7L13.7 66.1L13.2 64.1L12.9 62.0L13.1 59.9L14.0 57.6L11.5 56.1L8.6 54.4L6.7 52.3L5.4 50.0L4.7 47.6L4.4 45.2L4.2 42.8L0.9 39.6L0.3 36.7L1.0 34.1L1.7 31.5L5.4 30.2L4.6 26.9L5.0 24.0L6.2 21.6L8.0 19.5L10.4 17.9L12.3 16.1L13.6 13.6L15.2 11.4L17.3 9.6L20.8 9.7L24.1 10.1L24.6 6.1L26.4 3.7L29.9 4.8L32.7 4.9L35.7 5.9L38.6 7.4L41.6 10.7L44.3 14.2L46.4 15.9L48.3 18.2L50.0 19.9L51.7 17.7L53.6 15.6L55.7 13.9L58.4 10.4L61.5 6.9L64.3 5.9L67.3 4.9L70.1 4.8L73.5 3.9L75.0 6.7L75.9 10.1L78.2 11.1L81.3 11.3L84.9 11.2L86.7 13.3L87.9 15.9L90.2 17.5L92.0 19.5L93.6 21.7L94.6 24.3L94.8 27.2L94.3 30.3L98.5 31.4L99.0 34.1L99.5 36.7L99.4 39.5L97.7 42.4L94.6 45.3L94.8 47.7Z'/%3E%3C/svg%3E");
   --c-hp: url('../../skins/carnival/img/blood.webp') 0 50% / auto 100%;
-}
-.lk-tiles-carnival {
   --p-ab-1: url('../../skins/carnival/img/ab-1.webp') 0 fill / 0 / 0 2px 3px; --safe-x-ab-1: 8px; --safe-y-ab-1: 6px;
   --p-ab-2: url('../../skins/carnival/img/ab-2.webp') 0 fill / 0 / 0 2px 3px; --safe-x-ab-2: 11px; --safe-y-ab-2: 4px;
   --p-ab-3: url('../../skins/carnival/img/ab-3.webp') 0 fill / 0 / 0 2px 3px; --safe-x-ab-3: 14px; --safe-y-ab-3: 6px;
@@ -38,8 +34,6 @@
   --m-ab-mod: rgba(70, 30, 20, .11);
   --c-ab-adv: rgb(16, 84, 34);
   --c-ab-dis: rgb(142, 20, 14);
-}
-.lk-sheet-carnival {
   --t-bark-46: 80, 88, 89;
   --t-violet-45: 20, 93, 101;
   --t-violet-51: 25, 112, 122;
@@ -80,7 +74,6 @@
   --s-night-24d: 6, 31, 34;
   --s-night-25: 6, 31, 34;
   --s-night-26: 7, 35, 39;
-  --s-night-26c: 5, 34, 37;
   --s-night-26d: 7, 35, 38;
   --s-night-27: 7, 37, 40;
   --s-night-27c: 7, 38, 41;
@@ -159,6 +152,7 @@
   --rod-mid: rgb(112, 68, 18);
   --rod-hi: rgb(206, 164, 82);
   --p-win: url('../../skins/carnival/img/win.webp') 180 / 60px / 0 7px 7px;
+  --ask-bg: var(--drawer-bg); /* вопрос из того же бархата, что окна */
   --drawer-bg: linear-gradient(180deg, rgba(20, 5, 16, 0), rgba(16, 4, 14, .42)), url('../../skins/carnival/img/velvet.webp') 50% 0 / 186px;
   --card-bg: linear-gradient(180deg, rgba(255, 214, 226, .07), rgba(20, 2, 14, .22)), url('../../skins/carnival/img/tent.webp') 0 0 / 40px 80px;
   --num-bg: linear-gradient(180deg, rgba(200, 255, 244, .10), rgba(0, 10, 14, .20)), url('../../skins/carnival/img/lacquer.webp') 50% 50% / 156px;
@@ -184,8 +178,6 @@
   --t-violet-76: 210, 187, 199;
   --m-ring: url('../../skins/carnival/img/ring.webp') center / 116% no-repeat;
   --m-ward: url('../../skins/carnival/img/k-ward.webp');
-}
-.lk-metal-carnival {
   --t-ink: 237, 231, 219;
   --t-gold: 238, 218, 178;
   --t-gold-61: 162, 124, 50;
@@ -326,11 +318,13 @@
   --pic-ring: 0 4px 12px rgba(0, 0, 0, .5);
   --art-signs: url('../../skins/carnival/img/signs.webp');
   --art-figures: url('../../skins/carnival/img/figures.webp');
+  --mk-lit: brightness(1.75); --mk-out: .28;
   --art-res: url('../../skins/carnival/img/res.webp');
   --vec-art: 0;
   --art-tint: transparent;
   --art-mask: none;
   --art-rest: none;
+  --res-mask: none;
   --art-star: url('../../skins/carnival/img/star.webp');
   --art-nest: url('../../skins/carnival/img/nest.webp');
   --art-moon: url('../../skins/carnival/img/moon.webp');
@@ -450,6 +444,7 @@
   --flask-in: 35% 25% at 45% 65%;
   --p-lvl: url('../../skins/carnival/img/lvl.webp') 17 17 fill / 5.6px 5.6px / 1px; --safe-x-lvl: 4px; --safe-y-lvl: 3px;
   --p-lvl-on: url('../../skins/carnival/img/lvl-on.webp') 17 17 fill / 5.6px 5.6px / 1px; --safe-x-lvl-on: 4px; --safe-y-lvl-on: 3px;
+  --c-step-done: rgb(255, 250, 232); --step-edge: 0 0 2px rgb(2, 20, 18), 0 0 3px rgb(2, 20, 18), 0 1px 1px rgb(2, 20, 18);
   --m-steps: url('../../skins/carnival/img/honey.webp') 0 50% / auto 100%;
   --m-tick: url('../../skins/carnival/img/k-done.webp') center / 100% no-repeat;
   --half-bg: none;
@@ -464,22 +459,12 @@
   --sv-cut: none;
   --m-sv0: none;
   --dp-cut: none;
-}
-.lk-grain-carnival {
   --m-grain: url('../../skins/carnival/img/grain.webp') 0 0 / 192px;
-}
-.lk-sign-carnival {
   --panel-art: url('../../skins/carnival/img/bunting.webp') 50% calc(100% - 62px) / auto clamp(0px, (100% - 640px) * 99, 57px) no-repeat;
   --demo-sign: none;
-}
-.lk-title-carnival {
   --f-title: 'Скин Карнавал слово', Georgia, serif;
   --f-text: 'Скин текст', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-}
-.lk-num-carnival {
   --f-num: 'Скин Карнавал число', Georgia, serif;
-}
-.lk-slot-carnival {
   --t-violet-67: 182, 105, 249;
   --t-violet-81: 209, 177, 237;
   --t-violet-86: 227, 197, 253;
@@ -492,8 +477,6 @@
   --slot-form: 50%;
   --m-slot: radial-gradient(circle at 38% 32%, rgb(250, 255, 240) 12%, rgb(168, 255, 208) 34%, rgb(38, 190, 134) 66%, rgb(12, 92, 74));
   --rs-slot: rgb(146, 240, 200);
-}
-.lk-main-carnival {
   --p-main: url('../../skins/carnival/img/btn-main.webp') 62 fill / 21px 15px / 0 6px stretch; --safe-x-main: 17px; --safe-y-main: 5px;
   --k-jade-bg: none;
   --k-jade-line: transparent;

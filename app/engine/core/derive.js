@@ -20,10 +20,11 @@ import { isDiceF } from './rolls.js';
 import { itemName } from './item-name.js';
 import { stopsTaken, tableOf, works } from '../format/allow.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
-import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
+import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts, nowAct } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, hpIn, lookOf } from './forms.js';
 import { NO_MOVE, poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
+import { actRec } from './ctx.js';
 import { offIdle, typeBy } from './item-off.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
@@ -633,6 +634,7 @@ export function derive(hero, rulesIn, opt = {}) {
   };
   /** Есть ли флаг. @param {string} k @param {RollCtx} [c] */
   const flag = (k, c) => bag.get(k, c, hpOk).length > 0;
+  const sunSafe = flag('immune.sunlight');
   /** Наибольшее (или undefined). @param {string} k @param {RollCtx} [c] */
   const most = (k, c) => {
     const l = bag.get(k, c, hpOk);
@@ -1203,7 +1205,11 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const a of bodyActs) if (a.use) addRes(a.id, a.use.n, a.use.on, { kind: 'creature', id: bc.id, n: bc.n }, undefined, a.n);
   for (const k of bag.keys('back.')) {
     const m = /^back\.(.+)\.([a-z-]+)$/.exec(k);
-    if (m && res[m[1]]) res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
+    const r = m && res[m[1]];
+    if (!m || !r) continue;
+    r.back = { ...(r.back || {}), [m[2]]: sum(k) };
+    // возвращается всё (Источник вдохновения барда): запас и зовётся «после любого отдыха», на плитке и в отказе (ПМ-11)
+    if (m[2] === 'short' && sum(k) >= r.max && !r.gain) r.on = [...new Set(['short', .../** @type {string[]} */ ([]).concat(r.on)])];
   }
   // лишние использования умения (возвышенный бесконечный гримуар: Магическое восстановление дважды)
   for (const k of bag.keys('uses.')) {
@@ -1538,8 +1544,11 @@ export function derive(hero, rulesIn, opt = {}) {
       const plus = keys.flatMap((k) => bag.get(`dmg.${k}`, ctx, hpOk)).filter((e) => !(e.once === 'cast' && rep && rep > 1)).reduce((acc, e) => acc + val(e), 0);
       return { d: dice(d.d, ow, more, plus), t };
     });
+    const own = spellList.find((/** @type {any} */ x) => x.id === s.id && x.time)?.time;
     const row = {
       with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
+      // своё время у этого героя («Картомант»: заклинание из карты бонусным действием): по нему подпись, место на «Бое» и трата
+      ...(!s.shot && own ? { cost: own } : {}),
       hit: rec.atk ? s.atk : undefined,
       dc: rec.save ? s.dc : undefined, save: rec.save?.ab, full: rec.save?.full || undefined, half: rec.save?.half || (rec.lvl === 0 && rec.save && rec.dmg && flag('save.half.cantrip')) || undefined,
       far: farOf(s.id, ctxOf(s, rec)),
@@ -1725,6 +1734,7 @@ export function derive(hero, rulesIn, opt = {}) {
   // На другом существе (Дыхание дракона) действие тратит оно, у героя кнопка ничего не стоит
   for (const e of castEff) {
     for (const a of e.eff.acts || []) {
+      if (a.from === 'next-turn' && st.turn?.me && e.a.opts?.r === st.turn.round) continue; // «в следующие ходы»: в ход накладывания кнопки ещё нет (Обессиливание)
       if (a.way && a.way !== e.a.opts?.way) continue; // умение другого варианта (Шлем богов: заклинание того бога, которому молились)
       if (acts.some((x) => x.id === a.id) || barred(a, e.owner, true)) continue;
       if (a.first === 'only' && e.a.opts?.did?.includes(a.id) && !a.atk) continue;
@@ -1839,6 +1849,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const defense = {
     res: DMG.filter((t) => plainRes.includes(t) || orRes.includes(t)),
     imm: DMG.filter((t) => flag(`imm.${t}`) || (orRes.includes(t) && plainRes.includes(t))),
+    // иммунитет был и без «.or»: такой урон не просто пропадает, а лечит на половину (маски драконов, ОЩ-211)
+    absorb: DMG.filter((t) => orRes.includes(t) && flag(`imm.${t}`)),
     vuln: dmgFlags('vuln'),
     cimm: Object.keys(D.CONDITIONS).filter((c) => flag(`cimm.${c}`)),
     immune: Object.keys(D.TAGS).filter((t) => flag(`immune.${t}`)),
@@ -1968,7 +1980,8 @@ export function derive(hero, rulesIn, opt = {}) {
     hdHealAdd: sum('hd.heal.add'),
     exhShort: sum('exh.short'),
     warn,
-    hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
+    // особенность расы, которую вещь отменяет («Глазная повязка пройдохи» и солнце, ОЩ-212), вопроса в окне броска не задаёт
+    hints: bag.hints.filter((e) => !(sunSafe && e.k.startsWith('dis.') && e.ask.includes('light:sun'))).map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
     house: hero.house?.rules ?? {},
     form: /** @type {any} */ (null),
     /** Тело, в котором герой сейчас, если оно что-то запрещает (core/forms.js); null — своё и без запретов. */
@@ -2009,7 +2022,7 @@ export function derive(hero, rulesIn, opt = {}) {
       id: body0.c.id, n: body0.c.n, via: st.form.via, size: body0.c.size, kind: body0.kind,
       ac: sheet.ac, hp: { max: formHp, cur: hpIn(st)?.cur ?? formHp, temp: hpIn(st)?.temp ?? 0, ...(st.form.hp ? {} : { own: true }) },
       speed, scores, mod, saves, skills, checks, senses, passive: { ...sheet.passive },
-      ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf, rc: st.form.rc || [] }),
+      ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf, rc: st.form.rc || [], hp: { cur: st.form.hp?.cur, max: formHp } }),
       res: body0.c.res ?? [], imm: body0.c.imm ?? [], vuln: body0.c.vuln ?? [], cimm: body0.c.cimm ?? [],
     } : { id: st.form.id, missing: true };
   }
@@ -2027,6 +2040,12 @@ export function derive(hero, rulesIn, opt = {}) {
     sheet.spells = sheet.spells.filter((/** @type {any} */ x) => !from(x));
     sheet.attacks = sheet.attacks.filter((/** @type {any} */ a) => a.kind !== 'spell' || !off.has(a.with) || sheet.spells.some((/** @type {any} */ x) => x.id === a.with));
     for (const [k, r] of Object.entries(sheet.res)) if (/** @type {any} */ (r).src?.id === 'spell-storing-item') delete sheet.res[k];
+  }
+  // действующее меняет время накладывания (волна «Быстрые заклинания»: действие становится бонусным): плитки и карточки
+  // обязаны называть то же время, которое возьмёт накладывание (core/ready.js costNow, ПМ-10)
+  for (const a of st.act || []) for (const al of actRec(rules, a)?.eff?.alter || []) {
+    const from = al.k === 'time' && /^time:(\w+)$/.exec(al.if || '')?.[1];
+    if (from) sheet.retime = { ...(sheet.retime || {}), [from]: al.v };
   }
   if (Object.keys(sheet.levels).length > 1) nameTwins(sheet, rules);
   return sheet;
@@ -2138,7 +2157,8 @@ function summonSheet(s, rules, varsFor, problems) {
   /** @type {any[]} */
   const acts = [];
   for (const k of ['actions', 'bonus', 'reactions', 'legendary']) {
-    for (const a of (k === 'legendary' ? x.legendary?.acts : x[k]) || []) {
+    for (const a0 of (k === 'legendary' ? x.legendary?.acts : x[k]) || []) {
+      const a = nowAct(a0, { cur: s.hp.cur, max: hpMax });
       if (a.multi) continue;
       // своего хода не тратят: последствия (free: цель горит, рана кровоточит) и легендарные действия — в ряду «само»
       const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : k === 'legendary' || a.cost === 'free' ? 'auto' : a.cost;
@@ -2241,7 +2261,8 @@ function bodyAttacks(body, k) {
   };
   // удар бонусным действием («Прыжок на добычу», «Буйство») стоит бонусное действие и в этом теле
   const all = [...(c.actions || []), ...(c.bonus || []).map((/** @type {any} */ a) => ({ ...a, cost: 'bonus' }))];
-  for (const a of all) {
+  for (const a0 of all) {
+    const a = nowAct(a0, k.hp);
     if (a.multi || !a.atk) continue;
     const range = a.atk.startsWith('melee') ? 'melee' : 'ranged';
     const spell = a.atk.endsWith('-spell');

@@ -911,7 +911,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'rides', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'slotBack', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', 'face', 'typeBy', 'unexh', ...DO_FIELDS, ...ATK_ROW_FIELDS, 'auto', 'restHd', 'takes', 'nock', 'rollAdv', 'usedOf', 'worn', 'sure'];
+const ACT_FIELDS = ['id', 'rides', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'slotBack', 'from', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', 'face', 'typeBy', 'unexh', ...DO_FIELDS, ...ATK_ROW_FIELDS, 'auto', 'restHd', 'takes', 'nock', 'rollAdv', 'usedOf', 'worn', 'sure'];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'melee-held', 'ranged-weapon', 'thrown', 'monk', 'weapon-prof'];
 
@@ -941,6 +941,8 @@ function act(r, path, a, ctx) {
     ctx.needItem(r, path + '.reload.from', a.reload.from, 'ammo');
     if (a.reload.full !== undefined && a.reload.full !== true) r.add(path + '.reload.full', 'true: одна штука наполняет весь магазин');
   }
+  // кнопка эффекта появляется со следующего хода, хотя соседние видны сразу (у всего эффекта сразу — eff.from)
+  if (a.from !== undefined && a.from !== 'next-turn') r.add(path + '.from', "только 'next-turn'");
   if (a.slotBack !== undefined && a.hook !== 'recover-slots') r.add(path + '.slotBack', "только вместе с hook 'recover-slots'");
   if (a.slotBack && shape(r, path + '.slotBack', a.slotBack, ['n', 'top'], [])) { if (!(isInt(a.slotBack.n) && a.slotBack.n > 0)) r.add(path + '.slotBack.n', 'сколько ячеек: целое больше 0'); num(r, path + '.slotBack.top', a.slotBack.top, ctx, { dice: false }); }
   if ((a.hook === 'swap-prep') !== !!a.swapPrep) r.add(path + '.swapPrep', "только вместе с hook 'swap-prep'");
@@ -1761,7 +1763,9 @@ const ON_GO = ['heal', 'cure', 'revive'];
 /** @param {Report} r @param {string} path @param {any} o @param {Ctx} ctx */
 function onMeRec(r, path, o, ctx) {
   if (o?.skip === true) { shape(r, path, o, ['skip'], []); return; }
-  if (!shape(r, path, o, ['note'], ['eff', 'cond', 'mods', 'wake', 'go', 'keep', 'whom', 'mine'])) return;
+  if (!shape(r, path, o, ['note'], ['eff', 'cond', 'mods', 'wake', 'go', 'keep', 'whom', 'mine', 'unconc'])) return;
+  // unconc — героя сбило: концентрация на своём заклинании обрывается сразу (Сбивающая мелодия)
+  if (o.unconc !== undefined && !(o.unconc === true && o.eff)) r.add(path + '.unconc', 'только true и вместе с eff');
   // wake — урон будит: снимает состояния или эффект; mods — слова и изменения, пока держится состояние из cond
   if (o.wake !== undefined && !(o.wake === true && (o.cond || o.eff))) r.add(path + '.wake', 'только true и вместе с cond или eff');
   if (o.mods !== undefined && !o.cond) r.add(path + '.mods', 'только рядом с cond: у эффекта свои eff.mods');
@@ -2143,14 +2147,14 @@ function creatureRec(r, x, ctx) {
   }
   for (const a of x.actions || []) for (const m of a.multi || []) if (!actIds.has(m.a)) r.add(`${path}.actions.${a.id}`, `мультиатака: действия «${m.a}» нет`);
   // onHit — каким бывает попадание: двумя руками (урон вместо своего), по испуганной цели (add: сверх своего); adv — был
-  // бросок с преимуществом, это ядро знает само
+  // бросок с преимуществом, half — у самого существа хитов половина или меньше (рой): это ядро знает само
   for (const a of ['actions', 'bonus', 'reactions'].flatMap((/** @type {string} */ k) => x[k] || [])) {
     if (a.onHit === undefined) continue;
     const p = `${path}.${a.id}.onHit`;
     if (!a.atk || !Array.isArray(a.onHit) || !a.onHit.length) { r.add(p, 'список [{id, n, dmg}] у атаки'); continue; }
     for (const h of a.onHit) {
-      if (!shape(r, p, h, ['id', 'n', 'dmg'], ['add', 'adv'])) continue;
-      for (const k of ['add', 'adv']) if (h[k] !== undefined && h[k] !== true) r.add(`${p}.${k}`, 'только true');
+      if (!shape(r, p, h, ['id', 'n', 'dmg'], ['add', 'adv', 'half'])) continue;
+      for (const k of ['add', 'adv', 'half']) if (h[k] !== undefined && h[k] !== true) r.add(`${p}.${k}`, 'только true');
       if (!Array.isArray(h.dmg) || !h.dmg.length) { r.add(p + '.dmg', 'список частей урона {d, t}'); continue; }
       for (const d of h.dmg) if (shape(r, p + '.dmg', d, ['d', 't'], [])) { num(r, p + '.dmg.d', d.d, ctx); oneOf(r, p + '.dmg.t', d.t, D.DAMAGE, 'вид урона'); }
     }

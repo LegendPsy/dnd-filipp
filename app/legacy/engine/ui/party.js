@@ -21,6 +21,10 @@ import { stepNode, stepMark } from './steps.js';
 import { stepRow, textField } from './fields.js';
 import { shrinkUrl } from './portrait.js';
 import { mountMates } from './party-mates.js';
+import { itemName, manyOf, loneTile } from './hand-over.js';
+import { sentSec, gotNotice } from './hand-mail.js';
+import { handTaken } from './live/hand.js';
+import { covered } from './covers.js';
 import { sureAsk } from './ask-box.js';
 import { edgeMelt } from './melt.js';
 import { actsOf } from './drawer.js';
@@ -34,6 +38,10 @@ const NO = ({
     party: 'Вы уже не в этой партии.',
     money: 'В казне столько нет: кто-то уже взял. Числа обновлены.',
     stock: 'В запасах столько нет: кто-то уже взял. Числа обновлены.',
+    mail: 'Вещь уже у друга. Попросите отдать её обратно.',
+    mate: 'Этого героя в партии уже нет.',
+    way: 'У друзей слишком много неполученных вещей. Подождите, пока они откроют приложение.',
+    big: 'В вещи записано слишком много, целиком она не дойдёт.',
     many: 'В общем больше не помещается. Разберите запасы и попробуйте ещё раз.',
     bad: 'Сервер такое действие не принял. Обновите приложение и попробуйте ещё раз.',
     old: 'Связи не было больше месяца. Сверьте общее с друзьями и сделайте заново.',
@@ -152,7 +160,7 @@ export function mountParty(app, ctx, link, lay) {
         own: () => { var _a; return (link.readonly || !met || lay.waits() ? null : { card: card(), ver: (_a = link.ver) === null || _a === void 0 ? void 0 : _a.call(link) }); },
         seen: () => seen(),
         kept(p, t) { party = p; at = t; if (met)
-            pics === null || pics === void 0 ? void 0 : pics.meet(p); },
+            pics === null || pics === void 0 ? void 0 : pics.meet(p); queueMicrotask(receive); },
         show(r) {
             netWords(r, true);
             if (came && r.ok) {
@@ -204,7 +212,7 @@ export function mountParty(app, ctx, link, lay) {
         if (eyed)
             sync === null || sync === void 0 ? void 0 : sync.ask();
     }
-    const looks = () => JSON.stringify([line(), gone(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
+    const looks = () => JSON.stringify([line(), gone(), !!party, party && [party.name, party.code, party.money, party.stock, party.mail, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
             party.members.map((m) => (m.me ? 1 : [m.seat, m.card, m.off, m.pic]))]]);
     let drawn = '', common = '';
     let onScreen = '';
@@ -217,7 +225,7 @@ export function mountParty(app, ctx, link, lay) {
         late !== null && late !== void 0 ? late : (late = setTimeout(fresh, HOLD_MS));
     });
     function fresh() {
-        var _a, _b;
+        var _a, _b, _c;
         if (late != null)
             clearTimeout(late);
         late = null;
@@ -228,7 +236,7 @@ export function mountParty(app, ctx, link, lay) {
         const mate = ctx.drawer.open && ((_b = ctx.drawer.spec) === null || _b === void 0 ? void 0 : _b.mate) !== undefined;
         if (!body && !card && !mate)
             return;
-        if (lay.busy() || lay.touched()) {
+        if (lay.busy() || lay.touched() || ((_c = app.dataset.live) === null || _c === void 0 ? void 0 : _c.startsWith('hand.'))) {
             late = setTimeout(fresh, HOLD_MS);
             return;
         }
@@ -237,6 +245,9 @@ export function mountParty(app, ctx, link, lay) {
         if (mate)
             mates.fresh();
         if (!body)
+            return;
+        const x = took();
+        if (x && handTaken(app, ctx.rules, { op: x.id, seat: x.to, it: x.it, n: x.n, tile: () => loneTile(ctx, x.it, x.n) }, { turn: draw, done: () => { delete app.dataset.live; fresh(); } }))
             return;
         const now = mates.step();
         if (now === 'play')
@@ -249,15 +260,20 @@ export function mountParty(app, ctx, link, lay) {
         draw();
         ctx.drawer.relight();
     }
+    let tabTop = 0;
     function mountTab(pane) {
-        const box = el('div', 'party-body party-tab');
+        const box = el('div', 'party-body party-tab'), y = eyed ? tabTop : 0;
         pane.append(box);
+        box.addEventListener('scroll', () => { if (box.isConnected)
+            tabTop = box.scrollTop; }, { passive: true });
         body = box;
         inTab = true;
         melt = edgeMelt(box);
         note = '';
-        if (!eyed)
+        if (!eyed) {
             mates.reset();
+            mailTop = false;
+        }
         if (told && Date.now() - told > TOLD_MS) {
             told = 0;
             post.seen();
@@ -265,6 +281,7 @@ export function mountParty(app, ctx, link, lay) {
         if (party === undefined && !eyed)
             net = link ? 'wait' : 'ok';
         draw();
+        box.scrollTop = tabTop = y;
     }
     async function step(ask, then) {
         if (busy || !link)
@@ -323,6 +340,43 @@ export function mountParty(app, ctx, link, lay) {
         if (ctx.drawer.open && ((_a = ctx.drawer.spec) === null || _a === void 0 ? void 0 : _a.party))
             redrawDrawer === null || redrawDrawer === void 0 ? void 0 : redrawDrawer();
     }
+    const send = (it, n, m, then) => {
+        var _a;
+        return act('give', {
+            key: `hand:${it.uid}:${m.seat}`, n: `${manyOf(itemName(ctx, it), n)}, герою ${((_a = m.card) === null || _a === void 0 ? void 0 : _a.n) || ''}`.trim(),
+            ch: { hand: { to: m.seat, it: structuredClone(it), n } },
+            lose: { out: { uid: it.uid, ...(it.id !== undefined ? { id: it.id } : { name: it.name }), n } }, back: { back: { it: structuredClone(it), n } },
+        }, then);
+    };
+    const unsend = (x) => act('take', { key: `mail:${x.id}`, n: `вернуть себе «${itemName(ctx, x.it)}»`, ch: { fetch: x.id }, own: { got: { it: x.it, n: x.n } } });
+    function receive() {
+        var _a;
+        if (!link || link.readonly || !met || !(party === null || party === void 0 ? void 0 : party.mail))
+            return;
+        const me = (_a = party.members.find((m) => m.me)) === null || _a === void 0 ? void 0 : _a.seat;
+        for (const x of party.mail) {
+            if (x.to !== me || x.got || post.has(`mail:${x.id}`))
+                continue;
+            const r = post.take({ key: `mail:${x.id}`, n: itemName(ctx, x.it), from: x.byN, ch: { fetch: x.id, party: party.code }, own: { got: { it: x.it, n: x.n } } });
+            if (!r.no)
+                r.done.then((end) => { if (end === 'no')
+                    post.seen(); });
+        }
+    }
+    let bell = null;
+    function ringBell() {
+        if (bell != null)
+            clearTimeout(bell);
+        bell = null;
+        const list = post.got();
+        if (!list.length || !app.isConnected)
+            return;
+        if (lay.busy() || app.querySelector('.app-notice, .drawer-layer:not([hidden])')) {
+            bell = setTimeout(ringBell, HOLD_MS);
+            return;
+        }
+        gotNotice(app, ctx, list, () => post.gotSeen(), { play: lay.play, seat: (by) => { var _a; return ((_a = party === null || party === void 0 ? void 0 : party.members.find((m) => { var _a; return !m.me && ((_a = m.card) === null || _a === void 0 ? void 0 : _a.n) === by; })) === null || _a === void 0 ? void 0 : _a.seat) || ''; } });
+    }
     const give = (it, n, then) => {
         var _a;
         const what = it.id !== undefined ? { id: it.id } : { name: it.name };
@@ -368,12 +422,16 @@ export function mountParty(app, ctx, link, lay) {
         const x = party === null && (sync === null || sync === void 0 ? void 0 : sync.lost);
         return x ? `Вас больше нет в партии${x.name ? ` «${x.name}»` : ''}. Вернуться можно по коду ${showCode(x.code)}.` : '';
     }
+    let onWay = new Set();
+    let mailTop = false;
+    const took = () => (tabOn() && !covered(app) ? ((party === null || party === void 0 ? void 0 : party.mail) || []).find((x) => x.got && onWay.has(x.id)) : undefined);
     function draw() {
         drawAll();
         if (inTab)
             melt === null || melt === void 0 ? void 0 : melt();
     }
     function drawAll() {
+        onWay = new Set(((party === null || party === void 0 ? void 0 : party.mail) || []).filter((x) => !x.got).map((x) => x.id));
         drawn = onScreen = looks();
         follow();
         body.replaceChildren();
@@ -406,10 +464,23 @@ export function mountParty(app, ctx, link, lay) {
             drawWay();
         if (!party)
             return;
+        const mailed = sent();
+        mailTop = !!mailed && (mailed.way || mailTop);
+        if (mailed && mailTop)
+            body.append(mailed.sec);
         mates.draw(body);
+        if (mailed && !mailTop)
+            body.append(mailed.sec);
         drawMoney();
         drawStock();
         drawLog();
+    }
+    function sent() {
+        var _a;
+        const me = (_a = party === null || party === void 0 ? void 0 : party.members.find((m) => m.me)) === null || _a === void 0 ? void 0 : _a.seat;
+        const mine = ((party === null || party === void 0 ? void 0 : party.mail) || []).filter((x) => x.by === me).reverse();
+        const list = [...mine.filter((x) => !x.got), ...mine.filter((x) => x.got && Date.now() - Date.parse(x.at) < 864e5).slice(0, 3)];
+        return list.length ? { way: list.some((x) => !x.got), sec: sentSec(ctx, list, (x) => post.has(`mail:${x.id}`), (link === null || link === void 0 ? void 0 : link.readonly) ? null : unsend) } : null;
     }
     const alone = () => !((party === null || party === void 0 ? void 0 : party.members) || []).some((m) => !m.me);
     function codeTile(sm) {
@@ -803,12 +874,14 @@ export function mountParty(app, ctx, link, lay) {
         if (link.invite)
             invited(link.invite);
         post.attach({ get rules() { return ctx.rules; }, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy)
-                paint(); },
+                paint(); ringBell(); },
             answer: (r) => { take(r); if (r.ok)
                 note = ''; } });
+        receive();
+        ringBell();
     };
     return { ready, post,
         get shows() { return !!party && !!link && !link.readonly; },
-        give: () => (party && link && !link.readonly ? give : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
+        hand: () => (party && link && !link.readonly ? { mates: party.mail ? party.members.filter((m) => !m.me && m.seat) : [], face: (m) => pics === null || pics === void 0 ? void 0 : pics.of(m), send, stock: give } : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
         mates: () => ((party === null || party === void 0 ? void 0 : party.members) || []).filter((m) => { var _a; return !m.me && ((_a = m.card) === null || _a === void 0 ? void 0 : _a.n); }).map((m) => String(m.card.n)) };
 }

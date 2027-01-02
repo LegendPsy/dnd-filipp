@@ -308,6 +308,7 @@ test('Обессиливание: провал — 6к8 и половина ва
   h.state.hp.cur = 10;
   const r = play(h, [...FIGHT, cast('enervation')], [5, 5, 5, 5, 5, 5]);
   assert.equal(r.last().total, 30);
+  assert.ok(!r.sheet.acts.some((/** @type {any} */ a) => a.id === 'enervation-more'), 'тянуть дальше можно со следующего хода');
   const f = play(r.hero, [use('enervation-drink')]);
   assert.equal(f.hero.state.hp.cur, 25);
   const more = play(f.hero, [...NEXT, use('enervation-more')], [4, 5]);

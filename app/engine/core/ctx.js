@@ -454,9 +454,10 @@ export class Ctx {
     if (o.wave) e.wave = o.wave;
     // из чего прибавка: названное вызывающим (модификатор Силы, +10 мощного удара) или видное в формуле
     // («2d8 + mod.cha», «(slot)d8 + spell.mod»); остаток — числом из формулы
-    const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {
+    const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha)|clvl|lvl|pb)\b(?!\s*[*/.])/g)].map((m) => {
       const v = Number(this.vars(o.owner, o.more)(m[1])) || 0;
-      return { n: m[1] === 'spell.mod' ? 'модификатор заклинательной характеристики' : `модификатор ${AB_GEN[m[2]]}`, v };
+      const WORD = { 'spell.mod': 'модификатор заклинательной характеристики', lvl: 'уровень героя', clvl: o.owner?.cls ? `уровень в классе «${this.rules.classes.get(o.owner.cls)?.n || o.owner.cls}»` : 'уровень героя', pb: 'бонус мастерства' };
+      return { n: /** @type {Record<string, string>} */ (WORD)[m[1]] || `модификатор ${AB_GEN[m[2]]}`, v };
     });
     const given = o.parts || fromF;
     if (e.mod && given.length) {
@@ -475,6 +476,19 @@ export class Ctx {
   }
 
   /**
+   * Действовать запретило не состояние, а то, что действует (Вялость после Ускорения, Защита панциря). Своё прекращают в
+   * «Действует сейчас», а то, что пройдёт само через ход, прекращать нечестно: остаётся закончить ход (ПМ-9).
+   * @param {{id?: string, n: string}} shut @param {string} what @returns {never}
+   */
+  shutNo(shut, what) {
+    const a = (this.st.act || []).find((/** @type {any} */ x) => [x.id, x.gift, x.spell].includes(shut.id)), left = String(a?.left ?? '');
+    if (!/turn-end$|^\d+ round$/.test(left)) this.no('incapacitated', `Сейчас нельзя ${what}: «${shut.n}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+    const t = this.st.turn, now = left === 'turn-end' || (left === 'next-turn-end' && (t?.round ?? 0) > (a.opts?.r ?? -1));
+    const till = !t ? 'Это пройдёт само' : now ? 'Это пройдёт в конце вашего хода' : left === 'next-turn-end' ? 'Это пройдёт в конце вашего следующего хода' : 'Это пройдёт само';
+    return this.no('incapacitated', `Сейчас нельзя ${what}: «${shut.n}». ${till}${t?.me ? '. Закончите ход' : ''}`, t?.me ? { go: 'turn.end' } : {});
+  }
+
+  /**
    * Потратить время хода. Вне боя ничего не считается.
    * @param {string} time action | bonus | reaction | free | auto | '1 min' …
    * @param {{spell?: {lvl:number, time:string, cls?:string, id?:string}, what?: string, zero?: boolean, quit?: boolean}} [o] quit — закончить своё умение, которое и запретило действия; zero — реакция на «хиты опустились до 0»
@@ -489,7 +503,7 @@ export class Ctx {
       if ((time === 'action' || time === 'bonus' || time === 'reaction') && !lies) {
         const sh = this.sheet();
         const shut = actWhy(sh, time === 'reaction' ? 'reaction' : 'action');
-        if (shut && !o.quit) this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: «${shut}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+        if (shut && !o.quit) this.shutNo(shut, time === 'reaction' ? 'реагировать' : 'действовать');
         if (!shut && (time === 'reaction' ? sh.no.reaction : sh.no.action)) this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
       }
       if (time === 'action') this.deed = true;
@@ -507,12 +521,12 @@ export class Ctx {
     }
     if (time === 'action' || time === 'bonus') {
       const shut = sh.no.action && !o.quit ? actWhy(sh, 'action') : null;
-      if (shut) this.no('incapacitated', `Сейчас нельзя действовать: «${shut}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+      if (shut) this.shutNo(shut, 'действовать');
       if (sh.no.action && !(o.quit && actWhy(sh, 'action'))) this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
       if (!t.me) this.no('not-my-turn', 'Сейчас ход другого. Нажмите «Мой ход», когда очередь дойдёт до вас', { go: 'turn.start' });
     } else if (time === 'reaction') {
       const shut = sh.no.reaction ? actWhy(sh, 'reaction') : null;
-      if (shut) this.no('incapacitated', `Сейчас нельзя реагировать: «${shut}»`, { go: 'act.end' });
+      if (shut) this.shutNo(shut, 'реагировать');
       if (sh.no.reaction && !lies) this.no('incapacitated', `Сейчас нельзя реагировать: ${condWhy(sh)}`, { go: 'cond' });
     } else {
       this.no('long', `Это занимает ${timeText(time)}: в бою не успеть. Закончите бой, потом используйте`, { go: 'fight.end' });
@@ -613,11 +627,11 @@ export function d20Total(e) {
 
 /**
  * Умение, которое само запретило действия или реакции («Панцирная защита» тортла), если состояний-виновников нет.
- * @param {any} sh @param {'action'|'reaction'} what @returns {string|null}
+ * @param {any} sh @param {'action'|'reaction'} what @returns {{id?: string, n: string}|null}
  */
 function actWhy(sh, what) {
   if (sh.cond.includes('incapacitated')) return null;
-  return sh.changes.get(`no.${what}`, {}, sh.hpOk).find((/** @type {any} */ e) => e.src?.kind === 'act')?.src?.n ?? null;
+  return sh.changes.get(`no.${what}`, {}, sh.hpOk).find((/** @type {any} */ e) => e.src?.kind === 'act' || e.src?.kind === 'spell')?.src ?? null;
 }
 
 /** Какие состояния мешают (для подсказки). @param {any} sh */

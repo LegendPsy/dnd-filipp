@@ -6,7 +6,7 @@
 
 import { ABILITY_NAMES, SKILLS, DAMAGE } from '../format/dict.js';
 import { loadOf } from '../core/load.js';
-import { num, plural, span } from './words.js';
+import { num, plural, span, roman } from './words.js';
 import { recOf, nameOf, dice, SLOT_WORDS, CAT_WORDS } from './tabs/bag.js';
 
 /** Прибавка числом: «+1», «−2»; у формул слов нет. @param {any} v */
@@ -118,8 +118,9 @@ function doWords(rules, rec) {
   if (spells.length) return spells.length === 1 ? `заклинание «${spells[0]}»` : `${spells.length} ${plural(spells.length, 'заклинание', 'заклинания', 'заклинаний')}`;
   const own = acts.find((/** @type {any} */ a) => a.n && !/^(Использовать|Применить)$/.test(a.n));
   if (own?.heal) return `лечит ${dice(own.heal)}`;
-  // длинное название в строку под именем в две строки не войдёт: что вещь умеет, скажет карточка
-  return own ? (own.n.length > 16 ? 'своё умение' : own.n) : '';
+  if (!own) return '';
+  // длинное название в строку под именем в две строки не войдёт: говорим, что оно делает («удар 1 огонь»), а остальное скажет карточка
+  return own.n.length > 16 ? (own.atk && own.dmg ? 'удар ' : '') + useWords(own) || 'особое умение' : own.n;
 }
 
 /** Чем вещь на герое мешает, в два слова; что с этим делать — в её карточке. @param {any} ctx @param {any} it */
@@ -166,7 +167,7 @@ function gistOf(ctx, it) {
     if (b && (b.n || b.lb)) return b.capN !== undefined ? `внутри ${num(b.n)} из ${num(b.capN)}` : `внутри ${num(b.n)} ${plural(b.n, 'вещь', 'вещи', 'вещей')}`;
     return rec.cat === 'mount' ? 'везёт поклажу' : 'вместилище';
   }
-  if (rec?.cat === 'scroll' && it.sp !== undefined) return ['свиток', /\(([^)]+)\)/.exec(rec.n)?.[1] || ''].filter(Boolean).join(' · ');
+  if (rec?.cat === 'scroll' && it.sp !== undefined) return ['свиток', (/\(([^)]+)\)/.exec(rec.n)?.[1] || '').replace(/\d/, (d) => roman(Number(d)))].filter(Boolean).join(' · ');
   const given = [whatGives(ctx.rules, rec, it.base), doWords(ctx.rules, rec)].filter(Boolean).join(' · ');
   if (given) return given;
   if (where) return where;

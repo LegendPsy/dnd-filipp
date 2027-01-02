@@ -1,13 +1,14 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/rest.js
-import { CONDITIONS } from '../format/dict.js';
 import { apply } from '../core/apply.js';
 import { derive, PACT_RES } from '../core/derive.js';
 import { signed, roman, plural } from './words.js';
 import { remind } from './remind.js';
 import { el } from './tabs/parts.js';
 import { stepBtn, deedBtn } from './kit.js';
-import { actName, noLine } from './tabs/fight.js';
+import { noLine } from './tabs/fight.js';
+import { endsOf } from './ends.js';
+import { itemName } from '../core/item-name.js';
 import { dayBlock, prepRow, seenPicks, unseePicks } from './repick.js';
 import { restedBlock, restingBlock } from './rested.js';
 import { nameNode } from './desc.js';
@@ -25,6 +26,7 @@ export function longSpan(sheet) {
     const h = Math.min(8, ...(((_a = sheet.changes) === null || _a === void 0 ? void 0 : _a.get('rest.long.h')) || []).map((e) => Number(e.v)));
     return `${h} ${plural(h, 'час', 'часа', 'часов')}`;
 }
+const ROOT_KIND = (root) => { var _a; return ((_a = (root.querySelector('[data-rest][aria-pressed="true"]'))) === null || _a === void 0 ? void 0 : _a.dataset.rest) || 'long'; };
 const STOP = ['fight', 'zero', 'dead'];
 function resWord(ctx, id, y) {
     var _a, _b, _c, _d, _e;
@@ -34,7 +36,7 @@ function resWord(ctx, id, y) {
     return n ? `«${n}»` : 'умения';
 }
 export function restGain(ctx, kind) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const r = apply(ctx.hero, { t: kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules);
     if (r.no)
         return { no: r.no, back: [], ends: [] };
@@ -58,10 +60,15 @@ export function restGain(ctx, kind) {
             back.push(resWord(ctx, id, y));
     if ((a.exh || 0) > (b.exh || 0))
         back.push(`истощение ${a.exh} → ${b.exh || 0}`);
-    const st = ctx.hero.state || {}, st2 = r.hero.state || {};
-    const acts = (st.act || []).filter((x) => !(st2.act || []).some((y) => y.id === x.id)).map((x) => `«${actName(ctx, x)}»`);
-    const conds = (st.cond || []).filter((x) => !(st2.cond || []).some((y) => y.id === x.id)).map((x) => `«${CONDITIONS[(x.id)]}»`);
-    return { back: [...new Set(back)], ends: [...acts, ...conds] };
+    const full = [];
+    for (const [uid, y] of Object.entries((b.charges || {}))) {
+        const it = (((_l = ctx.hero.bag) === null || _l === void 0 ? void 0 : _l.items) || []).find((x) => x.uid === uid);
+        if (it && y.left > ((_p = (_o = (_m = a.charges) === null || _m === void 0 ? void 0 : _m[uid]) === null || _o === void 0 ? void 0 : _o.left) !== null && _p !== void 0 ? _p : 0))
+            full.push(itemName(ctx.rules, it));
+    }
+    if (full.length)
+        back.push(`заряды: ${[...new Set(full)].join(', ')}`);
+    return { back: [...new Set(back)], ends: endsOf(ctx, ctx.hero.state || {}, r.hero.state || {}) };
 }
 function hdPick(ctx) {
     var _a, _b;
@@ -151,7 +158,7 @@ export function restSheet(ctx, note) {
                 root.append(day);
             seenPicks(ctx);
             if (!((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.turn))
-                timeBlock(ctx, box);
+                timeBlock(ctx, box, note === null || note === void 0 ? void 0 : note.time, (time) => restSheet(ctx, { kind: ROOT_KIND(root), no: undefined, time }));
         },
     });
 }

@@ -178,7 +178,7 @@ export function concTidy(c) {
         breakConc(c, 'no-conc');
 }
 export function damage(c, cmd) {
-    var _a, _b;
+    var _a, _b, _c;
     const st = c.st;
     if ((_a = st.death) === null || _a === void 0 ? void 0 : _a.dead)
         c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
@@ -219,8 +219,13 @@ export function damage(c, cmd) {
         const ask = askDefense(c, sh, cmd);
         const has = (k) => sh.defense[k].includes(type) || ask.has(k) || (form && (Array.isArray(form[k]) ? form[k].includes(type) : false));
         if (has('imm')) {
+            const back = ((_b = sh.defense.absorb) === null || _b === void 0 ? void 0 : _b.includes(type)) ? Math.floor(n / 2) : 0;
             n = 0;
             res = 'imm';
+            if (back) {
+                healBy(c, back);
+                c.out.absorbed = back;
+            }
         }
         else {
             if (resHit || has('res')) {
@@ -256,7 +261,7 @@ export function damage(c, cmd) {
     if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
         const from = (k) => { var _a; return ((_a = sh.defense.from) === null || _a === void 0 ? void 0 : _a[`${k}.${type}`]) || []; };
         const src = (k) => { var _a; return ((_a = sh.defense.src) === null || _a === void 0 ? void 0 : _a[`${k}.${type}`]) || []; };
-        c.out.def = res ? { k: res, type, from: from(res), src: src(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
+        c.out.def = res ? { k: res, type, from: from(res), src: src(res), back: c.out.absorbed } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
     }
     if (n <= 0)
         return;
@@ -283,7 +288,7 @@ export function damage(c, cmd) {
         }
         const via = st.form.via;
         formOff(c, rest);
-        if (((_b = st.conc) === null || _b === void 0 ? void 0 : _b.id) === via)
+        if (((_c = st.conc) === null || _c === void 0 ? void 0 : _c.id) === via)
             breakConc(c, 'form');
         if (rest <= 0) {
             concCheck(c, n, cmd);
