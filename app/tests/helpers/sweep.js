@@ -9,7 +9,7 @@
 export function initObs() {
   globalThis.APP_TRAY_OFF = true;
   globalThis.__obs = { mut: 0, refused: [], errs: [] };
-  addEventListener('app-refused', (e) => globalThis.__obs.refused.push({ t: e.detail.cmd?.t, code: e.detail.no?.code, n: e.detail.no?.n, go: e.detail.no?.go }), true);
+  addEventListener('app-refused', (e) => globalThis.__obs.refused.push({ t: e.detail.cmd?.t, code: e.detail.no?.code, n: e.detail.no?.n, go: e.detail.no?.go, heard: e.detail.heard }), true);
   addEventListener('error', (e) => globalThis.__obs.errs.push(String(e.message)));
   addEventListener('unhandledrejection', (e) => globalThis.__obs.errs.push('rej ' + String(e.reason?.message || e.reason)));
   document.addEventListener('DOMContentLoaded', () => {
@@ -74,7 +74,7 @@ export function after() {
     }
     return false;
   };
-  return { mut: o.mut, errs: o.errs.splice(0), refused: o.refused.map((r) => ({ ...r, shown: seen(r.n) })) };
+  return { mut: o.mut, errs: o.errs.splice(0), refused: o.refused.map((r) => ({ ...r, heard: !r.heard || r.heard(), shown: seen(r.n) })) };
 }
 
 /** Вид экрана: обрезанный текст, текст за краем экрана или своей плитки, служебные слова, латиница, подсвеченное без нажатия. */

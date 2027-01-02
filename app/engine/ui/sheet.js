@@ -681,8 +681,12 @@ export function mountSheet(root, opts) {
         app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd, leave } }));
       } else {
         noN++;
+        // вопрос ядра (need): прочёл ли его экран. Не прочёл — он его пропустил, и спросит общая записка (ОБ-2)
+        const no = r.no, { need } = no;
+        let heard = !need;
+        if (need) r = { ...r, no: Object.defineProperty({ ...no }, 'need', { enumerable: true, get: () => { heard = true; return need; } }) };
         // отказ ядра слышит весь лист: кто его не показал сам, за того покажет общая записка (refuse.js)
-        app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd, no: r.no } }));
+        app.dispatchEvent(new CustomEvent('app-refused', { bubbles: true, detail: { cmd, no, heard: () => heard } }));
       }
       return r;
     },
