@@ -250,7 +250,7 @@ export {};
  * @property {{n:string, ask:string, from:Record<string,string>}} [kins]  при hook 'kin': вопрос игроку и виды вещи
  * @property {true} [noCrit]  при hook relentless: не спасает от критического попадания (Сила могилы)
  * @property {string} [kin]  кнопка вещи только этого вида (вид назван кнопкой с hook 'kin', лежит у вещи в сумке)
- * @property {{from:Id[], n?:number, ask?:string, onto?:true|'two-handed'}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку; onto — новая вещь с основой делается из обычной вещи сумки (two-handed: оружие только двуручное рукопашное)
+ * @property {{from:Id[], n?:number, ask?:string, same?:true, onto?:true|'two-handed'}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку; same — пока эффект держится, вещь всегда та, что выбрана первой; onto — новая вещь с основой делается из обычной вещи сумки (two-handed: оружие только двуручное рукопашное)
  * @property {Id} [pick]          при hook 'pick-spell': какой выбор (swap 'act') делает умение
  * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
  * @property {true} [nock]  боеприпас на тетиву: цену взяла кнопка, следующая атака своего уже не тратит (core/ammo.js)
@@ -489,7 +489,7 @@ export {};
  *   lists: Id[], listsOpt?: Id[], listsWas?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>,
  *   zone?: true|'cast', zoneAt?: 'end', less?: 'roll',
- *   grant?: {n:number, only:string},
+ *   grant?: {n:number, only:string}, advReroll?: true,
  *   on?: {note?: string, eff?: Effect, cond?: Array<{id: Id, dur?: Dur}>, go?: 'heal'|'cure'|'revive', keep?: true, skip?: true, unconc?: true}
  * }} Spell
  *   zone — область с уроном каждый ход (Лунный луч, Духовные стражи): урон бросается командой zone.hit, когда существо входит
@@ -497,6 +497,9 @@ export {};
  *   less — реакция уменьшает урон по вам на итог roll; отмечают в «Меня ранили» (Ответный удар)
  *   zoneAt — когда бьёт область: 'end' — существо оказалось в ней (вошло или область его накрыла) или закончило в ней ход; нет — вошло или начало ход
  *   grant — заклинание-удар (Громовой клинок, Клинок зелёного пламени): накладывание оплачивает атаку оружием, она идёт без своей цены хода
+ *   hook у заклинания-реакции — меняет уже сделанный бросок (offers.fixOf): 'reroll-fail' — перебросить провал (advReroll — с преимуществом),
+ *          'roll-twenty' — считать выпавшим число to
+ *   eff.pick[].upto — «хитов у цели не больше стольких»: хиты известны — вариант выбирает ядро (Слова силы)
  */
 
 /**

@@ -110,6 +110,20 @@ const object = (size, hp, d, say = '') => ({
   }),
 });
 
+/** Умения, общие для всех видов динозавра. */
+const ROUGH = { id: 'dinosaur-tough', n: 'Крепкий', note: 'к спасброскам Силы и Телосложения прибавляет половину круга заклинания' };
+
+/** Дух динозавра: общее тело, у каждого вида свой удар. @param {string} v @param {string} n @param {string} en @param {any} more */
+const dinosaur = (v, n, en, more) => ({
+  id: `dinosaur-spirit-${v}`, n: `Дух динозавра (${n})`, en: `Dinosaur Spirit (${en})`, book: 'au', page: 43, size: 'huge', type: 'beast', align: 'n',
+  ac: '11 + slot', hp: '60 + 10 * (slot - 6)', speed: { walk: 40 },
+  ab: { str: 21, dex: 11, con: 15, int: 4, wis: 12, cha: 9 }, saves: { str: '5 + floor(slot / 2)', con: '2 + floor(slot / 2)' },
+  senses: { pp: 11 }, cr: null, pb: 'pb', note: 'понимает языки, которые знаете вы',
+  ...more,
+});
+/** @param {string} v */
+const slam = (v) => ({ id: `dinosaur-${v}-slam`, n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 10, dmg: [{ d: '1d10 + 5 + slot', t: 'blunt' }] });
+
 /** @type {Record<string, any>} */
 export const creatures = {
   ...Object.fromEntries(/** @type {const} */ (['celestial', 'fey', 'fiend']).map((v) => [`otherworldly-steed-${v}`, steed(v)])),
@@ -172,4 +186,43 @@ export const creatures = {
       ],
     }),
   },
+  // ——— круги 6–9 ———
+  // летает дальше и бьёт сильнее
+  'arcane-sword': {
+    by: 'spell:mordenkainens-sword',
+    edit: (/** @type {any} */ r) => edit(r, {
+      book: 'phb', page: 302, speed: { fly: 30, hover: true },
+      actions: [{ ...r.actions[0], dmg: [{ d: '4d12 + spell.mod', t: 'force' }], note: 'бонусным действием в свой ход меч летит на 30 футов и снова бьёт цель в 5 футах от себя' }],
+    }),
+  },
+  // Призыв духа динозавра (Arcana Unleashed, с. 43): вид выбирают при накладывании
+  'dinosaur-spirit-ankylosaur': dinosaur('ankylosaur', 'анкилозавр', 'Ankylosaur', {
+    ac: '13 + slot',
+    traits: [{ id: 'dinosaur-siege', n: 'Осадное чудовище', note: 'урон предметам и постройкам вдвое больше' }, ROUGH],
+    actions: [HALF('dinosaur-ankylosaur-multi', 'dinosaur-ankylosaur-slam'), slam('ankylosaur')],
+  }),
+  'dinosaur-spirit-triceratops': dinosaur('triceratops', 'трицератопс', 'Triceratops', {
+    traits: [{ ...ROUGH, id: 'dinosaur-tough-triceratops' }, {
+      id: 'dinosaur-triceratops-charge', n: 'Разбег', prop: { charge: { a: ['dinosaur-triceratops-gore'], dmg: [{ d: '1d10', t: 'pierce' }], cond: ['prone'] } },
+      note: 'прошёл прямо к цели не меньше 20 футов и попал рогами — ещё 1к10 колющего урона, и цель Огромного размера или меньше падает ничком',
+    }],
+    actions: [
+      HALF('dinosaur-triceratops-multi', 'dinosaur-triceratops-gore'),
+      {
+        id: 'dinosaur-triceratops-gore', n: 'Бодание', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, dmg: [{ d: '1d10 + 5 + slot', t: 'pierce' }],
+      },
+      slam('triceratops'),
+    ],
+  }),
+  'dinosaur-spirit-tyrannosaur': dinosaur('tyrannosaur', 'тираннозавр', 'Tyrannosaur', {
+    traits: [{ ...ROUGH, id: 'dinosaur-tough-tyrannosaur' }],
+    actions: [
+      HALF('dinosaur-tyrannosaur-multi', 'dinosaur-tyrannosaur-bite'),
+      {
+        id: 'dinosaur-tyrannosaur-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 10, dmg: [{ d: '2d10 + 5 + slot', t: 'pierce' }],
+        note: 'цель Большого размера или меньше схвачена и опутана, пока держит хватка; вырваться — Сл ваших заклинаний',
+      },
+      slam('tyrannosaur'),
+    ],
+  }),
 };

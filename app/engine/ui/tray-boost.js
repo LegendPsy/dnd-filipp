@@ -16,7 +16,7 @@ import { SOULS, soulsOf } from '../core/souls.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
-import { AFTER_ROLL, foeSaid, offers, slotTo } from '../core/offers.js';
+import { AFTER_ROLL, fixOf, foeSaid, offers, slotTo } from '../core/offers.js';
 import { sayLines } from '../../texts/ru/describe.js';
 import { textsOf } from './texts.js';
 import { el } from './tabs/parts.js';
@@ -504,8 +504,9 @@ export function afterWill(rules, hero, sh, q) {
   const out = [];
   for (const ev of evs) {
     for (const o of offers(hero, /** @type {any} */ (ev), rules).list) {
-      if (o.kind !== 'act' || o.auto || out.some((x) => x.id === o.id)) continue;
-      const { hook, kinds } = rules.acts?.get?.(o.id)?.a || {};
+      const fix = o.kind === 'act' || o.kind === 'spell' ? fixOf(rules, o) : undefined;
+      if ((o.kind !== 'act' && !fix) || o.auto || out.some((x) => x.id === o.id)) continue;
+      const { hook, kinds } = fix || {};
       // «только Запугивание или Убеждение»: перед другой проверкой об умении не напоминаем
       if (kinds && q.kind !== 'attack' && !kindFits(kinds, { kind: q.kind, of: q.skill ?? q.ab })) continue;
       const fits = q.kind === 'attack' ? true : hook === 'reroll-fail' || AFTER_ROLL.has(hook);
@@ -1182,8 +1183,9 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       out.push({ key: 'die-back', n: o.n, what: 'проверка всё равно не удалась', cost: [], text: o.note || '', cmd: o.cmd, throw: false });
       continue;
     }
-    if (o.kind !== 'act' || !o.can) continue;
-    const def = ctx.rules.acts.get(o.id)?.a;
+    const spell = o.kind === 'spell';
+    const def = o.kind === 'act' || spell ? fixOf(ctx.rules, o) : undefined;
+    if ((o.kind !== 'act' && !def) || !o.can) continue;
     const hook = def?.hook;
     const re = hook === 'reroll-fail';
     const next = hook === 'new-attack' && !!then;
@@ -1191,7 +1193,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
     const rid = (sh.acts || []).find((/** @type {any} */ a) => a.id === o.id)?.res || o.id;
     const rr = sh.res?.[rid];
     const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === o.id);
-    const tx = view ? textsOf(ctx.rules).act(view) : undefined;
+    const tx = spell ? textsOf(ctx.rules).spell(o.id) : view ? textsOf(ctx.rules).act(view) : undefined;
     // сколько прибавить, называет игрок («Сохранить лицо»: по 1 за союзника): каждое число — свой пункт
     const nums = hook === 'add-to-roll' && o.need?.field === 'n' ? /** @type {number[]} */ (o.need.from) : [undefined];
     const what = next ? 'ещё одна атака, бросок откроется следом'
@@ -1201,12 +1203,12 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
           : hook === 'roll-twenty' ? (def?.to ? `на к20 считать ${def.to}` : 'если провал: на к20 считать 20')
             : `прибавить ${rollW(o.roll)}`;
     for (const v of nums) out.push({
-      key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-      text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
-      cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...o.cmd?.opts, n: v } }) },
+      key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: spell ? payWords({ cost: o.cost, pay: o.slots?.length ? [{ slot: o.slots[0] }] : [] }, sh, rid) : payWords(def, sh, rid),
+      text: tx ? [view && liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
+      cmd: spell ? o.cmd : re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...o.cmd?.opts, n: v } }) },
       ...(v === undefined ? {} : { way: String(v) }),
       ...(next ? { then } : {}),
-      tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
+      tile: spell ? tileOf(ctx, { kind: 'spell', rec: def, sp: (sh.spells || []).find((/** @type {any} */ x) => x.id === o.id) }) : view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
       throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),
     });
   }

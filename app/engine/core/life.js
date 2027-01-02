@@ -5,7 +5,7 @@
 
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
-import { addAct, cast, wayOf, spellFormPick, spellFormEnter, advFrom, use, didNote } from './actions.js';
+import { addAct, cast, wayOf, wayByHp, spellFormPick, spellFormEnter, advFrom, use, didNote } from './actions.js';
 import { hpMaxOf, propsOf, revived, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
@@ -460,6 +460,21 @@ function halved(c, sh, cmd) {
         c.inDmg = false;
       }
       c.voidHit = raw.back || 'none';
+      continue;
+    }
+    // сопротивление остаётся и после этого удара (Сияющие сферы: до начала вашего следующего хода): цена, запас и эффект — командой use
+    if (raw.hook === 'res-dmg' && raw.eff) {
+      if (!cmd.type) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: Object.keys(D.DAMAGE) } });
+      c.inDmg = true;
+      try {
+        use(c, { t: 'use', act: raw.id });
+      } finally {
+        c.inDmg = false;
+      }
+      const held = (c.st.act || []).find((/** @type {any} */ x) => x.id === (raw.eff.id || raw.id));
+      if (held) held.opts = { ...held.opts, res: [cmd.type] };
+      c.dirty();
+      c.resHit = true;
       continue;
     }
     if (raw.hook === 'soak-dmg') {
@@ -1539,7 +1554,7 @@ export function effAdd(c, cmd) {
     id = same ? same.id : `o${k}`;
   }
   // вариант на выбор (Улучшение характеристики: какая характеристика; Проклятие: какая)
-  const way = sp?.eff?.pick ? wayOf(c, sp, cmd.way, 'way', true) : undefined;
+  const way = sp?.eff?.pick ? wayOf(c, sp, cmd.way ?? wayByHp(sp, c.st.hp.cur), 'way', true) : undefined;
   // у варианта бывает свой срок (Божественное слово: глухота на минуту, слепота на 10 минут)
   const wayDur = way ? sp?.eff?.pick?.find((/** @type {any} */ w) => w.id === way)?.dur : undefined;
   const dur = sp ? (wayDur ?? sp.eff?.dur ?? sp.dur) : undefined;

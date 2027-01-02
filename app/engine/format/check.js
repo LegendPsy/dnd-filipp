@@ -595,11 +595,13 @@ function effect(r, path, e, ctx) {
       const seen = new Set();
       e.pick.forEach((/** @type {any} */ w, /** @type {number} */ i) => {
         const p = `${path}.pick[${i}]`;
-        if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn', 'thp', 'off', 'to', 'dur'])) return;
+        if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn', 'thp', 'off', 'to', 'dur', 'upto'])) return;
         // вариант меняет само заклинание: чего у него нет, какое состояние у цели, свой срок ('inst' — ничего не остаётся)
         for (const k of w.off || []) oneOf(r, p + '.off', k, ['atk', 'dmg', 'save', 'cond'], 'поле заклинания');
         for (const k of w.to || []) oneOf(r, p + '.to', k, D.CONDITIONS, 'состояние');
         if (w.dur !== undefined) dur(r, p + '.dur', w.dur);
+        // «хитов не больше стольких»: у кого хиты известны, вариант выбирает ядро
+        if (w.upto !== undefined && !(isInt(w.upto) && w.upto > 0)) r.add(p + '.upto', 'сколько хитов самое большее');
         if (w.thp !== undefined) num(r, p + '.thp', w.thp, ctx);
         if (w.turn !== undefined && shape(r, p + '.turn', w.turn, ['thp'], [])) num(r, p + '.turn.thp', w.turn.thp, ctx);
         for (const c of w.cond || []) oneOf(r, p + '.cond', c, D.CONDITIONS, 'состояние');
@@ -637,7 +639,7 @@ function effect(r, path, e, ctx) {
   // целое вместо частей (Пробуждение астрального тела) и цена досрочного конца (Призрачная походка)
   if (e.over !== undefined) {
     if (!Array.isArray(e.over) || !e.over.length) r.add(path + '.over', 'список умений');
-    else ctx.later(() => { for (const id of e.over) if (!ctx.rules.acts.get(id)?.a?.eff) r.add(path + '.over', `умения с эффектом «${id}» нет`); });
+    else ctx.later(() => { for (const id of e.over) if (!ctx.rules.acts.get(id)?.a?.eff && !D.BASIC_ACTS.some((/** @type {any} */ x) => x.id === id && x.eff)) r.add(path + '.over', `умения с эффектом «${id}» нет`); });
   }
   if (e.quit !== undefined && !['bonus', 'action'].includes(e.quit)) r.add(path + '.quit', "ждал 'bonus' или 'action'");
   // эффект на цели боя (тред Б3): перенос метки ценой хода, конец при 0 хитов цели
@@ -930,7 +932,7 @@ function act(r, path, a, ctx) {
   if (a.kin !== undefined && typeof a.kin !== 'string') r.add(path + '.kin', 'вид вещи, строкой');
   if ((a.hook === 'give') !== !!a.give) r.add(path + '.give', "только вместе с hook 'give': что вещь делает");
   if (a.give) {
-    if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask', 'onto'].includes(k)) || ![undefined, true, 'two-handed'].includes(a.give.onto)) r.add(path + '.give', "{from: [id вещей], n, ask, onto: true | 'two-handed'}");
+    if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask', 'onto', 'same'].includes(k)) || ![undefined, true].includes(a.give.same) || ![undefined, true, 'two-handed'].includes(a.give.onto)) r.add(path + '.give', "{from: [id вещей], n, ask, onto: true | 'two-handed'}");
     else if (a.give.n !== undefined && !(isInt(a.give.n) && a.give.n > 0) && !/^\d*d\d+$/.test(String(a.give.n))) r.add(path + '.give.n', "сколько штук: целое от 1 или кость вида '1d4'");
     else for (const id of a.give.from) ctx.later(() => { if (!ctx.rules.items.get(id)) r.add(path + '.give.from', `вещи «${id}» нет`); });
   }
@@ -1757,7 +1759,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'if', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'zoneAt', 'on', 'grant', 'twin', 'saveLater', 'later', 'less', 'durUp', 'freeAt', 'critAt', 'rangeUp', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'if', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'zoneAt', 'on', 'grant', 'twin', 'saveLater', 'later', 'less', 'durUp', 'freeAt', 'critAt', 'rangeUp', 'hurts', 'drain', 'one', 'cureOne', 'advReroll', 'to', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1838,6 +1840,9 @@ function spellRec(r, s, ctx) {
   }
   if (s.rangeUp !== undefined && !(s.lvl === 0 && typeof s.range === 'number' && Array.isArray(s.rangeUp) && s.rangeUp.length === 3 && s.rangeUp.every(isInt))) r.add(path + '.rangeUp', 'дальность заговора с 5, 11 и 17 уровня героя: три числа, а range тоже числом');
   if (s.freeAt !== undefined && !(s.conc && isInt(s.freeAt) && s.freeAt > s.lvl && s.freeAt <= 9)) r.add(path + '.freeAt', 'круг ячейки, у заклинания с концентрацией');
+  // заклинание меняет уже сделанный бросок: переброс с преимуществом; чем станет выпавшее на к20
+  if (s.advReroll !== undefined && !(s.advReroll === true && s.hook === 'reroll-fail')) r.add(path + '.advReroll', "только true, при hook 'reroll-fail'");
+  if (s.to !== undefined && !(isInt(s.to) && s.to >= 1 && s.to <= 20 && s.hook === 'roll-twenty')) r.add(path + '.to', "чем станет выпавшее на к20, при hook 'roll-twenty'");
   if (s.one !== undefined && s.one !== true) r.add(path + '.one', 'только true: новое накладывание кончает прежнее');
   if (s.drain !== undefined && !(['all', 'half'].includes(s.drain) && s.dmg && s.atk)) r.add(path + '.drain', "'all' или 'half', у заклинания с атакой и уроном");
   // урон самому заклинателю; give — во сколько раз больше хитов получит цель

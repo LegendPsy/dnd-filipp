@@ -963,7 +963,7 @@ export const COMMANDS = {
   // power — −5 к атаке и +10 к урону (строка атаки с power: Мастер большого оружия, Меткий стрелок); ставится и в бросок, и в урон.
   // savage — раз в ход кости урона оружия бросаются дважды, берётся больший итог (строка с savage: Дикий атакующий).
   attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]; ray — следующий луч заклинания, count — столько лучей вместе', f: { with: 'id', cls: 'id?', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', redice: 'list?', add: 'list?', foe: 'str?', ray: 'bool?', count: 'int?', rays: 'list?', foes: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', charge: 'bool?', how: 'id?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?', to: 'dmg?', opts: 'obj?' } },
-  reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
+  reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str', cast: 'obj?' } },
   'roll.take': { n: 'Везунчик: взять другой к20 этого броска (по книге к20 выбирает игрок)', f: { roll: 'str', die: 'int' } },
   'roll.adv': { n: 'слово мастера к лежащему броску к20: преимущество или помеха', f: { roll: 'str', adv: 'int' } },
   // one — заклинание с несколькими лучами (Палящий луч): атаки не бросаются сразу, каждый луч — attack {ray: true}
