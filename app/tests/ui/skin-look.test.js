@@ -31,6 +31,12 @@ async function open(skin, tab, hero = '', more = {}) {
   return { ctx, page };
 }
 
+/**
+ * Живые плитки, которые Алексей принял глазами как есть: меркой «внутри материала» их не судим. «Карнавал»: сплошное вещество в прорези
+ * рамы («кроме карнавала. Там как раз-таки все было чудесно», 2027-01-02). Сюда скин попадает только после таких его слов.
+ */
+const LIKED = ['carnival'];
+
 /** Тон на круге цвета (OKLab): красное около 30, зелёное около 150. @type {Record<string, [number, number]>} */
 const MEANS = { Помеха: [0, 50], Преимущество: [115, 185] };
 
@@ -78,7 +84,7 @@ for (const skin of DRAWN) {
       else if (v < best * .85) bad.push(`${names[k]}: рамка слабее бонусного (${v.toFixed(0)} против ${best.toFixed(0)})`);
     }
     for (const [k, n] of /** @type {const} */ ([['actBon', 'действие и бонусное'], ['actRea', 'действие и реакция'], ['bonRea', 'бонусное и реакция']])) if (power(g[k]) < 9) bad.push(`${n}: рамки одинаковые (${power(g[k]).toFixed(0)})`);
-    for (const l of live) {
+    for (const l of LIKED.includes(skin) ? [] : live) {
       if (l.mid < .25) bad.push(`живая плитка ${l.mat}: вещество закрывает материал плитки, видно ${Math.round(l.mid * 100)} % из нужных 25`);
       for (const [side, line] of /** @type {const} */ ([['сбоку', l.left], ['сверху', l.top]])) {
         const step = Math.max(...line.slice(1).map((v, i) => Math.abs(v - line[i]))), wide = line.findIndex((v) => v <= l.mid + (1 - l.mid) * .1);
