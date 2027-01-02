@@ -285,7 +285,8 @@ export function sound(h) {
   if (no) errs.push(`дыра вместо числа: ${no}`);
   for (const r of /** @type {Any[]} */ (Object.values(s.res))) if (!(r.left >= 0 && (r.left <= r.max) && r.used >= 0)) errs.push(`запас ${r.id}: осталось ${r.left} из ${r.max}`);
   // и в самой записи потрачено не больше, чем есть: лист лишнее прячет
-  for (const [id, u] of Object.entries(h.state.res || {})) if (!(u <= s.res[id]?.max)) errs.push(`запас ${id}: потрачено ${u}, а всего ${s.res[id]?.max ?? 'нет такого'}`);
+  // (запас кончившегося заклинания остаётся в записи до нового накладывания и ни на что не влияет: его здесь не считаем)
+  for (const [id, u] of Object.entries(h.state.res || {})) if (s.res[id] && !(u <= s.res[id].max)) errs.push(`запас ${id}: потрачено ${u}, а всего ${s.res[id].max}`);
   for (const [id, u] of Object.entries(h.state.hd || {})) if (!(u <= s.hd[id]?.max)) errs.push(`кости хитов к${id}: потрачено ${u}, а всего ${s.hd[id]?.max ?? 0}`);
   for (const x of s.slots) if (!(x.left >= 0 && x.left <= x.max + x.extra)) errs.push(`ячейки ${x.lvl} круга: ${x.left} из ${x.max}`);
   if (!(h.state.hp.cur <= s.hp.max) || !(s.hp.max > 0)) errs.push(`хиты ${h.state.hp.cur} из ${s.hp.max}`);
@@ -435,6 +436,9 @@ function swap(h, to, d, bad, log, fresh) {
   }
   const g = r.hero;
   for (const e of sound(g)) bad(short(`после смены правил: ${e}`));
+  // запас ушёл вместе с правилом — ушло и потраченное из него
+  const had = derive(h, PLAIN).res, has = derive(g, PLAIN).res;
+  for (const id of Object.keys(g.state.res || {})) if (had[id] && !has[id]) bad(`после смены правил запаса ${id} нет, а потраченное из него осталось в записи`);
   // взятое не пропало: ответы на прежние вопросы те же
   for (const [i, e] of h.build.lv.entries()) for (const [id, v] of Object.entries(e.picks || {})) if (J(g.build.lv[i].picks[id]) !== J(v)) bad(`смена правил изменила взятое: ${id}`);
   const u = /** @type {Any} */ (step(/** @type {Any} */ (step(journal(h), cmd, PLAIN)).journal, { t: 'undo' }, PLAIN));
