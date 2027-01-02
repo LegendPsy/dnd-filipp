@@ -440,6 +440,8 @@ export function restLong(c, cmd) {
     endOn(c, 'rest-end');
     endOn(c, 'rest-long-end');
     endOn(c, 'rest-long');
+    for (const a of (st.act || []).filter((x) => x.left === 'roll'))
+        endAct(c, a);
     delete st.flasks;
     if (st.hp)
         st.hp.cur = c.sheet().hp.max;
