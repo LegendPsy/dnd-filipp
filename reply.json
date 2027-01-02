@@ -1,0 +1,39 @@
+{
+ "n": 3,
+ "device": "iphone-17",
+ "notes": [],
+ "ok": true,
+ "part": true,
+ "res": [
+  {
+   "cmd": "hero sorc5",
+   "out": "открыл http://127.0.0.1:8080/dnd-filipp/app/?sample=sorc5: не открылось за 60 с, экран 402×714, чёткость 3, вырезы 0/0/0/0",
+   "ms": 67905
+  },
+  {
+   "cmd": "js [innerWidth,document.querySelector(\".tab\").getBoundingClientRect().height,getComputedStyle(document.querySelector(\".tab\")).fontSize,getComputedStyle(document.body).fontSize]",
+   "out": "НЕ ВЫШЛО: The operation was aborted",
+   "ms": 60005
+  },
+  {
+   "cmd": "shot",
+   "out": "снимок 003 (экран отставал на 38 с), все 57 подписей кнопок на месте",
+   "ms": 48715
+  },
+  {
+   "cmd": "font huge",
+   "out": "крупность букв huge",
+   "ms": 10728
+  },
+  {
+   "cmd": "wait 2000",
+   "out": "подождал 2000",
+   "ms": 2001
+  },
+  {
+   "cmd": "reopen",
+   "out": "открыл http://127.0.0.1:8080/dnd-filipp/app/?sample=sorc5: 1|, экран 402×646, чёткость 3, вырезы 0/0/0/0; прицел: страница начинается на 0,62",
+   "ms": 83276
+  }
+ ]
+}
