@@ -267,7 +267,7 @@ export {};
  * Использование: действие, реакция, «само».
  * @typedef {Do & {
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
- *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
+ *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[], name?: string, gain?: string},
  *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
  *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, auto?: true, restHd?: true, takes?: {flat?: true, ask?: true, t?: string, half?: Num}, asHit?: true, thpBy?: Id, cureOne?: true|'all', sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'dash'|'ki'|'meta', afterAny?: number, afterBy?: {if: If|If[], n: string, all?: true}, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true|'also', hurts?: {d:Num, t:string},
  *   if?: If, combo?: boolean, recharge?: number,
