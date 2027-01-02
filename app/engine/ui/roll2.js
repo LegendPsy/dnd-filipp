@@ -1990,6 +1990,9 @@ export function mountRoll2(app, opts = {}) {
     sumOf = null;
     clearRes();
     field.style.minHeight = '';
+    // число без кубиков встаёт и на дорожку шагов
+    const at = use.steps?.indexOf('Урон') ?? -1;
+    if (at >= 0) stepVals[at] = String(v);
     stage.classList.remove('is-rows');
     hint.textContent = '';
     const line = el('div', 'r2-line');

@@ -3101,7 +3101,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         remind(ctx, flow, 'miss', ofAttack(a));
         useMark(flow, false, 1);
         const e = (r.events || []).find((/** @type {any} */ v) => v.t === 'roll');
-        ctx.trayFlat?.(r.out.sum.total, `Мимо, но урон есть: назовите мастеру${kindsOf(r.out.sum.by)}`, e);
+        ctx.trayFlat?.(r.out.sum.total, `Мимо, но урон есть. Назовите мастеру${kindsOf(r.out.sum.by)}`, e);
         if (!base.opp && !base.ready) twfNext(ctx, flow, a);
         useTail(ctx, flow, false);
         return;
