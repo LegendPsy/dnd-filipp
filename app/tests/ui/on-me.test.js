@@ -97,7 +97,7 @@ for (const ph of PHONES) {
     assert.match(await page.locator('.drawer').innerText(), /помеха на проверки одной характеристики/);
     await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
     // вопрос «какая характеристика» — во всплывающем окошке (Алексей 2026-12-20)
-    await page.locator(NOTICE).locator('.go', { hasText: 'Сила' }).click();
+    await page.locator(NOTICE).locator('.ft-card', { hasText: 'Сила' }).click();
     await nowOpen(page);
     const card = page.locator('.drawer .ft-act', { hasText: 'Сглаз' }).first();
     await card.waitFor();
