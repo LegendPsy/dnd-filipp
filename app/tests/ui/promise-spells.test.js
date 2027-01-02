@@ -24,7 +24,8 @@ const mage = (high) => {
 /** Верхнее окно, где есть такая кнопка. @param {Page} page @param {string} re */
 async function tap(page, re) {
   const has = { hasText: new RegExp(re) }, top = page.locator(':is(.r3-card, .drawer-layer, .app-notice) :is(button, .ft-card):visible').filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
-  await any.first().waitFor({ timeout: 9000 }).catch(() => assert.fail(`нет кнопки ${re}`));
+  // без видеокарты кадр кубиков идёт по 0,2 секунды, и долгий бросок летит дольше девяти секунд: «Готово» ждёт, пока они лягут
+  await any.first().waitFor({ timeout: 25000 }).catch(async () => assert.fail(`нет кнопки ${re}; на экране: ${(await seen(page)).slice(-500)}`));
   await ((await top.count()) ? top : any).last().click();
 }
 /** Открыть заклинание из правой шторки. @param {Page} page @param {string} n */

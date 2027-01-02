@@ -377,3 +377,19 @@ test('основа 2024: перепечатанное в «Книге игрок
   assert.equal(rec(no, 'gunner').off, 'new');
   assert.equal(rec({ edition: '2014' }, 'crusher').pre, undefined, 'в основе 2014 всё по-прежнему');
 });
+
+test('«Мастер оружия» (с. 209): свойство мастерства одного вида оружия, владеть им надо; вид меняют после долгого отдыха', () => {
+  const o = { n: 4, items: [['longsword', 'main'], ['mace']], lv1: { 'fighter-mastery': ['mastery-dagger', 'mastery-spear', 'mastery-maul'] } };
+  const h = hero('weapon-master', { ab: 'str', picks: { 'weapon-master-kind': ['mastery-longsword'] }, ...o });
+  h.house.mix = { ...h.house.mix, 'rule:mastery': '2024' };
+  assert.equal(row(h, 'longsword').mastery, 'sap');
+  assert.equal(row(h, 'mace').mastery, undefined, 'булаву он не освоил');
+  // без черты воин длинный меч не освоил
+  const no1 = hero('tough', o);
+  no1.house.mix = { ...no1.house.mix, 'rule:mastery': '2024' };
+  assert.equal(row(no1, 'longsword').mastery, undefined);
+  // волшебник длинным мечом не владеет: мастерства нет
+  const w = hero('weapon-master', { cls: 'wizard', ab: 'str', n: 4, items: [['longsword', 'main']], picks: { 'weapon-master-kind': ['mastery-longsword'] } });
+  w.house.mix = { ...w.house.mix, 'rule:mastery': '2024' };
+  assert.ok(checkHero(w, T.of(w)).some((/** @type {string} */ e) => e.includes('weapon-master-kind')));
+});

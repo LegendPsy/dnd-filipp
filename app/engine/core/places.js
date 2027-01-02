@@ -7,6 +7,7 @@ import { grantOk } from './actions.js';
 
 export { grantOk };
 import { bodyBasic, wornAct } from './forms.js';
+import { quickOff } from './when.js';
 import { fightSpell, itemCast, turnCost } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
 import { STORED } from './artificer.js';
@@ -91,12 +92,22 @@ export function attackCost(hero, rules, a) {
     const again = used?.again;
     return again?.with === a.with && again.n > 0 ? 'free' : a.cost || 'action';
   }
-  // вторая рука в бою двумя оружиями — бонусное действие
-  if (a.kind === 'weapon' && a.hand === 'off') return 'bonus';
+  // вторая рука в бою двумя оружиями — бонусное действие, а «Быстрое» входит в саму атаку
+  if (a.kind === 'weapon' && a.hand === 'off') return used?.twf && quickOff(used, a) ? 'free' : 'bonus';
   // удар чужого тела бонусным действием (укус после «Прыжка на добычу»)
   if (a.kind === 'creature') return a.cost || 'action';
   if (a.kind !== 'spell') return 'action';
-  return rules.spells.get(a.with)?.time || 'action';
+  return a.cost || rules.spells.get(a.with)?.time || 'action';
+}
+
+/**
+ * Действие «Атака» уже оплачено, и этой атакой можно ударить ещё (Дополнительная атака): те же условия, что в attack()
+ * (actions.js). Нужно плиткам: действие потрачено, а меч ещё бьёт (ПВ-1).
+ * @param {any} hero @param {any} a @returns {boolean}
+ */
+export function atkLeft(hero, a) {
+  const t = hero.state?.turn, u = t?.used;
+  return !!t?.me && a.kind !== 'spell' && u?.atk > 0 && (!u.per || u.per === a.uid) && !(a.one && (u.one || []).includes(a.uid));
 }
 
 /** Атаки по порядку: оружие в руках, заклинания, оружие не в руках, удар без оружия. @param {any} hero @param {any} sheet */

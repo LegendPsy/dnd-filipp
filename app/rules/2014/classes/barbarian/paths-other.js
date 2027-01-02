@@ -193,6 +193,7 @@ export const beast = {
         { k: 'speed.swim', v: 'speed.walk', if: 'mode:bestial-soul=swim' },
         { k: 'breathe.water', if: 'mode:bestial-soul=swim' },
         { k: 'speed.climb', v: 'speed.walk', if: 'mode:bestial-soul=climb' },
+        { k: 'say.speed', v: 'раз в ход проверка Силы (Атлетика): прыжок длиннее на столько футов, сколько вышло', if: 'mode:bestial-soul=jump' },
       ],
       note: 'прыжок: раз в ход проверка Силы (Атлетика), прыжок длиннее на её итог',
     },

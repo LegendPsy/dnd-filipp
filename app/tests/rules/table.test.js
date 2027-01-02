@@ -43,7 +43,9 @@ test('стол узнаётся по решениям, а не по порядк
 });
 
 test('каждая запись 2024 года по отдельности и все вместе проходят проверку формата', () => {
-  for (const k of YEARS) assert.deepEqual(checkRules(tableRules(at({ [k]: '2024' }))), [], k);
+  // связанные записи (TIED) по отдельности не живут: «Мастер оружия» осваивает то, что приносит правило мастерства
+  const pairOf = (/** @type {string} */ k) => TIED.find((p) => p.includes(k)) || [k];
+  for (const k of YEARS) assert.deepEqual(checkRules(tableRules(at(Object.fromEntries(pairOf(k).map((x) => [x, '2024']))))), [], k);
   assert.deepEqual(checkRules(tableRules(at(Object.fromEntries(YEARS.map((k) => [k, '2024']))))), []);
   assert.deepEqual(checkRules(tableRules({ edition: '2024' })), []);
 });

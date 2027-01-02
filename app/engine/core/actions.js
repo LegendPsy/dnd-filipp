@@ -26,7 +26,7 @@ import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
 import { typeBy } from './item-off.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven, hitNat, faceWords } from './when.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, dryRow, quickOff, offOpen, kindFits, asHitOf, dieGiven, hitNat, faceWords } from './when.js';
 import { OTHER, foesOf, markOn, markedBy, pickFoe, pickOther, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
@@ -111,7 +111,7 @@ export function addAct(c, a) {
   const conds = !!(eff?.cond?.length || eff?.pick?.some((/** @type {any} */ w) => w.cond));
   const before = conds ? new Set(c.sheet().cond) : null;
   const grew = eff?.grow && (a.src === 'other' || a.opts?.self !== false) ? c.sheet().hp.max : null;
-  st.act = (st.act || []).filter((/** @type {any} */ x) => !(x.id === a.id && x.src === a.src && !(typeof eff?.many === 'number' || (eff?.many && x.opts?.way !== a.opts?.way))));
+  st.act = (st.act || []).filter((/** @type {any} */ x) => !(x.id === a.id && x.src === a.src && !(typeof eff?.many === 'number' || (eff?.many && x.opts?.way !== a.opts?.way) || (eff?.many === 'foe' && x.opts?.foe !== a.opts?.foe))));
   /** @type {any} */
   const x = {};
   for (const [k, v] of Object.entries(a)) if (v !== undefined) x[k] = v;
@@ -1034,7 +1034,10 @@ export const HOOK_RUN = {
       const die = [...log].reverse().find((/** @type {any} */ x) => x.of === a.id);
       if (opts.roll === undefined || !die) return;
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
-      e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
+      const add = (opts.sign === -1 ? -1 : 1) * die.total;
+      e.mod += add;
+      // разбор броска называет прибавку именем умения, а не «другое» (ПВ-12)
+      e.parts = [...(e.parts || []), { n: a.n || a.id, v: add }];
       e.re = (e.re || 0) + 1;
       // на эту атаку приём уже взят (hitOne): к попаданию второй не добавить
       if (a.hitOne || a.check) e.one = [...(e.one || []), a.id];
@@ -2632,7 +2635,7 @@ function madeKinds(c, make) {
 function makeIn(c, rec, id) {
   copyOut(c, rec.id);
   const said = c.out.uid;
-  itemAdd(c, { id });
+  itemAdd(c, { id }, true); // созданное уйдёт вместе с эффектом: в стопку к своим не ложится
   const { uid } = c.out;
   c.out.uid = said;
   c.h.bag.items.find((/** @type {any} */ x) => x.uid === uid).via = rec.id;
@@ -2653,7 +2656,7 @@ function copyIn(c, rec, base) {
     c.no('need', `«${item.n}»: из чего она?`, { need: { field: 'base', n: /** @type {Record<string, string>} */ ({ armor: 'Какой доспех', ammo: 'Какие боеприпасы' })[item.base.cat] || 'Какое оружие', from, words: Object.fromEntries(from.map((id) => [id, c.rules.items.get(id).n])) } });
   }
   copyOut(c, rec.id);
-  itemAdd(c, { id: item.id, ...(base !== undefined ? { base } : {}) });
+  itemAdd(c, { id: item.id, ...(base !== undefined ? { base } : {}) }, true);
   const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === c.out.uid);
   it.via = rec.id;
   if (c.rules.items.get(it.id)?.magic?.attune && attunedCount(c.h, c.rules) < Math.max(3, c.sheet().x?.attune ?? 0)) it.att = true;
@@ -3031,6 +3034,7 @@ function castHeld(c, cmd) {
  * оружие — бесплатное взаимодействие с предметом раз в ход; приложение этим не мешает.
  * Вторая рука (бой двумя оружиями): по просьбе (attack {off}) или когда действие «Атака» уже ударило лёгким оружием,
  * его атаки кончились, а бонусное действие свободно. Двуручное — в обе руки; универсальное — в обе, если вторая свободна.
+ * 'swap' — второй удар той же рукой, что и первый: в другой остаётся щит.
  * @param {Ctx} c @param {any} row строка оружия @param {any} cmd
  */
 function handFor(c, row, cmd) {
@@ -3040,14 +3044,17 @@ function handFor(c, row, cmd) {
   const props = row.props || [];
   const t = c.fight ? c.st.turn : null;
   const shield = items.some((/** @type {any} */ x) => x.eq === 'shield');
-  const twfOpen = !!t?.me && !!t.used?.twf && !(t.used?.atk > 0) && !t.used?.bonus;
+  const quick = quickOff(t?.used, row);
+  const twfOpen = !!t?.me && offOpen(t.used, row) && !(t.used?.atk > 0);
   if (cmd.off || (!row.eq && twfOpen && row.twfOff && !cmd.opp && !cmd.ready)) {
     if (row.hand === 'off' && row.eq) return undefined;
     if (t?.me && !t.used?.twf) {
       const m = c.sheet().attacks.find((/** @type {any} */ a) => a.twfMain);
-      c.no('twf-first', `Второй рукой бьют бонусным действием после атаки лёгким оружием основной рукой (действием «Атака»). ${m ? `Сначала атакуйте «${m.n}»` : 'Сначала атакуйте лёгким оружием: кинжалом, коротким мечом, ручным топором'}`, { go: 'attack' });
+      c.no('twf-first', `Второй рукой бьют ${quick ? 'тем же действием «Атака»' : 'бонусным действием'} после атаки лёгким оружием основной рукой${quick ? '' : ' (действием «Атака»)'}. ${m ? `Сначала атакуйте «${m.n}»` : 'Сначала атакуйте лёгким оружием: кинжалом, коротким мечом, ручным топором'}`, { go: 'attack' });
     }
-    if (!row.twfOff) c.no('twf-light', `Второй рукой бьют лёгким рукопашным оружием: кинжал, короткий меч, ручной топор. «${row.n}» бьёт действием «Атака»`, { go: 'attack' });
+    if (!row.twfOff) c.no('twf-light', `Второй рукой бьют ${c.rules.play.offhand.melee ? 'лёгким рукопашным' : 'другим лёгким'} оружием: кинжал, короткий меч, ручной топор. «${row.n}» бьёт действием «Атака»`, { go: 'attack' });
+    // щит остаётся в руке: первое оружие убирают, второе достают той же рукой частью атаки (rules.play.offhand.swap)
+    if (shield && c.rules.play.offhand.swap) return 'swap';
     if (shield) c.no('twf-shield', 'Во второй руке щит: второго оружия не взять. Уберите щит на «Экипировке» (в бою это действие)', { go: 'item.off' });
     return 'off';
   }
@@ -3058,6 +3065,8 @@ function handFor(c, row, cmd) {
     return undefined;
   }
   if (props.includes('two-handed')) {
+    // копьё верхом держат одной рукой: щит остаётся в другой
+    if (shield && c.rules.items.get(it.base ?? it.id)?.weapon?.mount) return 'main';
     if (shield) c.no('two-shield', `«${row.n}» держат двумя руками, а во второй руке щит. Уберите щит на «Экипировке» (в бою это действие)`, { go: 'item.off' });
     return 'both';
   }
@@ -3141,10 +3150,13 @@ export function attack(c, cmd) {
     // недееспособный не атакует никак: ни вне боя, ни оставшейся атакой действия «Атака», ни уже оплаченной
     if (sh.cond.includes('incapacitated')) c.no('incapacitated', `Сейчас нельзя атаковать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
     charmedBy(c, cmd.vs ?? foeRec?.n);
+    /** второй удар той же рукой: щит остался, оружие сменили (rules.play.offhand.swap) */
+    let swapOff = false;
     if (row.kind === 'weapon') {
       if (row.away) c.no('away', `«${row.n}» брошен и лежит. Поднимите его`, { go: 'item.pick' });
       // оружие наготове берётся в руку само, без траты хода (Алексей 2026-12-18: смена оружия не мешает атаке)
-      const slot = handFor(c, row, cmd);
+      const how = handFor(c, row, cmd), slot = how === 'swap' ? 'main' : how;
+      swapOff = how === 'swap';
       if (slot) {
         itemWear(c, { uid: row.uid, slot });
         sh = c.sheet();
@@ -3165,6 +3177,7 @@ export function attack(c, cmd) {
     delete st.thrown;
     // новая атака: не использованная прибавка оплаченной атаки (Ответный удар промахнулся и не отмечен) уходит
     if (st.turn?.used) delete st.turn.used.gdmg;
+    if (st.turn?.used) delete st.turn.used.dry;
     // умение-атака (Психический клинок, когти, Звёздная стрела): условие, цена и запас умения — до броска;
     // вторая атака той же ценой (Два луча сияющего солнца) — без новой оплаты
     const again = row.kind === 'act' && c.fight ? st.turn.used?.again : null;
@@ -3226,13 +3239,19 @@ export function attack(c, cmd) {
       if (row.kind === 'spell') c.spend('action');
       // удар тела бонусным действием: укус после «Прыжка на добычу»
       else if (row.kind === 'creature' && row.cost === 'bonus') c.spend('bonus');
-      else if (row.hand === 'off') {
+      else if (row.hand === 'off' || swapOff) {
         // бой двумя оружиями: второй рукой — бонусным действием и только после атаки лёгким оружием основной руки
         if (t.me && !t.used?.twf) {
           const m = sh.attacks.find((/** @type {any} */ a) => a.twfMain);
           c.no('twf-first', `Второй рукой бьют бонусным действием после атаки основной рукой. Сначала атакуйте${m ? ` «${m.n}»` : ' оружием основной руки'}`, { go: 'attack' });
         }
-        c.spend('bonus');
+        // второй удар за ход один, чем бы его ни оплатили: «Быстрое» меняет цену, а не добавляет ещё один
+        const quick = t.me && quickOff(t.used, row);
+        if (t.used?.off && !row.twfMore) c.no('once', 'Второй удар двумя оружиями — один за ход, и он уже был', { go: 'attack' });
+        if (quick) c.out.quick = true;
+        else c.spend('bonus');
+        if (t.me && (quick || (!row.twfMore && sh.attacks.some((/** @type {any} */ a) => a.mastery === 'nick')))) st.turn.used = { ...(st.turn.used || {}), off: true };
+        if (swapOff && row.dry !== undefined) st.turn.used = { ...(st.turn.used || {}), dry: row.uid };
       } else if (!t.me) c.spend('reaction');
       else {
         // лишняя атака Жаждущего клинка — только тем же оружием
@@ -3255,7 +3274,10 @@ export function attack(c, cmd) {
           c.out.moreAtk = row.moreAtk;
         }
         // атака действием «Атака» лёгким оружием основной руки открывает удар второй рукой
-        if (row.twfMain) st.turn.used.twf = true;
+        if (row.twfMain) {
+          st.turn.used.twf = true;
+          if (row.mastery === 'nick') st.turn.used.quick = true;
+        }
         byAttack = true;
       }
     }
@@ -3288,6 +3310,8 @@ export function attack(c, cmd) {
         advBy.push({ d: 1, n: gn });
       }
       if (gUsed.dmg) st.turn.used.gdmg = { with: row.uid || row.with, by: gUsed.by, ...gUsed.dmg };
+      // удар без модификатора к урону (Рассекающее: вторая цель): урон бросают потом, ход помнит, чем он
+      if (gUsed.noMod && row.dry !== undefined) st.turn.used.dry = row.uid;
     }
     /** @type {any[]} */
     let used = [];
@@ -3331,6 +3355,8 @@ export function attack(c, cmd) {
   }
   // урон и промах броска: оружие брошено (лежит) — числа броска; лежащим иначе не бьют
   if ((cmd.throw || row.away) && row.throw) row = throwRow(row);
+  // удар без модификатора к урону: так его оплатили (ход помнит) или так сказал экран (вне боя ходов нет)
+  if (row.kind === 'weapon' && (cmd.dry || (c.fight && st.turn.used?.dry === row.uid))) row = dryRow(row);
   // промах (сказал мастер): срабатывают заряды «при промахе» (Стрела-молния — половина урона), урона оружия нет
   if (mode === 'miss') {
     // кость, которая тратится только при попадании, не помогла: она остаётся у героя
@@ -3571,6 +3597,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
   const wt = Array.isArray(row.t) ? row.t[0] : row.t;
   /** @type {Array<{act: string, opts?: any, auto?: boolean}>} */
   const picked = [];
+  // добавочный удар тем же оружием (Рассекающее) берут уже после урона: ход помнит, чем попали
+  if (ev === 'my-hit' && row.mastery === 'cleave' && c.fight) c.st.turn.used = { ...(c.st.turn.used || {}), hit: row.uid };
   /** Умения без кубиков, которым нужен ответ мастера о цели. @type {any[]} */
   const maybe = [];
   for (const x of add) {
@@ -3599,7 +3627,9 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
     if (raw.if && typeof cond !== 'string') continue;
     const fit = fitIf(cond, ctx);
     if (!fit.ok) continue;
-    if (!fit.ask.length) picked.push({ act: view.id, auto: true });
+    // на ком, не сказано, а врагов на поле несколько: само не ляжет, только слова
+    if (raw.eff?.foe && !foe && foesOf(c.st).some((x) => !x.down)) maybe.push({ act: view.id, rolls: [], said: true });
+    else if (!fit.ask.length) picked.push({ act: view.id, auto: true });
     // кубиков у умения нет, а подходит ли цель, знает только мастер: слова говорятся с «если» (Смертельный удар)
     else if (saysOnly(raw) && !(fit.ask.includes('target:surprised') && (c.st.turn?.round ?? 1) > 1)) maybe.push({ act: view.id, rolls: [], said: true, ask: fit.ask, ...(view.save ? { save: view.save } : {}) });
   }
@@ -3614,6 +3644,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
   const others = new Set();
   /** @type {Set<string>} */
   const halves = new Set();
+  /** урон, к которому ничего не прибавляется (Act.fixed) @type {Set<string>} */
+  const fixed = new Set();
   /** урон, который решает спасбросок цели (яд на клинке): 'none' — при успехе его нет, 'half' — половина @type {Record<string, 'none'|'half'>} */
   const late = { ...(parts.late || {}) };
   let swap = false;
@@ -3641,7 +3673,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
       const what = c.rules.acts.get(raw.needs)?.a?.n || c.sheet().acts.find((/** @type {any} */ x) => x.id === raw.needs)?.n || raw.needs;
       c.no('need-with', `«${name}» срабатывает вместе с «${what}». Отметьте и её`, { go: 'again' });
     }
-    c.hit = { crit, t: wt, die: dieOf(row), ...(foe ? { foe } : {}) };
+    c.hit = { crit, t: wt, die: dieOf(row), ...(row.mod !== undefined ? { mod: row.mod, ab: row.abBy ?? row.ab } : {}), ...(row.uid ? { uid: row.uid } : {}), ...(foe ? { foe } : {}) };
     // умение, которое само кладёт отметку на цель попадания (Предпочтительный противник): цель — та, по которой попали
     const opts = foe && raw.eff?.foe && p.opts?.foe === undefined ? { ...(p.opts || {}), foe } : p.opts;
     try {
@@ -3678,6 +3710,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
     });
     if (raw.swap) swap = true;
     if (raw.recolor) recolor = raw.recolor;
+    if (raw.fixed) for (const id of dmgRolls) fixed.add(id);
     adds.push({ act: p.act, rolls: u.rolls, ...(u.save ? { save: u.save } : {}), ...(p.auto ? { auto: true } : {}), ...(saysOnly(raw) ? { said: true } : {}), ...(spent ? { spent } : {}) });
   }
   adds.push(...maybe);
@@ -3712,7 +3745,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
     total += n;
   }
   // прибавка к урону по отмеченной цели из изменений эффекта (Проклятие Ведьмовского клинка: + бонус мастерства)
-  if (foe && (ev === 'my-hit' || ids.length)) {
+  if (foe && (ev === 'my-hit' || ids.some((id) => !fixed.has(id)))) {
     const keys = ['dmg.all', `dmg.${ctx.spell ? 'spell' : 'weapon'}`, ...(row.range ? [`dmg.${row.range}`, `dmg.${row.range}-${ctx.spell ? 'spell' : 'weapon'}`] : [])];
     /** @type {any[]} */
     const plus = [];
@@ -3838,6 +3871,9 @@ export function grantOk(only, a) {
 export function grantFits(only, row) {
   // удар без оружия — тоже рукопашная атака оружием (PHB 2014, гл. 9, с исправлениями): Ответный удар кулаком можно
   if (only === 'unarmed') return row.kind === 'unarmed';
+  // тем же оружием, которым попали (Рассекающее); пока не попали — любым
+  if (only.startsWith('uid:')) return row.uid === only.slice(4) && !row.thrown;
+  if (only === 'same') return row.kind === 'weapon';
   // безоружный удар или оружие монаха, и дальнобойное, если оно выбрано (Атака, наделённая ци)
   if (only === 'monk') return row.kind === 'unarmed' || (row.kind === 'weapon' && !!row.monk);
   // только этим оружием («Эксперт в арбалетах»: ручной арбалет), и волшебным на его основе
@@ -4044,7 +4080,7 @@ export function use(c, cmd, redo = false) {
   if (!view && !basic) c.no('none', 'Такого умения у героя нет');
   if (view?.told) c.no('once', `«${view.n}» — один раз, и это уже было`);
   // при скорости 0 «Уклонение» ничего не даёт (PHB гл. 9): действие не пропадёт зря
-  if (basic?.id === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated')) c.no('speed', 'Скорость 0: Уклонение сейчас ничего не даст. Сначала верните себе скорость', { go: 'cond' });
+  if (basic?.id === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated') && !sh.no.action) c.no('speed', 'Скорость 0: Уклонение сейчас ничего не даст. Сначала верните себе скорость', { go: 'cond' });
   if (view?.recharge && !view.recharge.ready) c.no('recharge', `«${view.n}» ещё не готово: в начале вашего хода бросается к6, на ${view.recharge.at}–6 оно вернётся. Короткий отдых возвращает его сразу`);
   if (basic?.id === 'ready') c.no('bad', 'Подготовка: назовите условие и что сделаете, в «Общих действиях» → «Подготовка»');
   if (basic?.id === 'opportunity') c.no('bad', 'Провоцированная атака — бросок атаки: выберите рукопашную атаку в «Общих действиях» → «Провоцированная атака»');
@@ -4336,7 +4372,10 @@ export function use(c, cmd, redo = false) {
       u.grant = { n: (u.grant?.n || 0) + raw.grant.n, only: raw.grant.only, by: u.grant?.by ?? u.hitBy ?? raw.id };
     } else {
       delete u.swap;
-      u.grant = { n: raw.grant.n === 'n' ? opts.n : raw.grant.n, only: raw.grant.only, by: raw.id, ...(raw.grant.adv ? { adv: true } : {}) };
+      // 'same' — тем же оружием, которым только что попали
+      const same = c.hit?.uid ?? (c.fight ? st.turn.used?.hit : undefined);
+      const only = raw.grant.only === 'same' && same ? `uid:${same}` : raw.grant.only;
+      u.grant = { n: raw.grant.n === 'n' ? opts.n : raw.grant.n, only, by: raw.id, ...(raw.grant.adv ? { adv: true } : {}), ...(raw.grant.noMod ? { noMod: true } : {}) };
     }
     c.out.grant = { ...u.grant };
   }
@@ -4345,7 +4384,7 @@ export function use(c, cmd, redo = false) {
   const dieRes = [...(raw.pay || []), ...(raw.payAlt || [])].map((/** @type {any} */ p) => [].concat(p.res ?? [])).flat().find((/** @type {any} */ id) => sh.res[id]?.die !== undefined);
   // своей кости у умения нет, а в уроне она названа: кость оружия, которым попали («Орочье буйство»)
   const wDie = needDie ? c.hit?.die ?? dieOf(inHand) : undefined;
-  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? (pool && (pool.opts?.spent || actRec(c.rules, pool)?.eff?.tally) ? pool.opts?.n : undefined) ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : wDie ?? 0), ...(paid.mix ? { mix: paid.mix } : {}), ...(raw.usedOf ? { used: st.res?.[raw.usedOf] || 0 } : {}) };
+  const more = { ...(c.hit?.mod !== undefined ? { 'hit.mod': c.hit.mod } : {}), slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? (pool && (pool.opts?.spent || actRec(c.rules, pool)?.eff?.tally) ? pool.opts?.n : undefined) ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : wDie ?? 0), ...(paid.mix ? { mix: paid.mix } : {}), ...(raw.usedOf ? { used: st.res?.[raw.usedOf] || 0 } : {}) };
   // спасбросок делает сам герой (тёмные дары: «выпала 1»). Успех: умение ничего не делает и ничего не стоит; «повторяйте
   // спасбросок» — успех заканчивает эффект, который дал эту кнопку
   if (raw.trial) {
@@ -4636,7 +4675,9 @@ export function use(c, cmd, redo = false) {
   if (gun && raw.id === 'cannon-detonate') summonEnd(c, { uid: gun.uid });
   sayDmg(c, rolls, {});
   // последним: умение само кладёт сюда итог, до которого дошло
-  c.out.use = { act: raw.id, rolls, save: view?.save, also: also.length ? also.map((x) => x.raw.id) : undefined, ...(drawn ? { rows: drawn } : {}) };
+  // Сл по этой самой атаке (Опрокидывающее: 8 + модификатор удара + бонус мастерства)
+  const save = view?.save && c.hit?.mod !== undefined && /\bhit\.mod\b/.test(String(raw.save?.dc)) ? { ...view.save, dc: c.num(raw.save.dc, owner, { 'hit.mod': c.hit.mod }) } : view?.save;
+  c.out.use = { act: raw.id, rolls, save, also: also.length ? also.map((x) => x.raw.id) : undefined, ...(drawn ? { rows: drawn } : {}) };
   if (drawn?.length === 1 && raw.eff.rows === 'one') rowLand(c, drawn[0]);
 }
 

@@ -3,7 +3,7 @@
 const WINDOWS = [
     { sel: '.learn', off: ['.learn-x'] },
     { sel: '.card-hint:not(.is-out)', off: (w) => w.dispatchEvent(new Event('away')) },
-    { sel: '.app-notice:not(.is-off)', off: ['.ask-no', '.r2-quit-stay'] },
+    { sel: '.app-notice:not(.is-off)', off: ['.ask-no', '.r2-quit-stay', '.ask-yes:only-child'] },
     { sel: '.r2-quit:not([hidden])', off: ['.r2-quit-stay'] },
     { sel: '.r2-layer:not([hidden]):not(.is-leaving)', off: ['.tray-zone .up-line', '.r2-x', '.r2-done'], n: () => 5 },
     { sel: '.drawer-layer:not([hidden]) > .drawer:not(.is-out)', off: ['.drawer-up', '.drawer-close'], n: (w) => { var _a, _b; return 1 + ((_b = (_a = w.parentElement) === null || _a === void 0 ? void 0 : _a.querySelectorAll(':scope > .is-behind').length) !== null && _b !== void 0 ? _b : 0); } },

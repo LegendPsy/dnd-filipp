@@ -16,11 +16,13 @@ export function spentWords(r) {
     return on.length && on.every((x) => x === 'rage') ? 'уже было, вернётся с новой Яростью' : SPENT_WORDS;
 }
 export function backWords(r) {
+    var _a;
     const on = [].concat((r === null || r === void 0 ? void 0 : r.on) || []);
     if (on.includes('short'))
         return 'Вернётся после короткого или долгого отдыха.';
+    const part = Number((_a = r === null || r === void 0 ? void 0 : r.back) === null || _a === void 0 ? void 0 : _a.short) || 0;
     if (on.includes('long') || on.includes('dawn'))
-        return 'Вернётся после долгого отдыха.';
+        return part > 0 && !r.gain ? `Вернётся после долгого отдыха, после короткого только ${part}.` : 'Вернётся после долгого отдыха.';
     return on.includes('days') ? 'Срок в днях стоит в описании. Прошёл — отметьте это в карточке вещи.' : '';
 }
 export function backShort(r) {

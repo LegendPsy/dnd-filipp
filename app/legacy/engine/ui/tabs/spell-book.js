@@ -195,10 +195,8 @@ function copyPage(ctx, cls, lvl) {
         let c = lvl, q = '', free = false;
         const list = el('div', 'bk-copy'), pay = el('div');
         const b = useBtn(() => {
-            if (!pick) {
-                out.textContent = 'Сначала отметьте заклинание.';
+            if (!pick)
                 return;
-            }
             go(ctx, out, { t: 'book.copy', spell: pick.id, cls, ...(free ? { free: true } : {}) }, { why: 'запись видна на развороте книги, переписывают подряд', stay: () => {
                     ctx.ui.book[cls] = { lvl: pick.lvl, turn: 0, to: pick.id };
                     ctx.drawer.back();
@@ -208,17 +206,15 @@ function copyPage(ctx, cls, lvl) {
         const gift = pickRow('Мастер дал без золота', 'награда, подарок наставника', () => { free = !free; draw(); });
         const price = () => {
             pay.replaceChildren();
-            b.disabled = false;
             if (!pick) {
-                relabel(b, 'Выберите заклинание');
+                relabel(b, 'Выберите заклинание', true);
                 return;
             }
             const k = costOf(ctx, pick, cls), poor = !free && gold < k.gp, m = fromTo({ n: '', sign: el('i', 'ow-coin'), kind: 'pool' });
             m.set('Золотые', gold, free ? gold : Math.max(0, gold - k.gp), gold);
             setPicked(gift, free);
             pay.append(gift, m.el);
-            relabel(b, poor ? `Не хватает ${k.gp - gold} зм` : `Переписать: ${free ? 'без золота' : `${k.gp} зм`}, ${k.time}`);
-            b.disabled = poor;
+            relabel(b, poor ? `Не хватает ${k.gp - gold} зм` : `Переписать: ${free ? 'без золота' : `${k.gp} зм`}, ${k.time}`, poor);
         };
         const draw = () => {
             const f = can.filter((s) => (q ? s.n.toLowerCase().includes(q) : s.lvl === c));

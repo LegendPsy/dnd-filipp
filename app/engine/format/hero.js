@@ -1269,6 +1269,12 @@ function walkRaw(hero, rules, r) {
   // тут же выбрать другое. Запись от этого не портится: правило проверяют, когда вариант берут
   const unfit = owned.filter((o) => o.kind === 'option' && o.ch && o.f.pre && !meets(o.f.pre)).map((o) => ({ ch: String(o.ch), id: o.id }));
 
+  // вместе с выбранным приходит и это (освоенный длинный меч — «Ослабляющее»): одно на героя, от кого бы ни пришло
+  for (const o of [...owned]) for (const id of o.f.brings || []) {
+    const f = rules.options.get(id);
+    if (f && !owned.some((x) => x.f === f)) owned.push({ f, kind: 'option', id, k0: o.k0, ...(o.cls ? { cls: o.cls } : {}), ...(o.by ? { by: o.by } : {}) });
+  }
+
   // заклинания черт, подготовленные у класса героя (Grant.cls 'own'): чьи они и какие сейчас есть
   const main = mainCaster(rules, levels, subs), top = topSlot(rules, levels, subs);
   const gifts = !main ? [] : owned.flatMap((o) => (o.f.spells || []).filter((/** @type {any} */ g) => g.cls === 'own' && charLvl >= (g.at ?? 1) &&
@@ -1406,6 +1412,11 @@ export function checkHero(hero, rulesIn) {
     // отменённые уровни: что из состояния ждёт, когда уровень возьмут снова (core/level-fit.js)
     const back = hero.prefs.back;
     if (!Array.isArray(back) || back.length > 20 || back.some((/** @type {any} */ x) => !isObj(x) || !isInt(x.lvl) || x.lvl < 2 || x.lvl > 21)) r.add('hero.prefs.back', 'отложенное до нового уровня: список {lvl, …}');
+  }
+  if (hero.prefs?.moved !== undefined) {
+    // перекладывания с партией, учтённые в этой записи (store/post.js)
+    const moved = hero.prefs.moved;
+    if (!Array.isArray(moved) || moved.length > 30 || moved.some((/** @type {any} */ x) => !isObj(x) || typeof x.op !== 'string' || !isObj(x.move) || !isInt(x.at))) r.add('hero.prefs.moved', 'перекладывания с партией: список до 30, {op, move, at}');
   }
   if (hero.prefs?.see !== undefined) {
     // что героя видит партия (core/see.js)

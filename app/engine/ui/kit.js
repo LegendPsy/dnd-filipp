@@ -23,7 +23,7 @@ import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
 import { infoEl } from './buttons.js';
 import { numTile } from './nums.js';
-import { fitWord } from './fit-words.js';
+import { fitRollWords } from './fit-words.js';
 import { pane } from './live/glass.js';
 export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 
@@ -83,20 +83,11 @@ export function rollTile(kind, label, v, onTap, o = {}) {
 }
 
 /**
- * Названия бросков при одном размере плитки: слово в одну строку чуть мельче (до 11); не вошло — сокращение из
- * fit-words.js; нет его — по слогам в две.
- * Зовут после показа и шторка, и окно «Броски» призванного: иначе «Телосложение» в них разного размера.
+ * Названия бросков левой шторки разом, после показа и смены раскладки. В любом другом окне (сетка .k-rolls) бросок
+ * подгоняет себя сам, как только встал на экран: звать ничего не нужно (fit-words.js).
  * @param {HTMLElement} box
  */
-export function fitRolls(box) {
-  const all = /** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll('.side-r-t'));
-  const cut = (/** @type {HTMLElement} */ t) => t.scrollWidth > t.clientWidth + 0.5 || t.scrollHeight > t.clientHeight + 2;
-  /** Сначала одной строкой: мельче, потом сокращение (Алексей 2027-01-01: «если не влазит… и не красиво переносить, то сокращать»). */
-  for (const t of all) { t.classList.add('is-line'); t.style.fontSize = ''; }
-  // замер всех разом, потом подгонка только тех, кто не вошёл или был сокращён раньше
-  const long = [...all].filter((t) => t.dataset.full !== undefined || cut(t));
-  for (const t of long) if (!fitWord(t, () => cut(t))) { t.classList.remove('is-line'); fitWord(t, () => cut(t), 11, false); }
-}
+export const fitRolls = (box) => fitRollWords([.../** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll('.side-r-t'))]);
 
 /**
  * Состояние в окне «Состояния» (герой и призванный): нажатие отмечает, «i» справа открывает правило, закрашенный — что учесть.

@@ -169,10 +169,30 @@ function deadEnds(kind, r, set, house, bad) {
   }
 }
 
+/**
+ * Запись без того, что в неё положили общие правила: мастерство оружия и слова тяжёлого оружия. Остаток обязан быть прежним.
+ * Для записи, которой раньше не было (fresh), — от взятого ли она правила.
+ * @param {Any} mix @param {string} kind @param {Any} r @param {boolean} [fresh]
+ */
+function ruled(mix, kind, r, fresh) {
+  const on = (/** @type {string} */ k) => mix[`rule:${k}`] === '2024';
+  if (fresh) return kind === 'opt' && on('mastery') && /mastery$/.test(r.grp);
+  let x = r;
+  if (on('mastery') && kind === 'item' && x.weapon) { const { mastery, like, ...weapon } = x.weapon; x = { ...x, weapon }; }
+  if (on('mastery') && kind === 'cls') {
+    const no = (/** @type {Any} */ f) => (f.id ?? f) !== `${r.id}-weapon-mastery`;
+    x = { ...x, levels: { ...x.levels, 1: x.levels[1].filter(no) }, feats: x.feats.filter(no) };
+  }
+  if (on('heavy') && kind === 'item' && x.text && x.weapon?.props?.includes('heavy')) { const { text, ...rest } = x; x = rest; }
+  return x;
+}
+
 /** Набор этого стола против решений. @param {Any} house @param {Table} t @param {Log} log */
 function checkSet(house, t, log) {
   const mix = house.mix || {}, set = tableRules({ edition: '2014', house }), at = words(t);
   const said = Object.keys(mix);
+  // общее правило задаёт год всем вещам разом (rule:items); своё решение о вещи сильнее
+  const yearOf = (/** @type {string} */ kind, /** @type {string} */ key) => mix[key] ?? (kind === 'item' && T.years(key).length ? mix['rule:items'] : undefined);
   const bookSaid = new Set(said.filter((k) => k.startsWith('book:')).map((k) => k.slice(5).split('/')[0]));
   const innerSaid = said.some((k) => k.startsWith('cf:')) || [...bookSaid].some((b) => LIST.books[b]?.cf);
   for (const [kind, list] of Object.entries(KINDS)) {
@@ -184,17 +204,19 @@ function checkSet(house, t, log) {
         if (r.year !== '2024' || (yes ? r.off : r.off !== 'new') || (T.now({ edition: '2014', house }, key) !== 'no') !== yes) log.add(`${key}: новое ${yes ? 'взято' : 'не взято'}, а метка ${r.off}`, at);
         continue;
       }
-      const was = JSON.parse(BASE_JSON.get(key)), year = mix[key] === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, OWN.has(key) ? undefined : was.book);
+      if (!BASE_JSON.has(key)) { if (!ruled(mix, kind, r, true)) log.add(`${key}: новая запись, а её правило не взято`, at); continue; }
+      const was = JSON.parse(BASE_JSON.get(key)), year = yearOf(kind, key) === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, OWN.has(key) ? undefined : was.book);
       if (r.year !== year) log.add(`${key}: год ${r.year || '2014'}, а решено ${year || '2014'}`, at);
       if (say === 'no' ? r.off !== 'new' : r.off) log.add(`${key}: решено «${say || 'как в основе'}», а метка ${r.off}`, at);
       if (say === 'yes' && r.opt) log.add(`${key}: стол берёт, а умение всё ещё ждёт согласия`, at);
       if (T.now({ edition: '2014', house }, key) === 'no' !== (r.off === 'new' || (!!r.opt && !house.opt?.[r.opt]))) log.add(`${key}: справочник и набор расходятся в «Не берём»`, at);
       // о вещи не сказано ничего — она слово в слово прежняя
-      if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(r) !== BASE_JSON.get(key)) log.add(`${key}: о ней не решали, а запись другая`, at);
+      if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(ruled(mix, kind, r)) !== BASE_JSON.get(key)) log.add(`${key}: о ней не решали, а запись другая`, at);
     }
     if (kind === 'bg' || kind === 'race') for (const r of set[list]) if (!r.off && !r.archive) deadEnds(kind, r, set, house, (w) => log.add(`${kind}:${r.id}: ${w}`, at));
-    const all = BUNDLE[list].length + LIST.fresh.filter((k) => k.startsWith(`${kind}:`)).length;
-    if (set[list].length !== all) log.add(`${list}: записей ${set[list].length} вместо ${all}`, at);
+    const old = set[list].filter((/** @type {Any} */ r) => BASE_JSON.has(`${kind}:${r.id}`));
+    if (old.length !== BUNDLE[list].length) log.add(`${list}: записей ${old.length} вместо ${BUNDLE[list].length}`, at);
+    for (const k of LIST.fresh.filter((x) => x.startsWith(`${kind}:`))) if (!set[list].some((/** @type {Any} */ r) => `${kind}:${r.id}` === k)) log.add(`${k}: новой записи нет в наборе`, at);
   }
 }
 

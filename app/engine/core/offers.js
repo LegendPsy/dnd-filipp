@@ -500,10 +500,16 @@ export function hitPlan(hero, q, rulesIn) {
  * @returns {{dice: string[], plus: number, adv: boolean, crit: boolean} | null} dice — кости урона сверху
  */
 export function markGain(hero, q, rulesIn) {
-  const on = hitPlan(hero, q, rulesIn), off = hitPlan(hero, { ...q, foe: OTHER }, rulesIn);
+  // заклинание без броска атаки не «попадает»: Сглаз и Метка охотника ждут попадания и ему не помогают. Ему помогает
+  // только то, что прибавляют к любому урону (my-dmg: Предречённая гибель), и прибавляют это после броска (ОЩ-189)
+  const rules = rulesOf(rulesIn, hero), rec = rules.spells.get(q.with);
+  const own = attackRow(new Ctx(hero, rules, { src: () => 0 }).sheet(), hero.state || {}, q.with);
+  const event = rec && own?.kind === 'spell' && !rec.atk ? { t: 'my-dmg', spell: q.with, rolls: [] } : null;
+  const none = { dmg: [], plus: [], adv: 0, autoCrit: '', critNear: false };
+  const on = event ? none : hitPlan(hero, q, rulesIn), off = event ? none : hitPlan(hero, { ...q, foe: OTHER }, rulesIn);
   if (!on || !off) return null;
   // добавка, которую отмечают сами (Добыча убийцы), в hitPlan не входит, но от метки зависит так же
-  const byHand = (/** @type {string} */ foe) => offers(hero, { t: 'my-hit', with: q.with, foe }, rulesIn).list
+  const byHand = (/** @type {string} */ foe) => offers(hero, /** @type {any} */ (event ? { ...event, foe } : { t: 'my-hit', with: q.with, foe }), rulesIn).list
     .filter((x) => x.can && !x.auto && x.dmg).flatMap((x) => (x.dmg || []).map((/** @type {any} */ d) => ({ d: d.d, n: x.n })));
   const mine = [...on.dmg, ...byHand(q.foe)], rest = [...off.dmg, ...byHand(OTHER)].map((x) => `${x.n}|${x.d}`);
   const dice = mine.filter((x) => !rest.includes(`${x.n}|${x.d}`)).map((x) => String(x.d));

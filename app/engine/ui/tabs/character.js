@@ -7,6 +7,7 @@ import { condsText } from '../../core/when.js';
 import { textsOf } from '../texts.js';
 import { surgeTable } from '../surge-result.js';
 import { signed, plural } from '../words.js';
+import { remind, sayLine } from '../remind.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
 import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
 import { illsSheet } from './ills.js';
@@ -88,6 +89,12 @@ export function vitList(ctx) {
           const v = k && SPEED_N[k] && where.length ? s.valueOf(h) : 0;
           if (v > 0) b.append(el('p', 'drawer-foot', `${SPEED_N[/** @type {string} */ (k)]} ${v} ${plural(v, 'фут', 'фута', 'футов')} ${where.join(', ')} (${h.src.n}).`));
         }
+        // прыжки, лазание без лишнего движения, ходьба по воде: числа скорости их не показывают (ОЩ-78)
+        for (const e of s.changes.get('jump.run')) {
+          const v = s.valueOf(e);
+          if (v > 0) b.append(sayLine(ctx, 'speed', e.src, `прыжок в длину с разбега длиннее на ${v} ${plural(v, 'фут', 'фута', 'футов')}`, e.src?.n));
+        }
+        remind(ctx, b, 'speed');
         more?.(b);
       },
     }) },
@@ -203,7 +210,7 @@ export function defGroups(ctx) {
 export const IMMUNE_N = {
   'sleep-magic': 'Магический сон', sleep: 'Магический сон', disease: 'Болезни', aging: 'Магическое старение', surprised: 'Внезапность',
   'magic-slow': 'Магическое замедление', falling: 'Урон от падения', airless: 'Дыхание не нужно', gas: 'Ядовитые газы', alcohol: 'Опьянение',
-  divination: 'Магия прорицания', 'mind-read': 'Чтение мыслей', 'magic-missile': 'Волшебная стрела', crit: 'Критические удары',
+  divination: 'Магия прорицания', 'mind-read': 'Чтение мыслей', sunlight: 'Чувствительность к солнцу', 'magic-missile': 'Волшебная стрела', crit: 'Критические удары',
   'turn-undead': 'Изгнание нежити', illusion: 'Иллюзии', form: 'Смена облика против воли',
 };
 
@@ -323,11 +330,13 @@ export function profList(ctx) {
  * бонус мастерства, компетентность и «Надёжный талант» прибавляет ядро (ОЩ-63). @param {any} ctx @param {string} id
  */
 export function toolSheet(ctx, id) {
-  const s = ctx.sheet, n = ctx.rules.items.get(id)?.n || 'Инструмент';
+  const s = ctx.sheet, rec = ctx.rules.items.get(id), n = rec?.n || 'Инструмент';
+  // у инструмента бывает своя характеристика: она первой, но последнее слово за мастером
+  const abs = Object.entries(ABILITY_NAMES).sort(([a], [b]) => (b === rec?.ab ? 1 : 0) - (a === rec?.ab ? 1 : 0));
   rollSheet(ctx, {
     title: n, sub: 'проверка инструментом', mode: true,
-    text: `Какую характеристику бросать, скажет мастер. ${s.prof.toolsExp?.includes(id) ? 'Бонус мастерства прибавлен дважды.' : 'Бонус мастерства уже прибавлен.'}`,
-    rows: Object.entries(ABILITY_NAMES).map(([ab, name]) => ({ n: name, v: rollInfo(s, { kind: 'check', ab, tool: id }).mod, prof: 1, cmd: { t: 'roll.check', ab, tool: id } })),
+    text: `${rec?.ab ? `Обычно это ${ABILITY_NAMES[rec.ab]}, но последнее слово за мастером.` : 'Какую характеристику бросать, скажет мастер.'} ${s.prof.toolsExp?.includes(id) ? 'Бонус мастерства прибавлен дважды.' : 'Бонус мастерства уже прибавлен.'}`,
+    rows: abs.map(([ab, name]) => ({ n: name, v: rollInfo(s, { kind: 'check', ab, tool: id }).mod, prof: 1, cmd: { t: 'roll.check', ab, tool: id } })),
   });
 }
 
@@ -338,7 +347,7 @@ export function profsSheet(ctx, kind) {
     title: n, sub: 'чем герой владеет',
     body: (x) => {
       if (v.length) x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
-      else say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
+      else say(x, n === 'Доспехи' ? `Доспехам и щитам герой не обучен. ${ctx.rules.play.shieldNoProf === 'no-ac' ? 'Наденете доспех: помеха на броски Силы и Ловкости, и колдовать нельзя. Щит просто не прибавит к классу доспеха.' : 'Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.'}` : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
       if (n === 'Инструменты') for (const id of ctx.sheet.prof?.tools || []) if (ctx.rules.items.get(id)) x.append(softBtn(`Бросить: ${ctx.rules.items.get(id).n}`, () => toolSheet(ctx, id)));
       const gm = gmFoot(ctx, n === 'Доспехи' ? 'armor' : n === 'Оружие' ? 'weapon' : 'tool');
       if (gm) x.append(gm);
@@ -475,7 +484,7 @@ export function condSheet(ctx) {
         }
         const ln = d.last && chk.notes[d.last];
         hint.classList.toggle('is-no', !!(ln && ln.no && d.on.has(d.last)));
-        hint.textContent = !d.last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, золотой «i»: что учесть.'
+        hint.textContent = !d.last ? '«i»: правило целиком, золотой «i»: что учесть.'
           : ln && d.on.has(d.last) ? `${CONDITIONS[d.last]}: ${ln.lines[0].t}${ln.lines.length > 1 ? ' Ещё под золотым «i».' : ''}`
             : `${CONDITIONS[d.last]}: ${condWords(ctx, d.last)}`;
         exh.replaceChildren(exhRow(ctx.rules, d, nowExh, draw));
@@ -487,8 +496,10 @@ export function condSheet(ctx) {
         if (off.length) parts.push(`Снимется: ${off.join(', ')}.`);
         if (d.exh !== nowExh) parts.push(`Истощение: ${nowExh} → ${d.exh}.`);
         if (no.length) parts.push(`Не включится: ${no.join(', ')}.`);
-        sum.textContent = parts.length ? parts.join(' ') : 'Отметьте состояния, затем «Применить».';
-        stick.classList.toggle('has-change', add.length + off.length > 0 || d.exh !== nowExh);
+        sum.textContent = parts.length ? parts.join(' ') : '';
+        const change = add.length + off.length > 0 || d.exh !== nowExh;
+        stick.classList.toggle('has-change', change);
+        go.disabled = !change; // отметить ещё нечего: кнопка тусклая (kit.css)
       };
       /** Отмеченное — на героя тем же порядком, что проба. Отказ ядра всё же случился — слова и «что сделать» под кнопкой. */
       const applyDraft = () => {

@@ -5,7 +5,7 @@ import { deedBtn, setWords } from './buttons.js';
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
 import { tileEl, tileOf, allDmg, dmgTile } from './tile.js';
-import { num } from './words.js';
+import { num, roman } from './words.js';
 import { partHead } from './heads.js';
 import { findBox } from './fields.js';
 import { rowList, pickRow } from './rows.js';
@@ -224,7 +224,7 @@ export function pickList(id, picks, o = {}) {
     wrap.append(none);
     return o.rows ? wrap : settle(wrap);
 }
-export const lvlTitle = (lvl) => (lvl ? `${lvl} круг` : 'Заговоры');
+export const lvlTitle = (lvl) => (lvl ? `${roman(lvl)} круг` : 'Заговоры');
 export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}) {
     const dmg = allDmg(options.map((o) => o.id));
     const words = (o) => (o.ok === false ? o.why : o.s || o.why) || '';

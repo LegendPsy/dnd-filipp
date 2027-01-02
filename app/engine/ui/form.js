@@ -8,9 +8,8 @@
 // Выбор зверя — список с поиском по имени, показателем опасности, хитами и движением (вопрос ядра need: creature).
 // Экран ничего не считает: облик ведёт ядро (form.enter через умение, form.leave), лист зверя — derive (sheet.form).
 
-import { CREATURE_TYPES, SIZES } from '../format/dict.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
-import { plural, MOVE_WORDS } from './words.js';
+import { plural, kindWords, MOVE_WORDS } from './words.js';
 import { tileOf, tileEl, costSign, costOpen } from './tile.js';
 import { pickList, chooseOne, pickActs } from './picks.js';
 import { LOVED, lovedOf, withStar } from './loved.js';
@@ -23,6 +22,7 @@ import { itemSheet } from './tabs/bag.js';
 import { noLine } from './tabs/fight.js';
 import { descSheet, hasDesc } from './desc.js';
 import { featSheet } from './magic.js';
+import { CREATURE_TYPES } from '../format/dict.js';
 import { BODY_GO, heroSheet, heroWords } from '../core/forms.js';
 import { derive } from '../core/derive.js';
 import { summonMeta } from '../core/summons.js';
@@ -63,7 +63,7 @@ function leftWords(v) {
 }
 
 /** «Большой зверь»: размер и вид существа. @param {any} c */
-const kindText = (c) => [SIZES[/** @type {keyof typeof SIZES} */ (c?.size)] || '', (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (c?.type)] || '').toLowerCase()].filter(Boolean).join(' · ');
+const kindText = (c) => kindWords(c?.size, c?.type);
 
 /**
  * Чем принят облик: имя умения или заклинания и сколько таких превращений ещё есть.
@@ -277,9 +277,10 @@ const MULTI_IF = /вместо|замен|помех|только|перед э�
  * @returns {HTMLElement|null} null — за действие одна атака
  */
 export function multiCap(lists, nameOf, notes = []) {
-  const all = (lists || []).map((list) => list.map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }))).filter((l) => l.reduce((k, m) => k + m.n, 0) > 1);
+  // удар, которого у существа сейчас нет (фамильяр сам не атакует), в счёт не идёт: имени у него нет, а служебное слово не имя (ОЩ-192)
+  const all = (lists || []).filter((list) => list.every((m) => nameOf(m.a))).map((list) => list.map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }))).filter((l) => l.reduce((k, m) => k + m.n, 0) > 1);
   if (!all.length) return null;
-  return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')).join(', или ')}${[...new Set(notes.filter((t) => t && MULTI_IF.test(t)))].map((/** @type {any} */ t) => `. ${t[0].toUpperCase()}${t.slice(1)}`).join('')}`);
+  return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a)}`).join(' и ')).join(', или ')}${[...new Set(notes.filter((t) => t && MULTI_IF.test(t)))].map((/** @type {any} */ t) => `. ${t[0].toUpperCase()}${t.slice(1)}`).join('')}`);
 }
 
 /**

@@ -5,7 +5,7 @@
 //   long — у выбора swap: 'long' (время года эладрина, вид урона доспеха, заклинание в хранилище): новый ответ лежит в
 //          state.pick, ответ уровня не тронут. Открыт, пока не начался день (state.pickOpen), как подготовка заклинаний;
 //   one  — умение разрешает сменить одно из выбранного (Feature.rest {swap: id выбора}, «Формулы заговоров»): меняется
-//          сам ответ в записи уровня, один раз за отдых;
+//          сам ответ в записи уровня, один раз за отдых; rest.all — сменить можно всё выбранное, по одному, пока не начался день;
 //   none — на выбор ещё не ответили: герой собран раньше, чем этот выбор появился в правилах. Отвечают когда угодно,
 //          ответ ложится на своё место в записи уровня.
 // Варианты проверяет формат (walkHero): правила выбора здесь не повторяются.
@@ -17,7 +17,8 @@ import { mayTake, tableOf } from '../format/allow.js';
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 /**
  * @typedef {{c: string, n: string, kind: 'long'|'one'|'none', now: string[], names: string[], need: number, open: boolean,
- *   from: any, at?: number}} RestPick
+ *   from: any, at?: number, all?: true}} RestPick
+ *   all — сменить можно не одно, а всё выбранное (one);
  *   now — что выбрано, names — это же словами, need — сколько ответов не хватает (none), at — место: 0 создание, i — уровень
  */
 
@@ -95,7 +96,7 @@ export function restPicks(hero, rulesIn) {
   }
   for (const o of w.owned) {
     const c = o.f.rest?.swap;
-    if (c && w.picked.get(c)?.length) put(c, rules.choices.get(c).c.from, { kind: 'one', n: o.f.n });
+    if (c && w.picked.get(c)?.length) put(c, rules.choices.get(c).c.from, { kind: 'one', n: o.f.n, ...(o.f.rest.all ? { all: true } : {}) });
   }
   return out;
 }
@@ -202,7 +203,7 @@ export function pickSet(c, cmd) {
     const at = c.h.build.lv.findIndex((/** @type {any} */ x) => x.picks?.[e.c]) + 1;
     const v = ask(`${e.n}: что взять вместо «${pickName(c.rules, e.from, opts.out)}»?`, e.from, fresh(c.sheet(), e.from, fits(c.h, c.rules, (ids) => withBuild(c.h, at, { [e.c]: ids }), e.from, e.now)));
     c.h.build = swapIn(c.h, e.c, opts.out, v).build;
-    c.st.pickOpen = c.st.pickOpen.filter((/** @type {string} */ x) => x !== e.c);
+    if (!e.all) c.st.pickOpen = c.st.pickOpen.filter((/** @type {string} */ x) => x !== e.c);
     if (!c.st.pickOpen.length) delete c.st.pickOpen;
     c.emit('pick', { c: e.c, v });
     c.dirty();

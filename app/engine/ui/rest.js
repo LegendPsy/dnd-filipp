@@ -7,7 +7,6 @@
 // Правило целиком — по нажатию на название. «Прошло время» — одна строка из четырёх кнопок.
 // Обе панели лежат в одной ячейке: при переключении окно не меняет высоту.
 
-import { CONDITIONS } from '../format/dict.js';
 import { apply } from '../core/apply.js';
 import { derive, PACT_RES } from '../core/derive.js';
 import { signed, roman, plural } from './words.js';
@@ -15,7 +14,9 @@ import { remind } from './remind.js';
 import { el } from './tabs/parts.js';
 import { stepBtn, deedBtn } from './kit.js';
 import { modeSwitch } from './modes.js';
-import { actName, noLine } from './tabs/fight.js';
+import { noLine } from './tabs/fight.js';
+import { endsOf } from './ends.js';
+import { itemName } from '../core/item-name.js';
 import { dayBlock, prepRow, seenPicks, unseePicks } from './repick.js';
 import { restedBlock, restingBlock } from './rested.js';
 import { nameNode } from './desc.js';
@@ -35,6 +36,8 @@ export function longSpan(sheet) {
   const h = Math.min(8, ...(sheet.changes?.get('rest.long.h') || []).map((/** @type {any} */ e) => Number(e.v)));
   return `${h} ${plural(h, 'час', 'часа', 'часов')}`;
 }
+/** Какой отдых сейчас выбран в окне. @param {HTMLElement} root */
+const ROOT_KIND = (root) => /** @type {HTMLElement | null} */ (root.querySelector('[data-rest][aria-pressed="true"]'))?.dataset.rest || 'long';
 /** Отдых невозможен вовсе: вместо кнопки слова «что сделать». */
 const STOP = ['fight', 'zero', 'dead'];
 
@@ -69,10 +72,15 @@ export function restGain(ctx, kind) {
   // ячейки договора уже названы строкой выше: в запасах листа они лежат ещё раз
   for (const [id, y] of Object.entries(/** @type {Record<string, any>} */ (b.res || {}))) if (id !== PACT_RES && y.left > (a.res?.[id]?.left ?? 0)) back.push(resWord(ctx, id, y));
   if ((a.exh || 0) > (b.exh || 0)) back.push(`истощение ${a.exh} → ${b.exh || 0}`);
-  const st = ctx.hero.state || {}, st2 = r.hero.state || {};
-  const acts = (st.act || []).filter((/** @type {any} */ x) => !(st2.act || []).some((/** @type {any} */ y) => y.id === x.id)).map((/** @type {any} */ x) => `«${actName(ctx, x)}»`);
-  const conds = (st.cond || []).filter((/** @type {any} */ x) => !(st2.cond || []).some((/** @type {any} */ y) => y.id === x.id)).map((/** @type {any} */ x) => `«${CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (x.id)]}»`);
-  return { back: [...new Set(back)], ends: [...acts, ...conds] };
+  // заряды вещей возвращает рассвет: сколько, решит кубик, поэтому только имя вещи (ОЩ-50)
+  /** @type {string[]} */
+  const full = [];
+  for (const [uid, y] of Object.entries(/** @type {Record<string, any>} */ (b.charges || {}))) {
+    const it = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === uid);
+    if (it && y.left > (a.charges?.[uid]?.left ?? 0)) full.push(itemName(ctx.rules, it));
+  }
+  if (full.length) back.push(`заряды: ${[...new Set(full)].join(', ')}`);
+  return { back: [...new Set(back)], ends: endsOf(ctx, ctx.hero.state || {}, r.hero.state || {}) };
 }
 
 /**
@@ -126,7 +134,7 @@ function hdRow(name, have, w) {
 
 /**
  * Окно «Отдых». Сразу выбран долгий (Алексей 2026-12-25: «хочу чтобы по умолчанию был длинный»), короткий — нажатием на плитку.
- * @param {any} ctx @param {{kind: string, no: any}} [note] отказ ядра на этот вид отдыха
+ * @param {any} ctx @param {{kind: string, no: any, time?: string}} [note] отказ ядра на этот вид отдыха
  */
 export function restSheet(ctx, note) {
   /** @param {string} kind @param {any} [no] */
@@ -169,7 +177,7 @@ export function restSheet(ctx, note) {
       if (day) root.append(day);
       seenPicks(ctx);
       // в бою и время, и отдых ждут одного: конца боя. Кнопка для этого уже есть в панели, второй такой же не нужно
-      if (!ctx.hero.state?.turn) timeBlock(ctx, box);
+      if (!ctx.hero.state?.turn) timeBlock(ctx, box, note?.time, (time) => restSheet(ctx, { kind: ROOT_KIND(root), no: undefined, time }));
     },
   });
 }

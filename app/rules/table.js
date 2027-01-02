@@ -93,12 +93,17 @@ function bornIn(b, id) {
  */
 const bookFor = (b, kind, r, own) => ((kind === 'opt' && bornIn(b, r.id)) || (own && own.book === r.book) ? undefined : freshIds.has(`${kind}:${r.id}`) ? NEWS[r.book] || r.book : r.book);
 
-/** Какого года вещь: своё решение, иначе основа; второй версии нет — всегда первая. @param {Who} hero @param {string} kind @param {string} id */
+/** Общее правило, которое задаёт год всем вещам этого вида (вещи — rule:items). @type {Map<string, string>} */
+const OVER = new Map(Object.entries(R24.rule).flatMap(([id, x]) => (x.years ? [[x.years, `rule:${id}`]] : [])));
+
+/** Какого года вещь: своё решение, затем общее о её виде, иначе основа; второй версии нет — всегда первая. @param {Who} hero @param {string} kind @param {string} id */
 function yearOf(hero, kind, id) {
   if (!versions(kind, id)) return BASE;
   const own = mixOf(hero)[`${kind}:${id}`];
-  return YEARS.includes(own) ? own : hero.edition || BASE;
+  return YEARS.includes(own) ? own : yearsBase(hero.edition, mixOf(hero), kind);
 }
+/** Год вещи, о которой самой не решали. @param {string | undefined} edition @param {Mix} mix @param {string} kind */
+const yearsBase = (edition, mix, kind) => mix[OVER.get(kind) || ''] ?? edition ?? BASE;
 /** Есть ли у вещи две версии. @param {string} kind @param {string} id */
 const versions = (kind, id) => Object.hasOwn(/** @type {any} */ (R24)[kind] || {}, id) && !freshIds.has(`${kind}:${id}`);
 
@@ -209,6 +214,10 @@ export function tableRules(hero = {}) {
     if (yearOf(hero, 'rule', id) !== NEXT) continue;
     b.conditions = each(b.conditions, (/** @type {any} */ c) => (x.cond?.[c.id] ? { ...x.cond[c.id](c), year: NEXT } : c));
     if (x.play) b.play = { ...b.play, ...x.play };
+    const { item, cls } = x;
+    if (item) b.items = each(b.items, item);
+    if (cls) b.classes = each(b.classes, (/** @type {any} */ c) => (cls[c.id] ? cls[c.id](c) : c));
+    if (x.options) b.options = [...b.options, ...x.options(b.items).map((o) => ({ ...o, year: NEXT }))];
     if (x.text) b.words = { ...b.words, ...x.text };
   }
   return b;
@@ -316,13 +325,15 @@ export function makeTables() {
       if (book === 'tce' && (!part || part === 'cf')) { if ((v ?? (part && mix['book:tce'])) === 'yes') opt.swaps = true; else delete opt.swaps; }
     }
     delete mix[k];
+    // год всего вида решён позже, чем год отдельных вещей: те решения больше не действуют
+    for (const [of, rule] of OVER) if (rule === k) for (const x of Object.keys(mix)) if (x.startsWith(`${of}:`) && YEARS.includes(mix[x])) delete mix[x];
     if (v === undefined) return;
     if (isFresh(k) && v === NEXT) v = 'yes'; // версия у неё одна: взять из 2024 — просто взять
     // решение, которое и так действует (основа, книга), исключением не записываем: меньше исключений — тот же набор
     const [book, part] = kind === 'book' ? k.slice(5).split('/') : [bookOf(k, s.edition)];
     const over = (kind === 'book' ? (part ? mix[`book:${book}`] : undefined) : book && (mix[`book:${book}/${kind}`] ?? mix[`book:${book}`]))
       || (isFresh(k) && (s.edition || BASE) === BASE ? 'no' : undefined);
-    if (YEARS.includes(v) ? v === (s.edition || BASE) && over !== 'no' : v === over) return;
+    if (YEARS.includes(v) ? v === yearsBase(s.edition, mix, kind) && over !== 'no' : v === over) return;
     if (v === 'yes' && !over && (kind === 'book' ? !asks(book || '', part, s.edition) : optAt(k, recOf(k), s.edition) !== 'tce')) return;
     mix[k] = v;
   };

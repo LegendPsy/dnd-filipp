@@ -12,7 +12,7 @@ import { sayLines } from '../../texts/ru/describe.js';
 import { textsOf } from './texts.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
-import { plural } from './words.js';
+import { plural, roman } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
 import { tileOf, tileEl, wayTile } from './tile.js';
@@ -640,7 +640,7 @@ export function costOf(def, sh, sh2, h, h2, own) {
         var _a;
         const d = s0[k] - ((_a = s1[k]) !== null && _a !== void 0 ? _a : 0);
         if (d > 0)
-            out.push(`${d > 1 ? d + ' ' : ''}${plural(d, 'ячейка', 'ячейки', 'ячеек')} ${x.lvl} круга`);
+            out.push(`${d > 1 ? d + ' ' : ''}${plural(d, 'ячейка', 'ячейки', 'ячеек')} ${roman(x.lvl)} круга`);
     });
     for (const [uid, c] of Object.entries(sh.charges || {})) {
         const d = ((_e = (c).left) !== null && _e !== void 0 ? _e : 0) - ((_h = (_g = (_f = sh2.charges) === null || _f === void 0 ? void 0 : _f[uid]) === null || _g === void 0 ? void 0 : _g.left) !== null && _h !== void 0 ? _h : 0);
@@ -679,7 +679,7 @@ export function payWords(def, sh, own) {
             out.push(`${n !== null && n !== void 0 ? n : ''}${n !== undefined ? ' · ' : ''}${(r === null || r === void 0 ? void 0 : r.n) || p.res}`);
         }
         else if (p.slot !== undefined)
-            out.push(p.slot === 'any' ? 'ячейка' : `ячейка ${p.slot} круга`);
+            out.push(p.slot === 'any' ? 'ячейка' : `ячейка ${roman(p.slot)} круга`);
         else if (p.charges !== undefined)
             out.push(n !== undefined ? `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}` : 'заряды');
         else if (p.item !== undefined)
@@ -911,8 +911,13 @@ export function zoneUp(onTap, from = 'К броску') {
 export function read(zone, d, rules) {
     var _a;
     readLinks(zone, rules);
-    const prev = [...zone.childNodes];
     const from = ((_a = zone.querySelector(':scope > .tb-desc-h > .tb-desc-n')) === null || _a === void 0 ? void 0 : _a.textContent) || undefined;
+    const same = `${d.title}|${d.sub || ''}|${d.text}`;
+    if (zone.classList.contains('is-desc') && from && OPEN_DESC.get(zone) === same)
+        return;
+    const before = OPEN_DESC.get(zone);
+    OPEN_DESC.set(zone, same);
+    const prev = [...zone.childNodes];
     const wasDesc = zone.classList.contains('is-desc');
     zone.replaceChildren();
     zone.classList.add('is-desc');
@@ -928,11 +933,16 @@ export function read(zone, d, rules) {
     const back = zoneUp(() => {
         zone.replaceChildren(...prev);
         zone.classList.toggle('is-desc', wasDesc);
+        if (before)
+            OPEN_DESC.set(zone, before);
+        else
+            OPEN_DESC.delete(zone);
     }, from);
     back.classList.add('tb-read-back');
     zone.append(back, head, body);
     zone.scrollTop = 0;
 }
+const OPEN_DESC = new WeakMap();
 const ZONE_CTX = new WeakMap();
 function readLinks(zone, rules) {
     if (zone.dataset.read)
@@ -1072,7 +1082,7 @@ export function attackItems(ctx, ev) {
         const lucky = (def === null || def === void 0 ? void 0 : def.hook) === 'lucky';
         const what = lucky ? 'ещё к20, берётся больший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
         return {
-            key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `, ячейкой ${x.cmd.slot} круга` : x.cmd.via === 'pact' ? ', ячейкой договора' : ''), what,
+            key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `, ячейкой ${roman(x.cmd.slot)} круга` : x.cmd.via === 'pact' ? ', ячейкой договора' : ''), what,
             res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
             text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || x.note || '', src: view === null || view === void 0 ? void 0 : view.src,
             cmd: x.cmd, throw: lucky || /d/.test(String((_d = x.roll) !== null && _d !== void 0 ? _d : '')),

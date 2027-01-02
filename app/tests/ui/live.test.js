@@ -74,8 +74,9 @@ test('каждому эффекту есть проверка', async () => {
   /** @type {string[]} */
   const all = await page.evaluate(async (u) => (await import(u)).EFFECTS.map((/** @type {any} */ e) => e.id), `${server.appUrl}engine/ui/live/index.js`);
   // surge.row (строка волны) проверяет live-part-surge-a.test.js, body.dodge (уклонение) live-part-rogue.test.js, body.grave («Сила могилы») live-part-sorcerer.test.js, body.relentless и kin.guard live-part-barbarian.test.js, body.sentinel live-part-paladin.test.js, body.mastery live-part-monk.test.js, body.saved live-part-items.test.js, body.endurance («Непоколебимая стойкость») live-part-races.test.js;
+  // hand.out и hand.home (вещь другу и обратно) — hand.test.js
   // summon.echo уступил своей сцене «Призвать эхо» (live-part-fighter.test.js): прежний рисунок ждёт, что скажет Алексей, и уйдёт из кода
-  const have = new Set(PLAYS.map((x) => x[0]).concat('ties.undo', 'surge.row', 'body.dodge', 'body.grave', 'body.relentless', 'kin.guard', 'body.sentinel', 'body.mastery', 'body.saved', 'body.endurance', 'summon.echo', MORE.map((x) => x[0]), OWN.map((x) => x[0]), EVENTS.map((x) => x[0]), ROLLED));
+  const have = new Set(PLAYS.map((x) => x[0]).concat('ties.undo', 'surge.row', 'body.dodge', 'body.grave', 'body.relentless', 'kin.guard', 'body.sentinel', 'body.mastery', 'body.saved', 'body.endurance', 'summon.echo', 'hand.out', 'hand.home', MORE.map((x) => x[0]), OWN.map((x) => x[0]), EVENTS.map((x) => x[0]), ROLLED));
   assert.ok(all.length > 30);
   assert.deepEqual(all.filter((id) => !have.has(id)), []);
   await ctx.close();

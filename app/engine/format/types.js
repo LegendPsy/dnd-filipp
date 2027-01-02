@@ -105,7 +105,8 @@ export {};
  * @property {boolean} [healFull] лечение целей этого заклинания идёт по максимуму (Маяк надежды), вместе с heal.mine.max
  * @property {boolean} [caster]   эффект всегда на наложившем, хотя цель другая (Воскрешение)
  * @property {Id} [tail]        дар из gifts.js, который остаётся, когда эффект кончился (вялость после Ускорения)
- * @property {true|number} [many]  разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга; число — сколько длящихся разом, одинаковые тоже (Лепка земли: 2)
+ * @property {true|number|'foe'} [many]  разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга; число — сколько длящихся разом, одинаковые тоже (Лепка земли: 2);
+ *                              'foe' — на каждой цели свой (Отвлекающее)
  * @property {number} [d20]      что «выпало» на к20 ближайшего броска вместо самого броска (вместе с mods fate.<бросок>)
  * @property {{n:string, cat?:string[], ids?:Id[], prop?:string, part?:string, loose?:string, free?:true}} [on]  вливание ложится в вещь (state.act[].opts.uid,
  *                              opts.part — часть мистического доспеха): cat, ids, prop — что из сумки подходит, loose — как звать вещь, которой в сумке нет,
@@ -288,6 +289,7 @@ export {};
  *           dash — после действия «Рывок»; ki — если в этот ход потрачено ци частью действия
  *   afterBy — вместе с afterAct 'attack': чем должны были бить действием «Атака» (if — слова об атаке, список — любое из них; all — такими все удары); n — отказ словами
  *   grant.part — оплаченный удар сам и есть действие «Атака» (Ускорение): к нему подходит всё, что «в действии Атака» (paid:attack)
+ *   grant.only 'same' — тем же оружием, которым только что попали; grant.noMod — к урону этой атаки модификатор характеристики не прибавляют (Рассекающее)
  *   eff.onZero — у умения с less: эффект ложится, только если урон стал 0 (пойманный снаряд)
  *   thpBy — временные хиты есть, только если у героя есть это умение (эликсир с Восстанавливающими реагентами)
  *   thpOwn — временные хиты умения получает сам герой, а не цели (Теневые щупальца, Зов охоты)
@@ -329,6 +331,7 @@ export {};
  * @property {'bar'|'door'|'window'} [spot] где умение живёт, если у него своё окно: door — плитка-дверь на «Бое», bar — на «Бое» его открывает полоса своего окна
  *                              (в правой шторке плитка есть), window — только в своём окне (dict.SPOTS)
  * @property {'weapon'} [part]  это оружие — часть мистического доспеха: вливание в «оружие модели» ложится на него
+ * @property {true} [fixed]     к урону этого умения ничего не прибавляется (Задевающее: ровно модификатор)
  * @property {true} [double]    провал спасброска удваивает урон удара, после которого умение сработало (Смертельный удар)
  * @property {string} [turnOnce] раз в ход; одно имя у нескольких умений — общий счёт (Магическая встряска: урон или лечение)
  * @property {number} [exh]     столько ступеней истощения стоит само умение
@@ -415,7 +418,8 @@ export {};
  * @typedef {Base & {
  *   lvl?: number, grp?: string, pre?: Prereq,
  *   mods?: Mod[], res?: Resource[], acts?: Act[], spells?: Grant[], choose?: Choice[], modes?: Mode[],
- *   asi?: {from:string[], n:number, flex?:boolean}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean, sole?: string, lifts?: Id[],
+ *   asi?: {from:string[], n:number, flex?:boolean}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean, sole?: string, lifts?: Id[], brings?: Id[],
+ *   rest?: {swap: Id, all?: true},
  *   table?: Table,
  *   where?: Array<'fight'|'talk'|'road'>
  * }} Feature
@@ -495,7 +499,7 @@ export {};
  * Вещь.
  * @typedef {Base & {
  *   cat: string, cost?: string, lb?: number, qty?: number,
- *   weapon?: {cat:'simple'|'martial', range:'melee'|'ranged', d:Formula, t:string, props:string[], rng?:number[], vers?:Formula, ammo?:Id},
+ *   weapon?: {cat:'simple'|'martial', range:'melee'|'ranged', d:Formula, t:string, props:string[], rng?:number[], vers?:Formula, ammo?:Id, mastery?:string, like?:Id, mount?:true}, ab?: string, was?: string,
  *   armor?: {cat:'light'|'medium'|'heavy'|'shield', ac:number, dex?:boolean|number, str?:number, stealth?:'dis', metal?:boolean},
  *   kind?: string, focus?: string, contains?: Array<{id:Id, n?:number}>,
  *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, start?:number, back?:Formula, on?:Recharge, last?: Array<{on:[number, number], gone?:true, into?:Id, base?:Id, gain?:Formula}>}, by?: {cls?: Id[], caster?: true}},
@@ -575,10 +579,12 @@ export {};
  * @property {{hd:'half'|'all', hdMin:number}} longRest
  * @property {'skip-turn'} surprise
  * @property {{escape:'contest', skills:string[]}} grapple
- * @property {{melee:boolean, light:boolean, mainLight:boolean, dmgMod:boolean}} offhand
+ * @property {{melee:boolean, light:boolean, mainLight:boolean, dmgMod:boolean, swap:boolean}} offhand
  * @property {'adv'|'reroll'} insp
  * @property {'bonus-cantrip'} spellsPerTurn
- * @property {'small-dis'} heavy
+ * @property {'small-dis'|'score-13'} heavy
+ * @property {'as-armor'|'no-ac'} shieldNoProf  щит без владения: мешает, как чужой доспех, или просто не даёт КД
+ * @property {'none'|'adv'} toolSkill  проверка инструментом, когда герой владеет и навыком к месту: ничего или преимущество
  * @property {'other'|'none'} profTwice  одно и то же владение из двух источников: берут другое того же рода или повтор пропадает
  */
 

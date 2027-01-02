@@ -41,6 +41,20 @@ export function rollCtx(q, sheet) {
         return { ab: 'con', ...(q.ctx || {}) };
     return { ab: q.ab, ...(q.ctx || {}) };
 }
+const DEEDS = {
+    'vs:grapple': { skill: ['athletics', 'acrobatics'], ab: ['str', 'dex'] },
+    'vs:forced-move': { skill: ['athletics', 'acrobatics'], ab: ['str', 'dex'] },
+    'target:forgery': { skill: ['sleight'], ab: ['dex', 'int'] },
+    'vs:this-tool': { skill: [], ab: ['str', 'dex', 'con', 'int', 'wis', 'cha'] },
+};
+function asksHere(h, q) {
+    if (q.kind !== 'check' && q.kind !== 'skill' && q.kind !== 'init')
+        return true;
+    return (h.ask || []).every((a) => {
+        const d = DEEDS[a.trim()];
+        return !d || (q.kind === 'skill' ? d.skill.includes(q.skill || '') : q.kind === 'check' && d.ab.includes(q.ab || ''));
+    });
+}
 const byBlind = (x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.kind) === 'cond' && x.src.id === 'blinded'; };
 export function rollInfo(sheet, q) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
@@ -55,6 +69,8 @@ export function rollInfo(sheet, q) {
     const hints = sheet.hints.filter((h) => {
         var _a;
         if (((_a = h.roll) === null || _a === void 0 ? void 0 : _a.length) && !fitsRoll(h, ctx))
+            return false;
+        if (!asksHere(h, q))
             return false;
         const m = /^(adv|dis|noadv|roll\.min|save|check|skill|atk)\.(.+)$/.exec(h.k);
         if (!m)

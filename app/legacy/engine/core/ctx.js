@@ -353,9 +353,11 @@ export class Ctx {
             e.whom = o.whom;
         if (o.wave)
             e.wave = o.wave;
-        const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {
+        const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha)|clvl|lvl|pb)\b(?!\s*[*/.])/g)].map((m) => {
+            var _a, _b;
             const v = Number(this.vars(o.owner, o.more)(m[1])) || 0;
-            return { n: m[1] === 'spell.mod' ? 'модификатор заклинательной характеристики' : `модификатор ${AB_GEN[m[2]]}`, v };
+            const WORD = { 'spell.mod': 'модификатор заклинательной характеристики', lvl: 'уровень героя', clvl: ((_a = o.owner) === null || _a === void 0 ? void 0 : _a.cls) ? `уровень в классе «${((_b = this.rules.classes.get(o.owner.cls)) === null || _b === void 0 ? void 0 : _b.n) || o.owner.cls}»` : 'уровень героя', pb: 'бонус мастерства' };
+            return { n: (WORD)[m[1]] || `модификатор ${AB_GEN[m[2]]}`, v };
         });
         const given = o.parts || fromF;
         if (e.mod && given.length) {
@@ -368,6 +370,15 @@ export class Ctx {
     get fight() {
         return !!this.st.turn;
     }
+    shutNo(shut, what) {
+        var _a, _b, _c, _d;
+        const a = (this.st.act || []).find((x) => [x.id, x.gift, x.spell].includes(shut.id)), left = String((_a = a === null || a === void 0 ? void 0 : a.left) !== null && _a !== void 0 ? _a : '');
+        if (!/turn-end$|^\d+ round$/.test(left))
+            this.no('incapacitated', `Сейчас нельзя ${what}: «${shut.n}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+        const t = this.st.turn, now = left === 'turn-end' || (left === 'next-turn-end' && ((_b = t === null || t === void 0 ? void 0 : t.round) !== null && _b !== void 0 ? _b : 0) > ((_d = (_c = a.opts) === null || _c === void 0 ? void 0 : _c.r) !== null && _d !== void 0 ? _d : -1));
+        const till = !t ? 'Это пройдёт само' : now ? 'Это пройдёт в конце вашего хода' : left === 'next-turn-end' ? 'Это пройдёт в конце вашего следующего хода' : 'Это пройдёт само';
+        return this.no('incapacitated', `Сейчас нельзя ${what}: «${shut.n}». ${till}${(t === null || t === void 0 ? void 0 : t.me) ? '. Закончите ход' : ''}`, (t === null || t === void 0 ? void 0 : t.me) ? { go: 'turn.end' } : {});
+    }
     spend(time, o = {}) {
         this.early = null;
         const lies = !!o.zero && time === 'reaction' && (this.st.cond || []).some((x) => x.id === 'unconscious' && x.src === 'zero')
@@ -377,7 +388,7 @@ export class Ctx {
                 const sh = this.sheet();
                 const shut = actWhy(sh, time === 'reaction' ? 'reaction' : 'action');
                 if (shut && !o.quit)
-                    this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: «${shut}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+                    this.shutNo(shut, time === 'reaction' ? 'реагировать' : 'действовать');
                 if (!shut && (time === 'reaction' ? sh.no.reaction : sh.no.action))
                     this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
             }
@@ -396,7 +407,7 @@ export class Ctx {
         if (time === 'action' || time === 'bonus') {
             const shut = sh.no.action && !o.quit ? actWhy(sh, 'action') : null;
             if (shut)
-                this.no('incapacitated', `Сейчас нельзя действовать: «${shut}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+                this.shutNo(shut, 'действовать');
             if (sh.no.action && !(o.quit && actWhy(sh, 'action')))
                 this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
             if (!t.me)
@@ -405,7 +416,7 @@ export class Ctx {
         else if (time === 'reaction') {
             const shut = sh.no.reaction ? actWhy(sh, 'reaction') : null;
             if (shut)
-                this.no('incapacitated', `Сейчас нельзя реагировать: «${shut}»`, { go: 'act.end' });
+                this.shutNo(shut, 'реагировать');
             if (sh.no.reaction && !lies)
                 this.no('incapacitated', `Сейчас нельзя реагировать: ${condWhy(sh)}`, { go: 'cond' });
         }
@@ -503,10 +514,10 @@ export function d20Total(e) {
         e.ok = e.total >= e.dc;
 }
 function actWhy(sh, what) {
-    var _a, _b, _c;
+    var _a, _b;
     if (sh.cond.includes('incapacitated'))
         return null;
-    return (_c = (_b = (_a = sh.changes.get(`no.${what}`, {}, sh.hpOk).find((e) => { var _a; return ((_a = e.src) === null || _a === void 0 ? void 0 : _a.kind) === 'act'; })) === null || _a === void 0 ? void 0 : _a.src) === null || _b === void 0 ? void 0 : _b.n) !== null && _c !== void 0 ? _c : null;
+    return (_b = (_a = sh.changes.get(`no.${what}`, {}, sh.hpOk).find((e) => { var _a, _b; return ((_a = e.src) === null || _a === void 0 ? void 0 : _a.kind) === 'act' || ((_b = e.src) === null || _b === void 0 ? void 0 : _b.kind) === 'spell'; })) === null || _a === void 0 ? void 0 : _a.src) !== null && _b !== void 0 ? _b : null;
 }
 export function condWhy(sh) {
     const names = sh.cond.filter((c) => STOPS.has(c)).map((c) => { var _a; return (_a = D.CONDITIONS[c]) === null || _a === void 0 ? void 0 : _a.toLowerCase(); });

@@ -626,7 +626,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const inp = /** @type {HTMLInputElement} */ (find.querySelector('input'));
     const row = el('div', 'lv-jump');
     const rail = el('div', 'lv-jump-rail');
-    const sw = modeSwitch(secs.map((x) => { const c = Number(x.dataset.sec); return { v: c, n: c ? roman(c) : '0', data: { word: c ? `${c} круг` : 'Заговоры' } }; }), Number(secs[0].dataset.sec), (c) => {
+    const sw = modeSwitch(secs.map((x) => { const c = Number(x.dataset.sec); return { v: c, n: c ? roman(c) : '0', data: { word: c ? `${roman(c)} круг` : 'Заговоры' } }; }), Number(secs[0].dataset.sec), (c) => {
       const x = secs.find((y) => Number(y.dataset.sec) === c);
       if (x) body.scrollTo({ top: x.offsetTop - row.offsetHeight + 2, behavior: still() ? 'auto' : 'smooth' });
     }, { label: 'К какому кругу перейти', hide: true, again: true, key: 'jump', cols: secs.length });

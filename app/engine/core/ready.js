@@ -5,6 +5,8 @@
 // Правило одно на оба вида: пока ни у одной вещи вида отметки нет (герой из прежнего времени), к бою считается всё;
 // с первой отметки или с первой новой вещи — только отмеченное (things.js readyInit).
 
+import { costNow } from '../format/retime.js';
+
 /** Цена хода: то, что успевают за свой ход или в ответ. Минута, час, ритуал — не для боя. */
 const TURN = ['action', 'bonus', 'reaction', 'free'];
 
@@ -21,6 +23,8 @@ export function turnCost(rec, mine) {
   const own = live.find((s) => TURN.includes(s.time));
   return own ? own.time : live.some((s) => !s.time) && TURN.includes(rec.time) ? rec.time : '';
 }
+
+export { costNow };
 
 /**
  * Встаёт ли на «Бой» САМО, пока игрок не выбирал: что-то делает в бою (урон, эффект, спасбросок, лечение, состояние) или

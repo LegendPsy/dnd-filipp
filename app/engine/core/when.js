@@ -100,8 +100,25 @@ export function hitNat(log, row, crit) {
  */
 export function throwRow(row) {
   const t = row.throw;
-  return { ...row, ...t, abBy: t.abBy, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
+  return { ...row, ...t, abBy: t.abBy, dry: t.dry, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
 }
+
+/**
+ * Тот же удар без модификатора характеристики к урону (row.dry): второе существо Рассекающего, второе лёгкое оружие той же
+ * рукой, когда в другой щит. Кость, прибавки оружия и эффектов остаются. @param {any} row строка атаки оружием
+ */
+export const dryRow = (row) => (row.dry === undefined ? row : { ...row, dmg: row.dry, dry: undefined, offNoMod: true });
+
+/**
+ * «Быстрое»: второй удар двумя оружиями входит в само действие «Атака» и бонусного действия не берёт. Хватает, что свойство есть
+ * у одного из двух: книга не уточняет, у какого, а порядок ударов игрок всё равно выбирает сам. Черта даёт второй удар ещё и бонусным
+ * действием (row.twfMore): без цены тогда остаётся один, и только лёгким оружием.
+ * @param {any} used потраченное в этот ход @param {any} row строка оружия второго удара
+ */
+export const quickOff = (used, row) => (row.mastery === 'nick' || !!used?.quick) && !(row.twfMore && (used?.off || !(row.props || []).includes('light')));
+
+/** Открыт ли сейчас второй удар этим оружием: первый уже был, и есть чем платить. @param {any} used @param {any} row */
+export const offOpen = (used, row) => !!used?.twf && (row.twfMore || !used.off) && (!used.bonus || quickOff(used, row));
 
 /**
  * Что известно о броске атаки из строки листа (attacks[] или облик): для слов условия «бросок».
@@ -124,7 +141,7 @@ export function rowCtx(row) {
   if (row.kind === 'unarmed') atk.add('unarmed');
   if (row.thrown) atk.add('throw');
   if (row.impro) atk.add('improvised');
-  return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, magic: !!row.magic, bonus: !!row.bonus, ...(row.item ? { item: row.item } : {}), with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
+  return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, magic: !!row.magic, bonus: !!row.bonus, ...(row.mastery && !row.impro ? { mastery: row.mastery } : {}), ...(row.item ? { item: row.item } : {}), with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
 }
 
 /**
@@ -155,8 +172,8 @@ export function asHitOf(a, attacks) {
 
 /** Какое поле RollCtx отвечает за слово условия (чтобы понять, знаем ли мы его). */
 const FIELD = /** @type {Record<string, string>} */ ({
-  atk: 'atk', weapon: 'weapon', ab: 'ab', spell: 'spell', cls: 'cls', lvl: 'lvl', cantrip: 'lvl', school: 'school',
-  type: 'type', prof: 'prof', has: 'has', time: 'time', pay: 'alt', with: 'with', magic: 'magic', bonus: 'bonus', skill: 'skill',
+  atk: 'atk', weapon: 'weapon', mastery: 'mastery', ab: 'ab', spell: 'spell', cls: 'cls', lvl: 'lvl', cantrip: 'lvl', school: 'school',
+  type: 'type', prof: 'prof', has: 'has', time: 'time', pay: 'alt', with: 'with', magic: 'magic', bonus: 'bonus', skill: 'skill', tool: 'tool',
 });
 
 /**
@@ -311,6 +328,7 @@ export function condText(raw, nameOf = (/** @type {string} */ id) => id) {
   switch (t.key) {
     case 'atk': return t.vals.length === 1 && t.val === 'unarmed' ? `${not}безоружный удар` : `${not}атака: ${or((v) => ATK_WORDS[v] || v)}`;
     case 'weapon': return `${not}${or((v) => PROP_WORDS[v] || v)}`;
+    case 'mastery': return `${not}освоенное оружие со свойством ${or((v) => `«${/** @type {Record<string, string>} */ (D.MASTERY)[v] || v}»`)}`;
     case 'target': return `цель — ${not}${or(tagName)}`;
     case 'near': return `в ${t.val} футах`;
     case 'item': return `${not}${or((v) => ITEM_WORDS[v] || v)}`;
@@ -323,8 +341,10 @@ export function condText(raw, nameOf = (/** @type {string} */ id) => id) {
     case 'has': return `${not}${or((v) => HAS_WORDS[v] || v)}`;
     case 'moved': return t.val === 'none' ? 'в этот ход не перемещались' : 'в этот ход прошли не больше половины скорости';
     case 'ally': return 'рядом с целью ваш союзник';
+    case 'tool': return `${not}проверка инструментом`;
+    case 'skilled': return `${not}подходит навык, которым вы владеете`;
     case 'sense': return `${not}полагается на ${or((v) => ({ sight: 'зрение', hear: 'слух', smell: 'нюх' })[v] || v)}`;
-    case 'terrain': return `${not}${or((v) => ({ water: 'под водой', rocky: 'среди камней', snow: 'на снегу', climb: 'на скалах и деревьях', outdoors: 'под открытым небом', favored: 'на вашей местности' })[v] || v)}`;
+    case 'terrain': return `${not}${or((v) => ({ water: 'под водой', rocky: 'среди камней', snow: 'на снегу', undergrowth: 'в зарослях', grassland: 'в поле или степи', climb: 'на скалах и деревьях', outdoors: 'под открытым небом', favored: 'на вашей местности' })[v] || v)}`;
     case 'turn': return `${not}${or((v) => TURN_WORDS[v] || v)}`;
     case 'hp': return `${not}${or((v) => ({ half: 'осталось не больше половины хитов', under: 'осталось меньше половины хитов', zero: '0 хитов', temp: 'есть временные хиты' })[v] || v)}`;
     case 'align': return `мировоззрение: ${not}${or((v) => String(/** @type {any} */ (D.ALIGNMENTS)[v] || v).toLowerCase())}`;

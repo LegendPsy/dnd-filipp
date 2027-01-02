@@ -59,19 +59,19 @@ export function notice(from, o) {
             card.close();
     };
     card.step = (s) => {
-        var _a, _b;
+        var _a, _b, _c;
         const h0 = stepped ? card.offsetHeight : 0;
         stepped++;
         const inner = el('div', 'app-notice-in');
         inner.append(el('b', 'app-notice-q', s.title));
         if (s.sub)
             inner.append(el('small', 'app-notice-s', s.sub));
-        inner.append(s.body, askActs({ no: s.no || 'Отмена', onNo: () => card.close(s.onNo), yes: s.yes, onYes: () => card.run(s.onYes || (() => { })) }));
+        inner.append(s.body, askActs({ no: (_a = s.no) !== null && _a !== void 0 ? _a : 'Отмена', onNo: () => card.close(s.onNo), yes: s.yes, onYes: () => card.run(s.onYes || (() => { })) }));
         card.replaceChildren(inner);
         if (h0) {
             const h1 = card.offsetHeight;
-            (_a = card.animate) === null || _a === void 0 ? void 0 : _a.call(card, [{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 220, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
-            (_b = inner.animate) === null || _b === void 0 ? void 0 : _b.call(inner, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+            (_b = card.animate) === null || _b === void 0 ? void 0 : _b.call(card, [{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 220, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
+            (_c = inner.animate) === null || _c === void 0 ? void 0 : _c.call(inner, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
             placeAsk(layer, card);
         }
     };

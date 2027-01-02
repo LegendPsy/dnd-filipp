@@ -78,11 +78,13 @@ export const KINDS = [
 
   // хиты, отдых, смерть
   [['heal.spell', 'heal.back', 'heal.max', 'heal.mine.max', 'heal.reroll', 'heal.die.min', 'heal.more'], 'лечение: сколько хитов', 'core/actions.js', 'heal.back'],
+  [['mastery.<weapon>'], 'после удара освоенным оружием: «Ослабляющее», «Опрокидывающее» и другие свойства', 'core/derive.js', 'mastery.'],
   [['rest.short.dc'], 'окно «Отдых»: строка о спасброске перед коротким отдыхом', 'ui/rest.js', 'restSave'],
   [['hd.heal.min', 'hd.reroll', 'hd.max', 'hd.heal.add', 'hd.heal.mul', 'exh.short'], 'отдых: кости хитов и истощение', 'core/time.js', 'hdHealAdd'],
   [['rest.long.h'], 'окно «Отдых»: сколько часов', 'ui/rest.js', 'rest.long.h'],
   [['zero.awake', 'zero.hold'], 'на нуле хитов', 'core/life.js', 'zeroHold'],
   [['death.stable.auto'], 'начало хода на нуле хитов', 'core/time.js', 'autoStable'],
+  [['jump.run'], '«Персонаж»: окно «Скорость», строка о прыжке', 'ui/tabs/character.js', 'jump.run'],
   [['stand.cost'], '«Действует сейчас»: сколько стоит подняться', 'ui/now.js', 'stand'],
   [['surprise.rage'], 'захваченный врасплох впадает в ярость', 'core/actions.js', 'surprise.rage'],
 

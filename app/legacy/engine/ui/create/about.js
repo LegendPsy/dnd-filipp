@@ -2,13 +2,37 @@
 // Исходник: engine/ui/create/about.js
 import * as D from '../../format/dict.js';
 import { equipName } from '../../create/equip.js';
-import { costShort } from '../words.js';
+import { costWords } from '../words.js';
+import { recGist } from '../item-gist.js';
+import { PROPS } from '../tabs/bag.js';
 import { textsOf } from '../texts.js';
 import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 function kitWords(g, rules) {
     const one = (e) => (e.or ? e.or.map((alt) => alt.map((x) => equipName(x, rules)).join(' и ')).join(' или ') : equipName(e, rules));
     const list = ((g === null || g === void 0 ? void 0 : g.equip) || []).flatMap((e) => (Array.isArray(e) ? e.map(one) : [one(e)]));
-    return `${[...list, costShort(g === null || g === void 0 ? void 0 : g.gold)].filter(Boolean).join('; ')}.`;
+    return `${[...list, costWords(g === null || g === void 0 ? void 0 : g.gold)].filter(Boolean).join('; ')}.`;
+}
+function altAbout(rules, W, o) {
+    var _a, _b;
+    const list = (o.items || []).map((e) => {
+        const rec = e.id ? rules.items.get(e.id) : null;
+        const t = rec ? W.item(e.id) : null;
+        return { n: equipName(e, rules), s: rec ? factWords(rec) : e.any ? 'какое именно, спросим следующим шагом' : '', t };
+    });
+    if (list.length === 1) {
+        const [x] = list;
+        return { s: [x.s && `${cap(x.s)}.`, (_a = x.t) === null || _a === void 0 ? void 0 : _a.s].filter(Boolean).join(' '), f: ((_b = x.t) === null || _b === void 0 ? void 0 : _b.f) && [x.s && `${cap(x.s)}.`, x.t.f].filter(Boolean).join('\n') };
+    }
+    const parts = list.map((x) => { var _a; return ({ n: x.n, s: [x.s && `${cap(x.s)}.`, (_a = x.t) === null || _a === void 0 ? void 0 : _a.s].filter(Boolean).join(' ') }); }).filter((x) => x.s);
+    return { s: list.filter((x) => x.s).map((x) => `${cap(x.n)}: ${x.s}.`).join(' '), ...(parts.length ? { parts } : {}) };
+}
+function factWords(rec) {
+    const w = rec.weapon;
+    if (!w)
+        return recGist(rec);
+    return [recGist(rec), w.vers ? `двумя руками ${String(w.vers).replace(/d/g, 'к')}` : '', w.rng ? `дальность ${w.rng[0]} / ${w.rng[1]} футов` : '',
+        ...(w.props || []).filter((p) => p !== 'versatile').map((p) => PROPS[p] || '')].filter(Boolean).join(', ');
 }
 function raceParts(W, r, top) {
     return ((r === null || r === void 0 ? void 0 : r.feats) || []).map((f) => ({ n: f.n, ...(W.raceFeat(top, f.id) || {}) }));
@@ -73,6 +97,8 @@ export function aboutOf(rules, d, q, o) {
         const t = W.item(o.id);
         return t ? { s: t.s, f: t.f } : {};
     }
+    if (q.kind === 'gear-or')
+        return altAbout(rules, W, o);
     if (q.kind === 'gen')
         return { s: o.why };
     if (q.kind === 'gear-mode')
@@ -114,11 +140,11 @@ export function gistOf(rules, d, q, o) {
         case 'bg': {
             const g = rules.backgrounds.get(o.id);
             if (q.id === 'gear:kit')
-                return costShort(g === null || g === void 0 ? void 0 : g.gold) || 'без денег';
+                return costWords(g === null || g === void 0 ? void 0 : g.gold) || 'без денег';
             return ((g === null || g === void 0 ? void 0 : g.skills) || []).map((k) => { var _a; return ((_a = skillN(k)) === null || _a === void 0 ? void 0 : _a.n) || k; }).join(' · ') || 'навыки на выбор';
         }
         case 'gen': return optHints[`gen:${o.id}`] || '';
-        case 'gear-mode': return o.id === 'gold' ? (((_e = o.n.match(/\((.+)\)/)) === null || _e === void 0 ? void 0 : _e[1]) || '').replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ') + ' зм' : 'вещи уже собраны';
+        case 'gear-mode': return o.id === 'gold' ? (((_e = o.n.match(/\((.+)\)/)) === null || _e === void 0 ? void 0 : _e[1]) || '').replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ') + ' золотых' : 'вещи уже собраны';
         default: break;
     }
     const ft = q.kind === 'pick' ? rules.feats.get(o.id) : null;

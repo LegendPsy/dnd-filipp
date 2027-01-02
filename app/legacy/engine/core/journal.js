@@ -5,11 +5,11 @@ export const UNDO_MAX = 40;
 export function journal(hero) {
     return { hero, past: [] };
 }
-function bare(hero) {
+export function bare(hero) {
     const { log, ...rest } = hero;
     return rest;
 }
-function same(a, b) {
+export function same(a, b) {
     if (a === b)
         return true;
     if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b))
