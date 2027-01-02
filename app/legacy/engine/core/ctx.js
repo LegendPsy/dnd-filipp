@@ -184,7 +184,7 @@ export class Ctx {
             sum: e.sum || undefined,
             ...(e.word !== undefined ? { word: e.word } : {}),
             whom: e.whom ? { ...e.whom } : undefined,
-            at: e.at,
+            wave: e.wave,
             edge: this.edgeActs(e),
         });
     }
@@ -351,8 +351,8 @@ export class Ctx {
             e.adv = 1;
         if (o.whom)
             e.whom = o.whom;
-        if (o.at)
-            e.at = o.at;
+        if (o.wave)
+            e.wave = o.wave;
         const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {
             const v = Number(this.vars(o.owner, o.more)(m[1])) || 0;
             return { n: m[1] === 'spell.mod' ? 'модификатор заклинательной характеристики' : `модификатор ${AB_GEN[m[2]]}`, v };

@@ -1590,7 +1590,7 @@ export function mountRoll2(app, opts = {}) {
         const n = (res.querySelector('.r2-total'));
         if (!n || rolls.length > 1)
             return;
-        if (rolls[0].crit || (rolls[0].kind === 'surge' && rolls[0].total === ((_a = rolls[0].at) !== null && _a !== void 0 ? _a : 1))) {
+        if (rolls[0].crit || (rolls[0].kind === 'surge' && rolls[0].total === ((_a = rolls[0].wave) !== null && _a !== void 0 ? _a : 1))) {
             n.animate([{ transform: 'translateY(-10px) scale(2.1)', opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 190, easing: 'cubic-bezier(.6, 0, .95, .5)' });
             const my = turn;
             setTimeout(() => {

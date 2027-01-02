@@ -12,6 +12,10 @@ export function stops(hero, rec, inherit) {
         return { off: rec.id };
     return null;
 }
+export function stopsTaken(hero, rules, rec, inherit) {
+    const no = stops(hero, rec, inherit);
+    return no && 'opt' in no && (rules === null || rules === void 0 ? void 0 : rules.table) ? null : no;
+}
 export const works = (hero, rec, inherit) => !!rec && !stops(hero, rec, inherit);
 export function campaignOf(rules, id) {
     var _a;
@@ -47,10 +51,21 @@ export function campAllows(camp, rec, o = {}) {
 }
 export const shown = (hero, rules, rec, o = {}) => {
     var _a;
-    return !(rec === null || rec === void 0 ? void 0 : rec.off) && campAllows(campaignOf(rules, hero.camp), rec, o.race !== undefined && !o.kin ? { ...o, kin: (_a = rules.races.get(o.race)) === null || _a === void 0 ? void 0 : _a.kin } : o);
+    return (!(rec === null || rec === void 0 ? void 0 : rec.off) || (!!o.even && rec.off === 'new')) && campAllows(campaignOf(rules, hero.camp), rec, o.race !== undefined && !o.kin ? { ...o, kin: (_a = rules.races.get(o.race)) === null || _a === void 0 ? void 0 : _a.kin } : o);
 };
 export const mayTake = (hero, rules, rec, o = {}) => shown(hero, rules, rec, o) && !stops(hero, rec, o.inherit);
-export const offered = (map) => [...map.values()].filter((x) => !((x)).archive && !((x)).off);
+export function enough(list, n = 1, judge = (l) => ({ free: l.filter((x) => x.ok !== false).length, out: l })) {
+    const some = list(false), a = judge(some);
+    if (a.free >= n)
+        return a.out;
+    const all = list(true);
+    if (all.length === some.length)
+        return a.out;
+    const b = judge(all);
+    return b.free > a.free ? b.out : a.out;
+}
+export const EVEN = 'Ваш стол такого не берёт, но выбрать здесь больше не из чего.';
+export const offered = (map, even) => [...map.values()].filter((x) => !((x)).archive && (even || !((x)).off));
 export const wasOnList = (hero, rules, sp, lists, adds) => onList(hero, sp, lists, adds)
     || (!!(rules === null || rules === void 0 ? void 0 : rules.table) && onList(hero, { lists: [...(sp.listsWas || []), ...(sp.listsOpt || [])] }, lists));
 export function onList(hero, sp, lists, adds) {

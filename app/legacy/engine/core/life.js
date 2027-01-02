@@ -16,6 +16,7 @@ import { rageSaw } from './rage.js';
 import { wardTakes } from './ward.js';
 import { itemDrop } from './things.js';
 export function breakConc(c, why) {
+    var _a, _b;
     const st = c.st;
     if (!st.conc)
         return null;
@@ -40,6 +41,10 @@ export function breakConc(c, why) {
     if (why)
         c.out.concWhy = why;
     c.dirty();
+    const hp = (_b = (_a = st.hp) === null || _a === void 0 ? void 0 : _a.cur) !== null && _b !== void 0 ? _b : 0;
+    hpFit(c, gone);
+    if (st.hp && st.hp.cur < hp)
+        over.hp = hp - st.hp.cur;
     return { conc, acts: gone, ...(Object.keys(over).length ? { over } : {}) };
 }
 function formGone(c, ids) {
@@ -152,6 +157,8 @@ export function concAfterRoll(c, e) {
             c.emit('act.on', { id: a.id });
         e.then.lost = null;
         c.dirty();
+        if (over === null || over === void 0 ? void 0 : over.hp)
+            st.hp.cur = Math.min(c.sheet().hp.max, st.hp.cur + over.hp);
     }
     c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
 }

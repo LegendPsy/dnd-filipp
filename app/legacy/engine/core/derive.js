@@ -7,7 +7,7 @@ import { makeRules, Report, rowsOf } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { itemName } from './item-name.js';
-import { tableOf, works } from '../format/allow.js';
+import { stopsTaken, tableOf, works } from '../format/allow.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
@@ -151,7 +151,7 @@ export function derive(hero, rulesIn, opt = {}) {
             scanActs((_a = a.eff) === null || _a === void 0 ? void 0 : _a.acts, owner);
         }
     };
-    const owned = w.owned.filter((o) => allowed(o.f));
+    const owned = w.owned.filter((o) => (o.kind === 'option' ? !stopsTaken(hero, rules, o.f) : allowed(o.f)));
     const live = body0 && !body0.self ? [] : owned;
     const ownerOf = (o) => ({ kind: o.kind, id: o.f.id, cls: o.cls, n: o.f.n });
     const ownerLvl = (ow) => { var _a; return (ow.cls ? (_a = w.levels[ow.cls]) !== null && _a !== void 0 ? _a : 0 : lvl); };
@@ -1456,11 +1456,11 @@ export function derive(hero, rulesIn, opt = {}) {
             out.save = { ab: spellSave.ab, dc: ownDc !== null && ownDc !== void 0 ? ownDc : 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
         const byN = (f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
         const dType = (_q = typeBy(a, st)) !== null && _q !== void 0 ? _q : ow.type;
+        const told = (f) => !!a.upTo && /\bn\b/.test(String(f));
         if (a.dmg)
-            out.dmg = a.dmg.map((d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : subst(d.t) }));
+            out.dmg = a.dmg.map((d) => ({ d: byN(d.d) ? d.d : told(d.d) ? null : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : subst(d.t) }));
         if (a.asHit)
             out.dmg = [...(((_r = asHitOf(a, attacks)) === null || _r === void 0 ? void 0 : _r.dmg) || []), ...(out.dmg || [])];
-        const told = (f) => !!a.upTo && /\bn\b/.test(String(f));
         if (a.heal) {
             const more = laterHeal(ow);
             out.heal = told(a.heal) ? null : byN(a.heal) ? a.heal + (more.plus ? ` + ${more.plus}` : '') : dice(a.heal, ow, undefined, more.plus);
