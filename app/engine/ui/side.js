@@ -110,6 +110,7 @@ export function mountSide(app, ctx) {
   const close = () => {
     if (!open || docked) return;
     open = false;
+    ctx.advSweep?.();
     if (played) { played = false; ctx.redraw(); }
     const tall = app.querySelector(':scope > .drawer-layer .side-info-sheet');
     if (tall) info.hide();
@@ -146,6 +147,7 @@ export function mountSide(app, ctx) {
     }
     if (!docked) return;
     docked = false; open = false;
+    ctx.advSweep?.();
     layer.classList.remove('is-open', 'is-docked');
     layer.hidden = true;
     body.replaceChildren();

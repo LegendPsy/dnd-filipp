@@ -53,7 +53,7 @@ html:root .sheet .tabbar[data-names='on'] .tab.tab:not(.is-on) .tab-n { display:
 /* открытая вкладка — ярлычок листа: тот же материал, край листа обходит её снизу, черты между ними нет */
 html:root .sheet .tabbar .tab.is-on::before {
   content: ''; position: absolute; inset: -1px 0 0; box-sizing: border-box; border: 1px solid var(--tab-line); border-top: 0; border-radius: var(--tab-r);
-  background: var(--tab-fill); border-image: var(--p-tab);
+  background: var(--tab-fill); --pt: var(--p-tab); border-image: var(--p-war, var(--pt));
 }
 /* плавный переход края листа в ярлычок: вогнутые уголки слева и справа */
 html:root .sheet .tabbar .tab.is-on::after {
@@ -70,19 +70,20 @@ html:root .sheet[data-tab-edge*='l'] .tabbar .tab.is-on::after { left: 0; backgr
 html:root .sheet[data-tab-edge*='r'] .tabbar .tab.is-on::after { right: 0; background-size: 9px 9px, 0 0; }
 
 /* скин с нарисованным краем: у крайней вкладки свой рисунок, её наружный бок продолжает бок листа */
-html:root .sheet[data-tab-edge*='l'] .tabbar .tab.is-on::before { border-image: var(--p-tab-l); }
-html:root .sheet[data-tab-edge*='r'] .tabbar .tab.is-on::before { border-image: var(--p-tab-r); }
+html:root .sheet[data-tab-edge*='l'] .tabbar .tab.is-on::before { --pt: var(--p-tab-l); }
+html:root .sheet[data-tab-edge*='r'] .tabbar .tab.is-on::before { --pt: var(--p-tab-r); }
 
 /* палец вдавливает значок и слово; ярлычок держится за лист */
 html:root .sheet .tabbar .tab.is-down { transform: none; }
 html:root .sheet .tabbar .tab > * { transition: scale .32s cubic-bezier(.34, 1.56, .64, 1); }
 html:root .sheet .tabbar .tab.is-down > * { scale: .9; transition: scale .06s ease-out; }
 
-/* бой идёт: «В бою» ровно горит красным, открыта она или нет */
+/* бой идёт: «В бою» ровно горит красным, открыта она или нет. Вкладка скина нарисована целиком, значит, и красная у неё своя:
+   `--p-tab-war`, краска под сплошным рисунком не видна. Не открыта: та же, притушена и меньше */
 html:root .sheet .tabbar .tab.is-war { color: rgb(var(--t-sand-93)); }
-html:root .sheet .tabbar .tab.is-war:not(.is-on)::before { content: ''; position: absolute; inset: 5px 4px 0; border-radius: 14px; background: var(--m-tab-war-leaf); box-shadow: inset 0 0 0 1px rgba(var(--l-red-77), .6); }
+html:root .sheet .tabbar .tab.is-war:not(.is-on)::before { content: ''; position: absolute; inset: 5px 4px 0; border-radius: 14px; background: var(--m-tab-war-leaf); box-shadow: inset 0 0 0 1px var(--tab-war-leaf-line); box-sizing: border-box; border: 0 solid transparent; border-image: var(--p-tab-war, none); filter: var(--tab-war-rest); }
 html:root .sheet .tabbar .tab.is-war > * { position: relative; z-index: 1; }
-html:root .sheet .tabbar .tab.is-war.is-on::before { background: var(--tab-war); border-color: var(--tab-war-line); }
+html:root .sheet .tabbar .tab.is-war.is-on::before { background: var(--tab-war); border-color: var(--tab-war-line); --p-war: var(--p-tab-war); }
 
 /* правка порядка: ярлычок снят с листа, все вкладки — отдельные плитки, их и двигают */
 html:root .sheet .tabbar.is-edit .tab.tab::before {

@@ -4,6 +4,8 @@
 // преимуществом, пока действует»). Код: engine/ui/sheet.js (ctx.play, advAuto), engine/ui/tabs/parts.js (modeRefresh).
 //  — выбрал «Преимущество», бросил — ряд режима сам встал на «Обычный», следующий бросок обычный; с помехой так же;
 //  — так во всех окнах, где есть этот ряд: левая шторка, окно броска с листа, карточка атаки;
+//  — выбрали и закрыли окно, не бросив, — выбора больше нет: на броски из других окон он не переходит (Алексей
+//    2027-01-02: «Помеха» из «Огненного снаряда» осталась и стояла «с помехой» у Харизмы);
 //  — помеха от состояния (отравлен) держится, пока состояние действует: это считает ядро, рука тут ни при чём.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -96,26 +98,9 @@ test('левая шторка: режим, выбранный рукой, пос
   await ctx.close();
 });
 
-test('окно броска с листа и карточка атаки: режим на один бросок, слова в шапке окна не отстают', async () => {
-  // режим выбран в левой шторке; «Персонаж» → характеристика: шапка окна говорит «с преимуществом»
-  let o = await open('?tab=char');
-  await openSide(o.page);
-  await o.page.locator('.s2-top .mode-sw-b', { hasText: 'Преимущество' }).click();
-  await closeSide(o.page);
-  await o.page.locator('.p2-abs .p2-cell').first().click();
-  assert.match(await o.page.locator('.drawer .drawer-sub').last().innerText(), /с преимуществом/);
-  let was = (await lastRoll(o.page)).n;
-  await o.page.locator('.drawer .roll').first().click();
-  await o.page.waitForFunction((was) => (/** @type {any} */ (window).APP_SHEET.journal.hero.log || []).length > was, was);
-  assert.equal((await lastRoll(o.page)).d20, 2);
-  assert.doesNotMatch(await o.page.locator('.drawer .drawer-sub').last().innerText(), /с преимуществом/, 'шапка окна не обещает преимущество следующему броску');
-  was = (await lastRoll(o.page)).n;
-  await o.page.locator('.drawer .roll').first().evaluate((b) => /** @type {HTMLElement} */ (b).click());
-  await o.page.waitForFunction((was) => (/** @type {any} */ (window).APP_SHEET.journal.hero.log || []).length > was, was);
-  assert.equal((await lastRoll(o.page)).d20, 1, 'второй бросок обычный');
-  assert.deepEqual(o.errors, []);
-  await o.ctx.close();
-
+test('карточка атаки: режим на один бросок', async () => {
+  let o;
+  let was;
   // карточка атаки: помеха на этот удар, следующая карточка открывается с «Обычный»
   o = await open('?hero=berserk&tab=fight');
   await o.page.locator('.ft-fields .ft-card[data-atk]').first().click();
@@ -148,4 +133,51 @@ test('помеха от состояния держится, пока состо
   }
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+/** Закрыть карточку крестиком. @param {import('playwright').Page} page */
+async function closeCard(page) {
+  await page.locator('.drawer-close').last().click();
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+}
+/** Харизма на «Персонаже»: окно без «с помехой», к20 один. @param {import('playwright').Page} page @param {string} say */
+async function plainCheck(page, say) {
+  await page.locator('.p2-abs .p2-cell').last().click();
+  assert.doesNotMatch(await page.locator('.drawer .drawer-sub').last().innerText(), /помехой|преимуществом/, `${say}: окно характеристики`);
+  const was = (await lastRoll(page)).n;
+  await page.locator('.drawer .roll').first().click();
+  await page.waitForFunction((was) => (/** @type {any} */ (window).APP_SHEET.journal.hero.log || []).length > was, was);
+  assert.equal((await lastRoll(page)).d20, 1, `${say}: проверка обычным броском`);
+}
+
+test('выбрали и закрыли, не бросив: выбор не переходит на другие броски', async () => {
+  for (const word of ['Помеха', 'Преимущество']) {
+    // карточка атаки на «Бое» → характеристика на «Персонаже»
+    const o = await open('?hero=berserk&tab=fight');
+    const card = o.page.locator('.ft-fields .ft-card[data-atk]').first();
+    await card.click();
+    await o.page.locator('.drawer [data-modes="adv"] .mode-sw-b', { hasText: word }).click();
+    assert.equal(await o.page.locator('.drawer [data-modes="adv"] .mode-sw-b.is-on').count(), 1, 'в своей карточке выбор горит');
+    await closeCard(o.page);
+    await card.click();
+    assert.equal(await o.page.locator('.drawer [data-modes="adv"] .mode-sw-b.is-on').count(), 0, 'та же карточка открыта заново: обычный бросок');
+    await o.page.locator('.drawer [data-modes="adv"] .mode-sw-b', { hasText: word }).click();
+    await closeCard(o.page);
+    await o.page.locator('.tabbar button', { hasText: 'Персонаж' }).click();
+    await plainCheck(o.page, `${word} из карточки атаки`);
+    assert.deepEqual(o.errors, []);
+    await o.ctx.close();
+  }
+  // левая шторка → характеристика; сама шторка открывается снова без выбора
+  const o = await open('?tab=char');
+  await openSide(o.page);
+  await o.page.locator('.s2-top .mode-sw-b', { hasText: 'Помеха' }).click();
+  await closeSide(o.page);
+  await openSide(o.page);
+  assert.equal(await o.page.locator('.s2-top .mode-sw-b.is-on').count(), 0);
+  await o.page.locator('.s2-top .mode-sw-b', { hasText: 'Помеха' }).click();
+  await closeSide(o.page);
+  await plainCheck(o.page, 'Помеха из левой шторки');
+  assert.deepEqual(o.errors, []);
+  await o.ctx.close();
 });

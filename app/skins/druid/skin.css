@@ -9,6 +9,21 @@
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
 .lk-druid {
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  --live-cut: none;
+  --live-bed: none;
+  --live-rim: 0 0 0 transparent;
+  --live-lift: 2;
+  --live-spot: .45;
+  --live-edge: 0 0 0 transparent;
+  --live-mask: url('../../skins/druid/img/live.webp') center / 100% 100% no-repeat;
+  --live-glass: url('../../skins/druid/img/live-wall.webp') center / 100% 100% no-repeat;
+  --live-mask-b: url('../../skins/druid/img/live-b.webp') center / 100% 100% no-repeat;
+  --live-glass-b: url('../../skins/druid/img/live-wall-b.webp') center / 100% 100% no-repeat;
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   --t-ink: 235, 231, 223;
   --t-gold: 231, 219, 192;
   --t-gold-61: 152, 127, 70;
@@ -304,10 +319,6 @@
   --p-win: url('../../skins/druid/img/win.webp') 62 / 15px / 5px;
   --drawer-flat: rgb(9, 23, 21);
   --m-stick: linear-gradient(transparent, rgb(9, 23, 21) 8px);
-  --live-cut: inset(0);
-  --live-mask: url('../../skins/druid/img/live-stone.webp') center / 100% 100% no-repeat;
-  --live-bed: none;
-  --live-rim: 0 0 0 transparent;
   --spot-line: transparent;
   --num-line: transparent;
   --under: none;
@@ -315,7 +326,7 @@
   --m-card-on: none;
   --m-tile-rolled: none;
   --p-card: url('../../skins/druid/img/stone.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
-  --p-card-act: url('../../skins/druid/img/stone.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
+  --p-card-act: url('../../skins/druid/img/stone-act.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
   --p-card-bon: url('../../skins/druid/img/stone-bon.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
   --p-card-rea: url('../../skins/druid/img/stone-rea.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
   --p-card-on: url('../../skins/druid/img/stone-on.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
@@ -543,12 +554,13 @@
   --p-line: url('../../skins/druid/img/line.webp') 0 0 0 45 fill / 0 0 0 15px / 7.5px 0;
   --m-steps: url('../../skins/druid/img/fill-bar.webp') 50% / 100% 130% no-repeat;
   --m-bar-hp: url('../../skins/druid/img/blood.webp') 50% / 100% 118% no-repeat;
-  --p-box: url('../../skins/druid/img/box.webp') 20 / 6.7px / 1px;
+  --p-box: url('../../skins/druid/img/box.webp') 20 / 6.7px / 1px; --p-box-act: url('../../skins/druid/img/box-act.webp') 20 / 6.7px / 1px;
   --p-box-bon: url('../../skins/druid/img/box-bon.webp') 20 / 6.7px / 1px;
   --p-box-rea: url('../../skins/druid/img/box-rea.webp') 20 / 6.7px / 1px;
   --art-roll: url('../../skins/druid/img/root.webp');
   --p-total: url('../../skins/druid/img/peb-on.webp') 0 fill / 0 / 16px 42px 3px;
-  --tab-war: radial-gradient(60% 52% at 50% 50%, rgba(190, 44, 40, .5), transparent);
+  --tab-war: none; --m-tab-war-leaf: none; --tab-war-leaf-line: transparent; --tab-war-rest: brightness(.72);
+  --p-tab-war: url('../../skins/druid/img/tab-war.webp') 40 62 44 fill / 14px 20px 14px / 2px 1px 4px;
   --tab-war-line: transparent;
   --m-roll-light: radial-gradient(closest-side, rgba(90, 200, 156, .2), rgba(60, 150, 116, .07) 55%, transparent);
   --c-total-crit: rgb(255, 214, 130);

@@ -304,6 +304,13 @@ html:root body .mode-sw[data-modes='adv'] .mode-sw-k { width: calc((100% - 6px) 
 html:root body .mode-sw[data-modes='adv'] .mode-sw-k.is-adv { width: calc((100% - 6px) * .6); transform: translateX(66.667%); }
 html:root body .mode-sw[data-modes='adv'] .mode-sw-b { padding: 2px; font-size: 13px; }
 .mode-sw[data-modes='adv'] .mode-sw-n { white-space: nowrap; }
+/* место есть: половины равны. Узко (левая шторка): длинному слову больше */
+.mode-sw[data-modes='adv'] { container-type: inline-size; }
+@container (min-width: 250px) {
+  html:root body .mode-sw[data-modes='adv'] .mode-sw-r { grid-template-columns: 1fr 1fr; }
+  html:root body .mode-sw[data-modes='adv'] .mode-sw-k.mode-sw-k { width: calc((100% - 6px) / 2); }
+  html:root body .mode-sw[data-modes='adv'] .mode-sw-k.mode-sw-k.is-adv { transform: translateX(100%); }
+}
 .mode-sw[data-modes='adv'] .mode-sw-by { padding: 0 6px; box-sizing: border-box; }
 
 /* ВКЛАДКИ ЛИСТА (leaf-tabs.js): полоса темнее листа, открытая — из материала листа (--tb-page), край листа обходит её */

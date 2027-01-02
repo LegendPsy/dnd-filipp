@@ -25,7 +25,7 @@
   --t-amber-72: 231, 138, 95; --t-amber-76: 240, 152, 107; --t-amber-77: 233, 161, 92; --t-amber-78: 255, 154, 78; --t-amber-78b: 255, 154, 98; --t-amber-80: 232, 176, 138;
   --t-amber-88: 255, 201, 166;
   --t-red-39: 255, 222, 200; --t-red-47: 122, 76, 60; --t-red-65: 224, 99, 90; --t-red-71: 232, 128, 108; --t-red-73: 229, 139, 128;
-  --t-red-75: 238, 147, 132; --t-red-78: 231, 162, 154; --t-red-79: 240, 163, 148; --t-red-79c: 255, 154, 143; --t-red-79d: 255, 159, 134;
+  --t-red-75: 238, 147, 132; --t-red-78: 231, 162, 154; --t-red-79: 240, 163, 148; --t-red-79d: 255, 159, 134;
   --t-red-83: 240, 185, 168;
   --t-violet-45: 91, 80, 103; --t-violet-51: 111, 97, 120; --t-violet-52: 106, 104, 120; --t-violet-67: 176, 107, 255; --t-violet-72: 167, 159, 179; --t-violet-76: 185, 168, 214;
   --t-violet-81: 205, 178, 240; --t-violet-86: 217, 200, 255; --t-violet-98: 251, 248, 255;
@@ -140,7 +140,7 @@
   --groove-bg: linear-gradient(180deg, rgba(0, 0, 0, .44), rgba(0, 0, 0, .24)); --groove-in: rgba(0, 0, 0, .75); /* углубление: дно и тень кромки */
   /* НАРИСОВАННЫЕ ДЕТАЛИ: скин с готовыми рисунками кладёт их поверх, у «Огранки» их нет. --p-*: рамка-картинка (border-image, места не занимает), --art-*: рисунок знака, --vec-*: 0 прячет знак, нарисованный кодом */
   /* рамы деталей рисунком (border-image), none: линия кода. Плитка по цене хода, выбранная, свободное место, число, поле, желобок и пластинка, нижний ряд, метка, поле «Боя», полоска, мелкие знаки */
-  --p-card: none; --p-card-act: none; --p-card-bon: none; --p-card-rea: none; --p-warn: none; --p-card-on: none; --p-free: none; --p-num: none; --p-num-on: none; --p-fld: none; --p-groove: none; --p-now: none; --p-half: none; --p-half-dis: none; --p-half-adv: none; --p-foot: none; --p-foot-on: none; --p-foot-off: none; --p-foot-mid: var(--p-foot); --p-tag: none; --p-box: none; --p-box-bon: none; --p-box-rea: none; --p-tube: none; --p-step: none; --p-step-off: none; --p-start: none; --p-i: none; --p-adv: none; --p-dis: none; --p-face: none; --p-gem: none; --p-gem-off: none; --p-lamp0: none; --p-lamp1: none; --p-go: none; --p-back: none; --p-i-must: none; --p-pr0: none; --p-pr1: none; --p-prh: none; --p-sv0: none; --p-sv1: none; --p-nd0: none; --p-nd1: none; --p-dp0: none; --p-dp1: none; --p-dp2: none; --p-chev: none; --p-lvl: none; --p-lvl-on: none;
+  --p-card: none; --p-card-act: none; --p-card-bon: none; --p-card-rea: none; --p-warn: none; --p-card-on: none; --p-free: none; --p-num: none; --p-num-on: none; --p-fld: none; --p-groove: none; --p-now: none; --p-half: none; --p-half-dis: none; --p-half-adv: none; --p-foot: none; --p-foot-on: none; --p-foot-off: none; --p-foot-mid: var(--p-foot); --p-tag: none; --p-box: none; --p-box-act: none; --p-box-bon: none; --p-box-rea: none; --p-tube: none; --p-step: none; --p-step-off: none; --p-start: none; --p-i: none; --p-adv: none; --p-dis: none; --p-face: none; --p-gem: none; --p-gem-off: none; --p-lamp0: none; --p-lamp1: none; --p-go: none; --p-back: none; --p-i-must: none; --p-pr0: none; --p-pr1: none; --p-prh: none; --p-sv0: none; --p-sv1: none; --p-nd0: none; --p-nd1: none; --p-dp0: none; --p-dp1: none; --p-dp2: none; --p-chev: none; --p-lvl: none; --p-lvl-on: none;
   --art-start: none; --art-gun-fire: none; --art-gun-force: none; --art-gun-ward: none; --art-stone: none; --art-pt1: none; --art-pt2: none; --art-flask: none; --art-done: none; --c-i: initial; --c-chev: initial; --sv-cut: initial; --flask-in: initial; --m-tick: initial; --m-sv0: initial; --dp-cut: initial; --vec-x: 1;
   --p-ab-1: none; --p-ab-2: none; --p-ab-3: none; --p-ab-4: none; --p-ab-5: none; --p-ab-6: none; --ab-on-look: none; /* шесть характеристик; вид выбранной */
   --m-ab-ring: none; --ring-room: 0px; --ring-in: 0px; --ring-out: 0px; --p-ring-1: var(--p-ab-1); --p-ring-2: var(--p-ab-2); --p-ring-3: var(--p-ab-3); --p-ring-4: var(--p-ab-4); --p-ring-5: var(--p-ab-5); --p-ring-6: var(--p-ab-6); /* один рисунок под всеми шестью характеристиками и место для него */
@@ -152,7 +152,9 @@
   --art-ic-dm: none; --art-ic-die: none; --art-ic-page: none; --art-ic-rules: none; --art-ic-search: none; --vec-ic: 1; --cls-fan: 18px; /* знаки дверей и знак класса; ширина знака класса на «Бое» */
   --art-cls-barbarian: none; --art-cls-bard: none; --art-cls-cleric: none; --art-cls-druid: none; --art-cls-fighter: none; --art-cls-monk: none; --art-cls-paladin: none; --art-cls-ranger: none; --art-cls-rogue: none; --art-cls-sorcerer: none; --art-cls-warlock: none; --art-cls-wizard: none; --art-cls-artificer: none;
   --art-signs: none; --art-figures: none; --art-res: url('../../skins/cut/img/res.webp'); --art-marks: url('../../skins/cut/img/marks.webp'); --vec-art: 1; --art-tint: initial; --art-mask: initial; /* все знаки одним рисунком: три картинки с клетками (sign-cells.js); 0 прячет рисунок кода; краска, маска и заливка под рисунком, запасы у всех одни */
-  --live-cut: none; --live-mask: none; --live-bed: initial; --live-rim: initial; --spot-line: initial; --under: initial; --on-ring: initial; /* --under: подкраска кода под рамой кнопки нижнего ряда, поля «Боя» и выбранной плитки, `none` убирает её, когда рама не прямоугольник; включённая плитка: форма, по которой обрезано живое вещество, подложка и кромка под ним; --spot-line: обводка плитки, из которой открыто окно */
+  --live-glass: linear-gradient(rgba(var(--s-white), .13), rgba(var(--s-white), .02) 38%, transparent 60%), var(--lv-frost, none) 0 0 / 48px 48px; --live-glass-b: var(--live-glass);
+  --live-edge: inset 0 1px 0 rgba(var(--l-white), .34), inset 0 0 0 1px rgba(var(--l-white), .1), inset 0 -2px 4px rgba(var(--g-black), .45), inset 0 3px 6px rgba(var(--g-black), .3);
+  --live-cut: none; --live-mask: none; --live-mask-b: none; --live-lift: 1; --live-spot: 1; --live-bed: initial; --live-rim: initial; --spot-line: initial; --under: initial; --on-ring: initial; /* --under: подкраска кода под рамой кнопки нижнего ряда, поля «Боя» и выбранной плитки, `none` убирает её, когда рама не прямоугольник; включённая плитка: форма, по которой обрезано живое вещество, подложка и кромка под ним; --spot-line: обводка плитки, из которой открыто окно */
   /* знак цены хода: краска --m-cost-*, форма --sign-* (у рисунка из файла — none), доля монеты --sign-coin. Один на монеты «Боя», монеты правой шторки и заголовки */
   --sign-act: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --sign-bon: polygon(50% 4%, 100% 96%, 0 96%); --sign-rea: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); --sign-coin: 38%;
   --slot-form: 2.5px; /* скругление ячейки */
@@ -243,10 +245,8 @@
   --cost-act: var(--c-gem, rgb(var(--t-gold)));
   --cost-bon: rgb(var(--t-amber-77));
   --cost-rea: rgb(var(--t-violet-67)); --mk-react: rgb(196, 147, 255); /* слово «реакцией» в описании: цвет реакции скина, светлее рамки */
-  --adv-ink: rgb(var(--t-green-84));
   --adv-bg: rgba(var(--s-green-75), .16);
   --adv-line: rgba(var(--l-green-82), .6);
-  --dis-ink: rgb(var(--t-red-79c));
   --dis-bg: rgba(var(--s-red-65d), .16);
   --dis-line: rgba(var(--l-red-71), .6);
   --sm2-line: rgba(var(--l-ink), .15);
@@ -255,7 +255,7 @@
   --tb-line: rgba(var(--l-gold), .24);
   /* открытая вкладка внизу: чем залита, край, углы. Рисунок края: в середине ряда, у левого края, у правого, на планшете */
   --tab-fill: var(--tb-page); --tab-line: var(--tb-line); --tab-ear: 1; --tab-r: 0 0 16px 16px; --tab-rp: 0 0 16px 16px; --tab-rs: 14px 0 0 14px; --tab-port: -9px; --tab-side: -1px;
-  --tab-war: linear-gradient(180deg, var(--tb-page) 2px, rgb(var(--s-red-41)) 16px, rgb(var(--s-red-33))); --tab-war-line: rgba(var(--l-red-77), .6);
+  --tab-war: linear-gradient(180deg, var(--tb-page) 2px, rgb(var(--s-red-41)) 16px, rgb(var(--s-red-33))); --tab-war-line: rgba(var(--l-red-77), .6); --tab-war-leaf-line: rgba(var(--l-red-77), .6); --tab-war-rest: none; --p-tab-war: initial;
   --tab-well: rgb(var(--s-night-17)); --leaf-fill: linear-gradient(180deg, var(--tb-page), color-mix(in srgb, var(--tb-page) 88%, rgb(var(--s-white)))); --leaf-ring: inset 0 -1px 0 var(--c-line-strong), inset 1px 0 0 var(--tb-line), inset -1px 0 0 var(--tb-line); --m-leaf-foot: none; --p-leaf: none; --p-leaf-l: none; --p-leaf-r: none; /* ленты внизу шторки */
   --p-tab: none; --p-tab-l: none; --p-tab-r: none; --p-tab-w: none;
   /* край листа рисунком: низ отрезками вокруг открытой вкладки; прут для листа с боковыми закладками (0: тонкая линия) */

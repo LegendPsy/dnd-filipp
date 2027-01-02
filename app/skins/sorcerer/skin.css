@@ -9,6 +9,25 @@
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
 .lk-sorcerer {
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  --live-cut: none;
+  --live-bed: none;
+  --live-rim: 0 0 0 transparent;
+  --live-lift: 2.6;
+  --live-spot: .45;
+  --live-edge: 0 0 0 transparent;
+  --live-mask: url('../../skins/sorcerer/img/live.webp') center / 100% 100% no-repeat;
+  --live-glass: url('../../skins/sorcerer/img/live-wall.webp') center / 100% 100% no-repeat;
+  --live-mask-b: url('../../skins/sorcerer/img/live-b.webp') center / 100% 100% no-repeat;
+  --live-glass-b: url('../../skins/sorcerer/img/live-wall-b.webp') center / 100% 100% no-repeat;
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   --t-ink: 232, 231, 239;
   --t-gold: 234, 218, 190;
   --t-gold-61: 164, 123, 52;
@@ -289,7 +308,8 @@
   --tab-rs: 0;
   --tab-port: 0px;
   --tab-side: 4px;
-  --tab-war: radial-gradient(60% 52% at 50% 50%, rgba(220, 40, 50, .62), transparent);
+  --tab-war: none; --m-tab-war-leaf: none; --tab-war-leaf-line: transparent; --tab-war-rest: brightness(.72);
+  --p-tab-war: url('../../skins/sorcerer/img/tab-war.webp') 0 fill / 0 / 0 5px 2px;
   --tab-war-line: transparent;
   --tab-well: linear-gradient(180deg, rgba(5, 6, 13, .30), rgba(5, 6, 13, .62));
   --leaf-fill: none;
@@ -315,9 +335,6 @@
   --go-gold-light: 0 0 0 transparent;
   --m-main-gold: none;
   --k-jade-ink: rgb(255, 242, 228);
-  --live-cut: polygon(4px 13px, 13px 4px, calc(100% - 13px) 4px, calc(100% - 4px) 13px, calc(100% - 4px) calc(100% - 14px), calc(100% - 13px) calc(100% - 5px), 13px calc(100% - 5px), 4px calc(100% - 14px));
-  --live-bed: none;
-  --live-rim: 0 0 0 transparent;
   --spot-line: transparent;
   --mono-ink: .8;
   --pic-low: .1em;
@@ -422,6 +439,7 @@
   --p-foot-off: url('../../skins/sorcerer/img/foot-off.webp') 57 57 fill / 19px 19px / 0 2px;
   --p-tag: url('../../skins/sorcerer/img/tag.webp') 24 30 fill / 8px 10px / 1px 2px;
   --p-box: url('../../skins/sorcerer/img/box.webp') 72 90 / 19.2px 24px / 2px;
+  --p-box-act: url('../../skins/sorcerer/img/box-act.webp') 72 90 / 19.2px 24px / 2px;
   --p-box-bon: url('../../skins/sorcerer/img/box-bon.webp') 72 90 / 19.2px 24px / 2px;
   --p-box-rea: url('../../skins/sorcerer/img/box-rea.webp') 72 90 / 19.2px 24px / 2px;
   --p-tube: url('../../skins/sorcerer/img/tube.webp') 21 36 fill / 7px 12px / 3px 4px;
