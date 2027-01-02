@@ -40,6 +40,19 @@ const TILE_WORDS = 34;
 /** Слово для поиска: без регистра, «ё» как «е». @param {string} s */
 const plain = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
 
+/** Похожи ли слова: одна описка на 4–7 букв, две на длинных; начало слова тоже годится. @param {string} a набрали @param {string} b слово записи */
+export function near(a, b) {
+  const max = a.length < 4 ? 0 : a.length < 8 ? 1 : 2;
+  if (!max) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return Math.min(...row.slice(Math.max(0, a.length - max))) <= max;
+}
+
 /** Лоток плиток. @param {string} id имя места (place.js) @param {HTMLElement[]} [tiles] */
 export function tray(id, tiles = []) {
   const t = markPlace(el('div', 'pk-tray ft-new'), id);
@@ -221,10 +234,12 @@ export function pickList(id, picks, o = {}) {
     const look = findBox(o.find || 'Найти по названию', (v) => {
       const words = plain(v).split(/\s+/).filter(Boolean);
       let any = false;
+      const exact = picks.some((x) => words.every((w) => plain(x.n).includes(w)));
+      const fits = (/** @type {string} */ n, /** @type {string} */ w) => n.includes(w) || (!exact && n.split(/[^а-яa-z0-9]+/).some((y) => near(w, y)));
       for (const s of secs) {
         let here = 0;
         for (const x of s.mine) {
-          const ok = words.every((w) => plain(x.n).includes(w));
+          const ok = words.every((w) => fits(plain(x.n), w));
           x.el.hidden = !ok;
           if (ok) here += 1;
         }

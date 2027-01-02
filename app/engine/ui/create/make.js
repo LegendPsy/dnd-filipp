@@ -37,6 +37,9 @@ import { closeTop } from '../win-back.js';
 import { enterIsTabbed } from '../tabbed.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
+import { raceGroups } from '../../../texts/ru/create.js';
+import { lookOf, asiWords } from './about.js';
+import { campAllows, campaignOf } from '../../format/allow.js';
 const SEARCH_FROM = 14;
 /** Имя длиннее в плитку не входит. */
 const LONG_NAME = 40;
@@ -322,7 +325,7 @@ export function mountCreate(root, opts) {
   }
 
   /** Книга и страница. @param {ReturnType<typeof aboutOf>} a */
-  const whereOf = (a) => [bookName(a.book), a.page ? `стр. ${a.page}` : ''].filter(Boolean).join(', ');
+  const whereOf = (a) => (a.book ? `Источник описания: книга «${bookName(a.book)}»${a.page ? `, стр. ${a.page}` : ''}` : '');
 
   /** Описание варианта целиком. @param {HTMLElement} box @param {ReturnType<typeof aboutOf>} a */
   function aboutText(box, a) {
@@ -342,11 +345,15 @@ export function mountCreate(root, opts) {
     const multi = q.n > 1;
     const rec = (Array.isArray(q.rec) ? q.rec : [q.rec]).map(idOf);
     const items = q.options.map((/** @type {any} */ o, /** @type {number} */ i) => ({ o, a: aboutOf(known(), d, q, o), i }));
+    if (q.kind === 'race') for (const r of known().races.values()) if (!r.archive && !items.some((/** @type {any} */ x) => x.o.id === r.id)) { const o = { id: r.id, n: r.n, ok: true, out: true }; items.push({ o, a: aboutOf(known(), d, q, o), i: 999 }); }
     const spells = items.some((/** @type {any} */ x) => x.o.lvl !== undefined);
-    const byBook = ['race', 'bg'].includes(q.kind) || (q.kind === 'pick' && items.some((/** @type {any} */ x) => known().feats.get(x.o.id)));
-    if (byBook) items.sort((/** @type {any} */ x, /** @type {any} */ y) => bookRank(x.a.book) - bookRank(y.a.book) || x.i - y.i);
+    const byLook = q.kind === 'race';
+    const byBook = ['bg'].includes(q.kind) || (q.kind === 'pick' && items.some((/** @type {any} */ x) => known().feats.get(x.o.id)));
+    if (byBook) items.sort((/** @type {any} */ x, /** @type {any} */ y) => +(x.a.book !== 'phb') - +(y.a.book !== 'phb') || (x.a.book === 'phb' ? x.i - y.i : x.o.n.localeCompare(y.o.n, 'ru')));
     if (spells) items.sort((/** @type {any} */ x, /** @type {any} */ y) => x.o.lvl - y.o.lvl);
-    const groupOf = (/** @type {any} */ x) => (spells ? lvlTitle(x.o.lvl) : byBook ? bookName(x.a.book) || 'Другие книги'
+    const gi = (x) => raceGroups.findIndex((g) => g[0] === lookOf(x.o.id)[0]);
+    if (byLook) items.sort((x, y) => gi(x) - gi(y) || x.i - y.i);
+    const groupOf = (/** @type {any} */ x) => (x.o.out ? 'Не из этого мира' : byLook ? raceGroups[gi(x)][1] : spells ? lvlTitle(x.o.lvl) : byBook ? (x.a.book === 'phb' ? 'Самые известные' : 'Остальные')
       : q.kind === 'camp' ? CAMP_GROUP[known().campaigns?.get(x.o.id)?.kind] || '' : '');
     const nameOf = (/** @type {any} */ o) => cap(q.kind === 'gear-mode' ? o.n.replace(/ \(.*\)$/, '') : ruDice(o.n));
     const rows = q.kind === 'table' || items.some((/** @type {any} */ x) => nameOf(x.o).length > LONG_NAME);
@@ -379,8 +386,8 @@ export function mountCreate(root, opts) {
       if (!x.o.ok) b.setAttribute('aria-disabled', 'true');
       return { b, x };
     });
-    const pk = pickList(`mk.${q.kind}`, tiles.map(({ b, x }) => ({ el: b, n: x.o.n, g: groupOf(x) })), {
-      rows, findFrom: SEARCH_FROM, groups: [...new Set(items.map(groupOf))].map((g) => ({ key: g, title: g })),
+    const pk = pickList(`mk.${q.kind}`, tiles.map(({ b, x }) => ({ el: b, n: byLook ? `${x.o.n} ${known().races.get(x.o.id).en} ${lookOf(x.o.id)[1]} ${(known().races.get(x.o.id).subs || []).map((s) => s.n).join(' ')} ${x.a.s || ''}` : x.o.n, g: groupOf(x) })), {
+      rows, findFrom: SEARCH_FROM, ...(byLook ? { find: 'Имя или облик: кот, лягушка' } : {}), groups: [...new Set(items.map(groupOf))].sort((a, b) => (a === 'Не из этого мира') - (b === 'Не из этого мира')).map((g) => ({ key: g, title: g, fold: g === 'Не из этого мира' })),
     });
     const listEl = el('div', 'mk-list');
     listEl.setAttribute('role', 'group');
@@ -427,7 +434,7 @@ export function mountCreate(root, opts) {
         return;
       }
       say.replaceChildren(!x ? sayCard({ hint: 'Нажмите на вариант: здесь будет сказано, что он даёт.' })
-        : sayCard({ n: nameOf(x.o), s: [stopWords(x.o), x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
+        : sayCard({ n: nameOf(x.o), ...(byLook ? { facts: asiWords(known().races.get(x.o.id)) } : {}), s: [x.o.out ? 'В этом мире таких обычно нет: берите, если мастер разрешил.' : '', stopWords(x.o), x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
     };
     mark(q);
     fresh = { id: q.id, mark };

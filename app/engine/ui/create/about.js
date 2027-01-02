@@ -4,7 +4,7 @@ import * as D from '../../format/dict.js';
 import { equipName } from '../../create/equip.js';
 import { costShort } from '../words.js';
 import { textsOf } from '../texts.js';
-import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
+import { raceLooks, campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
 
 /** Чьё снаряжение взять в «Свою предысторию»: вещи и деньги набора словами. @param {any} g @param {any} rules */
 function kitWords(g, rules) {
@@ -117,7 +117,7 @@ export function gistOf(rules, d, q, o) {
     }
     case 'class': return classHints[o.id] || '';
     case 'sub': return subHints[o.id] || '';
-    case 'race': return asiWords(rules.races.get(o.id)) || 'прибавка от разновидности';
+    case 'race': return lookOf(o.id)[1] || asiWords(rules.races.get(o.id)) || 'прибавка от разновидности';
     case 'race-sub': return asiWords(rules.races.get(d.race)?.subs?.find((/** @type {any} */ x) => x.id === o.id));
     case 'bg': {
       const g = rules.backgrounds.get(o.id);
@@ -135,3 +135,7 @@ export function gistOf(rules, d, q, o) {
   if (q.kind === 'pick' && !rules.feats.get(o.id)) return tailWords(o.n, aboutOf(rules, d, q, o).s);
   return '';
 }
+
+/** @param {string} id */
+export const lookOf = (id) => raceLooks[id] || raceLooks[id.replace(/-2022$/, '')] || [id.includes('-mark-') ? 'mark' : 'odd', ''];
+export { asiWords };

@@ -4,7 +4,8 @@
 
 /** Миры; у приключения подписью стоит его мир. @type {Record<string, string>} */
 export const campHints = {
-  any: 'видно всё из всех книг',
+  any: 'все книги, все миры',
+  base: 'одна «Книга игрока»',
   fr: 'самый частый мир',
   greyhawk: 'классический',
   eberron: 'магия и машины',
@@ -86,3 +87,7 @@ export const optHints = {
   'gen:roll': 'кубики решают',
   'gen:manual': 'числа назвал мастер',
 };
+
+/** Облик расы: группа и слова. */
+export const raceGroups = [['phb', 'Самые известные'], ['beast', 'Похожи на зверей и птиц'], ['scale', 'Ящеры, змеи, драконы'], ['big', 'Гоблины, орки, великаны'], ['water', 'Из моря'], ['magic', 'Волшебная кровь'], ['odd', 'Механизмы, нежить, слизь'], ['mark', 'С меткой дракона']];
+export const raceLooks = {'dwarf': ['phb', 'коренастый бородач'], 'elf': ['phb', 'острые уши, изящный'], 'halfling': ['phb', 'ростом с ребёнка'], 'human': ['phb', 'обычный человек'], 'human-variant': ['phb', 'человек с чертой'], 'dragonborn': ['phb', 'человек-дракон'], 'gnome': ['phb', 'маленький и любопытный'], 'half-elf': ['phb', 'человек и эльф'], 'half-orc': ['phb', 'человек и орк'], 'tiefling': ['phb', 'рога и хвост'], 'grung': ['beast', 'лягушка'], 'tabaxi': ['beast', 'кошка'], 'kenku': ['beast', 'ворон без крыльев'], 'aarakocra': ['beast', 'птица, летает'], 'owlin': ['beast', 'сова, летает'], 'harengon': ['beast', 'заяц'], 'leonin': ['beast', 'лев'], 'loxodon': ['beast', 'слон'], 'minotaur': ['beast', 'бык'], 'centaur': ['beast', 'наполовину конь'], 'satyr': ['beast', 'козлиные ноги'], 'tortle': ['beast', 'черепаха'], 'giff': ['beast', 'бегемот'], 'hadozee': ['beast', 'обезьяна, планирует'], 'shifter': ['beast', 'наполовину оборотень'], 'thri-kreen': ['beast', 'богомол, четыре руки'], 'lizardfolk': ['scale', 'ящер'], 'kobold': ['scale', 'маленький ящер'], 'yuan-ti-pureblood': ['scale', 'человек-змея'], 'dragonborn-chromatic': ['scale', 'цветной дракон'], 'dragonborn-gem': ['scale', 'самоцветный дракон'], 'dragonborn-metallic': ['scale', 'металлический дракон'], 'dragonborn-draconblood': ['scale', 'древняя кровь'], 'dragonborn-ravenite': ['scale', 'крепкий, без хвоста'], 'goblin': ['big', 'мелкий и ловкий'], 'hobgoblin': ['big', 'воин-гоблин'], 'bugbear': ['big', 'большой и мохнатый'], 'orc': ['big', 'клыки и сила'], 'goliath': ['big', 'горный великан'], 'firbolg': ['big', 'лесной великан'], 'verdan': ['big', 'зелёный, растёт'], 'triton': ['water', 'морской народ'], 'locathah': ['water', 'рыба'], 'simic-hybrid': ['water', 'человек и морской зверь'], 'sea-elf-2022': ['water', 'эльф из моря'], 'aasimar': ['magic', 'небесная кровь'], 'fairy': ['magic', 'крылатая фея'], 'genasi': ['magic', 'стихия в крови'], 'changeling': ['magic', 'меняет лицо'], 'kalashtar': ['magic', 'дух из снов'], 'gith': ['magic', 'странник планов'], 'vedalken': ['magic', 'синяя кожа'], 'kender': ['magic', 'бесстрашный малыш'], 'githyanki': ['magic', 'воин планов'], 'githzerai': ['magic', 'монах планов'], 'eladrin-2022': ['magic', 'эльф времён года'], 'shadar-kai-2022': ['magic', 'эльф тени'], 'duergar-2022': ['magic', 'серый дварф'], 'deep-gnome': ['magic', 'гном подземелий'], 'astral-elf': ['magic', 'эльф среди звёзд'], 'custom-lineage': ['magic', 'придумайте сами'], 'warforged': ['odd', 'живой доспех'], 'autognome': ['odd', 'механический гном'], 'plasmoid': ['odd', 'живая слизь'], 'dhampir': ['odd', 'наполовину вампир'], 'hexblood': ['odd', 'кровь ведьмы'], 'reborn': ['odd', 'вернулся из мёртвых']};
