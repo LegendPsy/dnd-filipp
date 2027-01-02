@@ -540,7 +540,7 @@
   --p-line: url('../../skins/druid/img/line.webp') 0 0 0 45 fill / 0 0 0 15px / 7.5px 0;
   --m-steps: url('../../skins/druid/img/fill-bar.webp') 50% / 100% 130% no-repeat;
   --m-bar-hp: url('../../skins/druid/img/blood.webp') 50% / 100% 118% no-repeat;
-  --p-box: url('../../skins/druid/img/box.webp') 20 / 6.7px / 1px;
+  --p-box: url('../../skins/druid/img/box.webp') 20 / 6.7px / 1px; --p-box-act: url('../../skins/druid/img/box.webp') 20 / 6.7px / 1px;
   --p-box-bon: url('../../skins/druid/img/box-bon.webp') 20 / 6.7px / 1px;
   --p-box-rea: url('../../skins/druid/img/box-rea.webp') 20 / 6.7px / 1px;
   --art-roll: url('../../skins/druid/img/root.webp');

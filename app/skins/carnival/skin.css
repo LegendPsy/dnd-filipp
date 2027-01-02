@@ -383,7 +383,7 @@
   --p-foot-on: url('../../skins/carnival/img/foot-on.webp') 62 64 fill / 20.7px 21.5px / 0 2px; --safe-x-foot-on: 12px; --safe-y-foot-on: 5px;
   --p-foot-off: url('../../skins/carnival/img/foot-off.webp') 62 64 fill / 20.7px 21.5px / 0 2px; --safe-x-foot-off: 12px; --safe-y-foot-off: 5px;
   --p-tag: url('../../skins/carnival/img/tag.webp') 40 17 fill / 13.3px 5.7px / 0 2px; --safe-x-tag: 4px; --safe-y-tag: 2px;
-  --p-box: url('../../skins/carnival/img/rope.webp') 39 39 / 12.9px 12.9px / 1px round; --safe-x-box: 4px; --safe-y-box: 4px;
+  --p-box: url('../../skins/carnival/img/rope.webp') 39 39 / 12.9px 12.9px / 1px round; --p-box-act: url('../../skins/carnival/img/rope.webp') 39 39 / 12.9px 12.9px / 1px round; --safe-x-box: 4px; --safe-y-box: 4px;
   --p-box-bon: url('../../skins/carnival/img/rope-bon.webp') 39 39 / 12.9px 12.9px / 1px round; --safe-x-box-bon: 4px; --safe-y-box-bon: 4px;
   --p-box-rea: url('../../skins/carnival/img/rope-rea.webp') 39 39 / 12.9px 12.9px / 1px round; --safe-x-box-rea: 4px; --safe-y-box-rea: 4px;
   --p-tube: url('../../skins/carnival/img/tube.webp') 13 22 fill / 4.4px 7.3px / 3px 5px;
