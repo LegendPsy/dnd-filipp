@@ -310,9 +310,9 @@ test('характеристики: +1, ещё +1, снова ноль; лишн
 test('второй класс: сначала «Чей уровень?», чего не хватает — словами; настоящая кость записывается числом', async () => {
   const { ctx, page, errors } = await stand(heroAt('sorcerer', 'wild-magic', 5, { multi: true }, { cha: 15 }));
   await openLevel(page);
-  await page.locator('.lv-link', { hasText: 'в другом классе' }).click();
+  await page.locator('.lv-whose').click();
   assert.equal((await levelAt(page)).title, 'Чей 6 уровень?');
-  assert.match(await page.locator('.lv-page').innerText(), /Ваш класс[\s\S]*Чародей\s*5 → 6 уровень[\s\S]*Начать новый[\s\S]*Колдун[\s\S]*Пока нельзя[\s\S]*Волшебник\s*Интеллект 13, у\sвас\s11/);
+  assert.match(await page.locator('.lv-page').innerText(), /Ваш класс[\s\S]*Чародей\s*5 → 6 уровень[\s\S]*Другой класс[\s\S]*Волшебник\s*Интеллект 13, у\sвас\s11/);
   await page.locator('.lv-page [data-id="warlock"]').click();
   await go(page);
   assert.match(await page.locator('.step-h-s').innerText(), /Колдун: 1 уровень класса/);

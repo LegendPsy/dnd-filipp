@@ -99,7 +99,7 @@ export function dress(dir, rules) {
 /** Собрать папку. @param {{ dir?: string, say?: (s: string) => void }} [o] */
 export async function build(o = {}) {
   const dir = o.dir || SHOW_DIR, say = o.say || (() => {});
-  const { pieces, bad, rules } = await gather({ say });
+  const { pieces, bad, rules, odd } = await gather({ say });
   const kinds = sort(pieces);
 
   // повторы значков в одну таблицу: один и тот же рисунок стоит на сотне плиток
@@ -128,6 +128,7 @@ export async function build(o = {}) {
   dress(dir, rules);
   writeFileSync(join(dir, 'data.js'), `// @ts-nocheck\nwindow.SHOW=${JSON.stringify(data).replace(/<\//g, '<\\/')};`);
   writeFileSync(join(dir, 'check.json'), JSON.stringify(kinds.map((k) => [k.code, k.show.map((x) => ({ ...x.true, torn: x.torn }))]))); // для проверки, странице не нужен
+  writeFileSync(join(dir, 'odd.json'), JSON.stringify(odd)); // знаки, о которых скин не знает (signs.js)
   for (const f of ['show.css', 'show.js']) cpSync(new URL('./page/' + f, import.meta.url), join(dir, f));
   cpSync(new URL('./page/index.html', import.meta.url), join(dir, 'index.html'));
   return { data, kinds, bad, dir };

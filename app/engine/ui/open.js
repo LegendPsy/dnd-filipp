@@ -77,7 +77,7 @@ export function openMake(root, party) {
   let kept = 'весь';
   const rules = makeTables().of({});
   mountCreate(root, {
-    rules, desks: desksOf(localStorage, rules),
+    rules, desks: desksOf(rules),
     quick,
     saved,
     onSave: (x) => { kept = keep(x); },
