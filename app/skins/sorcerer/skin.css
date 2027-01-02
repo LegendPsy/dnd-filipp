@@ -13,13 +13,17 @@
   --live-cut: none;
   --live-bed: none;
   --live-rim: 0 0 0 transparent;
-  --live-lift: 2;
+  --live-lift: 2.6;
   --live-spot: .45;
   --live-edge: 0 0 0 transparent;
   --live-mask: url('../../skins/sorcerer/img/live.webp') center / 100% 100% no-repeat;
   --live-glass: url('../../skins/sorcerer/img/live-wall.webp') center / 100% 100% no-repeat;
   --live-mask-b: url('../../skins/sorcerer/img/live-b.webp') center / 100% 100% no-repeat;
   --live-glass-b: url('../../skins/sorcerer/img/live-wall-b.webp') center / 100% 100% no-repeat;
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
