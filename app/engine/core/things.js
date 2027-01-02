@@ -5,7 +5,7 @@
 import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
 import { castOf, walkHero } from '../format/hero.js';
-import { onList } from '../format/allow.js';
+import { onList, tableOf } from '../format/allow.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -544,26 +544,39 @@ export function inspSet(c, cmd) {
 function used(c, house) {
   const before = new Report(), after = new Report();
   walkHero(c.h, c.rules, before);
-  walkHero({ ...c.h, house }, c.rules, after);
+  const next = { ...c.h, house };
+  walkHero(next, tableOf(c.rules, next), after);
   return after.errs.some((e) => !before.errs.includes(e));
 }
 
 /**
- * house.set {opt|rule, on}: правило мастера включено или выключено (черты, мультикласс, средние хиты, вдохновение-переброс).
+ * Домашние правила после одного решения; черновик создания (create.js) решает так же.
+ * @param {any} hero @param {'opt'|'rules'} kind @param {string} k @param {boolean} on @param {import('../format/allow.js').Tables} [table]
+ */
+export function houseWith(hero, kind, k, on, table) {
+  // «Дополнительные умения классов» записаны по-старому одной отметкой вместе с заменами: разделить, чтобы снять только замены
+  const split = k === 'swaps' && !on && hero.house?.opt?.tce && table;
+  /** @type {any} */
+  const house = { ...((split ? split.set(hero, { k: 'book:tce/cf', v: 'yes' }) : hero.house) || {}) };
+  const part = { ...(house[kind] || {}) };
+  if (on) part[k] = true;
+  else delete part[k];
+  if (Object.keys(part).length) house[kind] = part;
+  else delete house[kind];
+  return { house, split: !!split };
+}
+
+/**
+ * house.set {opt|rule, on}: домашнее правило включено или выключено (черты, мультикласс, средние хиты, вдохновение-переброс).
  * Выключить можно, только если герой без него остаётся верным: иначе общая проверка героя откажет.
  * @param {Ctx} c @param {any} cmd
  */
 export function houseSet(c, cmd) {
-  const [kind, k] = cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null];
+  const [kind, k] = /** @type {['opt'|'rules'|null, any]} */ (cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null]);
   if (!kind) c.no('bad', 'Выберите правило из списка');
   const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
   if (!Object.hasOwn(dict, k)) c.no('bad', 'Такого правила нет');
-  const house = { ...(c.h.house || {}) };
-  const part = { ...(house[kind] || {}) };
-  if (cmd.on) part[k] = true;
-  else delete part[k];
-  if (Object.keys(part).length) house[kind] = part;
-  else delete house[kind];
+  const { house, split } = houseWith(c.h, kind, k, !!cmd.on, c.rules.table);
   // правилом уже пользуются (взят второй класс, черта): выключить — значит сломать взятое. Говорим, что сделать
   if (!cmd.on && used(c, house)) {
     const two = k === 'multi' ? [...new Set(c.h.build.lv.map((/** @type {any} */ e) => c.rules.classes.get(e.cls)?.n || e.cls))] : [];
@@ -572,6 +585,7 @@ export function houseSet(c, cmd) {
   }
   if (Object.keys(house).length) c.h.house = house;
   else delete c.h.house;
+  if (split) { c.rules = tableOf(c.rules, c.h); c._subst = null; }
   c.dirty();
   c.emit('house', { k: `${kind}.${k}`, on: !!cmd.on });
 }

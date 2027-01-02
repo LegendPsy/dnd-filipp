@@ -10,6 +10,8 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { R24, TIED } from '../../rules/2024/index.js';
 import { KINDS, makeTables, tableKey, tableRules } from '../../rules/table.js';
 import { checkRules } from '../../engine/format/check.js';
+import { TABLE_WORDS } from '../../texts/ru/table.js';
+import { tableWords } from '../../tools/ledger-2024.js';
 import { mayTake, offered, onList, wasOnList } from '../../engine/format/allow.js';
 
 const T = makeTables();
@@ -137,6 +139,27 @@ test('справочник знает, что бывает разного год
   assert.deepEqual([...l.years].sort(), [...YEARS].sort());
   assert.ok(l.books.tce.cf > 30 && l.books.tce.spell > 15, JSON.stringify(l.books.tce));
   assert.equal(l.books.undefined, undefined);
+});
+
+test('экрану: вещи с именами, годы, решения; слова «чем отличается» те же, что в ведомости', () => {
+  assert.deepEqual(T.years('feat:lucky'), ['2014', '2024']);
+  assert.deepEqual(T.years('feat:alert-xxx'), []);
+  assert.equal(T.item('sub:wild-magic')?.n, 'Дикая магия');
+  assert.deepEqual(T.refs('rule:longRest'), ['rule:long']);
+  const tce = T.items({ book: 'tce' });
+  assert.equal(tce.length, Object.values(T.list().books.tce).reduce((a, b) => a + b, 0), 'список и счёт книги сходятся');
+  assert.ok(tce.every((i) => i.n && T.can(i.k, 'no')), 'о каждой вещи из списка можно решить');
+  assert.deepEqual(Object.keys(TABLE_WORDS), T.list().years);
+  const file = readFileSync(fileURLToPath(new URL('../../texts/ru/table.js', import.meta.url)), 'utf8');
+  assert.equal(file, tableWords(T.list().years), 'соберите заново: node tools/ledger-2024.js words');
+});
+
+test('вдохновение-переброс, включённое по-старому домашним правилом, — решение о вдохновении: видно и снимается', () => {
+  const h = { edition: '2014', house: { rules: { insp_any: true, feet: true } } };
+  assert.equal(T.now(h, 'rule:insp'), '2024');
+  assert.deepEqual(T.said(h), { 'rule:insp': '2024' });
+  assert.deepEqual(T.set(h, { k: 'rule:insp', v: '2014' }), { rules: { feet: true } });
+  assert.deepEqual(T.set(h, { k: '*' }), { rules: { feet: true } });
 });
 
 test('год и книги знает только rules/: в engine/ нет ни года, ни книги в условии', () => {

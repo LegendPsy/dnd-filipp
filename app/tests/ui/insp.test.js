@@ -94,9 +94,12 @@ test('по книге: «Бросить с вдохновением» — сле
   await page.click('.who');
   await drawer(page, 'Путь героя');
   await page.click('[data-rules]');
-  await drawer(page, 'Правила мастера');
-  await page.click('.gr-rule:has-text("Вдохновение")');
-  await drawer(page, 'Правила мастера');
+  await drawer(page, 'Правила стола');
+  await page.click('.drawer.is-in:not(.is-behind) .pk-row[data-sect="rule"]');
+  await drawer(page, 'Общие правила');
+  await page.click('.drawer.is-in:not(.is-behind) .pk-row[data-key="rule:insp"]');
+  await drawer(page, 'Вдохновение');
+  await page.click('.drawer.is-in:not(.is-behind) [data-mode="2014"]');
   await page.click('.drawer-close');
   await page.waitForTimeout(350);
   await give(page);
