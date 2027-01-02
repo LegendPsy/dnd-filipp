@@ -180,6 +180,8 @@ html:root body .num-t.is-under { border-color: color-mix(in srgb, var(--mk-dis) 
 .num-was { font-size: .84em; color: var(--c-ink-soft); }
 .num-arr { font: 400 max(.72em, 11px)/1 var(--f-text); color: var(--c-ink-soft); }
 .num-v .is-up, .num-m.is-up { color: var(--mk-adv); }
+/* на плитке характеристики зелёный свой: у «Карнавала» она из светлой бумаги, и общий светлый на ней не читался */
+.num-t.is-ab > .num-v :is(.num-n, .num-m).is-up { color: var(--c-ab-adv, var(--mk-adv)); }
 .num-v .is-low { color: var(--mk-dis); }
 /* знак владения: кружок у навыка, щиток у спасброска; двойной бонус — в кольце */
 .num-l > .prof { width: 8px; height: 8px; border-width: 1.2px; }
