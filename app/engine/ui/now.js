@@ -234,7 +234,8 @@ export function nowList(ctx) {
   if (f) {
     out.push({
       key: 'form', grp: 'good', n: f.n, ic: 'on-g-move', gist: 'облик', left: leftText(ctx).replace('осталось ', ''),
-      what: 'Вы в облике: хиты, класс доспеха и атаки этого существа. Хиты облика кончатся — вернётесь в свой.',
+      what: !f.hp.own ? 'Вы в облике: хиты, класс доспеха и атаки этого существа. Хиты облика кончатся — вернётесь в свой.'
+        : `Вы в облике: класс доспеха и атаки этого существа, хиты ваши${ctx.rules.spells.get(f.via)?.form?.thp === 'out' ? '. Временные хиты кончатся — вернётесь в свой' : ''}.`,
       facts: ['облик', leftText(ctx)].filter(Boolean), acts: [takeOff(ctx)],
     });
   }

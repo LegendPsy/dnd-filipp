@@ -21,7 +21,7 @@ import { itemName } from './item-name.js';
 import { stopsTaken, tableOf, works } from '../format/allow.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
-import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
+import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, hpIn, lookOf } from './forms.js';
 import { NO_MOVE, poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
 import { offIdle, typeBy } from './item-off.js';
@@ -599,7 +599,7 @@ export function derive(hero, rulesIn, opt = {}) {
   };
 
   // хиты как условие («хиты не больше половины») проверяются, когда максимум уже известен
-  const hpNow = st.form ? st.form.hp : st.hp;
+  const hpNow = hpIn(st);
   /** @param {Entry} e */
   const hpOk = (e) => e.hp.every((raw) => {
     const t = parseToken(raw);
@@ -839,7 +839,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const hp = home ? home.hp : { max: hpMaxNow, cur: st.hp?.cur ?? hpMaxNow, temp: st.hp?.temp ?? 0 };
   // истощение 4 делит вдвое максимум хитов того тела, в котором герой сейчас
   const less = hpMul.filter((e) => e.src?.kind === 'cond').reduce((s, e) => s * val(e), 1);
-  const formHp = body0 ? Math.max(1, Math.floor((body0.c.hpAvg ?? avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id }))) * less)) : 0;
+  // хиты в облике остались свои (form.thp: 'own' | 'out'): максимум тоже свой
+  const formHp = !body0 ? 0 : home && !st.form.hp ? home.hp.max : Math.max(1, Math.floor((body0.c.hpAvg ?? avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id }))) * less));
   if (body0) hpMaxNow = formHp;
 
   // ——— скорость, чувства ———
@@ -2001,7 +2002,7 @@ export function derive(hero, rulesIn, opt = {}) {
   if (st.form) {
     sheet.form = body0 ? {
       id: body0.c.id, n: body0.c.n, via: st.form.via, size: body0.c.size, kind: body0.kind,
-      ac: sheet.ac, hp: { max: formHp, cur: st.form.hp?.cur ?? formHp, temp: st.form.hp?.temp ?? 0 },
+      ac: sheet.ac, hp: { max: formHp, cur: hpIn(st)?.cur ?? formHp, temp: hpIn(st)?.temp ?? 0, ...(st.form.hp ? {} : { own: true }) },
       speed, scores, mod, saves, skills, checks, senses, passive: { ...sheet.passive },
       ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf, rc: st.form.rc || [] }),
       res: body0.c.res ?? [], imm: body0.c.imm ?? [], vuln: body0.c.vuln ?? [], cimm: body0.c.cimm ?? [],

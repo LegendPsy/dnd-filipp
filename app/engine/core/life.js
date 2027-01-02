@@ -16,6 +16,7 @@ import { fitIf } from './when.js';
 import { fitsRoll } from './mods.js';
 import { concPlus } from './rolls.js';
 import { rageSaw } from './rage.js';
+import { hpIn } from './forms.js';
 import { wardTakes } from './ward.js';
 import { itemDrop } from './things.js';
 
@@ -75,6 +76,12 @@ function formGone(c, ids) {
  */
 export function formOff(c, over = 0) {
   const st = c.st;
+  // временные хиты от заклинания облика уходят вместе с ним
+  if (!st.form.hp && st.hp?.temp && st.hp.from === st.form.via) {
+    st.hp.temp = 0;
+    delete st.hp.from;
+    c.emit('hp.temp', { n: 0 });
+  }
   bodyResOff(c, st.form.id);
   if (st.cond) st.cond = st.cond.filter((/** @type {any} */ x) => x.src !== 'look');
   st.form = null;
@@ -311,7 +318,7 @@ export function damage(c, cmd) {
 
   // облик зверя: урон сначала зверю; на 0 — свой облик, лишнее переходит герою
   let rest = n;
-  if (st.form) {
+  if (st.form?.hp) {
     const f = st.form;
     const t = Math.min(f.hp.temp, rest);
     f.hp.temp -= t;
@@ -577,6 +584,12 @@ function hurt(c, n, crit, hit = {}) {
   if (t && !hp.temp) {
     delete hp.from;
     endOn(c, 'temp-out');
+    // облик, который держат его временные хиты (Превращение 2024): кончились они — кончилось заклинание
+    if (st.form && !st.form.hp && formRule(c)?.thp === 'out') {
+      const via = st.form.via;
+      formOff(c);
+      if (st.conc?.id === via) breakConc(c, 'form');
+    }
   }
   const max = c.sheet().hp.max;
   const before = hp.cur ?? max;
@@ -865,8 +878,10 @@ export function heal(c, cmd) {
   healBy(c, cmd.n);
 }
 
-/** Хиты облика — временные хиты (form.thp: Множественное превращение): лечат своё тело, чужие временные их не заменяют. @param {Ctx} c */
-export const formThp = (c) => !!(c.st.form && c.rules.spells.get(c.st.form.via)?.form?.thp);
+/** Запись облика у заклинания, которое его держит. @param {Ctx} c */
+const formRule = (c) => c.st.form && c.rules.spells.get(c.st.form.via)?.form;
+/** Хиты облика — временные хиты (form.thp: true, Множественное превращение): лечат своё тело, чужие временные их не заменяют. @param {Ctx} c */
+export const formThp = (c) => !!c.st.form?.hp && formRule(c)?.thp === true;
 
 /** @param {Ctx} c @param {number} n */
 export function healBy(c, n) {
@@ -874,7 +889,7 @@ export function healBy(c, n) {
   if (st.death?.dead) c.no('dead', 'Герой мёртв: лечение уже не поможет, вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if (n < 0) c.no('bad', 'Лечение — число не меньше 0');
   const sh = c.sheet();
-  if (st.form && sh.form && !sh.form.missing && !formThp(c)) {
+  if (st.form?.hp && sh.form && !sh.form.missing && !formThp(c)) {
     const before = st.form.hp.cur;
     st.form.hp.cur = Math.min(sh.form.hp.max, before + n);
     c.emit('hp.heal', { n: st.form.hp.cur - before });
@@ -909,7 +924,7 @@ export function temp(c, cmd) {
  * @param {Ctx} c @param {boolean|undefined} fresh ответ
  */
 export function askSwap(c, fresh) {
-  if (fresh !== undefined || c.st.form || !(c.st.hp.temp > 0)) return;
+  if (fresh !== undefined || c.st.form?.hp || !(c.st.hp.temp > 0)) return;
   const on = (c.st.act || []).find((/** @type {any} */ a) => a.opts?.self !== false && [].concat(actRec(c.rules, a)?.eff?.end ?? []).includes(/** @type {never} */ ('temp-out')));
   if (!on) return;
   const n = c.rules.spells.get(on.id)?.n || c.rules.acts.get(on.id)?.a?.n || on.id;
@@ -929,12 +944,12 @@ export function tempBy(c, n, from, keep, force) {
     c.out.kept = st.form.hp.cur;
     return;
   }
-  const hp = st.form ? st.form.hp : st.hp;
+  const hp = hpIn(st), own = hp === st.hp;
   if (n > hp.temp || (force && n > 0)) {
     // прежние временные хиты заменены новыми: то, что держалось на них (Доспех Агатиса), кончается (Советы мудреца)
-    if (hp.temp > 0 && !st.form) endOn(c, 'temp-out', keep);
+    if (hp.temp > 0 && own) endOn(c, 'temp-out', keep);
     hp.temp = n;
-    if (from && !st.form) hp.from = from;
+    if (from && own) hp.from = from;
     else delete hp.from;
     c.emit('hp.temp', { n });
   } else c.out.kept = hp.temp;
@@ -977,7 +992,7 @@ export function condAfter(c, before) {
   // максимум хитов меньше (истощение 4): текущие хиты не выше максимума
   const hp = st.hp;
   if (hp && hp.cur > sh.hp.max) hp.cur = sh.hp.max;
-  const fm = st.form ? c.sheet().form : null;
+  const fm = st.form?.hp ? c.sheet().form : null;
   if (fm && !fm.missing && st.form.hp.cur > fm.hp.max) st.form.hp.cur = fm.hp.max;
   // что изменилось в листе целиком (с подразумеваемыми): экрану
   const after = new Set(c.sheet().cond);
@@ -1197,7 +1212,7 @@ function effOver(c, a) {
   // временные хиты, которые живут только вместе с эффектом (Полное безрассудство: до конца Ярости). Эффект, который без них
   // продолжается (Героизм), снимает только свои: hp.from
   const ef = actRec(c.rules, a)?.eff;
-  if (ef?.temp && !st.form && st.hp?.temp && (st.hp.from === a.id || (!st.hp.from && [].concat(ef.end ?? []).includes(/** @type {never} */ ('temp-out'))))) {
+  if (ef?.temp && !st.form?.hp && st.hp?.temp && (st.hp.from === a.id || (!st.hp.from && [].concat(ef.end ?? []).includes(/** @type {never} */ ('temp-out'))))) {
     out.temp = st.hp.temp;
     st.hp.temp = 0;
     delete st.hp.from;
@@ -1255,7 +1270,7 @@ export function endAct(c, a) {
   const exh = actRec(c.rules, a)?.eff?.exh;
   if (exh && !st.death?.dead) exhTo(c, (st.exh || 0) + exh);
   // в сознании при 0 хитов держал этот эффект (Ярость превыше смерти): теперь беспамятство или смерть
-  if (st.hp?.cur === 0 && !st.form && !st.death?.dead && !(st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
+  if (st.hp?.cur === 0 && !st.form?.hp && !st.death?.dead && !(st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
     if ((st.death?.fail ?? 0) >= 3) die(c, 'fails');
     else faint(c);
   }

@@ -74,7 +74,7 @@ const ifDead = (raw) => [].concat(raw.when ?? []).includes(/** @type {never} */ 
 function alive(c) {
   const st = c.st;
   if (st.death?.dead) c.no('dead', 'Герой мёртв: вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
-  if ((st.hp.cur ?? 1) <= 0 && !st.form && !c.sheet().flags.zeroAwake) c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
+  if ((st.hp.cur ?? 1) <= 0 && !st.form?.hp && !c.sheet().flags.zeroAwake) c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
 }
 
 /** Чей это эффект, по имени для отказа: вещь, заклинание или само умение (внутренний номер на экран не выходит). @param {any} rules @param {string} id */
@@ -128,7 +128,7 @@ export function addAct(c, a) {
 /** Вместе с максимумом растут и текущие хиты (eff.grow: Подмога, Пир героев). @param {Ctx} c @param {number} was прежний максимум @param {boolean} [mul] во столько же раз, а не на столько же (Зелье размеров великана) */
 function growHp(c, was, mul) {
   const max = c.sheet().hp.max, up = mul ? Math.floor(c.st.hp.cur * (max / was - 1)) : max - was;
-  if (up > 0 && !c.st.form && !c.st.death?.dead) healBy(c, up);
+  if (up > 0 && !c.st.form?.hp && !c.st.death?.dead) healBy(c, up);
 }
 
 /**
@@ -2466,7 +2466,7 @@ const areaCure = (c, rec) => !!(rec.cure && rec.save && rec.area) && cureList(c.
 /** Сколько хитов может добрать сам герой (в облике — облик); half — только до половины максимума. @param {Ctx} c @param {boolean} [half] */
 function selfRoom(c, half) {
   const st = c.st, sh = c.sheet();
-  const b = st.form && sh.form && !sh.form.missing && !formThp(c) ? { cur: st.form.hp.cur, max: sh.form.hp.max } : { cur: st.hp.cur, max: sh.hp.max };
+  const b = st.form?.hp && sh.form && !sh.form.missing && !formThp(c) ? { cur: st.form.hp.cur, max: sh.form.hp.max } : { cur: st.hp.cur, max: sh.hp.max };
   return (half ? Math.floor(b.max / 2) : b.max) - b.cur;
 }
 
@@ -5305,7 +5305,7 @@ function formPick(c, raw, view, id) {
 function formFull(c) {
   c.dirty();
   const f = c.sheet().form;
-  if (f && !f.missing) c.st.form.hp.cur = Math.min(c.st.form.hp.cur, f.hp.max);
+  if (f && !f.missing && c.st.form.hp) c.st.form.hp.cur = Math.min(c.st.form.hp.cur, f.hp.max);
 }
 
 /** @param {Ctx} c @param {any} raw @param {any} view @param {string} id */
@@ -5314,7 +5314,7 @@ function enterForm(c, raw, view, id) {
   const hp = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
   const hours = view?.form?.hours;
   /** @type {any} */
-  const f = { id, via: raw.id, hp: { cur: hp, temp: 0 } };
+  const f = { id, via: raw.id, ...(raw.form.thp ? {} : { hp: { cur: hp, temp: 0 } }) };
   if (hours) f.left = durText(Math.floor(hours * 3600));
   c.st.form = f;
   bodyResOff(c, id);
@@ -5350,15 +5350,18 @@ export function spellFormPick(c, rec, id, cr, again = false) {
 
 /**
  * again — облик меняют на ходу. У «Изменения формы» хиты нового облика больше нынешних не становятся (PHB, стр. 253).
+ * form.thp 'own' | 'out' — хиты героя остаются при нём, а хиты облика приходят обычными временными, один раз: следующий облик их не даёт.
  * @param {Ctx} c @param {any} rec @param {string} id @param {boolean} [again]
  */
 export function spellFormEnter(c, rec, id, again = false) {
   const x = c.rules.creatures.get(id);
   const full = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
-  const hp = again && rec.form.kind === 'shape' ? Math.min(full, c.st.form.hp.cur) : full;
-  c.st.form = { id, via: rec.id, hp: { cur: hp, temp: 0 }, ...(c.viaAct?.formKind ? { kind: c.viaAct.formKind } : {}) };
+  const own = typeof rec.form.thp === 'string';
+  const hp = again && rec.form.kind === 'shape' ? Math.min(full, c.st.form.hp?.cur ?? full) : full;
+  c.st.form = { id, via: rec.id, ...(own ? {} : { hp: { cur: hp, temp: 0 } }), ...(c.viaAct?.formKind ? { kind: c.viaAct.formKind } : {}) };
   bodyResOff(c, id);
   c.emit('form.in', { creature: id });
+  if (own && !again) tempBy(c, full, rec.id, rec.id);
   formFull(c);
 }
 
@@ -5376,6 +5379,8 @@ export function formLeave(c) {
       breakConc(c, 'drop');
       return;
     }
+    // без концентрации облик кончают ценой хода, если заклинание её назвало (Животные облики: бонусное действие)
+    if (c.rules.spells.get(c.st.form.via).form?.leave) c.spend(c.rules.spells.get(c.st.form.via).form.leave);
     formOff(c);
     return;
   }

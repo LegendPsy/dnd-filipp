@@ -872,8 +872,17 @@ function doPart(r, path, o, ctx) {
     if (s.like !== undefined) ctx.needSpell(r, path + '.summon.like', s.like);
     tags(r, path + '.summon', s.tags);
   }
-  if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours', 'thp'])) {
-    if (o.form.thp !== undefined && o.form.thp !== true) r.add(path + '.form.thp', 'только true');
+  if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours', 'thp', 'body', 'leave'])) {
+    // true — хиты облика сами временные: лечат своё тело, кончились — облик спал (Множественное превращение 2014);
+    // own — хиты остаются свои, а хиты облика приходят обычными временными; out — то же, но без временных облик кончается (Превращение 2024)
+    if (o.form.thp !== undefined && ![true, 'own', 'out'].includes(o.form.thp)) r.add(path + '.form.thp', 'true, own или out');
+    // чем это тело отличается от своего вида (rules.forms.kinds), и какой ценой хода облик снимают без концентрации
+    if (o.form.body !== undefined && shape(r, path + '.form.body', o.form.body, [], ['self', 'mind', 'voice', 'cast'])) {
+      for (const k of ['self', 'mind']) if (o.form.body[k] !== undefined && typeof o.form.body[k] !== 'boolean') r.add(`${path}.form.body.${k}`, 'да или нет');
+      if (o.form.body.voice !== undefined) oneOf(r, path + '.form.body.voice', o.form.body.voice, ['yes', 'no', 'creature'], 'речь облика');
+      if (o.form.body.cast !== undefined) oneOf(r, path + '.form.body.cast', o.form.body.cast, ['yes', 'no'], 'заклинания облика');
+    }
+    if (o.form.leave !== undefined) oneOf(r, path + '.form.leave', o.form.leave, ['action', 'bonus'], 'цена хода');
     // wild — Дикий облик (свой ум); poly — Превращение (всё тело и ум существа, заклинаний нет); shape — Изменение формы (свой ум, заклинания можно)
     oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly', 'shape', 'shapes'], 'вид облика');
     if (shape(r, path + '.form.from', o.form.from, [], ['type', 'only', 'not', 'notSize'])) {
