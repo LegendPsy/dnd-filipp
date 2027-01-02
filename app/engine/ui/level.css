@@ -212,12 +212,12 @@ html:root body .lv-ab.is-full { opacity: .5; }
 .sheet .pt-acts > .go[hidden] { display: none !important; }
 /* узкий телефон: слова в одну строку важнее знака; шрифт шире обычного — в две, высота кнопки от этого не меняется */
 .pt-acts > .go { white-space: nowrap; }
-@media (max-width: 345px) { .pt-acts .lv-go-s { display: none; } .pt-acts > .lv-go { white-space: normal; } }
+@media (max-width: 345px), (min-width: 1240px) and (max-width: 1498px) { .pt-acts .lv-go-s { display: none; } .pt-acts > .lv-go { white-space: normal; } }
 
 /* низкий экран: место нужнее списку */
 @media (max-height: 639px) {
 }
-@media (max-width: 370px) {
+@media (max-width: 370px), (min-width: 1240px) and (max-width: 1598px) {
   .lv-way .st-node { width: 26px; height: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {

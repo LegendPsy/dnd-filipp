@@ -1077,7 +1077,7 @@ html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 /* дорожка шагов (steps.js): слова под кружками, под них оставлено место снизу; плитка слева уступает ей ширину */
 .r2-track { flex: 1 0 auto; box-sizing: border-box; min-width: 118px; max-width: 176px; margin: 0; padding: 0 27px 17px 32px; display: flex; align-items: center; }
 .r2-track.is-many { min-width: 194px; max-width: 210px; }
-@media (max-width: 410px) {
+@media (max-width: 410px), (min-width: 1240px) and (max-width: 1758px) {
   /* три шага на узком телефоне: слово у нынешнего и у последнего, иначе слова касаются друг друга */
   .r2-track.is-many { min-width: 150px; }
   .r2-track.is-many .st-node:not(.is-now):not(:last-child) > .st-n { visibility: hidden; }

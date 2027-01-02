@@ -257,7 +257,12 @@ function fieldsOf(ctx) {
   /** @param {import('../../core/places.js').PlaceList} l */
   // mine — набор выбран для того вида, в каком герой сейчас: у облика он свой, и «Само» возвращает только его
   // широкий экран: места больше, и за выбранным само встаёт остальное; набор, который игрок собрал сам, не трогаем
-  const more = (l) => (wide() && !l.picked ? [...l.items, ...l.all.filter((x) => !l.items.some((y) => y.key === x.key))] : l.items);
+  // компьютер: удары оружием впереди. Заклинания, которые не вошли, всегда лежат в «Умениях и магии», а ударов там нет
+  const more = (l) => {
+    if (!wide() || l.picked) return l.items;
+    const out = [...l.items, ...l.all.filter((x) => !l.items.some((y) => y.key === x.key))];
+    return wide() === 'desk' ? out.sort((x, y) => Number(y.kind === 'atk') - Number(x.kind === 'atk')) : out;
+  };
   /** @param {import('../../core/places.js').PlaceList} l */
   const list = (l) => ({ id: l.id, all: l.all.map(item), items: more(l).map(item), picked: l.picked, mine: ctx.sheet.look ? !!l.mine : l.picked });
   const acts = P.cls.all.map((r) => r.act);
@@ -770,8 +775,8 @@ export function surgeOpen(ctx, ask) {
   const a = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === SURGE_ACT);
   if (!a) return;
   forgetTap();
-  // плитка волны живёт в «Запасах»: карточка выходит из их кнопки
-  const at = [...document.querySelectorAll('.foot-stocks')].find((x) => /** @type {HTMLElement} */ (x).offsetHeight);
+  // плитка волны живёт в «Запасах»: карточка выходит из их кнопки, а открыты они на листе (компьютер) — из самой плитки
+  const at = [...document.querySelectorAll('.foot-stocks, .op [data-res="surge"]')].find((x) => /** @type {HTMLElement} */ (x).offsetHeight);
   if (at) anchorNext(at);
   ctx.drawer.push({
     title: actN(a), sub: !ask ? 'после заклинания' : surgeTable(ctx)?.slot ? 'Бросать необязательно: не хотите, просто закройте' : 'Мастер попросил бросок? Если нет, просто закройте',
@@ -5472,12 +5477,7 @@ export function basicSheet(ctx, note, open) {
       const wrap = el('div', 'ft-acts');
       wrap.append(costLegend());
       if (note) wrap.append(el('p', 'ft-note', note));
-      const rd = readyNow(ctx);
-      if (rd) wrap.append(readyCard(ctx, rd));
-      // первый ход, и ещё ничего не сделано: мастер может сказать о внезапности (PHB гл. 9)
-      if (ts?.me && surpOpen(ctx.hero.state.turn)) wrap.append(softBtn('Меня застали врасплох', () => surprised(ctx)));
-      remind(ctx, wrap, 'act');
-      if (!ts?.me) { remind(ctx, wrap, 'ally', undefined, { pre: 'если ранили союзника, ' }); remind(ctx, wrap, 'other'); }
+      basicNotes(ctx, wrap);
       const grid = el('div', 'ft-bgroups');
       for (const g of groups) {
         // «Влияние» и «Изучение» есть не за каждым столом (rules/table.js, basic)
@@ -5501,6 +5501,16 @@ export function basicSheet(ctx, note, open) {
   });
 }
 
+/** Над общими действиями, в окне и на листе компьютера: подготовленное, внезапность, напоминания. @param {any} ctx @param {HTMLElement} wrap */
+export function basicNotes(ctx, wrap) {
+  const ts = turnState(ctx), rd = readyNow(ctx);
+  if (rd) wrap.append(readyCard(ctx, rd));
+  // первый ход, и ещё ничего не сделано: мастер может сказать о внезапности (PHB гл. 9)
+  if (ts?.me && surpOpen(ctx.hero.state.turn)) wrap.append(softBtn('Меня застали врасплох', () => surprised(ctx)));
+  remind(ctx, wrap, 'act');
+  if (!ts?.me) { remind(ctx, wrap, 'ally', undefined, { pre: 'если ранили союзника, ' }); remind(ctx, wrap, 'other'); }
+}
+
 /** Строка-подсказка: какая рамка что тратит. */
 function costLegend() {
   const row = el('div', 'ft-legend');
@@ -5514,6 +5524,13 @@ function costLegend() {
     row.append(s);
   }
   return row;
+}
+
+/** Все общие действия подряд, в порядке смысла: для места, где они лежат открытыми (desk-open.js). @param {any} ctx */
+export function basicTiles(ctx) {
+  const held = (ctx.sheet.cond || []).includes('grappled');
+  const groups = basicAct(ctx.rules, 'study') ? BASIC_MEANING_MORE : BASIC_MEANING;
+  return groups.flatMap((g) => g.ids).filter((id) => basicAct(ctx.rules, id) && (id !== 'escape' || held)).map((id) => basicTile(ctx, basicAct(ctx.rules, id)));
 }
 
 /** Плитка общего действия (kit.js, одна на «Бой», «Призванные» и «Класс доспеха»); нажатие — описание. @param {any} ctx @param {any} a */
