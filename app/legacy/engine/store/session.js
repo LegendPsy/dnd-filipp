@@ -120,6 +120,7 @@ function makeSession(id, j0, o, env) {
     let ch = o.ch || '';
     const retry = makeRetry({ run: () => { void flush(); void meet(); }, setTimer: setT, clearTimer: clrT });
     let forked = readForks(env.kv, id).length > 0;
+    let viewFrom = null;
     const s = ({
         id,
         journal: j0,
@@ -131,6 +132,7 @@ function makeSession(id, j0, o, env) {
         commit,
         choose,
         box: () => saved.box,
+        saved: () => saved.journal.hero,
         now() {
             if (pull() && quiet())
                 turn();
@@ -211,6 +213,8 @@ function makeSession(id, j0, o, env) {
         if (s.mode !== 'play' || s.readonly) {
             if (box)
                 return false;
+            if (!s.viewChanged)
+                viewFrom = saved.journal.hero;
             s.journal = j;
             s.viewChanged = true;
             return true;
@@ -267,6 +271,8 @@ function makeSession(id, j0, o, env) {
             found();
         if (wasView && s.viewChanged && opt.keep) {
             s.viewChanged = false;
+            if (viewFrom !== saved.journal.hero)
+                aside(saved.journal.hero);
             commit(s.journal);
         }
         else if (wasView) {

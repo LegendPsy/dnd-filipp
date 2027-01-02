@@ -154,9 +154,8 @@ test('второй класс без 13: мастер разрешил, в со�
   const next = page.locator('.mk-next');
   await next.click();
   await page.locator('.lv-whose').click();
-  await page.locator('.lv-page [data-id="sorcerer"]').click({ force: true });
-  assert.match(await page.locator('.lv-dock').innerText(), /Чародей\.\s*Нужно: Харизма 13/);
-  await page.locator('.lv-link[data-allow="cls"]').click();
+  await page.locator('.lv-page [data-id="sorcerer"]').click();
+  assert.match(await page.locator('.lv-dock').innerText(), /По книге нужно: Харизма 13/);
   await answer(page, []);
   await take(page);
   assert.equal(await title(page), 'Чей 3 уровень?');

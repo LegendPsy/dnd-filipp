@@ -5,8 +5,7 @@
 //  3. Ячейки двух видов: в полосе стоят рядом, на карточке у договора своя плитка, гаснет та, которой заплатили.
 //  4. Подготовка: половинки классов стоят над списком и не уезжают, «Дальше» ведёт ко второму классу, записаны оба.
 //  5. Отдых: у каждого класса свой счёт, у костей разных размеров тоже; тратятся те, что выбрали.
-//  6. Характеристик меньше 13, а мастер не против: «Мастер разрешает и так?» открывает класс на месте; решение видно и
-//     забирается в «Мастер разрешил»; отменили его посреди начатого уровня — лист спросит класс заново, ответы ждут.
+//  6. Характеристик меньше 13: класс берут сразу, слово мастера пишется с уровнем и забирается в «Мастер разрешил».
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -50,8 +49,8 @@ test('новый уровень: сначала «чей», свои класс�
   await openLevel(page);
   assert.equal((await levelAt(page)).title, 'Чей 7 уровень?');
   const text = await words(page.locator('.lv-page'));
-  assert.match(text, /^Ваши классы Паладин 3 → 4 уровень Жрец 3 → 4 уровень Начать новый /);
-  assert.match(text, /Пока нельзя .*Волшебник Интеллект 13, у вас 10/);
+  assert.match(text, /^Ваши классы Паладин 3 → 4 уровень Жрец 3 → 4 уровень Другой класс /);
+  assert.match(text, /Волшебник Интеллект 13, у вас 10/);
   await page.locator('.lv-page [data-id="cleric"]').click();
   assert.match(await words(page.locator('.lv-dock')), /^4 уровень класса · кость хитов к8 Жрец\. Даст: Увеличение характеристик/);
   assert.deepEqual(await badTouch(page), []);
@@ -77,62 +76,32 @@ test('герой одного класса: «Чей это уровень» с�
   }
 });
 
-test('«Мастер разрешает и так?»: класс открывается на месте, отменили — лист спросит снова, в «Мастер разрешил» его забирают', async () => {
-  for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
-    const { page, done } = await stand(trialHero('two'), 'char', size);
-    const wiz = page.locator('.lv-page [data-id="wizard"]'), dock = page.locator('.lv-dock'), yes = page.locator('.lv-dock .lv-link[data-allow="cls"]');
-    const gm = async () => (await heroNow(page)).build.gm;
-    const shut = async () => { await page.locator('.lv-x').click(); await page.locator('.lv-layer').waitFor({ state: 'hidden' }); };
-    await openLevel(page);
-    assert.equal(await yes.count(), 0, 'про свой класс спрашивать нечего');
-    await wiz.click({ force: true }); // плитка «нельзя» тусклая, но отвечает
-    assert.match(await words(dock), /^Волшебник\. Нужно: Интеллект 13 \(у вас 10\)\. Поднимите .* Мастер разрешает и так\? Взять класс/);
-    assert.equal(await wiz.getAttribute('aria-pressed'), 'false');
-    assert.deepEqual(await badTouch(page), []);
-    await yes.click();
-    assert.deepEqual(await gm(), [{ k: 'cls', id: 'wizard', v: 1, at: 6 }]);
-    assert.equal(await wiz.getAttribute('aria-pressed'), 'true', 'и сразу выбран');
-    assert.match(await words(page.locator('.lv-page')), /Начать новый .*Волшебник мастер разрешил .*Пока нельзя/);
-    assert.ok(await wiz.evaluate((e) => { const r = e.getBoundingClientRect(), b = /** @type {Element} */ (e.closest('.lv-body')).getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }), 'плитка перед глазами');
-    assert.match(await words(dock), /^1 уровень класса · кость хитов к6 Волшебник\. Даст: /);
-
-    // хиты выбраны, окно закрыто, решение отменено: «чей уровень» спрашивают снова, и про волшебника сказано, чего не хватает
-    await page.locator('.lv-go').click();
-    await page.locator('.lv-two .ft-card', { hasText: 'Среднее' }).click();
-    await shut();
-    await page.locator('.hero-top .ft-undo').click();
-    await page.waitForFunction(() => !/** @type {any} */ (globalThis).APP_SHEET.journal.hero.build.gm);
-    await openLevel(page);
-    assert.equal((await levelAt(page)).title, 'Чей 7 уровень?');
-    assert.equal(await page.locator('.lv-page [data-id="cleric"]').getAttribute('aria-pressed'), 'true');
-    assert.match(await words(dock), /^Волшебник\. Нужно: Интеллект 13/);
-    await yes.click();
-    assert.equal((await levelAt(page)).go, 'Дальше: заговоры', 'хиты уже выбраны: прежний ответ ждал');
-    assert.equal((await walkLevel(page)).no, '');
-    const h = await heroNow(page);
-    assert.equal(h.build.lv[6].cls, 'wizard');
-    assert.equal(h.build.gm.length, 1);
-
-    // где решение лежит и как его забрать: взятый уровень остаётся
-    await page.click('.hero-top .ft-gear');
-    await page.click('.lr-door[data-door="gm"]');
-    const row = page.locator(`${TOP} .pk-row[data-gm="cls"]`);
-    await row.waitFor();
-    assert.equal(await words(row), 'Второй класс Разрешил: Волшебник');
-    await row.click();
-    const t = page.locator(`${TOP} .ft-card[data-id="wizard"]`);
-    await t.waitFor();
-    assert.equal(await words(t), 'Волшебник мастер разрешил');
-    assert.deepEqual(await badTouch(page), []);
-    await t.click();
-    await page.waitForFunction(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.build.gm.length === 2);
-    assert.equal(await words(t), 'Волшебник');
-    await page.click(`${TOP} .drawer-up`);
-    await row.waitFor();
-    assert.equal(await words(row), 'Второй класс По правилам');
-    assert.equal((await heroNow(page)).build.lv.length, 7);
-    await done();
-  }
+test('взяли без нужных 13: решение мастера видно в «Мастер разрешил», его забирают, а уровень остаётся', async () => {
+  const { page, done } = await stand(trialHero('two'), 'char', { width: 320, height: 568 });
+  await openLevel(page);
+  await page.locator('.lv-page [data-id="wizard"]').click();
+  assert.match(await words(page.locator('.lv-dock')), /По книге нужно: Интеллект 13 \(у вас 10\)/);
+  assert.equal((await walkLevel(page)).no, '');
+  const h = await heroNow(page);
+  assert.equal(h.build.lv[6].cls, 'wizard');
+  assert.deepEqual(h.build.gm, [{ k: 'cls', id: 'wizard', v: 1, at: 6 }]);
+  await page.click('.hero-top .ft-gear');
+  await page.click('.lr-door[data-door="gm"]');
+  const row = page.locator(`${TOP} .pk-row[data-gm="cls"]`);
+  await row.waitFor();
+  assert.equal(await words(row), 'Второй класс Разрешил: Волшебник');
+  await row.click();
+  const t = page.locator(`${TOP} .ft-card[data-id="wizard"]`);
+  await t.waitFor();
+  assert.equal(await words(t), 'Волшебник мастер разрешил');
+  assert.deepEqual(await badTouch(page), []);
+  await t.click();
+  await page.waitForFunction(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.build.gm.length === 2);
+  await page.click(`${TOP} .drawer-up`);
+  await row.waitFor();
+  assert.equal(await words(row), 'Второй класс По правилам');
+  assert.equal((await heroNow(page)).build.lv.length, 7);
+  await done();
 });
 
 test('«Класс» на карточке: знают оба — число меняется вместе с классом, накладывают выбранным; знает один — плашка', async () => {

@@ -10,9 +10,9 @@ import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { endOn } from './life.js';
-import { attunedCount } from './derive.js';
+import { attunedCount, derive } from './derive.js';
 import { asideEntry, fitLevel, giveBack, levelState, putAside } from './level-fit.js';
-import { fightPrefs } from './places.js';
+import { fightNew, fightPlaces, fightPrefs } from './places.js';
 import { gmClamp } from './gm.js';
 import { restShort } from './time.js';
 import { isArm, isUse } from './ready.js';
@@ -788,6 +788,7 @@ export function levelUp(c, cmd) {
   const b = c.h.build;
   if (b.lv.length >= 20) c.no('max', 'Уровень 20 — последний');
   const before = c.sheet().hp.max, hp = c.st.hp.cur;
+  const own = c.h.prefs?.fight && seats(c);
   b.lv = [...b.lv, cmd.entry];
   c.dirty();
   c.st.hp.cur = Math.max(0, hp + c.sheet().hp.max - before);
@@ -795,7 +796,15 @@ export function levelUp(c, cmd) {
   // этот уровень уже был и его отменили: отложенное тогда возвращается
   giveBack(c, hp);
   fitLevel(c, true);
+  // игрок расставил плитки «Боя» сам: новое встаёт за ними, иначе взятое на уровне на «Бое» не появилось бы вовсе
+  if (own) c.h.prefs = { ...c.h.prefs, fight: fightNew(c.h.prefs.fight, own, seats(c), FIGHT_PICK_MAX) };
   c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
+}
+
+/** Места «Боя» в своём теле: что стояло бы само. Облик свой набор хранит отдельно. @param {Ctx} c */
+function seats(c) {
+  const h = { ...c.h, state: { ...c.st, form: null }, prefs: { ...c.h.prefs, fight: undefined } };
+  return fightPlaces(h, derive(h, c.rules), c.rules);
 }
 
 /**

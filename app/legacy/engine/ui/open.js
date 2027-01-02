@@ -24,14 +24,16 @@ import { heroLine, mainClass } from './hero-words.js';
 import { sureAsk } from './ask-box.js';
 import { askTwo } from './two-heroes.js';
 import { saveWords } from './settings.js';
+import { bare, same } from '../core/journal.js';
 import { askFresh } from '../shell/fresh.js';
 import { refit, PIC_HEAVY } from './portrait.js';
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: heroCloud(localStorage), onChange });
-const saveOf = (s) => ({
+const saveOf = (s, play) => ({
     id: s.id,
     account: () => !!me(localStorage),
-    status: () => s.status(),
+    status: () => (s.mode === 'play' || s.readonly ? s.status() : { ...s.status(), server: 'view' }),
     flush: () => s.flush(),
+    play,
 });
 const ENTER_WORDS = 'Чтобы он не потерялся вместе с устройством и открывался на других, войдите через Google в главном меню.';
 function askCard(root, s, words) {
@@ -148,6 +150,55 @@ export async function openSheet(root, id, party) {
         told = true;
         (_a = root.querySelector('.sheet')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit, own) } } }));
     }
+    let seen = s.journal.hero, asked = false, asking = false;
+    function tellView() {
+        if (!s || s.mode === 'play' || !s.viewChanged || asking)
+            return;
+        const { hero } = s.journal, grew = hero.build !== seen.build && !same(hero.build, seen.build);
+        if (!grew && (asked || same(bare(hero), bare(seen))))
+            return;
+        if (same(bare(hero), bare(s.saved())))
+            return;
+        asking = true;
+        const ask = () => {
+            var _a;
+            const at = root.querySelector('.hero-top');
+            if (!at || !env.calm()) {
+                setTimeout(ask, 400);
+                return;
+            }
+            asking = false;
+            if (s.mode === 'play')
+                return;
+            asked = true;
+            seen = s.journal.hero;
+            if (s.readonly) {
+                (_a = root.querySelector('.sheet')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords('old') } } }));
+                return;
+            }
+            sureAsk((at), {
+                title: 'Сохранить изменения?', ...(grew ? { sub: heroLine(s.journal.hero) } : {}), yes: 'Играю, сохранить', no: 'Просто смотрю',
+                text: 'Вы открыли лист, чтобы посмотреть. Если не сохранить, изменения пропадут, когда лист закроется.',
+                run: () => { s.choose('play', { keep: true }); show(sheet === null || sheet === void 0 ? void 0 : sheet.tab); tellLost(); },
+            });
+        };
+        ask();
+    }
+    function toPlay(tab = sheet === null || sheet === void 0 ? void 0 : sheet.tab) {
+        if (!s)
+            return;
+        const go = (keep) => { s.choose('play', { keep }); show(tab); tellLost(); };
+        const at = root.querySelector('.hero-top'), from = s.saved();
+        if (!at || !s.viewChanged || same(bare(s.journal.hero), bare(from))) {
+            go(false);
+            return;
+        }
+        sureAsk((at), {
+            title: 'Оставить изменения?', ...(same(s.journal.hero.build, from.build) ? {} : { sub: heroLine(s.journal.hero) }), yes: 'Оставить', no: 'Вернуть как было',
+            text: 'Вы меняли лист, пока просто смотрели его.',
+            run: () => go(true), stop: () => go(false),
+        });
+    }
     function askWhich() {
         const two = s && sheet && s.mode === 'play' && !(learn === null || learn === void 0 ? void 0 : learn.busy) ? s.other() : null;
         const at = root.querySelector('.hero-top');
@@ -206,10 +257,10 @@ export async function openSheet(root, id, party) {
         }
         sheet = mountSheet(root, {
             ...(born ? { born } : {}),
-            hero, rules, ...(learn ? { learn } : {}), journal: s.journal, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
+            hero, rules, ...(learn ? { learn } : {}), journal: s.journal, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); tellView(); },
             party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
-                ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
-            save: saveOf(s),
+                ...(s.readonly || s.mode === 'play' ? {} : { play: () => toPlay('party') }) },
+            save: saveOf(s, () => toPlay()),
             onHome: () => {
                 s.flush().catch(() => { }).finally(() => location.assign(location.pathname));
             },

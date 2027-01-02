@@ -86,6 +86,7 @@ export { MODE_KEY };
  * @property {(j: Journal, box?: import('./post.js').Box) => boolean} commit  новый шаг (после play() ядра); box — новая очередь
  *   партии той же записью: false — не записалось, не изменилось ничего
  * @property {() => import('./post.js').Box | undefined} box  очередь действий с общим партии
+ * @property {() => any} saved             герой, который записан: в просмотре на экране может быть другой
  * @property {(m: Mode, o?: {keep?: boolean}) => void} choose  выбрать режим; keep — оставить то, что меняли в просмотре
  * @property {(pic: string) => void} face        тот же портрет полегче (ui/open.js): заменить везде, где он стоит, не шаг игры
  * @property {() => Promise<void>} flush         отправить на сервер сейчас (сворачивание, появилась сеть)
@@ -244,6 +245,8 @@ function makeSession(id, j0, o, env) {
 
   /** Есть отложенная запись (app-fork), которую ещё не разобрали. */
   let forked = readForks(env.kv, id).length > 0;
+  /** Лист игры, от которого начали менять в просмотре. @type {any} */
+  let viewFrom = null;
 
   const s = /** @type {Session} */ ({
     id,
@@ -256,6 +259,7 @@ function makeSession(id, j0, o, env) {
     commit,
     choose,
     box: () => saved.box,
+    saved: () => saved.journal.hero,
     now() {
       if (pull() && quiet()) turn();
       return s.journal;
@@ -325,6 +329,7 @@ function makeSession(id, j0, o, env) {
     pull();
     if (s.mode !== 'play' || s.readonly) {
       if (box) return false; // в просмотре с партией ничего не делают
+      if (!s.viewChanged) viewFrom = saved.journal.hero;
       s.journal = j;
       s.viewChanged = true;
       return true;
@@ -377,6 +382,8 @@ function makeSession(id, j0, o, env) {
     if (lost) found();
     if (wasView && s.viewChanged && opt.keep) {
       s.viewChanged = false;
+      // пока смотрели, героем сыграли на другом устройстве: его лист не затираем, о нём спросят (правило 6)
+      if (viewFrom !== saved.journal.hero) aside(saved.journal.hero);
       commit(s.journal);
     } else if (wasView) {
       s.viewChanged = false;
