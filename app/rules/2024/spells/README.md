@@ -93,5 +93,5 @@
 2. `node tools/spells-2024.js check --src <папка 5etools> <id>`: числа против книги. `left` покажет, что осталось.
 3. `node --test tests/rules/spells-2024.test.js` (несколько секунд): слова, кости, подпись, нажимается ли каждая кнопка.
 4. Сыграть: `tests/helpers/kit-24.js` (`caster`, `play`, `cast`, `hit`, `dmg`, `no`), пример `tests/core/spells-24-low.test.js`. Число считать руками по книге.
-5. `node tools/mix-walk.js --only spell:<id>=2024`, `node tools/fx-list.js --table 2024` (рисунок).
+5. `node tools/mix-walk.js --only spell:<id>=2024`, `node tools/fx-list.js --table 2024` (рисунок). Заклинание перестало требовать концентрации — рисунок прежний, без колец «держу», делать ничего не нужно (`engine/ui/live/panel.js`, `unheld`).
 6. `node tools/ledger-2024.js done spell:<id>` и `node tools/ledger.js sync`.

@@ -272,7 +272,6 @@ test('клавиатура открыта на маленьком телефон
   const errors = watchErrors(page);
   await page.goto(server.appUrl + '?make=1');
   await waitReady(page);
-  await page.locator('.mk-next').click(); // правила компании: ответ уже стоит, дальше мир
   const find = page.locator('.mk-opts > .fld-find input');
   await find.tap();
   // клавиатура заняла низ: Chrome на андроиде сжимает окно
@@ -296,6 +295,39 @@ test('клавиатура открыта на маленьком телефон
   await page.locator('.mk-foot').waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 360, height: 615 });
   await page.locator('.mk-next').waitFor({ state: 'visible' });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('создание: расу находят с опиской и по облику, а чего мир не предлагает, видно и можно взять', async () => {
+  const ctx = await browser.newContext(PHONES[0].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url + '?new=1');
+  await waitReady(page);
+  await page.locator('.mk-opt[data-id="greyhawk"]').click();
+  for (let k = 0; k < 12 && await kindOf(page) !== 'race'; k++) {
+    for (let j = 0; j < 12 && await page.locator('.mk-next').isDisabled(); j++) await page.locator('.mk-opt:not(.is-off):not(.is-on):visible').first().click();
+    await next(page);
+  }
+  const titles = await page.locator('.pk-sec').evaluateAll((l) => l.map((e) => e.textContent || ''));
+  assert.ok(!titles.some((t) => t.includes('Аннигиляции')), 'название приключения над расами не стоит');
+  assert.equal(await page.locator('.mk-opt[data-id="grung"]').isVisible(), false, 'чужое для мира свёрнуто');
+  const find = page.locator('.mk-opts .fld-find input');
+  for (const w of ['лягушка', 'гронг']) {
+    await find.fill(w);
+    assert.deepEqual(await page.locator('.mk-opt:visible').evaluateAll((l) => l.map((e) => /** @type {HTMLElement} */ (e).dataset.id)), ['grung'], w);
+  }
+  await page.locator('.mk-opt[data-id="grung"]').click();
+  assert.match(await page.locator('.mk-say').textContent() || '', /если мастер разрешил/);
+  await find.fill('');
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.mk-opt[data-id="grung"]').isVisible(), true, 'выбранное не спряталось');
+  const cut = await page.locator('.mk-opt:visible .ft-card-nm, .mk-opt:visible .ft-card-h').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+  assert.deepEqual(cut, [], 'после поиска имена и подписи целиком');
+  assert.deepEqual(await layout(page), []);
+  await next(page);
+  assert.notEqual(await kindOf(page), 'race');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

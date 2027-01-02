@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { creator } from '../../engine/create/create.js';
+import { desksOf } from '../../engine/ui/create/desks.js';
 import { leveler, tableLeveler } from '../../engine/create/levelup.js';
 import { quick } from '../../rules/2014/create/quick.js';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -265,4 +266,18 @@ test('создание за своим столом: вопросы по его 
   const all = newHero('fighter', { house: x.house, C });
   assert.deepEqual(all.house.mix, { 'feat:lucky': YEAR, 'rule:exhaustion': YEAR });
   assert.deepEqual(checkHero(all, R), []);
+});
+
+test('создание: о правилах спрашивают целым годом и только когда годов больше одного', () => {
+  assert.equal(desksOf(R), undefined, 'готов один год: вопроса нет');
+  const desks = desksOf({ table: { ready: ['2014', YEAR] } }), C = creator(T.of({}), { quick, desks });
+  const q = C.questions(C.start())[0];
+  assert.equal(q.id, 'table');
+  assert.deepEqual(q.options.map((o) => o.n), ['Правила 2014 года', `Правила ${YEAR} года`]);
+  assert.ok(!q.done && q.rec === null, 'ответ даёт игрок');
+  const x = C.answer(C.start(), 'table', YEAR);
+  assert.equal(x.edition, YEAR);
+  assert.deepEqual(x.house, {});
+  assert.equal(C.rulesOf(x).feats.get('lucky').year, YEAR, 'весь год разом');
+  assert.equal(C.rulesOf(C.answer(x, 'table', '2014')).feats.get('lucky').year, undefined);
 });
