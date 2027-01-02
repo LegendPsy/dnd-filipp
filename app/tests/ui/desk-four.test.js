@@ -91,6 +91,10 @@ test('состояние включается и снимается одним �
   await page.evaluate(() => { const c = /** @type {any} */ (window).APP_SHEET.ctx; c.play({ t: 'hp.damage', n: 38 }); c.redraw(); });
   await page.waitForTimeout(600);
   assert.ok(await page.locator('.op-b[data-open="stocks"]').isVisible());
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(600);
+  const pane = await box(page, '.side-layer.is-docked'), hint = await box(page, '.hp-hint');
+  assert.ok(hint.x + hint.width <= pane.x + pane.width, '0 хитов: подпись не выходит из своего окна');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
