@@ -7,7 +7,7 @@ import { grantOk } from './actions.js';
 
 export { grantOk };
 import { bodyBasic, wornAct } from './forms.js';
-import { fightSpell, turnCost } from './ready.js';
+import { fightSpell, itemCast, turnCost } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
 import { STORED } from './artificer.js';
 
@@ -168,7 +168,7 @@ export function fightMore(sheet, rules, hero = {}) {
     if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost)) continue;
     seen.add(a.id);
     // заклинание из вещи (Свет из шара): поставить можно, само встаёт только боевое
-    out.push({ kind: 'act', act: a, cost: a.cost, ...(a.item && a.spell && !fightSpell(rules.spells.get(a.spell) || {}) ? { calm: true } : {}) });
+    out.push({ kind: 'act', act: a, cost: a.cost, ...(itemCast(a) && !fightSpell(rules.spells.get(a.spell) || {}) ? { calm: true } : {}) });
   }
   return out;
 }

@@ -213,7 +213,8 @@ export const CR_XP = {
 };
 export const HOOKS = {
     'flexible-casting': 'Свободное заклинательство: ячейка ↔ единицы чародейства по таблице',
-    'wild-surge': 'Волна дикой магии: к20 после заклинания чародея 1 круга и выше, на «1» — таблица к100',
+    'wild-surge': 'Волна дикой магии: к20 после заклинания чародея, на числе волны — таблица к100 (что и когда, говорит сама таблица)',
+    'tamed-surge': 'Укрощённая волна: исход таблицы волн выбирают, а не бросают',
     'chaos-bolt': 'Снаряд хаоса: вид урона по к8, прыжок на дубль',
     'tides-of-chaos': 'Поток хаоса: преимущество; возвращается после волны',
     'bead': 'Сжатие магии: заклинание ложится в бусину на час, выпускают его действием',
@@ -885,7 +886,7 @@ export const COMMANDS = {
     undo: { n: 'отменить последнее действие', f: {} },
 };
 export const EVENTS = {
-    roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', low: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?', sum: 'str?', whom: 'obj?' } },
+    roll: { n: 'брошены кости', f: { kind: 'str', dice: 'list', mod: 'int', total: 'int', adv: 'int?', crit: 'bool?', fumble: 'bool?', tags: 'list?', id: 'str?', of: 'str?', re: 'bool?', fail: 'bool?', ok: 'bool?', dc: 'int?', plus: 'list?', parts: 'list?', why: 'obj?', min: 'int?', low: 'int?', luck: 'bool?', fate: 'bool?', max: 'bool?', sum: 'str?', whom: 'obj?', at: 'int?' } },
     'hp.hit': { n: 'получен урон', f: { ward: 'int?', n: 'int', type: 'dmg?', crit: 'bool?', res: 'str?', less: 'int?' } },
     'hp.heal': { n: 'хиты восстановлены', f: { n: 'int' } },
     'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
@@ -934,7 +935,7 @@ export const EVENTS = {
     'summon.turn': { n: 'ход призванных', f: { uid: 'str' } },
     'summon.loose': { n: 'призванный вне контроля', f: { uid: 'str', on: 'bool' } },
     turn: { n: 'ход', f: { phase: 'str', round: 'int?' } },
-    surge: { n: 'волна дикой магии', f: { roll: 'int', row: 'id?', wait: 'bool?' } },
+    surge: { n: 'волна дикой магии', f: { roll: 'int?', row: 'id?', wait: 'bool?' } },
     use: { n: 'использовано умение', f: { act: 'id' } },
     mode: { n: 'выбран режим', f: { mode: 'id', opt: 'id' } },
     pick: { n: 'сделан выбор после отдыха', f: { c: 'id', v: 'id' } },

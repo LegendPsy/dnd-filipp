@@ -10,6 +10,7 @@
 
 import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds } from '../format/hero.js';
 import { wasOnList } from '../format/allow.js';
+import { rowsOf } from '../format/check.js';
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd, summonsGrown } from './summons.js';
@@ -33,7 +34,7 @@ function ownActs(c, w) {
   const out = new Set();
   /** @param {any[]|undefined} list */
   const scan = (list) => { for (const a of list || []) { out.add(a.id); scan(a.eff?.acts); } };
-  for (const o of w.owned) { scan(o.f.acts); scan(o.f.table?.rows); }
+  for (const o of w.owned) { scan(o.f.acts); scan(rowsOf(o.f.table)); }
   for (const it of c.h.bag?.items || []) scan(c.rules.items.get(it.id)?.acts);
   for (const sp of c.rules.spells.values()) if (sp.eff?.acts) scan(sp.eff.acts);
   return out;

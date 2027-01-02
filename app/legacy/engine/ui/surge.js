@@ -6,11 +6,17 @@ import { throwCard } from './throw-card.js';
 import { modeSwitch } from './modes.js';
 import { surgeWay, setSurgeWay } from './surge-way.js';
 import { stepRow } from './fields.js';
-import { surgeResult, surgePeek, surgeRow } from './surge-result.js';
+import { surgeResult, surgePeek, surgeRow, surgeTable } from './surge-result.js';
+import { actsOf } from './drawer.js';
+import { chooseOne, pickList } from './picks.js';
+import { pickRow } from './rows.js';
+import { textsOf } from './texts.js';
 export const SURGE_ACT = 'wild-magic-surge';
+export const TAME_ACT = 'tamed-surge';
+const atWord = (ctx) => { var _a; return (((_a = surgeTable(ctx)) === null || _a === void 0 ? void 0 : _a.at) ? String(surgeTable(ctx).at) : 'Единица'); };
 const tableDie = (ctx) => { var _a; return (((_a = ctx.sheet.hooks) === null || _a === void 0 ? void 0 : _a['controlled-chaos']) ? '2к100' : '1к100'); };
 export function surgeCard(ctx, flow, short) {
-    var _a;
+    var _a, _b;
     const box = el('div', 'sg-own'), ask = el('div', 'sg-own-ask');
     const at = { flow, box, ask };
     const wait = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.surge;
@@ -23,7 +29,7 @@ export function surgeCard(ctx, flow, short) {
     const roll = (how) => () => surgeRoll(ctx, at, { t: 'surge', how, step: true });
     const how = (wait === null || wait === void 0 ? void 0 : wait.due) ? 'due' : 'd20';
     if (wait === null || wait === void 0 ? void 0 : wait.due)
-        ask.append(el('p', 'ft-note', 'На к20 выпала единица. Что случится, решит бросок по таблице.'));
+        ask.append(el('p', 'ft-note', `${wait.auto ? '«Поток хаоса» вернулся к вам, и волна пришла сама.' : ((_b = surgeTable(ctx)) === null || _b === void 0 ? void 0 : _b.at) ? `На к20 выпало ${surgeTable(ctx).at}.` : 'На к20 выпала единица.'} Что случится, решит бросок по таблице.`));
     else if (!short)
         ask.append(wayPart(ctx));
     const T = throwCard(ctx, { cmds: () => [{ t: 'surge', how, step: true }], fire: roll(how), ...(wait ? {} : { all: { n: `Сразу ${tableDie(ctx)}`, fire: roll('table') } }) });
@@ -38,15 +44,63 @@ export function surgeCard(ctx, flow, short) {
                 ask.append(D.zone, D.row);
         }
     }
+    const tame = tameBtn(ctx);
+    if (tame)
+        ask.append(tame);
     box.append(ask);
 }
-const WAY_SAY = {
-    self: 'Мастер попросил, и вы нажимаете сами.',
-    ask: 'После заклинания 1 круга и выше появится вопрос, бросать ли.',
-    auto: 'После заклинания 1 круга и выше к20 полетит сам. Выпала единица, и останется бросить по таблице.',
-};
+export function tameBtn(ctx) {
+    var _a, _b;
+    const a = (ctx.sheet.acts || []).find((x) => x.id === TAME_ACT);
+    if (!a || a.ok === false || !((_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[TAME_ACT]) === null || _b === void 0 ? void 0 : _b.left))
+        return null;
+    return softBtn('Выбрать исход', () => tameOpen(ctx, a), 'sg-tame');
+}
+function tameOpen(ctx, a) {
+    var _a, _b;
+    ctx.drawer.push({
+        title: a.n || ((_b = (_a = ctx.rules.acts.get(TAME_ACT)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.n) || '', sub: 'вместо броска по таблице, раз до продолжительного отдыха',
+        stay: { use: 'исход читают в этом же окне' },
+        body: (box) => {
+            const at = el('div', 'sg-own'), list = surgeTable(ctx).rows.slice(0, -1), W = textsOf(ctx.rules), out = el('p', 'gr-todo');
+            const take = (row, opts) => {
+                const r = ctx.play({ t: 'use', act: TAME_ACT, opts: { row: row.id, ...opts } }, () => ctx.redraw());
+                if (r.no) {
+                    out.textContent = r.no.n;
+                    return;
+                }
+                ctx.redraw();
+                at.replaceChildren();
+                actsOf(box).replaceChildren();
+                surgeResult(ctx, at, r.out.surge);
+            };
+            const pick = chooseOne(actsOf(box), {
+                wait: 'Выберите исход', word: (x) => x.n,
+                run: (x) => { if (!asksN(x)) {
+                    take(x);
+                    return;
+                } actsOf(box).replaceChildren(); countBlock(ctx, at, x, (n) => take(x, { n }), out); },
+            });
+            const rows = list.map((x) => {
+                const b = pickRow(x.n, plainWords(W.row(x.id).f), () => pick(b, x));
+                return { el: b, n: x.n };
+            });
+            at.append(pickList('surge.tame', rows, { rows: true }), out);
+            box.append(at);
+        },
+    });
+}
+const plainWords = (s) => s.replace(/\{[a-z:]+\|([^}]*)\}/g, '$1');
+function waySay(ctx) {
+    const t = surgeTable(ctx), after = (t === null || t === void 0 ? void 0 : t.slot) ? 'После заклинания чародея с ячейкой' : 'После заклинания 1 круга и выше';
+    return {
+        self: (t === null || t === void 0 ? void 0 : t.slot) ? `${after} нажимаете сами, раз в ход.` : 'Мастер попросил, и вы нажимаете сами.',
+        ask: `${after} появится вопрос, бросать ли.`,
+        auto: `${after} к20 полетит сам. ${(t === null || t === void 0 ? void 0 : t.at) ? `Выпало ${t.at}` : 'Выпала единица'}, и останется бросить по таблице.`,
+    };
+}
 function wayPart(ctx) {
-    const w = el('div', 'sg-way');
+    const w = el('div', 'sg-way'), WAY_SAY = waySay(ctx);
     w.append(el('p', 'sg-way-t', 'К20 после заклинания'));
     const say1 = el('p', 'sg-way-say', WAY_SAY[surgeWay()]);
     say1.setAttribute('aria-live', 'polite');
@@ -58,7 +112,7 @@ function surgeRoll(ctx, at, cmd) {
     const r = ctx.play(cmd, (r2) => {
         ctx.redraw();
         if (r2.cancelled)
-            surgeShow(ctx, at, cmd.how === 'due' ? { d20: 1, due: true } : null);
+            surgeShow(ctx, at, cmd.how === 'due' ? { due: true } : null);
     });
     if (r.no) {
         (_a = at.box.querySelector('.sg-no')) === null || _a === void 0 ? void 0 : _a.remove();
@@ -87,7 +141,7 @@ function surgeShow(ctx, at, s) {
     }
     box.replaceChildren();
     if (s.due) {
-        box.append(el('p', 'ft-note', 'Единица: случается волна дикой магии. Что именно, решит бросок к100 по таблице.'));
+        box.append(el('p', 'ft-note', `${atWord(ctx)}: случается волна дикой магии. Что именно, решит бросок к100 по таблице.`));
         const b = deedBtn(`Бросить ${tableDie(ctx)}`, () => surgeRoll(ctx, at, { t: 'surge', how: 'due' }));
         box.append(b);
         (_a = ctx.trayAsk) === null || _a === void 0 ? void 0 : _a.call(ctx, [{ n: b.textContent || '', main: true, go: () => b.click() }]);
@@ -102,9 +156,32 @@ function surgeShow(ctx, at, s) {
     else
         surgeResult(ctx, box, s);
 }
+const asksN = (row) => { var _a; return /\bn\b/.test(String((_a = row === null || row === void 0 ? void 0 : row.heal) !== null && _a !== void 0 ? _a : '')); };
+function countBlock(ctx, box, row, done, out) {
+    var _a, _b;
+    const most = (_b = (_a = row.upTo) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : 20;
+    let n = 1;
+    const val = el('b', 'step-v nq-n');
+    val.setAttribute('aria-live', 'polite');
+    const go = deedBtn('', () => done(n));
+    const less = stepBtn(-1, () => set(n - 1), { say: 'Меньше на 1' });
+    const more = stepBtn(1, () => set(n + 1), { say: 'Больше на 1' });
+    const set = (to) => {
+        n = Math.max(0, Math.min(most, to));
+        val.textContent = String(n);
+        go.textContent = n ? 'Бросить урон' : 'Рядом никого';
+        less.disabled = !n;
+        more.disabled = n === most;
+    };
+    set(1);
+    const w = surgePeek(ctx, row.lo);
+    w.append(el('p', 'sgn-q', row.upTo ? `Сколько существ вы выбрали? До ${GEN[most] || most}, в 30 футах` : 'Сколько существ в 30 футах от вас?'), stepRow([less, more], val, { cls: 'nq-row' }));
+    box.replaceChildren(w, go, out);
+}
+const GEN = { 2: 'двух', 3: 'трёх', 4: 'четырёх' };
 function pickBlock(ctx, box, wait, diff, done) {
     var _a;
-    const need = (v) => { var _a, _b; return /\bn\b/.test(String((_b = (_a = surgeRow(ctx, v)) === null || _a === void 0 ? void 0 : _a.heal) !== null && _b !== void 0 ? _b : '')); };
+    const need = (v) => asksN(surgeRow(ctx, v));
     const out = el('p', 'gr-todo');
     const take = (v, opts) => {
         const r = ctx.play({ t: 'surge.pick', roll: v, ...(opts ? { opts } : {}) }, () => ctx.redraw());
@@ -115,25 +192,7 @@ function pickBlock(ctx, box, wait, diff, done) {
         ctx.redraw();
         done({ ...r.out.surge, diff: [...(r.out.surge.diff || []), ...(diff || [])] });
     };
-    const ask = (v) => {
-        let n = 1;
-        const val = el('b', 'step-v nq-n');
-        val.setAttribute('aria-live', 'polite');
-        const go = deedBtn('', () => take(v, { n }));
-        const less = stepBtn(-1, () => set(n - 1), { say: 'Меньше на 1' });
-        const more = stepBtn(1, () => set(n + 1), { say: 'Больше на 1' });
-        const set = (to) => {
-            n = Math.max(0, Math.min(20, to));
-            val.textContent = String(n);
-            go.textContent = n ? 'Бросить урон' : 'Рядом никого';
-            less.disabled = !n;
-            more.disabled = n === 20;
-        };
-        set(1);
-        const w = surgePeek(ctx, v);
-        w.append(el('p', 'sgn-q', 'Сколько существ в 30 футах от вас?'), stepRow([less, more], val, { cls: 'nq-row' }));
-        box.replaceChildren(w, go, out);
-    };
+    const ask = (v) => countBlock(ctx, box, surgeRow(ctx, v), (n) => take(v, { n }), out);
     if (wait.rolls.length === 1) {
         ask(wait.rolls[0]);
         return;

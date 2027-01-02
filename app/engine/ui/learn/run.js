@@ -42,7 +42,7 @@ const MOVES = new Set(['swipe', 'drag', 'hold']);
  * @returns {{stop: () => void, readonly target: Element | null, readonly sign: DOMRect | null, readonly others: Element[]}} для проверок: место шага и что годится вместо него
  */
 export function runLesson(root, o) {
-  const { lesson } = o;
+  const lesson = { ...o.lesson, ...o.lesson.byTable?.(o.rules) };
   // на планшете и компьютере шторок нет: шаг со шторкой заменён своим
   const big = (/** @type {import('./steps.js').Step} */ s) => (wide() === 'desk' && s.desk !== undefined ? s.desk : s.wide);
   /** Шаги для нынешнего вида листа; from — номер шага в самом уроке. */

@@ -16,14 +16,14 @@ const COVER = 140;
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const MOVES = new Set(['swipe', 'drag', 'hold']);
 export function runLesson(root, o) {
-    var _a;
-    const { lesson } = o;
+    var _a, _b, _c;
+    const lesson = { ...o.lesson, ...(_b = (_a = o.lesson).byTable) === null || _b === void 0 ? void 0 : _b.call(_a, o.rules) };
     const big = (s) => (wide() === 'desk' && s.desk !== undefined ? s.desk : s.wide);
     const plan = () => lesson.steps.flatMap((s, from) => { const w = wide() ? big(s) : undefined; return w === null ? [] : [{ s: w || s, from }]; });
     let list = plan(), seenAs = wide();
     let steps = list.map((x) => x.s);
     const hero = trialHero(lesson.hero);
-    (_a = lesson.set) === null || _a === void 0 ? void 0 : _a.call(lesson, hero);
+    (_c = lesson.set) === null || _c === void 0 ? void 0 : _c.call(lesson, hero);
     let start = hero;
     for (const cmd of lesson.before || []) {
         const r = apply(start, cmd, o.rules);

@@ -39,6 +39,7 @@ import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
+import { itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
@@ -50,7 +51,8 @@ import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore, surpOpen } from '../../core/time.js';
 import { anchorNext, forgetTap } from '../cards.js';
-import { surgeTurn, surgeCard, SURGE_ACT } from '../surge.js';
+import { surgeTurn, surgeCard, tameBtn, SURGE_ACT, TAME_ACT } from '../surge.js';
+import { surgeTable } from '../surge-result.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { textsOf } from '../texts.js';
@@ -786,7 +788,7 @@ export function surgeOpen(ctx, ask) {
   const at = [...document.querySelectorAll('.foot-stocks')].find((x) => /** @type {HTMLElement} */ (x).offsetHeight);
   if (at) anchorNext(at);
   ctx.drawer.push({
-    title: actN(a), sub: ask ? 'Мастер попросил бросок? Если нет, просто закройте' : 'после заклинания',
+    title: actN(a), sub: !ask ? 'после заклинания' : surgeTable(ctx)?.slot ? 'Бросать необязательно: не хотите, просто закройте' : 'Мастер попросил бросок? Если нет, просто закройте',
     body: (/** @type {HTMLElement} */ box) => {
       const flow = el('div', 'ft-flow');
       actsOf(box).append(flow);
@@ -4736,7 +4738,7 @@ const WAY_WORDS = { action: 'Действием', bonus: 'Бонусным', rea
  * @param {any} [did] команда прошлого нажатия: кому досталось (tell.js)
  */
 export function actSheet(ctx, a, note, done, me, did) {
-  if (a.item && a.spell) { itemSpellSheet(ctx, a, note, me); return; }
+  if (itemCast(a)) { itemSpellSheet(ctx, a, note, me); return; }
   // умение-атака (Психический клинок): шторка атаки — к20, «попал / мимо», урон с добавками
   const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'act' && x.act === a.id) : null;
   if (asRow) { atkSheet(ctx, asRow); return; }
@@ -4829,6 +4831,9 @@ export function actSheet(ctx, a, note, done, me, did) {
         if (a.id === SURGE_ACT) ctx.useFlow?.(flow, { name: actN(a), tile: () => useHead({ ...tileOf(ctx, { kind: 'act', act: a }), gist: '' }, actRef(ctx, a))() });
       }
       if (a.id === SURGE_ACT) { surgeCard(ctx, host); return; }
+      // «Укрощённая волна»: дело здесь одно, выбрать исход; потрачена — общая строка отказа ниже скажет, когда вернётся
+      const tame = a.id === TAME_ACT && tameBtn(ctx);
+      if (tame) { host.append(tame); return; }
       /** память шагов «попал или мимо» у дела с броском атаки */
       const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => actDone(ctx, /** @type {HTMLElement} */ (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1, blow.cmd) });
       let swapOk = false;
@@ -5219,8 +5224,10 @@ function itemSpellSheet(ctx, a, note, me) {
       const ch = ctx.sheet.charges?.[a.item];
       const facts = factBox([['Из вещи', a.src?.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? leftOf(ch.left, ch.max) : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
         ['Дальность', f.range], ['Длительность', f.dur]]);
+      // условие вещи первым: под «Читать целиком» уходит книжный текст, а не то, когда заклинание сработает
+      if (f.own) say(box, f.own);
       box.append(facts);
-      for (const n of f.notes) say(box, n);
+      for (const n of f.notes) if (n !== f.own) say(box, n);
       if (f.text) sayMarked(box, f.text);
       if (!note) remind(ctx, box, 'cast', ofSpell(rec));
       const out = el('div', 'ft-note');

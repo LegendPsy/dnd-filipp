@@ -134,10 +134,10 @@ export function makeRules(b) {
     for (const g of f.spells || []) if (g?.use && !resources.has(g.id)) resources.set(g.id, { r: { id: g.id, max: g.use.n, on: g.use.on }, owner });
     for (const m of f.modes || []) if (m && !modes.has(m.id)) modes.set(m.id, { m, owner });
     scanActs(f.acts, owner, f.n);
-    scanActs(f.table?.rows, owner, f.n);
+    scanActs(rowsOf(f.table), owner, f.n);
     if (f.table && !tables.has(f.table.id)) tables.set(f.table.id, { t: f.table, owner });
     scanMods(f.mods);
-    for (const a of [...(f.acts || []), ...(f.table?.rows || [])]) scanMods(a.eff?.mods);
+    for (const a of [...(f.acts || []), ...rowsOf(f.table)]) scanMods(a.eff?.mods);
     for (const s of f.steps || []) scanMods(s);
   });
   for (const o of b.options || []) {
@@ -661,26 +661,54 @@ function effect(r, path, e, ctx) {
   }
 }
 
+/** Все строки таблицы на кости, вместе со строками второго броска (row.sub). @param {any} t @returns {any[]} */
+export const rowsOf = (t) => (t?.rows || []).flatMap((/** @type {any} */ x) => (x?.sub ? [x, ...rowsOf(x.sub)] : [x]));
+
 /**
  * Таблица на кости (Волна дикой магии): строки — умения «само» с диапазоном lo–hi, без дыр и наложений от 1 до die.
  * @param {Report} r @param {string} path @param {any} t @param {Ctx} ctx
  */
 function table(r, path, t, ctx) {
-  if (!shape(r, path, t, ['id', 'n', 'die', 'rows'], [])) return;
+  if (!shape(r, path, t, ['id', 'n', 'die', 'rows'], ['at', 'slot', 'auto'])) return;
   if (!ID.test(t.id)) r.add(path + '.id', `id «${t.id}» не по форме`);
+  if (t.at !== undefined && !(isInt(t.at) && t.at >= 1 && t.at <= 20)) r.add(path + '.at', 'на каком числе к20 волна: от 1 до 20');
+  if (t.slot !== undefined && t.slot !== true) r.add(path + '.slot', 'только true: волна — от заклинания с потраченной ячейкой');
+  if (t.auto !== undefined) ctx.later(() => { if (!ctx.rules.resources.has(t.auto)) r.add(path + '.auto', `ресурса «${t.auto}» нет`); });
+  rows(r, path, t, ctx);
+  const all = rowsOf(t);
+  for (const [i, x] of all.entries()) {
+    if (x?.every === undefined) continue;
+    const from = all.find((y) => y.id === x.every)?.sub?.rows;
+    if (!from) r.add(`${path}: ${x.id || i}.every`, 'чьи исходы случаются разом: строка этой же таблицы со вторым броском');
+    else if (!from.every((/** @type {any} */ y) => y.eff && !y.spell && !y.dmg && !y.heal && !y.roll && !y.save && !y.hook)) r.add(`${path}: ${x.id || i}.every`, 'разом случаются только исходы из одного эффекта (eff)');
+  }
+}
+
+/** Строки таблицы или второго броска. @param {Report} r @param {string} path @param {any} t @param {Ctx} ctx */
+function rows(r, path, t, ctx) {
   if (!(isInt(t.die) && t.die > 1)) r.add(path + '.die', 'грани кости: целое больше 1');
   if (!Array.isArray(t.rows) || !t.rows.length) return r.add(path + '.rows', 'ждал непустой список строк');
   let next = 1;
   t.rows.forEach((/** @type {any} */ row, /** @type {number} */ i) => {
     const p = `${path}.rows[${i}]`;
     if (!isObj(row)) return r.add(p, 'ждал запись');
-    const { lo, hi, ...a } = row;
+    const { lo, hi, sub, every, text, ...a } = row;
     if (!(isInt(lo) && isInt(hi) && lo <= hi)) r.add(p, 'строке нужен диапазон lo ≤ hi');
     else {
       if (lo !== next) r.add(p, `строка начинается с ${lo}, а ждал ${next} (дыра или наложение)`);
       next = hi + 1;
     }
     if (a.cost !== 'auto') r.add(p + '.cost', "строка таблицы случается сама: cost 'auto'");
+    // свои слова строки: f — фраза таблицы, r — итог по выпавшим числам (вид — texts/ru/features/surge-results.js)
+    if (text !== undefined && shape(r, p + '.text', text, ['f'], ['r'])) {
+      if (typeof text.f !== 'string' || !text.f.trim()) r.add(p + '.text.f', 'слова строкой');
+      if (text.r !== undefined && typeof text.r !== 'function') r.add(p + '.text.r', 'итог — функция от выпавших чисел');
+    }
+    // второй бросок: «бросьте к8, чтобы узнать, какая причуда»
+    if (sub !== undefined && shape(r, p + '.sub', sub, ['die', 'rows'], [])) {
+      if (['roll', 'dmg', 'heal', 'save', 'spell', 'eff', 'hook'].some((k) => a[k] !== undefined) || every !== undefined) r.add(p + '.sub', 'строка со вторым броском сама ничего не делает: всё у её исходов');
+      rows(r, p + '.sub', sub, ctx);
+    }
     act(r, p, a, ctx);
   });
   if (isInt(t.die) && next !== t.die + 1) r.add(path + '.rows', `строки кончаются на ${next - 1}, а кость до ${t.die}`);
@@ -862,7 +890,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'rides', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', 'face', 'typeBy', 'unexh', ...DO_FIELDS, ...ATK_ROW_FIELDS, 'auto', 'restHd', 'takes', 'nock', 'rollAdv', 'usedOf', 'worn'];
+const ACT_FIELDS = ['id', 'rides', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', 'face', 'typeBy', 'unexh', ...DO_FIELDS, ...ATK_ROW_FIELDS, 'auto', 'restHd', 'takes', 'nock', 'rollAdv', 'usedOf', 'worn', 'sure'];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'melee-held', 'ranged-weapon', 'thrown', 'monk'];
 
@@ -1032,6 +1060,8 @@ function act(r, path, a, ctx) {
   if (a.way !== undefined && !ID.test(a.way)) r.add(path + '.way', 'id варианта (eff.pick), с которым есть эта кнопка');
   if (a.formKind !== undefined && (!a.spell || !['wild', 'poly', 'shapes', 'shape'].includes(a.formKind))) r.add(path + '.formKind', 'вид облика вместе со spell');
   if (a.noConc !== undefined && (a.noConc !== true || !a.spell)) r.add(path + '.noConc', 'true, только вместе со spell');
+  // перенос без ошибки (Раковина телепортации): своя кость заклинания и её неудача не нужны
+  if (a.sure !== undefined && (a.sure !== true || !a.spell)) r.add(path + '.sure', 'true, только вместе со spell');
   // выбор заклинания, который сделала вещь: какое существо (жаровня огненных элементалей) или какой вариант (лютня: только от огня)
   if (a.set !== undefined && shape(r, path + '.set', a.set, [], ['creature', 'way'])) {
     if (!a.spell) r.add(path + '.set', 'только вместе со spell');
