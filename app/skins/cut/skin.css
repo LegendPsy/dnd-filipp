@@ -164,7 +164,7 @@
   --safe-x-half: 0px; --safe-y-half: 0px; --safe-x-now: 0px; --safe-y-now: 0px;
   --safe-x-foot: 0px; --safe-y-foot: 0px; --safe-x-foot-on: 0px; --safe-y-foot-on: 0px; --safe-x-foot-off: 0px; --safe-y-foot-off: 0px; --safe-x-foot-mid: var(--safe-x-foot); --safe-y-foot-mid: var(--safe-y-foot); --safe-x-tag: 0px; --safe-y-tag: 0px;
   --safe-x-box: 0px; --safe-y-box: 0px; --safe-x-box-bon: 0px; --safe-y-box-bon: 0px; --safe-x-box-rea: 0px; --safe-y-box-rea: 0px;
-  --safe-x-step: 0px; --safe-y-step: 0px; --safe-x-step-off: 0px; --safe-y-step-off: 0px; --safe-x-start: 0px; --safe-y-start: 0px; --safe-x-lvl: 0px; --safe-y-lvl: 0px;
+  --safe-x-step: 0px; --safe-y-step: 0px; --safe-x-step-off: 0px; --safe-y-step-off: 0px; --safe-x-start: 0px; --safe-y-start: 0px; --safe-x-lvl: 0px; --safe-y-lvl: 0px; --safe-x-total: 0px; --safe-y-total: 0px;
   --safe-x-lvl-on: 0px; --safe-y-lvl-on: 0px; --safe-x-ab-1: 0px; --safe-y-ab-1: 0px; --safe-x-ab-2: 0px; --safe-y-ab-2: 0px; --safe-x-ab-3: 0px; --safe-y-ab-3: 0px;
   --safe-x-ab-4: 0px; --safe-y-ab-4: 0px; --safe-x-ab-5: 0px; --safe-y-ab-5: 0px; --safe-x-ab-6: 0px; --safe-y-ab-6: 0px;
   --c-total: rgb(var(--t-sand-96));

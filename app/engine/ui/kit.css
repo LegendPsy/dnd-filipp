@@ -275,15 +275,15 @@ html:root body .ft-start {
 /* ОБЩЕЕ ДЕЙСТВИЕ, ЧУЖОЙ ЭФФЕКТ: главная плитка со значком слева (tile.js signTile), по две в ряд. Рамка — цена хода */
 .k-act { min-width: 0; border: 0; }
 html:root body .k-act > .ft-card { width: 100%; }
-html:root .ft-new .ft-card[data-tile] .ft-kind.tk-sign { background: none; -webkit-mask: none; mask: none; color: var(--c-accent); width: 20px; height: 20px; left: 5px; }
+html:root .ft-new .ft-card[data-tile] .ft-kind.tk-sign { background: none; -webkit-mask: none; mask: none; color: var(--c-accent); width: 20px; height: 20px; left: max(5px, var(--cx, 0px)); }
 .k-act .ft-bact-ic { display: block; width: 20px; height: 20px; opacity: .92; }
-html:root body .ft-new .ft-card[data-tile='sign'].has-lvl { padding-left: 30px; }
+html:root body .ft-new .ft-card[data-tile='sign'].has-lvl { padding-left: max(30px, var(--fx) + 24px); }
 .k-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 
 /* ВИД УРОНА плиткой (tile.js dmgTile): знак и имя цветом вида, как в описаниях */
-html:root .ft-new .ft-card[data-tile] .ft-kind.tk-dmg { background: none; -webkit-mask: none; mask: none; color: var(--dm); width: 20px; height: 20px; left: 5px; }
+html:root .ft-new .ft-card[data-tile] .ft-kind.tk-dmg { background: none; -webkit-mask: none; mask: none; color: var(--dm); width: 20px; height: 20px; left: max(5px, var(--cx, 0px)); }
 .tk-dmg > .mk-g { display: block; width: 100%; height: 100%; margin: 0; }
-html:root body .ft-new .ft-card.is-dmg.has-lvl { padding-left: 31px; }
+html:root body .ft-new .ft-card.is-dmg.has-lvl { padding-left: max(31px, var(--fx) + 25px); }
 html:root body .ft-card.is-dmg .ft-card-nm { color: var(--dm); }
 
 /* СВОБОДНОЕ МЕСТО (tile.js freeTile): та же плитка пунктиром — чего нет и что сделать */
