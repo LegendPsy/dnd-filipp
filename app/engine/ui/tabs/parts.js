@@ -2,7 +2,7 @@
 import { el, btn } from '../dom.js';
 import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
-import { offers, AFTER_ROLL } from '../../core/offers.js';
+import { offers, fixOf, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
 import { descLink, descSheet, actRef, nameTag } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
@@ -218,9 +218,9 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
       row.append(b);
       continue;
     }
-    if (o.kind !== 'act' || !o.can) continue;
-    const hook = ctx.rules.acts.get(o.id)?.a?.hook;
-    const to = ctx.rules.acts.get(o.id)?.a?.to;
+    const fix = fixOf(ctx.rules, o);
+    if (!fix || !o.can) continue;
+    const { hook, to } = fix;
     const re = hook === 'reroll-fail';
     if (!re && !(AFTER_ROLL.has(hook) && o.cmd?.opts?.roll === roll)) continue;
     const act = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === o.id);
@@ -232,7 +232,7 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
             : hook === 'roll-twenty' ? (to ? `на к20 считать ${to}` : 'провалили? на к20 считать 20')
               : `прибавить ${v ?? rollWord(o.roll)}`;
       const go = () => {
-        const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : v === undefined ? o.cmd : { ...o.cmd, opts: { ...o.cmd?.opts, n: v } });
+        const r = ctx.play(re ? (o.kind === 'spell' ? o.cmd : { t: 'reroll', roll, via: o.id }) : v === undefined ? o.cmd : { ...o.cmd, opts: { ...o.cmd?.opts, n: v } });
         if (r.no) { b.replaceWith(el('p', 'roll-no', r.no.n)); return; }
         const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
         ctx.redraw();
@@ -241,7 +241,9 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
       };
       // та же плитка умения, что на «Бое» и в окне броска: на ней видно и цену
       /** @type {HTMLElement} */
-      const b = act ? tile(ctx, { kind: 'act', act }, go, { cls: 'rr-go', state: what }) : wayTile(o.n, what, go, 'rr-go');
+      const b = act ? tile(ctx, { kind: 'act', act }, go, { cls: 'rr-go', state: what })
+        : o.kind === 'spell' ? tile(ctx, { kind: 'spell', rec: fix, sp: (ctx.sheet.spells || []).find((/** @type {any} */ x) => x.id === o.id) }, go, { cls: 'rr-go', state: what })
+          : wayTile(o.n, what, go, 'rr-go');
       row.append(b);
     }
   }

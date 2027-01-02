@@ -21,7 +21,7 @@ import { itemName } from './item-name.js';
 import { stopsTaken, tableOf, works } from '../format/allow.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts, nowAct } from './strike.js';
-import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
+import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, hpIn, lookOf } from './forms.js';
 import { NO_MOVE, poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
 import { actRec } from './ctx.js';
@@ -34,7 +34,10 @@ import { asHitOf } from './when.js';
 import { bestCast, bestFirst } from './whose.js';
 import { slotOwn } from './ritual.js';
 import { gmLens, bookScores, GM_SRC } from './gm.js';
-import { ModBag, chargesOf, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
+import { gmTook } from '../format/gm.js';
+import { ModBag, chargesOf, toEntries, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll, kindsOf, sumRes } from './mods.js';
+import { basicAct } from '../format/basic.js';
+import { grabSave } from './grab.js';
 
 /** Изменения, которые и так видны в числах листа: владения, языки, прибавки к характеристикам. */
 const IN_NUMS = /^(prof|exp|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic|say\.)/;
@@ -300,9 +303,9 @@ export function derive(hero, rulesIn, opt = {}) {
       const owner = /** @type {Owner} */ ({ kind: 'spell', id: sp?.id, n: sp?.n, slot: a.slot ?? sp?.lvl, cls: a.opts?.cls, ...extraOwn(eff, a) });
       // «преимущество в ваш следующий ход» (Меткий удар): в ход, когда наложено, ещё не действует
       const early = eff?.from === 'next-turn' && st.turn?.me && a.opts?.r === st.turn.round;
-      if (eff && onSelf(sp, a)) { if (!early) selfEff.push({ a, rec: sp, eff, owner }); } else if (sp?.eff?.acts) castEff.push({ a, eff: sp.eff, owner });
+      if (eff && onSelf(sp, a)) { if (!early) selfEff.push({ a, rec: sp, eff, owner }); } else if (sp?.eff?.acts && !early) castEff.push({ a, eff: sp.eff, owner });
     } else {
-      const basic = a.src === 'basic' ? D.BASIC_ACTS.find((x) => x.id === a.id) : undefined;
+      const basic = a.src === 'basic' ? basicAct(rules, a.id) : undefined;
       const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (() => {
         // вещь ушла, а её эффект остался; заклинание кончилось, а то, что дала его кнопка, ещё держится (безумие после Связи с иным планом)
         const g = rules.acts.get(a.id);
@@ -380,6 +383,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // запасы, которые копят: в записи героя накопленное лежит с минусом
     sum: new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via])),
     have: new Set(Object.entries(st.res || {}).filter(([, v]) => Number(v) < 0).map(([k]) => k)),
+    spent: new Set(Object.entries(st.res || {}).filter(([, v]) => Number(v) > 0).map(([k]) => k)),
     bag: new Set((hero.bag?.items || []).flatMap((/** @type {any} */ x) => [x.id, x.base].filter(Boolean))),
     paid: st.turn ? paidBy(st.turn.used) : undefined,
     modes: st.modes || {},
@@ -402,9 +406,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const addMods = (list, src, lv, self) => {
     for (const m of list || []) {
       if (m.at && (lv ?? lvl) < m.at) continue;
-      const e = toEntry(m, src, sctx, subst);
       // владение, которое мастер забрал у этого умения; с условием (пока носите камень) своим не считается
-      if (e && !(gm && self && m.if === undefined && gm.tookMod(e.k, `${src.kind}:${src.id}`))) bag.push(e);
+      for (const e of toEntries(m, src, sctx, subst)) if (!(gm && self && m.if === undefined && gm.tookMod(e.k, `${src.kind}:${src.id}`))) bag.push(e);
     }
   };
   // «Мастер разрешил»: решения об этом герое (build.gm). Нет решений — ничего ниже не меняется
@@ -526,6 +529,8 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const [cid, k] of Object.entries(w.levels)) {
     if (castOf(rules, cid, w.subs[cid])?.slots === 'pact') pactLvl = rules.classes.get(cid)?.cols?.slot_lvl?.[k - 1] ?? 0;
   }
+  /** Модификатор, которым бьют освоенным оружием, по свойству мастерства (hit.mod): считают строки атак ниже. */
+  let hitMod = 0;
   /** @param {Owner} ow @param {Record<string, number>} [more] */
   const varsFor = (ow, more = {}) => (/** @type {string} */ name) => {
     if (name in more) return more[name];
@@ -536,6 +541,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (name === 'pact') return pactLvl;
     if (name === 'slot') return ow.slot;
     if (name === 'die') return ow.die;
+    // чем бьют: модификатор характеристики этой атаки; вне удара — того освоенного оружия, что наготове
+    if (name === 'hit.mod') return hitMod;
     if (name === 'n' && ow.paid !== undefined) return ow.paid;
     // сколько зарядов осталось у вещи, которой принадлежит кнопка (взрыв посоха силы: 8 × заряды)
     if (name === 'charges' && ow.uid) {
@@ -558,6 +565,11 @@ export function derive(hero, rulesIn, opt = {}) {
       case 'speed': return speedNow[m[2]] ?? 0;
       case 'x': return xv[m[2]] ?? 0;
       case 'spell': {
+        // заклинание черты или расы — по характеристике, которую назвали вместе с ним
+        if (ow.ab) {
+          const m2 = mod[ow.ab];
+          return m[2] === 'dc' ? 8 + pb + m2 + sum('spell.dc') : m[2] === 'atk' ? pb + m2 + sum('spell.atk') : m[2] === 'mod' ? m2 : undefined;
+        }
         // ничьё (вещь, черта) — по лучшей из своих заклинательных характеристик
         const c = (ow.cls && casting[ow.cls]) || bestCast(Object.values(casting));
         if (!c) return undefined;
@@ -601,7 +613,7 @@ export function derive(hero, rulesIn, opt = {}) {
   };
 
   // хиты как условие («хиты не больше половины») проверяются, когда максимум уже известен
-  const hpNow = st.form ? st.form.hp : st.hp;
+  const hpNow = hpIn(st);
   /** @param {Entry} e */
   const hpOk = (e) => e.hp.every((raw) => {
     const t = parseToken(raw);
@@ -726,6 +738,17 @@ export function derive(hero, rulesIn, opt = {}) {
     if (skillProf.has(s)) skillOr.add(s);
     else skillProf.add(s);
   }
+  // «владение навыком, а если оно уже есть — компетентность» (Отличная память, Внимательный)
+  /** @type {Set<string>} */
+  const skillUp = new Set();
+  for (const k of bag.keys('skill.up.')) {
+    if (!flag(k)) continue;
+    const s = k.slice('skill.up.'.length);
+    // две такие черты на один навык: первая дала владение, вторая застала его
+    const up = bag.get(k, undefined, hpOk).filter((e) => !gm || !gmTook(gm.now.get(`skill.${s}`), `${e.src.kind}:${e.src.id}`, true));
+    if (up.length && (skillProf.has(s) || up.length > 1)) skillUp.add(s);
+    skillProf.add(s);
+  }
   for (const k of bag.keys('lang.')) if (flag(k)) langs.add(k.slice('lang.'.length));
   /** @type {Set<string>} */
   const saveProf = new Set(own('save', first?.saves, `cls:${firstCls}`));
@@ -745,21 +768,32 @@ export function derive(hero, rulesIn, opt = {}) {
   };
 
   if (heldWeapons.some((/** @type {any} */ x) => (x.weapon.props || []).includes('finesse') && weaponProf(x))) wield.add('finesse');
+  // держать мало, владеть не обязательно: так написана черта 2024 года (Оборонительный дуэлянт)
+  if (heldWeapons.some((/** @type {any} */ x) => (x.weapon.props || []).includes('finesse'))) wield.add('finesse-held');
 
   // ——— доспех: без владения и тяжёлый без Силы ———
   /** @type {string[]} */
   const warn = [];
   let walkPenalty = 0;
+  /** щит в руке есть, а КД не даёт: герой им не владеет */
+  let idleShield = false;
   /** @param {string} k @param {string} [cond] @param {Owner} src */
   const synth = (k, src, cond) => {
     const e = toEntry({ k, if: cond }, src, sctx, subst);
     if (e) bag.push(e);
   };
+  // застигнут врасплох, и стол играет помехой на инициативу (play.surprise 'init-dis'): пока не кончился первый ход
+  if (st.turn?.surp && rules.play.surprise === 'init-dis') synth('dis.init', { kind: 'over', id: 'surprised', n: 'застали врасплох' });
   for (const x of [armorIt, shieldIt]) {
     if (!x) continue;
     const src = { kind: 'armor', id: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: itemName(rules, x.it) };
     if (!profArmor.has(x.armor.cat) && !(itemOn(x) && x.rec?.mods?.some((/** @type {any} */ m) => m.k === 'prof.worn'))) {
       warn.push(`no-prof-armor:${x.it.uid}`);
+      // щит без владения: мешает, как чужой доспех, или просто не защищает (rules.play.shieldNoProf)
+      if (x === shieldIt && rules.play.shieldNoProf === 'no-ac') {
+        idleShield = true;
+        continue;
+      }
       for (const k of ['dis.check-str', 'dis.check-dex', 'dis.save-str', 'dis.save-dex']) synth(k, src);
       synth('dis.attack', src, 'ab:str|dex');
       synth('no.cast', src);
@@ -777,8 +811,15 @@ export function derive(hero, rulesIn, opt = {}) {
   // «если вы меньше Большого, становитесь Большим» (size.min): не ступень вверх, а нижняя граница
   const sizeAt = Math.max(most('size.min') ?? 0, SIZES.indexOf(body0?.c.size ?? sub?.size ?? race?.size ?? 'medium') + bag.get('size', undefined, hpOk).reduce((s, e) => s + val(e), 0));
   if (rules.play.heavy === 'small-dis' && sizeAt < SIZES.indexOf('medium')) synth('dis.attack', { kind: 'over', id: 'heavy-small', n: 'тяжёлое оружие для Маленького' }, 'weapon:heavy');
-  // длинное копьё вплотную: помеха, расстояние знает игрок (PHB гл. 5, «Длинное копьё»)
-  if (heldWeapons.some((/** @type {any} */ x) => (x.it.base ?? x.it.id) === 'lance')) synth('dis.attack', { kind: 'over', id: 'lance-near', n: 'длинное копьё вплотную' }, 'with:lance & near:5');
+  // тяжёлому оружию нужна сила: рукопашному — Сила 13, дальнобойному — Ловкость 13, иначе помеха
+  if (rules.play.heavy === 'score-13') {
+    if (scores.str < 13) synth('dis.attack', { kind: 'over', id: 'heavy-str', n: 'тяжёлое оружие: Сила меньше 13' }, 'weapon:heavy & atk:melee');
+    if (scores.dex < 13) synth('dis.attack', { kind: 'over', id: 'heavy-dex', n: 'тяжёлое оружие: Ловкость меньше 13' }, 'weapon:heavy & atk:ranged');
+  }
+  // владеете и инструментом, и навыком к месту: преимущество. Какой навык к месту, говорит мастер
+  if (rules.play.toolSkill === 'adv' && tools.size) synth('adv.check', { kind: 'over', id: 'tool-skill', n: 'и инструмент, и навык' }, 'tool & skilled');
+  // длинное копьё вплотную: помеха, расстояние знает игрок (PHB гл. 5, «Длинное копьё»: свойство «особое»)
+  if (heldWeapons.some((/** @type {any} */ x) => (x.it.base ?? x.it.id) === 'lance' && (x.weapon.props || []).includes('special'))) synth('dis.attack', { kind: 'over', id: 'lance-near', n: 'длинное копьё вплотную' }, 'with:lance & near:5');
 
   // ——— проверки, навыки, спасброски ———
   const half = flag('check.half');
@@ -799,7 +840,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const skills = {};
   for (const [s, { ab }] of Object.entries(D.SKILLS)) {
     const has = skillProf.has(s);
-    const exp = has && (gm?.expert(s) || flag(`skill.exp.${s}`) || flag(`check.exp.${ab}`));
+    const exp = has && (gm?.expert(s) || flag(`skill.exp.${s}`) || skillUp.has(s) || flag(`check.exp.${ab}`));
     const profLvl = exp ? 2 : has ? 1 : 0;
     const v = has ? mod[ab] + pb * profLvl + sum(`check.${ab}`) + sum('check.all') : checkBase(ab);
     skills[s] = { v: v + sum(`skill.${s}`) + (skillOr.has(s) ? 1 : 0), prof: profLvl || (half || flag(`check.half.up.${ab}`) ? 0.5 : 0), ab };
@@ -842,7 +883,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const hp = home ? home.hp : { max: hpMaxNow, cur: st.hp?.cur ?? hpMaxNow, temp: st.hp?.temp ?? 0 };
   // истощение 4 делит вдвое максимум хитов того тела, в котором герой сейчас
   const less = hpMul.filter((e) => e.src?.kind === 'cond').reduce((s, e) => s * val(e), 1);
-  const formHp = body0 ? Math.max(1, Math.floor((body0.c.hpAvg ?? avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id }))) * less)) : 0;
+  // хиты в облике остались свои (form.thp: 'own' | 'out'): максимум тоже свой
+  const formHp = !body0 ? 0 : home && !st.form.hp ? home.hp.max : Math.max(1, Math.floor((body0.c.hpAvg ?? avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id }))) * less));
   if (body0) hpMaxNow = formHp;
 
   // ——— скорость, чувства ———
@@ -957,7 +999,7 @@ export function derive(hero, rulesIn, opt = {}) {
       parts.push(best ? { what: 'calc', v: base, src: best.src } : { what: hide === undefined ? 'unarmored' : 'hide', v: base });
     }
     let v = base;
-    if (shieldIt) {
+    if (shieldIt && !idleShield) {
       v += shieldIt.armor.ac;
       parts.push({ what: 'shield', v: shieldIt.armor.ac, src: { uid: shieldIt.it.uid, id: shieldIt.it.id } });
     }
@@ -1075,6 +1117,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (gm && info.by !== GM_SRC.id && info.how !== 'list' && gm.took(`spell.${id}`, `${info.cls ?? info.from ?? 'own'}:${info.how}`)) return;
     const key = `${id}|${info.cls ?? ''}|${info.how}|${info.res ?? ''}`;
     if (spells.has(key)) return;
+    // дальность растёт с уровнем героя (Уход за умирающим 2024: 15, 30, 60, 120 футов)
+    if (rec.rangeUp) info = { ...info, range: Math.max(info.range ?? 0, [rec.range, ...rec.rangeUp][tierOf(lvl) - 1]) };
     spells.set(key, { id, lvl: rec.lvl, school: rec.school, ...info });
   };
   /** Характеристика заклинаний варианта, взятого чертой, когда его класса у героя нет («Адепт таинств»). @param {any} o @param {any} g */
@@ -1082,33 +1126,43 @@ export function derive(hero, rulesIn, opt = {}) {
     const c = o.kind === 'option' && g.cls && !w.levels[g.cls] ? rules.choices.get(o.ch)?.c : undefined;
     return c?.ab !== undefined ? subst(c.ab) ?? undefined : undefined;
   };
+  /**
+   * Другая цена заклинания черты: запас может идти за ячейку своего круга (Cost.as). Запаса у героя нет — и способа нет.
+   * @param {any[]|undefined} list @param {Owner} ow
+   */
+  const altOf = (list, ow) => {
+    if (!list || list.some((p) => p.as !== undefined && !owned.some((o) => (o.f.res || []).some((/** @type {any} */ r) => r.id === p.res)))) return undefined;
+    return list.map((p) => (p.as === undefined ? p : { ...p, as: calc(p.as, ow) ?? 0 }));
+  };
   for (const o of owned) {
     for (const ch of o.f.choose || []) {
       if (!ch.from?.spells) continue;
       // у выбора черты или расы своя характеристика (ab) и накладывание без ячейки (use)
-      const ab = ch.ab !== undefined ? subst(ch.ab) ?? undefined : undefined;
+      const ab = ch.ab !== undefined ? subst(ch.ab) ?? ch.abOr : undefined;
+      const payAlt = altOf(ch.payAlt, ownerOf(o));
       // в книгу заклинаний (волшебник): накладывается, только когда подготовлено (sheet.book)
       if (ch.how === 'book') continue;
       for (const id of w.picked.get(ch.id) || []) {
         const lvl0 = rules.spells.get(id)?.lvl === 0;
         // всегда подготовлено, а с use ещё и без ячейки («Фирменные заклинания»)
-        if (ch.how === 'prepared') addSpell(id, { cls: o.cls, how: 'prepared', by: ch.id, ab });
+        if (ch.how === 'prepared') addSpell(id, { cls: o.cls, how: 'prepared', by: ch.id, ab, ...(ch.ritual ? { ritual: ch.ritual, from: o.kind } : {}) });
         if (ch.how === 'prepared' && !ch.use) continue;
         // innate без use: без ячейки на своём круге сколько угодно («Мастерство заклинаний»)
         const innate = !lvl0 && (ch.use || ch.how === 'innate');
         // «Мастерство заклинателя» (PHB, волшебник 18): без ячейки, только пока заклинание подготовлено
-        if (innate && !ch.use && !(o.cls && ((st.prep?.[o.cls] || []).includes(id) || alwaysPrepared(w, o.cls).includes(id)))) continue;
-        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.up && !lvl0 ? { slot: (rules.spells.get(id)?.lvl ?? 0) + ch.up } : {}), ...(ch.slots && !lvl0 && (ch.slots !== 'cls' || (ch.from.spells.lists || []).some((/** @type {string} */ l) => w.levels[l])) ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}), ...(ch.time ? { time: ch.time } : {}) });
+        // «по желанию» черты подготовки у класса не просит (Дар владения школой магии)
+        if (innate && !ch.use && o.cls && !((st.prep?.[o.cls] || []).includes(id) || alwaysPrepared(w, o.cls).includes(id))) continue;
+        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(payAlt && !lvl0 ? { payAlt } : {}), ...(ch.alter && !lvl0 ? { alter: ch.alter, src: { kind: o.kind, id: o.f.id, n: o.f.n } } : {}), ...(ch.up && !lvl0 ? { slot: (rules.spells.get(id)?.lvl ?? 0) + ch.up } : {}), ...(ch.slots && !lvl0 && (ch.slots !== 'cls' || (ch.from.spells.lists || []).some((/** @type {string} */ l) => w.levels[l])) ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}), ...(ch.time ? { time: ch.time } : {}) });
       }
     }
     const ow = ownerOf(o);
     for (const g of o.f.spells || []) {
       if (g.at && ownerLvl(ow) < g.at) continue;
       if (g.how === 'book') continue;
-      if (g.if && !splitIf(g.if, sctx, subst)) continue;
+      if (g.cls === 'own' ? !w.gifts.includes(g) : g.if && !splitIf(g.if, sctx, subst)) continue;
       const id = w.gswap.get(o.f.id)?.get(g.id) ?? g.id;
       /** @type {any} */
-      const info = { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? subst(g.ab) ?? undefined : optAb(o, g), slot: g.slot, res: g.use ? useKey(g.id, o.f.id) : undefined, from: o.kind };
+      const info = { cls: (g.cls === 'own' ? w.main : g.cls) ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? subst(g.ab) ?? undefined : optAb(o, g), slot: g.slot, res: g.use ? useKey(g.id, o.f.id) : undefined, from: o.kind };
       if (g.pact) info.pact = true;
       // по книге можно и ячейками героя («Затронутый феями»): кроме бесплатного раза
       if (g.slots) info.slots = true;
@@ -1122,7 +1176,8 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.time) info.time = g.time;
       if (g.range) info.range = g.range;
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
-      if (g.payAlt) info.payAlt = g.payAlt;
+      const alt = altOf(g.payAlt, ow);
+      if (alt) info.payAlt = alt;
       if (g.alter) info.alter = g.alter;
       // особые условия, на которых заклинание даёт именно это умение («рука невидима», «только на змей»): карточка их говорит
       if (g.say) info.say = g.say;
@@ -1151,6 +1206,14 @@ export function derive(hero, rulesIn, opt = {}) {
   const body = castBody(body0, rules, (k) => bag.get(k, undefined, hpOk).some((e) => e.src.kind !== 'cond' && e.src.kind !== 'armor'), { free: owned.some((o) => o.f.hook === 'archdruid'), look });
   /** @type {Array<{kind: 'spell'|'act'|'attack', id: string, why: string, cls?: string}>} */
   const denied = [];
+  /** Характеристику назвал не класс, а черта или раса, хотя взяли её на уровне класса. @param {any} s запись заклинания */
+  const ownAb = (s) => s.ab !== undefined && s.ab !== casting[s.cls]?.ab;
+  // действующее заклинание, которое у героя есть только от черты или расы, считает своей характеристикой (Волшебный камень воина)
+  for (const { owner } of [...selfEff, ...castEff]) {
+    if (owner.kind !== 'spell') continue;
+    const own = [...spells.values()].filter((s) => s.id === owner.id && (!owner.cls || s.cls === owner.cls));
+    if (own.length && own.every(ownAb)) owner.ab = own[0].ab;
+  }
   const spellList = bestFirst([...spells.values()].filter((s) => {
     if (s.how === 'list') return false;
     const why = bodySpell(body, rules.spells.get(s.id), s);
@@ -1162,7 +1225,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (!ab) return s;
     const ctx = { spell: true, spellId: s.id, cls: s.cls, lvl: s.lvl, school: s.school };
     const m = mod[ab];
-    return { ...s, ab, dc: 8 + pb + m + sum('spell.dc', ctx), atk: pb + m + sum('spell.atk', ctx) };
+    return { ...s, ab, ...(ownAb(s) ? { lent: true } : {}), dc: 8 + pb + m + sum('spell.dc', ctx), atk: pb + m + sum('spell.atk', ctx) };
   }));
 
   // ——— ресурсы ———
@@ -1243,6 +1306,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const critRange = least('crit.range') ?? 20;
   /** Порог крита этой атаки: условие «только атаки оружием» (чемпион) к заклинанию не подходит. @param {RollCtx} c */
   const critOf = (c, at = 20) => Math.min(at, least('crit.range', c) ?? 20);
+  /** Чья это черта: «кости урона провоцированной атаки дважды» (имя стоит на переключателе). */
+  const oppTwice = bag.get('dmg.twice.opp')[0]?.src.n;
   // Боевые искусства монаха (martial.die): оружие монаха — короткий меч и простое рукопашное без «двуручного» и «тяжёлого»,
   // плюс названные умениями (monk.weapon.<оружие>: Посвящённое оружие, оружие кэнсэя). Работает без доспеха и щита
   // (условие у самого изменения) и только когда в руках нет ничего, кроме оружия монаха.
@@ -1287,12 +1352,12 @@ export function derive(hero, rulesIn, opt = {}) {
   // во второй руке, к урону без модификатора характеристики (кроме отрицательного). Черта «Использование двух оружий»
   // снимает требование «лёгкое» (одноручное рукопашное). Ничего в основной руке — оружие второй руки бьёт как обычное.
   const off = rules.play.offhand;
-  const twfHeavy = flag('twf.heavy');
+  const twfHeavy = flag('twf.heavy'), twfOff = flag('twf.off');
   /** Годится для боя двумя оружиями (main — в основной руке). @param {any} x @param {boolean} [main] */
   const twfFits = (x, main = false) => {
     const pr = x.weapon.props || [];
     const needLight = main ? off.mainLight : off.light;
-    return (!off.melee || x.weapon.range === 'melee') && !pr.includes('two-handed') && (!needLight || pr.includes('light') || twfHeavy || flag('weapon.light', { uid: x.it.uid }));
+    return (!off.melee || x.weapon.range === 'melee') && !pr.includes('two-handed') && (!needLight || pr.includes('light') || twfHeavy || (twfOff && !main && x.weapon.range === 'melee') || flag('weapon.light', { uid: x.it.uid }));
   };
   // рука вещи: где держат, а брошенное (away) — откуда бросили: урон второй руки без модификатора и после броска
   const eqOf = (/** @type {any} */ x) => x.it.eq ?? (x.it.away && x.it.away !== 'bag' ? x.it.away : undefined);
@@ -1307,14 +1372,26 @@ export function derive(hero, rulesIn, opt = {}) {
       const m = mainHeld[0];
       if (m.it.eq === 'both') return `«${nm(m)}» держат двумя руками: второго удара нет. Возьмите его одной рукой на «Экипировке».`;
       return off.melee && m.weapon.range !== 'melee' ? `Второй удар бонусным действием бывает после атаки рукопашным оружием, а «${nm(m)}» дальнобойное. Сейчас оружием второй руки бьют действием «Атака».`
+        : twfOff ? `Не лёгким может быть только оружие второй руки. Возьмите лёгкое оружие в основную руку, а «${nm(m)}» во вторую.`
         : `Для второго удара бонусным действием и в основной руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. Не лёгкое можно с чертой «Использование двух оружий». Сейчас оружием второй руки бьют действием «Атака».`;
     }
     return '';
   };
   // герой из времени до списка подготовленного (ни у одного оружия нет rdy): наготове всё оружие, как «Бой» и показывал
+  /**
+   * Свойство мастерства оружия, если герой это оружие освоил. Вид оружия — оно само или его основа; посох бьёт как боевой посох,
+   * волшебное оружие своего облика называет вид само (weapon.like). @param {any} x @returns {string|undefined}
+   */
+  const masteryOf = (x) => {
+    const kinds = [x.it.id, x.it.base, baseOf(x), x.weapon.like, ...(x.cat === 'staff' ? ['quarterstaff'] : [])];
+    const id = kinds.find((k) => k !== undefined && flag(`mastery.${k}`));
+    return id === undefined ? undefined : x.weapon.mastery ?? rules.items.get(id)?.weapon?.mastery;
+  };
   /** Какое оружие отмечено эффектом (eff.weapon.as): слово условия item: → uid («оружие договора» — это). @type {Map<string, string>} */
   const marked = new Map(selfEff.filter((e) => e.eff.weapon?.as).map((e) => [e.eff.weapon.as, e.a.opts?.uid ?? heldUid ?? '']));
   const oldReady = !items.some((/** @type {any} */ x) => x.weapon && x.it.rdy !== undefined);
+  // чья характеристика стоит вместо Силы или Ловкости: счёт броска называет её по имени («Харизма», а не «бонус оружия»)
+  const byAb = (/** @type {any} */ e) => /^mod\.(\w{3})$/.exec(String(e.v))?.[1] ?? casting[e.src?.cls]?.ab ?? Object.values(casting).find((/** @type {any} */ x1) => mod[x1.ab] === val(e))?.ab;
   for (const x of items) {
     if (!x.weapon || !allowed(x.rec ?? x.base)) continue;
     if (body && (!body.hold || !body.atk)) {
@@ -1340,10 +1417,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (monkArts && !opts.includes('dex')) opts.push('dex');
     let ab = opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]);
     let abv = mod[ab];
-    // чья характеристика стоит вместо Силы или Ловкости: счёт броска называет её по имени («Харизма», а не «бонус оружия»)
     /** @type {string|undefined} */
     let abBy;
-    const byAb = (/** @type {any} */ e) => /^mod\.(\w{3})$/.exec(String(e.v))?.[1] ?? casting[e.src?.cls]?.ab ?? Object.values(casting).find((/** @type {any} */ x1) => mod[x1.ab] === val(e))?.ab;
     // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
     // «только этим оружием» (with:club|quarterstaff): Дубинка друида — лишь дубинке и боевому посоху
     const magic = !!x.rec?.magic || (local.get(x.it.uid) || []).some((e) => e.k === 'atk.magic') || !!flag('atk.magic', { uid: x.it.uid, with: x.it.id ?? x.it.base });
@@ -1395,13 +1470,22 @@ export function derive(hero, rulesIn, opt = {}) {
     const dieFor = bag.get('weapon.die', mine, hpOk);
     const minDie = range === 'melee' && dieFor.length ? Math.max(...dieFor.map(val)) : undefined;
     if (minDie && die.dice.length === 1 && die.dice[0].d < minDie) die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
+    // кости ровно такие, какое бы оружие ни было (Дубинка 2024)
+    const dieAs = range === 'melee' ? bag.get('weapon.dice', mine, hpOk).map((e) => dice(e.v, e.src)).find(Boolean) : undefined;
+    if (dieAs) die = { dice: toDice(dieAs, {}).dice, k: die.k };
     // кость Боевых искусств вместо обычной, если она больше
     if (monkArts && martialDie && die.dice.length === 1 && die.dice[0].n === 1 && die.dice[0].d < martialDie) die = { dice: [{ n: 1, d: martialDie }], k: die.k };
     // оружие выросло вместе с героем (Зелье размеров великана): костей втрое больше
     const diceMul = bag.get('weapon.dice.mul', mine, hpOk).reduce((s, e) => s * val(e), 1);
     if (diceMul > 1) die = { dice: die.dice.map((x1) => ({ ...x1, n: x1.n * diceMul })), k: die.k };
-    const offNoMod = hand === 'off' && !off.dmgMod && !flag('dmg.offhand.mod');
+    // урон без модификатора (кроме отрицательного): вторая рука и добавочный удар другим оружием
+    const offDry = !off.dmgMod && !flag('dmg.offhand.mod');
+    const offNoMod = hand === 'off' && offDry;
     const abDmg = offNoMod ? Math.min(0, abv) : abv;
+    // свойство мастерства: у вида оружия оно есть всегда, действует у того, кто это оружие освоил (mastery.<вид>)
+    const mast = masteryOf(x);
+    // тот же удар без модификатора к урону: вторая цель Рассекающего; второе лёгкое оружие той же рукой, когда в другой щит
+    const needDry = !offNoMod && (mast === 'cleave' || (off.swap && !!shieldIt && offDry && twfFits(x)));
     // ——— бросок этим оружием (PHB 2014, гл. 5 «Оружие»: «Метательное», «Импровизированное оружие») ———
     // метательное рукопашное: дальнобойная атака той же характеристикой, что вблизи (ручной топор — Сила, кинжал —
     // Сила или Ловкость), дистанция оружия, кость оружия одной рукой. Рукопашное без «метательного» (секира) — как
@@ -1437,6 +1521,8 @@ export function derive(hero, rulesIn, opt = {}) {
         crit: Math.min(critOf(tctx), ...(impro ? [] : loc.filter((e) => e.k === 'crit.range').map(val))), critDice: sum('crit.dice', tctx) + (impro ? 0 : locSum('crit.dice')),
         ...withExtra([...extraDice(tKeys, tctx), ...tLocExtra]),
         ...(flag('power.attack', tctx) ? { power: true } : {}),
+        ...(mast ? { mod: tAbv } : {}),
+        ...(needDry ? { dry: diceText({ dice: tDie.dice, k: tDie.k + Math.min(0, tAbv) + tKeys.reduce((s, t) => s + sum(`dmg.${t}`, tctx), 0) + tLoc('dmg') }) } : {}),
       };
     }
     attacks.push({
@@ -1445,12 +1531,14 @@ export function derive(hero, rulesIn, opt = {}) {
       // оружие без урона (сеть) не бьёт и прибавкой
       dmg: wp.d === '0' ? '0' : diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
       t: wt, ab, ...(ab === 'spell' && abBy ? { abBy } : {}), prof, eq: x.it.eq, hand, props: [...props],
+      ...(mast ? { mastery: mast, mod: abv } : {}),
+      ...(needDry ? { dry: diceText({ dice: die.dice, k: die.k + Math.min(0, abv) + dmgBonus }) } : {}),
       // подготовлено к бою (в руках или отмечено на «Экипировке»): такое оружие «Бой» показывает и берёт в руку само
       ...(x.it.eq || x.it.rdy || (oldReady && x.it.rdy === undefined) ? { ready: true } : {}),
       // брошено и лежит (откуда: main, off, both или bag): поднять кнопкой
       ...(x.it.away ? { away: x.it.away } : {}),
       // годится для удара второй рукой бонусным действием (лёгкое рукопашное или с чертой «Использование двух оружий»)
-      ...(xeq !== 'main' && xeq !== 'both' && twfFits(x) ? { twfOff: true } : {}),
+      ...(xeq !== 'main' && xeq !== 'both' && twfFits(x) ? { twfOff: true, ...(twfOff ? { twfMore: true } : {}) } : {}),
       ...(thr ? { throw: thr } : {}),
       // основная рука: атакой им действием «Атака» открывается второй удар; вторая рука: почему не бонусным действием
       ...(xeq === 'main' && twfFits(x, true) ? { twfMain: true } : {}),
@@ -1470,6 +1558,8 @@ export function derive(hero, rulesIn, opt = {}) {
       ...(flag('power.attack', ctx) ? { power: true } : {}),
       // раз в ход перебросить кости урона оружия и взять лучшее (Дикий атакующий): attack {mode: 'dmg', savage: true}
       ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
+      // провоцированная атака с костями урона дважды: attack {opp: true, mode: 'dmg', savage: true}
+      ...(range === 'melee' && oppTwice ? { oppTwice } : {}),
       // брошенное само возвращается в руку (Дварфийский метатель): не лежит, пока не поднимут
       ...(flag('weapon.returns', ctx) ? { returns: true } : {}),
       ...(own ? { bonus: true } : {}),
@@ -1479,26 +1569,34 @@ export function derive(hero, rulesIn, opt = {}) {
       ...itemWords(marked, x),
     });
   }
+  // чем бьют сейчас: в руке главнее, чем просто наготове (Сл Опрокидывающего на карточке умения)
+  const inUse = attacks.filter((a) => a.mastery && a.ready && !a.away).sort((p, q) => Number(!p.eq) - Number(!q.eq));
+  hitMod = (inUse.find((a) => a.mastery === 'topple' || a.mastery === 'graze') ?? inUse[0])?.mod ?? Math.max(mod.str, mod.dex);
   // в чужом теле бьют его зубами и когтями; удар без оружия остаётся монаху (Боевые искусства) и тому, кому бить нечем
   if (!body || (body.atk && (!bc || (body.self && martialDie) || !(bc.actions || []).some((/** @type {any} */ a) => a.atk)))) {
     // безоружный удар: 1 + Сила, владение есть всегда
     // Боевые искусства: Ловкость вместо Силы и своя кость; unarmed.ab.<хар> — ещё характеристика на выбор (Руки астрального «я»: Мудрость)
-    const abOpts = ['str', ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
-    const uab = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), 'str');
+    // отрощенное заклинанием (когти, рога) бьёт не Силой, а характеристикой заклинаний: unarmed.ab
+    const grown = bag.get('unarmed.ab', undefined, hpOk).reduce((/** @type {any} */ a, /** @type {any} */ e) => (a && val(a) >= val(e) ? a : e), undefined);
+    const abOpts = [...(grown ? [] : ['str']), ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
+    const own = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), abOpts[0]);
+    const spelled = !!grown && !(own && mod[own] > val(grown));
+    const uab = spelled ? 'spell' : own;
+    const uv = spelled ? val(grown) : mod[own];
     // природное оружие рас (когти, рога, укус): свой вид урона вместо дробящего
     // волшебный вид урона («Зубы огненной змеи») главнее когтей и рогов: он в списке позже
     const ut = Object.keys(D.DAMAGE).reverse().find((t) => flag(`unarmed.type.${t}`)) || (flag('weapon.storm') ? 'snd' : 'blunt');
     /** @type {RollCtx} */
-    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: [ut] };
+    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: spelled ? undefined : uab, prof: true, type: [ut] };
     const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
     const ud = Math.max(most('unarmed.die', ctx) ?? 0, martialDie ?? 0) || undefined;
     const natural = selfEff.map((e) => (e.eff.pick || []).find((/** @type {any} */ w) => w.id === e.a.opts?.way && (w.mods || []).some((/** @type {any} */ m) => m.k === 'unarmed.die'))?.n).find(Boolean);
     attacks.push({
-      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5 + sum('reach') + sum('unarmed.reach'), ab: uab, prof: true,
-      hit: mod[uab] + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
+      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5 + sum('reach') + sum('unarmed.reach'), ab: uab, ...(spelled ? { abBy: byAb(grown) } : {}), prof: true,
+      hit: uv + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
       // кость безоружного удара («Рукопашный бой»: к6, без оружия и щита к8; Боевые искусства монаха); без неё урон 1 + Сила
-      dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
-        : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
+      dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: uv + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
+        : diceText({ dice: [], k: Math.max(0, 1 + uv + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
       t: ut, crit: critOf(ctx), critDice: 0, magic: flag('atk.magic', ctx),
       // удар стал оружием от действующего заклинания («Смена обличья»: Естественное оружие): на «Бое» он стоит рядом с оружием в руке
       ...(natural ? { nat: natural } : {}),
@@ -1514,7 +1612,9 @@ export function derive(hero, rulesIn, opt = {}) {
     const m = bag.get('spell.range', ctx, hpOk).reduce((/** @type {number} */ a, /** @type {any} */ e) => Math.max(a, val(e)), 0);
     const had = typeof base === 'number' ? base : 0;
     // «Меткие заклинания»: дальность (и уже увеличенная) вдвое; касание и «на себя» не меняются
-    const far = Math.max(had, m) * bag.get('spell.range.mul', ctx, hpOk).reduce((/** @type {number} */ a, /** @type {any} */ e) => a * val(e), 1);
+    // прибавка («Меткие заклинания» 2024 года) не трогает касание, «на себя» и всё ближе 10 футов
+    const add = had >= 10 ? bag.get('spell.range.add', ctx, hpOk).reduce((/** @type {number} */ a, /** @type {any} */ e) => a + val(e), 0) : 0;
+    const far = (Math.max(had, m) + add) * bag.get('spell.range.mul', ctx, hpOk).reduce((/** @type {number} */ a, /** @type {any} */ e) => a * val(e), 1);
     return far > had ? far : undefined;
   };
   /** @param {any} s @param {any} rec @returns {RollCtx} */
@@ -1532,7 +1632,7 @@ export function derive(hero, rulesIn, opt = {}) {
     atkSeen.add(`${s.id}|${s.cls}`);
     // каким кругом его накладывают на самом деле: дар расы (тифлинг: «Адское возмездие» 2 кругом), ячейка договора колдуна
     const at = s.shot ? shotNow.slot : rec.lvl && (s.slot ?? (pact && pact.lvl > rec.lvl && pact.cls === s.cls && !slots.some((/** @type {any} */ x) => x.lvl >= rec.lvl && x.max > 0) ? pact.lvl : rec.lvl));
-    const ow = /** @type {Owner} */ ({ kind: 'spell', id: s.id, cls: s.cls, slot: at || undefined });
+    const ow = /** @type {Owner} */ ({ kind: 'spell', id: s.id, cls: s.cls, ...(s.lent ? { ab: s.ab } : {}), slot: at || undefined });
     const more = { slot: at, tier: tierOf(lvl) };
     const range = rec.atk ? (rec.atk.startsWith('melee') ? 'melee' : 'ranged') : undefined;
     const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch'].filter(Boolean));
@@ -1604,12 +1704,15 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a.use) out.res = a.id;
     // проверка характеристикой, которой накладывают это заклинание (Контрзаклинание): какой — знает лист
     if (a.check?.skill === 'cast') out.check = { ...a.check, skill: (ow.cls && casting[ow.cls]?.ab) || Object.values(casting).sort((x, y) => y.dc - x.dc)[0]?.ab || 'int' };
+    // «Поиск» бонусным действием (Наблюдательный): чем его бросают, говорит само общее действие этого стола
+    if (a.check?.act) { const b = basicAct(rules, a.check.act); out.check = b?.rolls ? { ...a.check, skill: b.rolls.skills } : { skill: a.check.skill }; }
     if (a.pay && !flow) out.pay = a.pay.map((/** @type {any} */ p) => ({ ...p, ...(p.also && !res[p.res] && res[p.also] ? { res: p.also } : {}), n: p.n === undefined ? 1 : p.n, ...(typeof p.max === 'string' ? { max: calc(p.max, ow) } : {}) }));
     if (a.if) {
       const ok = splitIf(a.if, sctx, subst);
       // условие по хитам («Неземное восстановление»: хитов не больше половины) решается сейчас же
       out.ok = ok !== null && hpOk(/** @type {any} */ (ok));
     }
+    if (a.trial) out.trial = { ab: a.trial.ab, dc: calc(a.trial.dc, ow) };
     if (a.save) {
       const c = ow.cls ? casting[ow.cls] : undefined;
       // Сл, которая зависит от того, что случится (полученный урон «dmg», потраченное «n»), считается в момент действия:
@@ -1621,18 +1724,23 @@ export function derive(hero, rulesIn, opt = {}) {
         half: a.save.half, ...(a.save.full ? { full: true } : {}), ...(a.save.fail ? { fail: a.save.fail } : {}), ...(later ? { dcF: a.save.dc } : {}),
       };
     }
+    // захват и толчок умением: защищается цель, сложность — как у самого захвата
+    if (a.hook === 'contest' && rules.play.grapple.how === 'save') out.save = grabSave({ mod, pb }, a.id);
     // заклинание за ци («Пламя феникса»): спасбросок цели — из заклинания, Сл — от характеристики умения
     // вещь со своей Сл («Дружба с животными» от зелья, Сл 13): окно говорит её до нажатия (ОЩ-136)
     const ownDc = ow.kind === 'item' && typeof a.dc === 'number' ? a.dc : undefined;
+    // характеристика заклинания — та, которую подняла или назвала черта (Магия джиннов)
+    if (typeof a.ab === 'string' && a.ab.startsWith('$')) out.ab = subst(a.ab);
     const spellSave = a.spell && (a.ab || ownDc !== undefined) && a.tgt?.self !== 'only' ? rules.spells.get(a.spell)?.save : undefined;
-    if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: ownDc ?? 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
+    if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: ownDc ?? 8 + pb + mod[out.ab ?? a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
     // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     // typeBy — вид урона уже выбран другой кнопкой (чей выдох в оружии драконьего гнева): второй раз не спрашивать
     const dType = typeBy(a, st) ?? ow.type;
     // число назовёт игрок (upTo: «сколько союзников согласились»): до ответа считать нечего
-    const told = (/** @type {any} */ f) => !!a.upTo && /\bn\b/.test(String(f));
-    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : told(d.d) ? null : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : subst(d.t) }));
+    // и круг только что наложенного заклинания («вдвое больше круга ячейки»): до накладывания его нет
+    const told = (/** @type {any} */ f) => (!!a.upTo && /\bn\b/.test(String(f))) || (a.when === 'cast' && ow.slot === undefined && /\bslot\b/.test(String(f)));
+    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : told(d.d) ? null : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : kindsOf(subst, d.t) }));
     if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
     if (a.heal) {
       const more = laterHeal(ow);
@@ -1654,7 +1762,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a.range !== undefined) out.range = a.range;
     if (a.form) {
       const f = a.form;
-      out.form = { kind: f.kind, type: f.from?.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
+      out.form = { kind: f.kind, type: f.from?.type, ...(f.from?.types ? { types: f.from.types } : {}), cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
     }
     if (a.spell) out.spell = a.spell;
     if (a.summon) out.summon = { ...a.summon, ...(a.summon.thp !== undefined ? { thp: dice(a.summon.thp, ow) } : {}) };
@@ -1722,7 +1830,7 @@ export function derive(hero, rulesIn, opt = {}) {
       if ((a.next && spent) || (a.after && !spent)) continue;
       if (barred(a, e.owner, true)) continue;
       // счёт кнопки, которую дал эффект вещи: сама вещь могла уже кончиться (зелье огненного дыхания — три выдоха)
-      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
+      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.use.name ?? a.n, undefined, a.use.gain ? true : undefined);
       // эффект вещи платит её же зарядами (Шлем богов) или штуками (Снаряды Альтемоны): пока вещь при герое.
       // Заклинание эффекта вещи — такое же заклинание вещи: со своей Сл и в её карточке (Зубы Дальвер-Нара, ОЩ-208)
       const sp = !!a.spell && e.owner.kind === 'item';
@@ -1735,11 +1843,12 @@ export function derive(hero, rulesIn, opt = {}) {
   // На другом существе (Дыхание дракона) действие тратит оно, у героя кнопка ничего не стоит
   for (const e of castEff) {
     for (const a of e.eff.acts || []) {
+      if (a.from === 'next-turn' && st.turn?.me && e.a.opts?.r === st.turn.round) continue; // «в следующие ходы»: в ход накладывания кнопки ещё нет (Обессиливание)
       if (a.way && a.way !== e.a.opts?.way) continue; // умение другого варианта (Шлем богов: заклинание того бога, которому молились)
       if (acts.some((x) => x.id === a.id) || barred(a, e.owner, true)) continue;
       if (a.first === 'only' && e.a.opts?.did?.includes(a.id) && !a.atk) continue;
       if (a.bearer === true) continue; // кнопка того, на ком эффект (дополнительное действие Ускорения), а это не герой
-      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
+      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.use.name ?? a.n, undefined, a.use.gain ? true : undefined);
       acts.push({ ...actView(a, e.owner), from: e.a.id, ...firstCost(a, e.a), ...(e.a.opts?.self === false && a.cost !== 'auto' ? { cost: 'free' } : {}) });
     }
   }
@@ -1823,6 +1932,7 @@ export function derive(hero, rulesIn, opt = {}) {
       Object.assign(row, withExtra(rest(ctx)));
       if (flag('power.attack', ctx)) row.power = true;
       if (range === 'melee' && flag('dmg.savage', ctx)) row.savage = true;
+      if (range === 'melee' && oppTwice) row.oppTwice = oppTwice;
       // метательное (Психический клинок, рукавица доспеха): дальнобойная атака той же характеристикой, дистанция умения
       if (range === 'melee' && props.has('thrown') && a.rng) {
         const tk = ['all', 'weapon', 'ranged', 'ranged-weapon'];
@@ -1926,6 +2036,7 @@ export function derive(hero, rulesIn, opt = {}) {
     exh,
     no,
     conc: st.conc ?? null,
+    ...(st.conc && rules.spells.has(st.conc.id) ? { concOf: { spellId: st.conc.id, school: rules.spells.get(st.conc.id).school } } : {}),
     insp: st.insp ?? 0,
     // вдохновение — переброс после броска (правило мастера или набор правил), иначе преимущество до броска
     inspReroll: inspReroll(hero, rules),
@@ -1973,6 +2084,8 @@ export function derive(hero, rulesIn, opt = {}) {
     },
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
     hdHealMul: mul('hd.heal.mul'),
+    // короткий отдых сперва просит спасбросок Телосложения (Ходок туманов): Сл и чьё это
+    restSave: most('rest.short.dc') ? { dc: most('rest.short.dc'), n: bag.get('rest.short.dc', {}, hpOk)[0]?.src?.n } : undefined,
     hdHealMin: most('hd.heal.min'),
     hdReroll: most('hd.reroll'),
     healMax: !!flag('heal.mine.max'),
@@ -2020,7 +2133,7 @@ export function derive(hero, rulesIn, opt = {}) {
   if (st.form) {
     sheet.form = body0 ? {
       id: body0.c.id, n: body0.c.n, via: st.form.via, size: body0.c.size, kind: body0.kind,
-      ac: sheet.ac, hp: { max: formHp, cur: st.form.hp?.cur ?? formHp, temp: st.form.hp?.temp ?? 0 },
+      ac: sheet.ac, hp: { max: formHp, cur: hpIn(st)?.cur ?? formHp, temp: hpIn(st)?.temp ?? 0, ...(st.form.hp ? {} : { own: true }) },
       speed, scores, mod, saves, skills, checks, senses, passive: { ...sheet.passive },
       ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf, rc: st.form.rc || [], hp: { cur: st.form.hp?.cur, max: formHp } }),
       res: body0.c.res ?? [], imm: body0.c.imm ?? [], vuln: body0.c.vuln ?? [], cimm: body0.c.cimm ?? [],
@@ -2031,7 +2144,13 @@ export function derive(hero, rulesIn, opt = {}) {
 
   // ——— призванные ———
   /** @type {any[]} */
-  sheet.sum = (st.sum || []).map((/** @type {any} */ s) => summonSheet(s, rules, varsFor, problems));
+  sheet.sum = (st.sum || []).map((/** @type {any} */ s) => {
+    /** @type {any} */
+    const one = summonSheet(s, rules, varsFor, problems);
+    // сопротивление призванному даёт и умение героя (Стихийный фамильяр)
+    const more = one.missing ? [] : sumRes(bag, rules, s.via, hpOk).filter((t) => !one.res.includes(t));
+    return more.length ? { ...one, res: [...one.res, ...more] } : one;
+  });
 
   // ——— хранящий предмет пуст (core/artificer.js storeSet): заклинания из него в листе нет ———
   if (st.store?.off) {
@@ -2077,7 +2196,7 @@ function nameTwins(sheet, rules) {
 function summonSheet(s, rules, varsFor, problems) {
   const x = rules.creatures.get(s.id);
   if (!x) return { uid: s.uid, id: s.id, missing: true, hp: s.hp };
-  const ow = { kind: 'creature', id: x.id, cls: s.cls, slot: s.slot ?? 0 };
+  const ow = { kind: 'creature', id: x.id, cls: s.cls, ...(s.ab ? { ab: s.ab } : {}), slot: s.slot ?? 0 };
   const sub = makeSubst(rules, new Map(Object.entries(s.pick || {}).map(([k, v]) => [k, [String(v)]]))).sub;
   const vars = varsFor(ow, { slot: s.slot ?? 0 });
   /** @param {any} f */
@@ -2120,6 +2239,10 @@ function summonSheet(s, rules, varsFor, problems) {
   if (s.hpMin !== undefined) hpMax = Math.max(hpMax, num(s.hpMin) ?? 0);
   hpMax += s.plus || 0; // хиты, которыми поделился герой (гомункул)
   const plus = s.pb ? (num('pb') ?? 0) : 0;
+  // прибавка к каждой проверке и спасброску (prop.every: «Одарённый» — половина круга ячейки)
+  const every = num((x.traits || []).find((/** @type {any} */ t) => t.prop?.every !== undefined)?.prop.every) ?? 0;
+  /** Скорость бывает от ячейки; ноль — этого движения нет. @type {Record<string, any>} */
+  const speed = Object.fromEntries(Object.entries(x.speed || {}).map(([k, v]) => (typeof v === 'string' ? [k, num(v) || undefined] : [k, v])).filter(([, v]) => v !== undefined));
   // скакун Поиска скакуна: Интеллект не ниже 6
   const scores = s.kind === 'steed' && x.ab.int < 6 ? { ...x.ab, int: 6 } : x.ab;
   /** @type {Record<string, number>} */
@@ -2127,10 +2250,10 @@ function summonSheet(s, rules, varsFor, problems) {
   for (const a of D.ABILITIES) mod[a] = abMod(scores[a]);
   /** @type {Record<string, number>} */
   const saves = {};
-  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] !== undefined ? (num(x.saves[a]) ?? mod[a]) + plus : mod[a];
+  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] !== undefined ? (num(x.saves[a]) ?? mod[a]) + plus + every : mod[a] + every;
   /** @type {Record<string, number>} */
   const skills = {};
-  for (const [k, v] of Object.entries(x.skills || {})) skills[k] = (num(v) ?? 0) + plus;
+  for (const [k, v] of Object.entries(x.skills || {})) skills[k] = (num(v) ?? 0) + plus + every;
   /** @type {Record<string, number>} */
   const senses = {};
   for (const [k, v] of Object.entries(x.senses || {})) senses[k] = num(v) ?? 0;
@@ -2193,7 +2316,7 @@ function summonSheet(s, rules, varsFor, problems) {
     ac: (num(x.ac) ?? 10) + plus, acNote: x.acNote,
     hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
     // схвачен, опутан, окаменел… — скорость 0 (PHB, приложение A)
-    speed: (s.cond || []).some((/** @type {string} */ k) => NO_MOVE.includes(k)) ? { walk: 0 } : s.move ? { ...x.speed, [s.move]: Math.max(40, x.speed?.[s.move] || 0) } : x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
+    speed: (s.cond || []).some((/** @type {string} */ k) => NO_MOVE.includes(k)) ? { walk: 0 } : s.move ? { ...speed, [s.move]: Math.max(40, speed[s.move] || 0) } : speed, scores, mod, ...(every ? { every } : {}), saves, skills, senses, langs: x.langs || [],
     // острые чувства: на что опирается проверка Восприятия с преимуществом (нюх, слух, зрение)
     keen: [...new Set((x.traits || []).flatMap((/** @type {any} */ t) => (t.mods || []).filter((/** @type {any} */ m) => m.k === 'adv.skill-perception')
       .flatMap((/** @type {any} */ m) => /^sense:(.+)$/.exec(m.if || '')?.[1]?.split('|') || [])))],

@@ -6,6 +6,7 @@ import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
 import { castOf, walkHero } from '../format/hero.js';
 import { onList, tableOf } from '../format/allow.js';
+import { kinId } from '../format/kin.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -192,6 +193,8 @@ export function storeWhy(c, s, sp) {
   if (sp.lvl < lo || sp.lvl > hi) return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
   // вложить можно только то, что накладывают действием или от минуты (самоцветы заклинаний)
   if (s.long && ['bonus', 'reaction'].includes(sp.time)) return `«${sp.n}» накладывают ${sp.time === 'bonus' ? 'бонусным действием' : 'реакцией'}, а эта вещь принимает заклинания, которые накладывают действием или от минуты`;
+  // заклинание даёт само умение, и только такое, что накладывают действием (Магия джиннов)
+  if (s.act && sp.time !== 'action') return `«${sp.n}» накладывают не действием, а здесь нужно такое`;
   if (s.cls && !onList(c.h, sp, s.cls.map((/** @type {string} */ x) => castOf(c.rules, x)?.list ?? x))) {
     return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((/** @type {string} */ x) => (c.rules.classes.get(x)?.n ?? x).toLowerCase()).join(' или ')}`;
   }
@@ -765,9 +768,13 @@ function keepRoll(c, g) {
   else delete c.h.prefs;
 }
 
-/** level.roll {cls}: бросить кость хитов нового уровня в классе cls. Второй раз за уровень её не бросают. @param {Ctx} c @param {any} cmd */
+/**
+ * level.roll {cls, redo?}: бросить кость хитов нового уровня в классе cls. Второй раз за уровень её не бросают.
+ * redo — последнего взятого уровня, который отдают другому классу. @param {Ctx} c @param {any} cmd
+ */
 export function levelRoll(c, cmd) {
-  const lvl = c.h.build.lv.length + 1;
+  const lvl = c.h.build.lv.length + (cmd.redo ? 0 : 1);
+  if (lvl < 2) c.no('min', 'Первый уровень не меняют');
   if (lvl > 20) c.no('max', 'Уровень 20 — последний');
   if (c.h.house?.rules?.hp_avg) c.no('hp-avg', 'Мастер велел брать среднее: кость хитов на новом уровне не бросают');
   const cls = c.rules.classes.get(cmd.cls);
@@ -789,6 +796,7 @@ export function levelUp(c, cmd) {
   if (b.lv.length >= 20) c.no('max', 'Уровень 20 — последний');
   const before = c.sheet().hp.max, hp = c.st.hp.cur;
   const own = c.h.prefs?.fight && seats(c);
+  const readied = new Set(readies(c)), again = asideEntry(c.h, b.lv.length + 1)?.cls === cmd.entry.cls;
   b.lv = [...b.lv, cmd.entry];
   c.dirty();
   c.st.hp.cur = Math.max(0, hp + c.sheet().hp.max - before);
@@ -796,10 +804,16 @@ export function levelUp(c, cmd) {
   // этот уровень уже был и его отменили: отложенное тогда возвращается
   giveBack(c, hp);
   fitLevel(c, true);
+  // класс, который готовит заклинания на день, пришёл только что: готового у него ещё нет, и первый день можно собрать сразу,
+  // как при создании. Иначе выбранное в книгу нигде не видно до долгого отдыха. Уровень вернули после отмены — всё как было
+  if (!again && readies(c).some((x) => !readied.has(x))) c.st.prepOpen = true;
   // игрок расставил плитки «Боя» сам: новое встаёт за ними, иначе взятое на уровне на «Бое» не появилось бы вовсе
   if (own) c.h.prefs = { ...c.h.prefs, fight: fightNew(c.h.prefs.fight, own, seats(c), FIGHT_PICK_MAX) };
   c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
 }
+
+/** Классы героя, которые готовят заклинания на день. @param {Ctx} c @returns {string[]} */
+const readies = (c) => c.sheet().spellcasting.filter((/** @type {any} */ x) => x.prep?.max > 0).map((/** @type {any} */ x) => x.cls);
 
 /** Места «Боя» в своём теле: что стояло бы само. Облик свой набор хранит отдельно. @param {Ctx} c */
 function seats(c) {
@@ -820,7 +834,9 @@ export function levelDown(c) {
   const gone = b.lv[lvl - 1];
   // уровень отменили, чтобы выбрать заново: выпавшее на кости хитов остаётся тем же
   const hd = c.rules.classes.get(gone.cls)?.hd;
-  keepRoll(c, typeof gone.hp === 'number' && hd ? { lvl, cls: gone.cls, d: hd, v: gone.hp } : null);
+  // кость уже бросили другому классу, которому этот уровень отдают (level.roll {redo}): она остаётся
+  const grow = c.h.prefs?.grow;
+  keepRoll(c, grow?.lvl === lvl ? grow : typeof gone.hp === 'number' && hd ? { lvl, cls: gone.cls, d: hd, v: gone.hp } : null);
   b.lv = b.lv.slice(0, -1);
   gmClamp(b, b.lv.length);
   c.dirty();
@@ -831,6 +847,17 @@ export function levelDown(c) {
   fitLevel(c);
   putAside(c, was, lvl, before - after, gone);
   c.emit('level', { to: b.lv.length, cls: gone.cls });
+}
+
+/**
+ * level.redo {entry}: отдать последний взятый уровень другому классу. Отмена и новый уровень одним шагом: пока новый не
+ * собран целиком, прежний у героя; передумал на полпути — ничего не потерял, «Отменить» возвращает тоже сразу.
+ * (2027-01-02: уровень снимали до выбора, закрыл окно — и герой молча стал на уровень ниже.) @param {Ctx} c @param {any} cmd
+ */
+export function levelRedo(c, cmd) {
+  levelDown(c);
+  c.events.pop(); // снаружи это один новый уровень
+  levelUp(c, cmd);
 }
 
 /**
@@ -1236,8 +1263,9 @@ export function onMePin(c, cmd) {
 export function lovedSet(c, cmd) {
   if (!c.rules.creatures.has(cmd.id)) c.no('none', 'Такого существа в правилах нет');
   const { loved = [], ...prefs } = c.h.prefs || {};
-  const l = loved.filter((/** @type {string} */ x) => x !== cmd.id);
-  if (cmd.on) l.push(cmd.id);
+  // любят зверя, а не его версию: звезда одна на обе
+  const id = kinId(cmd.id), l = loved.filter((/** @type {string} */ x) => x !== id);
+  if (cmd.on) l.push(id);
   if (l.length) prefs.loved = l;
   if (Object.keys(prefs).length) c.h.prefs = prefs;
   else delete c.h.prefs;

@@ -9,14 +9,14 @@
  * себя в этом окне само, отдельных слов say.<минута> в данных вещи не нужно. @type {Record<string, string[]>}
  */
 const BY_WHEN = {
-  kill: ['kill'], fall: ['fall'], attacked: ['attacked'], ally: ['ally-damage', 'ally-hit', 'ally-attacked'],
+  kill: ['kill'], fall: ['fall'], attacked: ['attacked'], ally: ['ally-damage', 'ally-hit', 'ally-attacked', 'ally-pushed'],
   other: ['other-roll', 'adv-roll', 'ally-fail', 'ally-save', 'see-cast'],
 };
 const listOf = (/** @type {any} */ x) => /** @type {string[]} */ ([]).concat(x ?? []);
 
 /** Какие ещё события экран «Бой» приносит сам и тут же предлагает ответ кнопкой. */
 const SEEN = new Set(['hit', 'hit-melee', 'damage', 'damage-elemental', 'zero', 'kept', 'turn-start', 'turn-end', 'my-hit', 'miss', 'attack', 'fail-save',
-  'fail-check', 'save', 'check', 'crit', 'my-dmg', 'dmg-roll', 'cast-dmg', 'edge', 'half-save', 'my-heal', 'magic-missile', 'cast', 'dead']);
+  'fail-check', 'save', 'check', 'crit', 'my-dmg', 'dmg-roll', 'cast-dmg', 'edge', 'one', 'half-save', 'my-heal', 'magic-missile', 'cast', 'dead']);
 
 /**
  * Кто покажет умение с поводом (when): 'fight' — экран «Бой» в свой момент, 'rest' — окно «Отдых», '' — никто: случилось оно
@@ -37,7 +37,9 @@ export function says(sheet, when, c = {}) {
   const out = [];
   for (const m of sheet.changes?.get(`say.${when}`, c, sheet.hpOk) || []) {
     const n = m.src?.n || '';
-    if (!out.some((x) => x.n === n && x.v === m.v)) out.push({ n, v: m.v, src: m.src });
+    // число героя в словах: «Сл {8 + pb + mod.cha}» — считает лист
+    const v = typeof m.v === 'string' && m.v.includes('{') ? m.v.replace(/\{([^}]+)\}/g, (/** @type {string} */ _a, /** @type {string} */ f) => String(sheet.valueOf({ ...m, v: f }))) : m.v;
+    if (!out.some((x) => x.n === n && x.v === v)) out.push({ n, v, src: m.src });
   }
   for (const a of BY_WHEN[when] ? sheet.acts || [] : []) {
     if (!a.item || a.ok === false || a.cost === 'auto' || !listOf(a.when).some((w) => BY_WHEN[when].includes(w))) continue;

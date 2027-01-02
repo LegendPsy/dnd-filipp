@@ -37,7 +37,7 @@ const advByOf = (cmd, adv) => [
     ...(cmd.insp && adv[1] ? [{ d: adv[1], n: 'вдохновение' }] : []),
 ];
 function rollCheck(c, cmd) {
-    var _a;
+    var _a, _b;
     const f = formOf(c);
     const sh = c.sheet();
     const adv = [(_a = cmd.adv) !== null && _a !== void 0 ? _a : 0];
@@ -48,7 +48,8 @@ function rollCheck(c, cmd) {
         const ab = sh.skills[cmd.skill].ab;
         if (ab !== cmd.ab)
             c.no('bad', 'Навык и характеристика не совпадают');
-        const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, advBy: advByOf(cmd, adv), of: cmd.skill, tags: cmd.tags, yes: cmd.yes, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill', fail });
+        const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, advBy: advByOf(cmd, adv), of: cmd.skill, tags: cmd.tags, yes: cmd.yes, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill', fail, dc: (_b = life.deedOf(c, cmd.tags)) === null || _b === void 0 ? void 0 : _b.rolls.dc });
+        life.deedRoll(c, e);
         c.out.roll = e.id;
         return;
     }
@@ -91,7 +92,7 @@ function rollFree(c, cmd) {
     c.out.roll = e.id;
 }
 function reroll(c, cmd) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f;
     const log = c.h.log || [];
     const e = log.find((x) => x.id === cmd.roll);
     if (!e)
@@ -101,6 +102,7 @@ function reroll(c, cmd) {
     if (e.then && log[log.length - 1] !== e)
         c.no('late', 'Этот бросок перебросить можно было только сразу после него');
     const isD20 = e.nat !== undefined;
+    const spell = c.rules.spells.get(cmd.via);
     let i = cmd.die;
     if (i === undefined) {
         if (isD20)
@@ -130,15 +132,20 @@ function reroll(c, cmd) {
     else {
         if (!isD20)
             c.no('bad', 'Умения перебрасывают только к20');
+        if (spell && spell.hook !== 'reroll-fail')
+            c.no('not-this', `«${spell.n}» бросок не перебрасывает`);
         const why = act.rerollFits(c, cmd.via, e);
         if (why)
             c.no('not-this', why);
         c.viaReroll = true;
-        act.use(c, { t: 'use', act: cmd.via });
+        if (spell)
+            act.cast(c, { t: 'cast', spell: cmd.via, ...(cmd.cast || {}), opts: { ...(((_a = cmd.cast) === null || _a === void 0 ? void 0 : _a.opts) || {}), roll: cmd.roll } });
+        else
+            act.use(c, { t: 'use', act: cmd.via });
         c.viaReroll = false;
     }
     const old = e.dice[i];
-    const adv = isD20 && cmd.via !== 'insp' && ((_b = (_a = c.rules.acts.get(cmd.via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.advReroll);
+    const adv = isD20 && cmd.via !== 'insp' && ((_d = ((_c = (_b = c.rules.acts.get(cmd.via)) === null || _b === void 0 ? void 0 : _b.a) !== null && _c !== void 0 ? _c : spell)) === null || _d === void 0 ? void 0 : _d.advReroll);
     const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
     e.dice[i] = { d: old.d, v: nv, was: old.v };
     delete e.take;
@@ -149,7 +156,7 @@ function reroll(c, cmd) {
         const sum = e.dice.reduce((s, x) => s + (e.min && x.v < e.min ? e.min : x.v), 0);
         e.total = Math.max(0, sum + e.mod);
     }
-    if (cmd.via !== 'insp' && ((_d = (_c = c.rules.acts.get(cmd.via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.ifOk)) {
+    if (cmd.via !== 'insp' && ((_f = (_e = c.rules.acts.get(cmd.via)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.ifOk)) {
         e.back = [{ res: cmd.via, n: 1, by: cmd.via }];
         if (e.ok === false)
             act.dieBack(c, e);
@@ -179,7 +186,6 @@ function rollTake(c, cmd) {
     c.h.log = [...log];
 }
 function rollAdv(c, cmd) {
-    var _a, _b, _c;
     const log = c.h.log || [];
     const e = log.find((x) => x.id === cmd.roll);
     if (!e || e.nat === undefined || !e.dice.length)
@@ -190,8 +196,13 @@ function rollAdv(c, cmd) {
         c.no('not-this', 'Число этого броска задано заранее: преимущество и помеха его не меняют');
     if (e.then && log[log.length - 1] !== e)
         c.no('late', 'Поменять этот бросок можно было только сразу после него');
-    const W = 'слово мастера';
     const w = Math.sign(cmd.adv || 0);
+    e.word = w;
+    sway(c, e, 'слово мастера', w);
+    c.h.log = [...log];
+}
+function sway(c, e, W, w) {
+    var _a, _b, _c;
     const adv = (((_a = e.why) === null || _a === void 0 ? void 0 : _a.adv) || []).filter((n) => n !== W);
     const dis = (((_b = e.why) === null || _b === void 0 ? void 0 : _b.dis) || []).filter((n) => n !== W);
     if (w > 0)
@@ -212,13 +223,22 @@ function rollAdv(c, cmd) {
     e.why = { ...(adv.length ? { adv } : {}), ...(dis.length ? { dis } : {}), ...(no ? { no } : {}) };
     if (!Object.keys(e.why).length)
         delete e.why;
-    e.word = w;
     e.re = (e.re || 0) + 1;
     d20Total(e);
     c.emitRoll(e, true);
     c.out.roll = e.id;
     life.concAfterRoll(c, e);
-    c.h.log = [...log];
+}
+function fightStart(c, cmd) {
+    var _a;
+    time.fightStart(c, cmd);
+    if (!((_a = c.st.turn) === null || _a === void 0 ? void 0 : _a.surp) || c.st.turn.init === undefined || c.rules.play.surprise !== 'init-dis')
+        return;
+    const e = [...(c.h.log || [])].reverse().find((x) => x.kind === 'init');
+    if (!(e === null || e === void 0 ? void 0 : e.dice.length) || e.luck || e.fate || e.total !== c.st.turn.init)
+        return;
+    sway(c, e, 'застали врасплох', -1);
+    c.h.log = [...c.h.log];
 }
 const RUN = {
     'roll.check': rollCheck,
@@ -262,7 +282,7 @@ const RUN = {
     'exh.set': life.exhSet,
     'rest.short': time.restShort,
     'rest.long': time.restLong,
-    'fight.start': (c, cmd) => time.fightStart(c, cmd),
+    'fight.start': fightStart,
     'fight.end': (c) => time.fightEnd(c),
     'turn.start': (c, cmd) => time.turnStart(c, cmd),
     'turn.end': (c, cmd) => time.turnEnd(c, cmd),
@@ -320,6 +340,7 @@ const RUN = {
     'level.roll': things.levelRoll,
     'level.up': things.levelUp,
     'level.down': (c) => things.levelDown(c),
+    'level.redo': things.levelRedo,
     'level.swap': things.levelSwap,
     'insp.set': things.inspSet,
     'house.set': things.houseSet,
@@ -367,7 +388,7 @@ export function rulesOf(rules, hero) {
     return r;
 }
 export function apply(hero, cmd, rulesIn, env = {}) {
-    var _a;
+    var _a, _b;
     const rules = rulesOf(rulesIn, hero);
     const bad = checkCommand(cmd);
     if (bad.length) {
@@ -386,14 +407,17 @@ export function apply(hero, cmd, rulesIn, env = {}) {
         if (c.deed)
             life.otherDeed(c, had, cmd.act);
         if (c.harm && !cmd.t.startsWith('sum'))
-            life.endOn(c, 'harm');
+            life.endOn(c, 'harm', (_a = c.out.cast) === null || _a === void 0 ? void 0 : _a.spell);
         if (c.dealt && !cmd.t.startsWith('sum'))
             life.endOn(c, 'my-dmg', cmd.spell);
-        if (c.acted) {
+        if (c.actedAny) {
             const was = new Set((hero.state.act || []).map((a) => a.id));
-            life.endOn(c, 'acted', undefined, new Set((c.st.act || []).map((a) => a.id).filter((id) => !was.has(id) || id === cmd.act)));
+            const fresh = new Set((c.st.act || []).map((a) => a.id).filter((id) => !was.has(id) || id === cmd.act));
+            if (c.acted)
+                life.endOn(c, 'acted', undefined, fresh);
+            life.endOn(c, 'acted-any', undefined, fresh);
         }
-        if (((_a = c.st.turn) === null || _a === void 0 ? void 0 : _a.me) && c.st.turn.used) {
+        if (((_b = c.st.turn) === null || _b === void 0 ? void 0 : _b.me) && c.st.turn.used) {
             if (c.events.some((e) => e.t === 'use' && String(e.act).startsWith('mm-')))
                 c.st.turn.used.meta = true;
             else if (cmd.t === 'cast')

@@ -7,6 +7,7 @@
 // которых накладывать нельзя (Алексей: «нужно найти источник и предотвратить, и для дальнейших тоже»).
 
 import { splitIf } from './mods.js';
+import { kinId } from '../format/kin.js';
 
 /**
  * Тело героя сейчас. kind: wild, poly, shape — чужое тело (state.form); own — своё, но с запретами эффекта (облако).
@@ -29,9 +30,11 @@ export function bodyOf(st, rules) {
   const c = f && rules.creatures.get(f.id);
   if (!c) return null;
   const kind = formKind(f, rules);
-  const k = rules.forms.kinds[kind];
-  if (!k) return null;
-  const hands = k.hands === 'creature' && rules.forms.handed.includes(c.id);
+  const kin = rules.forms.kinds[kind];
+  if (!kin) return null;
+  // заклинание бывает строже или добрее своего вида (Изменение формы 2024: умения класса облик не оставляет, речь оставляет)
+  const k = { ...kin, ...(rules.spells.get(f.via)?.form?.body || {}) };
+  const hands = k.hands === 'creature' && rules.forms.handed.includes(kinId(c.id));
   const gear = k.gear === 'ask' && (f.gear === undefined ? k.gearOn : f.gear === 'on');
   return {
     kind, key: c.id, n: c.n, via: f.via, c, self: k.self, mind: k.mind, gear, hold: gear && k.hold && hands, ask: k.gear === 'ask',
@@ -40,6 +43,12 @@ export function bodyOf(st, rules) {
     cast: k.cast === 'yes' ? 'yes' : 'no', ...(k.list ? { list: k.list } : {}), atk: true,
   };
 }
+
+/**
+ * Чьи хиты сейчас тратятся: облика или свои. У облика своих хитов может не быть вовсе (form.thp: 'own' | 'out'): тело чужое, а хиты
+ * героя, и хиты облика пришли к нему обычными временными. @param {any} st состояние героя
+ */
+export const hpIn = (st) => st?.form?.hp ?? st?.hp;
 
 /** Вид чужого тела: у умения или заклинания, которым облик принят (form.kind), или назван самой вещью (Act.formKind → state.form.kind). @param {any} f state.form @param {any} rules @returns {string} */
 export const formKind = (f, rules) => f.kind ?? (rules.spells.get(f.via)?.form ?? rules.acts.get(f.via)?.a?.form)?.kind ?? 'wild';

@@ -17,7 +17,7 @@ export const ROLL_NAMES = /** @type {Record<string, string>} */ ({
  * @returns {string}
  */
 export function rollMeaning(e, events) {
-  return [meaning(e, events), e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
+  return [meaning(e, events), e.one ? `Выпала 1: «${e.one}»` : '', e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
 }
 
 /** Смысл самого броска. @param {any} e @param {any[]} events @returns {string} */
@@ -41,11 +41,12 @@ function meaning(e, events) {
       return ok ? `Сл ${c?.dc ?? e.dc}: концентрация удержана` : `Сл ${c?.dc ?? e.dc}: концентрация потеряна`;
     }
     case 'attack':
+      if (e.sure) return 'Промах стал попаданием';
       if (e.crit) return 'Критическое попадание';
       if (e.fumble) return '1 на кубике: промах';
       return e.fate === true ? `${e.dice[0].v} из знамения. Скажите мастеру итог: попали или нет` : 'Назовите число мастеру: попали или нет';
     case 'init':
-      return 'Назовите мастеру: это ваша инициатива';
+      return e.swap === undefined ? 'Назовите мастеру: это ваша инициатива' : `Поменялись: ваша инициатива ${e.swap}, у союзника ${e.total}. Скажите мастеру`;
     case 'dmg':
       return whomWords(e.whom) || 'Назовите урон мастеру';
     case 'heal':
@@ -67,7 +68,11 @@ function meaning(e, events) {
   }
   if (e.fail) return 'Провал сам, без броска';
   // спасбросок призванного, которым он рвётся из-под вашей власти: успех тут против вас (ОЩ-186)
+  // спасбросок перед коротким отдыхом (Ходок туманов): от него зависит, дал ли отдых что-нибудь
+  if (e.of === 'rest-short' && e.dc !== undefined) return e.ok ? `Сл ${e.dc}: успех, отдых удался` : `Сл ${e.dc}: провал, отдых ничего не дал`;
   if (e.tags?.includes('loose') && e.dc !== undefined) return e.ok ? `Сл ${e.dc}: успех, он выходит из-под контроля` : `Сл ${e.dc}: провал, он слушается вас`;
+  // спрятались по сложности: итог — число, с которым вас ищут
+  if (e.tags?.includes('hide') && e.dc !== undefined) return e.ok ? `Сл ${e.dc}: вы спрятались и невидимы. Найти вас: Сл ${e.total}` : `Сл ${e.dc}: спрятаться не вышло`;
   if (e.dc !== undefined && e.ok !== undefined) return `Сл ${e.dc}: ${e.ok ? 'успех' : 'провал'}`;
   // проверка и спасбросок без известной Сл: удалось ли, решает мастер
   if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'save') return e.fate === true ? `${e.dice[0].v} из знамения. Назовите итог мастеру` : 'Назовите число мастеру';

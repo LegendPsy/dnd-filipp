@@ -505,12 +505,11 @@ html:root body .is-now > .lr-door { min-height: 128px; }
 .sheet .set-way .mode-sw { margin-bottom: 6px; }
 .sheet .set-way > .set-say { min-height: 35px; }
 .sheet .set-say { margin: 0; font: 400 13.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
-/* «Правила стола» (table.js): своего вида нет, только отступы блока на карточке и место знака «i» на плитке */
+/* «Правила стола» (table.js): своего вида нет, только отступы блока на странице вещи и место знака «i» на плитке */
 .sheet .tb-way { margin-bottom: 14px; }
 .sheet .set-say.tb-mine { min-height: 0; margin-top: 4px; color: var(--c-accent); }
 .sheet .set-way ~ .pk { margin-top: 10px; }
 .sheet .tb-note { margin: 0 0 6px; }
-.sheet .tb-row { width: 100%; margin-top: 14px; }
 .sheet .tb-i { position: absolute; right: 4px; bottom: 4px; }
 .sheet .ft-card:has(> .tb-i) { padding-right: 32px; }
 .sheet .pk-row.is-on[data-sect] .pk-row-t > span { color: var(--c-accent); }

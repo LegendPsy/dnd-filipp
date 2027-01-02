@@ -19,6 +19,7 @@ import * as D from '../format/dict.js';
 import { derive } from './derive.js';
 import { naturalSlot } from './wear.js';
 import { condsText } from './when.js';
+import { basicAct } from '../format/basic.js';
 
 /** Ключи, которые меняют класс доспеха. */
 const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.natural', 'ac.min']);
@@ -151,14 +152,14 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
 
   // ——— укрытие и Уклонение (общие действия) ———
   for (const id of ['cover-half', 'cover-three']) {
-    const b = D.BASIC_ACTS.find((x) => x.id === id);
+    const b = basicAct(rules, id);
     if (!b) continue;
     if (isOn(id, ['basic'])) { ups.push({ kind: 'basic', id, n: b.n, cost: b.cost, ac: now, on: true }); continue; }
     // укрытие одно: другое укрытие при этом не считается
     const ac = withAct({ id, src: 'basic' }, ['cover-half', 'cover-three']);
     if (ac > now) ups.push({ kind: 'basic', id, n: b.n, cost: b.cost, ac, note: id === 'cover-half' ? 'низкая стена, мебель, другое существо' : 'бойница, толстый ствол дерева' });
   }
-  const dodge = D.BASIC_ACTS.find((x) => x.id === 'dodge');
+  const dodge = basicAct(rules, 'dodge');
   if (dodge) ups.push({ kind: 'hard', id: 'dodge', n: dodge.n, cost: dodge.cost, ac: null, on: isOn('dodge', ['basic']) || undefined, note: 'атаки по вам с помехой до вашего хода' });
 
   // ——— вещи в сумке: надеть, взять щит, настроиться ———

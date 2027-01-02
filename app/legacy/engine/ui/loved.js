@@ -2,8 +2,9 @@
 // Исходник: engine/ui/loved.js
 import { btn } from './tabs/parts.js';
 import { lineIcon } from './icons.js';
+import { kinId } from '../format/kin.js';
 export const LOVED = 'Любимые';
-export const lovedOf = (ctx) => { var _a; return new Set(((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.loved) || []); };
+export const lovedOf = (ctx) => { var _a; const l = new Set((((_a = ctx.hero.prefs) === null || _a === void 0 ? void 0 : _a.loved) || []).map(kinId)); return { has: (id) => l.has(kinId(id)) }; };
 export function love(ctx, id) {
     const on = !lovedOf(ctx).has(id);
     return ctx.play({ t: 'loved.set', id, on }).no ? !on : on;

@@ -85,6 +85,8 @@ function check(rows, src) {
 
 /** Вид вещи в ведомости → вид в ключах «Правил стола» (rules/table.js). */
 const AS = /** @type {Record<string, string>} */ ({ class: 'cls', option: 'opt', cond: 'rule' });
+/** Ключ строки в «Правилах стола»: у варианта группа в ключ не входит. @param {Row2024} r */
+const keyAt = (r) => `${AS[r.kind] || r.kind}:${r.kind === 'option' ? r.id.split('/').pop() : r.id}`;
 const WORDS = fileURLToPath(new URL('../texts/ru/table.js', import.meta.url));
 
 /**
@@ -92,7 +94,8 @@ const WORDS = fileURLToPath(new URL('../texts/ru/table.js', import.meta.url));
  * @param {string[]} keys ключи вещей с двумя версиями (makeTables().list().years) @param {Row2024[]} [rows]
  */
 export function tableWords(keys, rows = read2024()) {
-  const by = new Map(rows.filter((r) => r.state === 'changed').map((r) => [`${AS[r.kind] || r.kind}:${r.id}`, r]));
+  // правило, которого раньше не было (мастерство оружия), тоже выбирают: в прежней версии его просто нет
+  const by = new Map(rows.filter((r) => r.state === 'changed' || (r.state === 'new' && r.kind === 'rule')).map((r) => [keyAt(r), r]));
   const line = (/** @type {string} */ k) => {
     const r = by.get(k);
     if (!r?.diff) throw new Error(`У ${k} есть запись 2024 года, а в ведомости нет слов, чем она отличается (diff)`);

@@ -12,6 +12,7 @@ import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
 import { mineRec, otherRec } from './onme.js';
 import { bestCast } from './whose.js';
+import { basicAct } from '../format/basic.js';
 export const LOG_MAX = 30;
 export class Refuse extends Error {
     constructor(code, n, more = {}) {
@@ -42,7 +43,7 @@ export function actRec(rules, a) {
     if (a.src === 'other')
         return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a, rules) : undefined;
     if (a.src === 'basic')
-        return D.BASIC_ACTS.find((x) => x.id === a.id);
+        return basicAct(rules, a.id);
     return (_a = rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a;
 }
 export class Ctx {
@@ -61,6 +62,7 @@ export class Ctx {
         this.viaAct = null;
         this.hold = null;
         this.acted = false;
+        this.actedAny = false;
         this.deed = false;
         this.harm = false;
         this.dealt = false;
@@ -168,9 +170,12 @@ export class Ctx {
         return e;
     }
     edgeActs(e) {
-        if (e.sum || !onEdge(e))
+        return onEdge(e) ? this.whenNames(e, 'edge') : undefined;
+    }
+    whenNames(e, t) {
+        if (e.sum)
             return undefined;
-        const list = this.sheet().acts.filter((v) => { var _a, _b; return v.ok !== false && [].concat(((_b = (_a = this.rules.acts.get(v.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.when) || []).includes(('edge')); });
+        const list = this.sheet().acts.filter((v) => { var _a, _b; return v.ok !== false && [].concat(((_b = (_a = this.rules.acts.get(v.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.when) || []).includes((t)); });
         return list.map((v) => { var _a, _b, _c; return ((_b = (_a = this.rules.acts.get(v.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.n) || ((_c = v.src) === null || _c === void 0 ? void 0 : _c.n); }).join(', ') || undefined;
     }
     emitRoll(e, re) {
@@ -180,12 +185,14 @@ export class Ctx {
             crit: e.crit || undefined, fumble: e.fumble || undefined, tags: e.tags, id: e.id, of: e.of, re: re || undefined,
             fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: (_a = e.plus) === null || _a === void 0 ? void 0 : _a.map((x) => ({ ...x })),
             parts: (_b = e.parts) === null || _b === void 0 ? void 0 : _b.map((x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
-            min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
+            min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined, extra: e.extra || undefined,
             sum: e.sum || undefined,
             ...(e.word !== undefined ? { word: e.word } : {}),
             whom: e.whom ? { ...e.whom } : undefined,
             wave: e.wave,
+            swap: e.swap, sure: e.sure,
             edge: this.edgeActs(e),
+            one: onOne(e) ? this.whenNames(e, 'one') : undefined,
         });
     }
     d20(q, o = {}) {
@@ -242,7 +249,9 @@ export class Ctx {
             e.skill = q.skill;
         if (q.tool)
             e.tool = q.tool;
-        this.endOnRoll(info, !!(info.fail || o.fail));
+        const back = this.endOnRoll(info, !!(info.fail || o.fail)).filter((id) => { var _a, _b; return (_b = (_a = this.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.ifOk; });
+        if (back.length)
+            e.back = back.map((id) => ({ res: id, n: 1, by: id }));
         return this.logRoll(e);
     }
     plusDice(list) {
@@ -298,17 +307,16 @@ export class Ctx {
             });
             this.dirty();
         }
-        if (!gone.length)
-            return;
         for (const a of gone) {
             if (a.conc && ((_a = st.conc) === null || _a === void 0 ? void 0 : _a.id) === a.id)
                 breakConc(this, 'used');
             else
                 endAct(this, a);
         }
+        return gone.map((a) => a.id);
     }
     dice(f, o) {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f;
         if ((_a = o.more) === null || _a === void 0 ? void 0 : _a.mix)
             f = String(f).replaceAll('(n)d(die)', String(o.more.mix));
         const plan = toDice(this.subst()(f), this.vars(o.owner, o.more));
@@ -347,6 +355,8 @@ export class Ctx {
         const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max((_e = plan.floor) !== null && _e !== void 0 ? _e : 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
         if (o.max)
             e.max = true;
+        if (o.extra)
+            e.extra = true;
         if (o.adv && out.length > 1 && out[0].d === 20)
             e.adv = 1;
         if (o.whom)
@@ -359,6 +369,8 @@ export class Ctx {
             const WORD = { 'spell.mod': 'модификатор заклинательной характеристики', lvl: 'уровень героя', clvl: ((_a = o.owner) === null || _a === void 0 ? void 0 : _a.cls) ? `уровень в классе «${((_b = this.rules.classes.get(o.owner.cls)) === null || _b === void 0 ? void 0 : _b.n) || o.owner.cls}»` : 'уровень героя', pb: 'бонус мастерства' };
             return { n: (WORD)[m[1]] || `модификатор ${AB_GEN[m[2]]}`, v };
         });
+        if (!o.parts && /\bhit\.mod\b/.test(String(f)) && ((_f = this.hit) === null || _f === void 0 ? void 0 : _f.mod) && this.hit.ab)
+            fromF.push({ n: `модификатор ${AB_GEN[this.hit.ab]}`, v: this.hit.mod });
         const given = o.parts || fromF;
         if (e.mod && given.length) {
             const named = given.filter((x) => x.v);
@@ -380,6 +392,7 @@ export class Ctx {
         return this.no('incapacitated', `Сейчас нельзя ${what}: «${shut.n}». ${till}${(t === null || t === void 0 ? void 0 : t.me) ? '. Закончите ход' : ''}`, (t === null || t === void 0 ? void 0 : t.me) ? { go: 'turn.end' } : {});
     }
     spend(time, o = {}) {
+        var _a;
         this.early = null;
         const lies = !!o.zero && time === 'reaction' && (this.st.cond || []).some((x) => x.id === 'unconscious' && x.src === 'zero')
             && !(this.st.cond || []).some((x) => { var _a, _b; return x.src !== 'zero' && ((_b = (_a = this.rules.conditions.get(x.id)) === null || _a === void 0 ? void 0 : _a.implies) === null || _b === void 0 ? void 0 : _b.includes('incapacitated')); });
@@ -401,7 +414,7 @@ export class Ctx {
         const sh = this.sheet();
         if (time === 'free' || time === 'auto' || time === 'special')
             return;
-        if (t.surp && (time === 'action' || time === 'bonus' || time === 'reaction')) {
+        if (t.surp && this.rules.play.surprise === 'skip-turn' && (time === 'action' || time === 'bonus' || time === 'reaction')) {
             this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончите ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });
         }
         if (time === 'action' || time === 'bonus') {
@@ -433,6 +446,9 @@ export class Ctx {
                 this.no('bonus-spell', 'Бонусным действием уже наложено заклинание: в этот ход можно ещё только заговор действием', { go: 'turn.end' });
             }
         }
+        if (((_a = o.spell) === null || _a === void 0 ? void 0 : _a.slot) && t.me && this.rules.play.spellsPerTurn === 'one-slot' && (u.spells || []).some((p) => p.slot)) {
+            this.no('one-slot', 'В этот ход ячейка на заклинание уже потрачена, вторую можно в следующий ход. Заговоры и заклинания без ячейки можно и сейчас', { go: 'turn.end' });
+        }
         if (time === 'action') {
             if ((u.action || 0) >= 1 + (u.extra || 0)) {
                 const more = u.surged ? null : sh.acts.find((a) => { var _a, _b, _c; return ((_b = (_a = this.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook) === 'action-surge' && a.ok !== false && (!a.res || ((_c = sh.res[a.res]) === null || _c === void 0 ? void 0 : _c.left) > 0); });
@@ -453,9 +469,11 @@ export class Ctx {
             u.reaction = 1;
         }
         if (o.spell && t.me)
-            u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
+            u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}), ...(o.spell.slot && this.rules.play.spellsPerTurn === 'one-slot' ? { slot: true } : {}) }];
         if (time === 'action' || time === 'reaction')
             this.acted = true;
+        if (time === 'action' || time === 'reaction' || time === 'bonus')
+            this.actedAny = true;
         if (time === 'action')
             this.deed = true;
         this.emit('cost', { what: time });
@@ -490,6 +508,7 @@ function whyOf(info, o) {
         out.no = no;
     return Object.keys(out).length ? out : undefined;
 }
+export const onOne = (e) => !(e === null || e === void 0 ? void 0 : e.sum) && (e === null || e === void 0 ? void 0 : e.nat) === 1;
 export const onEdge = (e) => ['attack', 'save', 'conc', 'death'].includes(e === null || e === void 0 ? void 0 : e.kind) && (e.nat === 1 || e.nat === 20);
 export function d20Total(e) {
     var _a;

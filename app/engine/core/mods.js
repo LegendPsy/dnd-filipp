@@ -21,11 +21,13 @@ import { modRule } from '../format/check.js';
 export const chargesOf = (rec) => rec?.magic?.charges ?? rec?.charges;
 
 /** Слова условий, которые зависят от конкретного броска. */
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill']);
+export const ROLL_WORDS = new Set(['weapon', 'mastery', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill', 'tool']);
 /** Слова условий, которые ядро знает о герое прямо сейчас. */
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see', 'paid']);
 
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
+
+/** Подстановка: сама — первый ответ; any — любой из ответов (условия); each — все варианты строки (ключи). @typedef {((v: any) => any) & {any?: (v: any) => any, each?: (v: any) => any[]}} Subst */
 
 /**
  * Подстановки «$выбор.поле» по ответам героя.
@@ -67,7 +69,28 @@ export function makeSubst(rules, picked) {
     });
     return miss ? null : out;
   };
-  return { ref, sub };
+  /** Все ответы на выбор, а не только первый: выбрали два вида урона или взяли черту второй раз. @param {string} ch @param {string} [field] */
+  const all = (ch, field) => {
+    const opts = rules.choices.get(ch)?.c?.from?.opts;
+    return (picked.get(ch) || []).map((id) => (field ? opts?.find((/** @type {any} */ o) => o.id === id)?.data?.[field] : id)).filter((x) => x !== undefined && typeof x !== 'object');
+  };
+  /** Условие: годится любой из ответов («Стихийный адепт», взятый дважды: 'type:fire|cold'). @param {any} v */
+  const any = (v) => {
+    if (typeof v !== 'string' || !v.includes('$')) return v;
+    let miss = false;
+    const out = v.replace(PLACE, (_m, ch, field) => {
+      const list = all(ch, field);
+      if (!list.length) miss = true;
+      return list.join('|');
+    });
+    return miss ? null : out;
+  };
+  /** Ключ изменения: по одному на каждый ответ ('res.$вид' с двумя видами — два сопротивления). @param {any} v @returns {any[]} */
+  const each = (v) => {
+    const m = typeof v === 'string' ? /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/.exec(v) : null;
+    return m ? all(m[1], m[2]).flatMap((x) => each(v.replace(m[0], x))) : [v];
+  };
+  return { ref, sub: Object.assign(sub, { any, each }) };
 }
 
 /**
@@ -77,6 +100,7 @@ export function makeSubst(rules, picked) {
  * @property {string} id
  * @property {string} [cls]  класс-владелец (для clvl и col.*)
  * @property {string} [n]    имя для экрана «откуда»
+ * @property {string} [ab]   характеристика заклинания, которое пришло не от класса (черта, раса): spell.mod, spell.dc, spell.atk считают от неё
  * @property {number} [slot] круг ячейки (эффект заклинания)
  * @property {number} [paid] сколько заплатили за эффект (переменная формул n: Заострённый клинок)
  * @property {number} [die]  кость запаса, которым платят (приём: кость превосходства)
@@ -130,6 +154,7 @@ export function parseToken(raw) {
  * @property {Set<string>} [did]     умения, которые только что применили (state.did): к ним можно «вместе с»
  * @property {Set<string>} [sum]     кто призван и рядом: вид существа и чем призван
  * @property {Set<string>} [have]    запасы, которые копят, где есть хоть один
+ * @property {Set<string>} [spent]   запасы, из которых уже тратили
  * @property {Set<string>} [bag]     вещи, которые герой носит с собой
  * @property {Set<string>} [paid]    умения, чьими уже оплаченными ударами герой бьёт в этот ход (Шквал ударов); вне боя не знаем
  * @property {Record<string,string>} modes
@@ -162,8 +187,10 @@ export function stateToken(t, s) {
     case 'act': ok = t.vals.some((v) => s.act.has(v)); break;
     case 'did': ok = t.vals.some((v) => !!s.did?.has(v)); break;
     case 'sum': ok = t.vals.some((v) => !!s.sum?.has(v)); break;
-    case 'paid': ok = s.paid ? t.vals.some((v) => !!s.paid?.has(v)) : undefined; break;
+    // вне боя ходов не считают: удар оплачен заклинанием, пока оно действует (Меткий удар 2024)
+    case 'paid': ok = s.paid ? t.vals.some((v) => !!s.paid?.has(v)) : t.vals.some((v) => s.act.has(v)) || undefined; break;
     case 'have': ok = t.vals.some((v) => !!s.have?.has(v)); break;
+    case 'unspent': ok = t.vals.some((v) => !s.spent?.has(v)); break;
     case 'bag': ok = t.vals.some((v) => !!s.bag?.has(v)); break;
     case 'mode': ok = t.vals.some((v) => {
       const [m, o] = v.split('=');
@@ -201,8 +228,12 @@ export function stateToken(t, s) {
  * @property {boolean} [bonus]        у самого оружия есть своя прибавка к атаке или урону
  * @property {Record<string, boolean>} [item]  слова item:, о которых ядро знает само (pact — это оружие договора)
  * @property {boolean} [alt]          оплачено другим способом
+ * @property {boolean} [gratis]       заклинание наложено бесплатным разом
+ * @property {boolean} [slotted]      на заклинание потрачена ячейка
  * @property {string} [uid]           какое оружие из сумки: эффект на одном оружии (eff.weapon)
  * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
+ * @property {string} [tool]          проверка инструментом (id вещи), которым герой владеет
+ * @property {string} [mastery]       свойство мастерства этого оружия, если герой его освоил (mastery:topple)
  * @property {string} [base]          основа волшебного оружия (with:longbow подходит и к «Оружию +1: длинный лук»)
  * @property {string} [foe]           по какой цели боя (state.foes): для слова foe:<эффект>
  * @property {Record<string, string[]>} [marks]  отметки героя: id эффекта → цели (foes.marksOf)
@@ -219,8 +250,10 @@ export function rollToken(t, c) {
   switch (t.key) {
     case 'atk': ok = !!c.atk && t.vals.some((v) => c.atk?.has(v)); break;
     case 'weapon': ok = !!c.weapon && t.vals.some((v) => c.weapon?.has(v)); break;
+    case 'mastery': ok = !!c.mastery && t.vals.includes(c.mastery); break;
     case 'ab': ok = !!c.ab && t.vals.includes(c.ab); break;
     case 'skill': ok = !!c.skill && t.vals.includes(c.skill); break;
+    case 'tool': ok = !!c.tool; break;
     case 'spell': ok = t.val === undefined ? !!c.spell : !!c.spellId && t.vals.includes(c.spellId); break;
     case 'cls': ok = !!c.cls && t.vals.includes(c.cls); break;
     case 'lvl': ok = c.lvl !== undefined && c.lvl >= Number(t.val); break;
@@ -230,7 +263,7 @@ export function rollToken(t, c) {
     case 'prof': ok = !!c.prof; break;
     case 'has': ok = !!c.has && t.vals.some((v) => c.has?.has(v)); break;
     case 'time': ok = !!c.time && t.vals.includes(c.time); break;
-    case 'pay': ok = !!c.alt; break;
+    case 'pay': ok = (t.vals.includes('alt') && !!c.alt) || (t.vals.includes('free') && !!c.gratis) || (t.vals.includes('slot') && !!c.slotted); break;
     case 'magic': ok = !!c.magic; break;
     case 'bonus': ok = !!c.bonus; break;
     case 'with': ok = (!!c.with && t.vals.includes(c.with)) || (!!c.base && t.vals.includes(c.base)); break;
@@ -250,14 +283,14 @@ export function fitsRoll(e, c = {}) {
 
 /**
  * Разложить условие изменения. null — изменение сейчас не действует (слово «состояние» ложно или ссылка не раскрылась).
- * @param {string|undefined} cond @param {StateCtx} s @param {(v:any) => any} sub
+ * @param {string|undefined} cond @param {StateCtx} s @param {Subst} sub
  * @returns {{roll:string[], ask:string[], hp:string[]}|null}
  */
 export function splitIf(cond, s, sub) {
   /** @type {{roll:string[], ask:string[], hp:string[]}} */
   const out = { roll: [], ask: [], hp: [] };
   if (cond === undefined) return out;
-  const full = sub(cond);
+  const full = (sub.any ?? sub)(cond);
   if (full === null || typeof full !== 'string') return null;
   for (const raw of full.split(' & ')) {
     const t = parseToken(raw);
@@ -325,6 +358,15 @@ export class ModBag {
 }
 
 /**
+ * Вид урона умения: '$вид' с одним ответом — он сам, с двумя — список на выбор (Дар стойкости к стихиям).
+ * @param {Subst} sub @param {any} t @returns {any}
+ */
+export function kindsOf(sub, t) {
+  const l = typeof t === 'string' && sub.each ? sub.each(t) : [];
+  return l.length > 1 ? l : sub(t);
+}
+
+/**
  * Посчитать величину изменения.
  * @param {Entry} e @param {(name:string) => number|undefined} vars
  * @returns {number}
@@ -339,7 +381,7 @@ export function valueOf(e, vars) {
 /**
  * Превратить изменение правил в запись сборщика (подстановки, способ сложения, условие).
  * null — не действует.
- * @param {any} m @param {Owner} src @param {StateCtx} s @param {(v:any) => any} sub
+ * @param {any} m @param {Owner} src @param {StateCtx} s @param {Subst} sub
  * @returns {Entry|null}
  */
 export function toEntry(m, src, s, sub) {
@@ -353,3 +395,18 @@ export function toEntry(m, src, s, sub) {
   if (v === null) return null;
   return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if, ...(m.t !== undefined ? { t: m.t } : {}), ...(src?.onUid !== undefined ? { uid: src.onUid } : {}) };
 }
+
+/** То же, но ответов на выбор в ключе может быть несколько: по записи на каждый. @param {any} m @param {Owner} src @param {StateCtx} s @param {Subst} sub @returns {Entry[]} */
+export function toEntries(m, src, s, sub) {
+  const keys = (sub.each ?? ((/** @type {any} */ v) => [v]))(m.k);
+  return /** @type {Entry[]} */ (keys.map((/** @type {any} */ k) => toEntry(k === m.k ? m : { ...m, k }, src, s, sub)).filter(Boolean));
+}
+
+/** Каким заклинанием призван: для условий изменений призванного (sum.hp, sum.res). @param {any} rules @param {string} via @returns {RollCtx} */
+export const sumCtx = (rules, via) => {
+  const by = rules.acts.get(via)?.a;
+  return { spell: true, spellId: by?.spell ?? by?.summon?.like ?? via };
+};
+
+/** Сопротивления, которые призванному даёт умение героя. @param {ModBag} bag @param {any} rules @param {string} via @param {(e:Entry) => boolean} [hpOk] @returns {string[]} */
+export const sumRes = (bag, rules, via, hpOk) => Object.keys(D.DAMAGE).filter((t) => bag.get(`sum.res.${t}`, sumCtx(rules, via), hpOk).length);

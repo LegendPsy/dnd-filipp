@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/create/useless.js
 export function uselessOf(f, cands, sh) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2;
     const no = new Map();
     for (const c of cands) {
         if (f.skills && ((_c = (_b = (_a = sh.skills) === null || _a === void 0 ? void 0 : _a[c.id]) === null || _b === void 0 ? void 0 : _b.prof) !== null && _c !== void 0 ? _c : 0) >= 1)
@@ -25,15 +25,18 @@ export function uselessOf(f, cands, sh) {
                 }
                 else if (sk && sh.skills[sk].prof >= 2)
                     no.set(c.id, 'уже удвоен');
-                const tl = (_q = /^tool\.exp\.([a-z-]+)$/.exec(m.k)) === null || _q === void 0 ? void 0 : _q[1];
-                if (tl && !((_s = (_r = sh.prof) === null || _r === void 0 ? void 0 : _r.tools) === null || _s === void 0 ? void 0 : _s.includes(tl))) {
+                const up = (_q = /^skill\.up\.([a-z]+)$/.exec(m.k)) === null || _q === void 0 ? void 0 : _q[1];
+                if (up && ((_t = (_s = (_r = sh.skills) === null || _r === void 0 ? void 0 : _r[up]) === null || _s === void 0 ? void 0 : _s.prof) !== null && _t !== void 0 ? _t : 0) >= 2)
+                    no.set(c.id, 'уже удвоен');
+                const tl = (_u = /^tool\.exp\.([a-z-]+)$/.exec(m.k)) === null || _u === void 0 ? void 0 : _u[1];
+                if (tl && !((_w = (_v = sh.prof) === null || _v === void 0 ? void 0 : _v.tools) === null || _w === void 0 ? void 0 : _w.includes(tl))) {
                     if (!own(`prof.tool.${tl}`))
                         no.set(c.id, NEED_PROF);
                 }
-                else if (tl && ((_u = (_t = sh.prof) === null || _t === void 0 ? void 0 : _t.toolsExp) === null || _u === void 0 ? void 0 : _u.includes(tl)))
+                else if (tl && ((_y = (_x = sh.prof) === null || _x === void 0 ? void 0 : _x.toolsExp) === null || _y === void 0 ? void 0 : _y.includes(tl)))
                     no.set(c.id, 'уже удвоен');
-                const pr = (_v = /^skill\.prof\.([a-z]+)$/.exec(m.k)) === null || _v === void 0 ? void 0 : _v[1];
-                if (pr && mods.length === 1 && ((_y = (_x = (_w = sh.skills) === null || _w === void 0 ? void 0 : _w[pr]) === null || _x === void 0 ? void 0 : _x.prof) !== null && _y !== void 0 ? _y : 0) >= 1)
+                const pr = (_z = /^skill\.prof\.([a-z]+)$/.exec(m.k)) === null || _z === void 0 ? void 0 : _z[1];
+                if (pr && mods.length === 1 && ((_2 = (_1 = (_0 = sh.skills) === null || _0 === void 0 ? void 0 : _0[pr]) === null || _1 === void 0 ? void 0 : _1.prof) !== null && _2 !== void 0 ? _2 : 0) >= 1)
                     no.set(c.id, 'уже владеете');
             }
         }

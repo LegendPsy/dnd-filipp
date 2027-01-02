@@ -55,6 +55,9 @@ import { lineIcon } from './icons.js';
 import { WARD_HP, wardOf } from '../core/ward.js';
 import { itemCast } from '../core/ready.js';
 import { isDoor } from './own.js';
+import { prepSheet } from './prep.js';
+import { restSheet } from './rest.js';
+import { prepPlan } from '../create/prep.js';
 
 /** Закладки шторки дрейка. @type {Record<string, () => Element>} */
 const PET_ICON = { 'pet-own': () => lineIcon('tab-fight'), 'pet-re': () => lineIcon('tab-gear'), 'pet-both': () => lineIcon('tab-party'), 'pet-auto': () => tabIcon('feats') };
@@ -95,6 +98,18 @@ export function featSrc(ctx, f, form) {
   if (f.kind === 'option') return { n: (og.kind || alt).toLowerCase(), alt };
   const host = og.chain[og.chain.length - 1]?.n;
   return { n: host || alt, alt };
+}
+
+/**
+ * Класс готовит заклинания на день, а места пустуют: без этой плитки взятое на новом уровне нигде не видно, и кажется, что
+ * заклинания не пришли (2027-01-02). День не начался — выбирают сразу, иначе в долгий отдых. @param {any} ctx @param {any} h @returns {any}
+ */
+function dayCell(ctx, h) {
+  const open = !!ctx.hero.state?.prepOpen;
+  const p = prepPlan(ctx.hero, ctx.rules).find((x) => (open ? x.have.length < Math.min(x.max, x.options.length) : !x.have.length && x.max > 0 && x.options.length > 0));
+  if (!p) return null;
+  return { t: tileOf(h, { kind: 'opt', id: 'prep', n: 'Выбрать на день', gist: open ? `${p.n}: ${p.have.length} из ${p.max}` : 'в долгий отдых' }), cls: 'm2-sp m2-day',
+    tap: () => (open ? prepSheet(ctx, { cls: p.cls, done: (r) => { ctx.redraw(); if (!r.no) ctx.drawer.hide(); } }) : restSheet(ctx)) };
 }
 
 /**
@@ -169,9 +184,10 @@ export function magicSections(ctx) {
   if (acts.length) out.push({ key: 'acts', title: 'Умения', tab: TAB_WORDS.acts, groups: acts });
 
   // ——— Заклинания по кругам: у круга — ячейки в желобке ———
-  if (m.spells.length) {
+  const day = dayCell(ctx, h);
+  if (m.spells.length || day) {
     /** @type {Group[]} */
-    const groups = [];
+    const groups = day ? [{ key: 'day', cells: [day] }] : [];
     const pact = m.pact?.n > 0 ? m.pact : null;
     // ячейки договора колдуна — свой запас на все круги: одной строкой над кругами
     // то же окно, что у полосы ячеек на «Бое»: сколько осталось, поправить, оттуда же правило (ВП-28)

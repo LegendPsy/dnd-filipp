@@ -44,7 +44,7 @@ const FLARES = [
     { id: 'chaotic-flare-4', n: 'Воющие ветра', cost: 'free', note: 'вы и все существа в 15 футах — с помехой на спасброски Мудрости', eff: { id: 'chaotic-flare-4', dur: 'next-turn-end', with: 'chaotic-flare', mods: [{ k: 'dis.save-wis' }] } },
 ];
 const ORDERS = 'рыцарь состоит только в одном ордене, но сохраняет черты прежних орденов';
-const NO_MARK = {
+export const NO_MARK = {
     or: [
         { race: ['half-elf-mark-detection', 'half-elf-mark-storm', 'half-orc-mark-finding', 'human-mark-finding', 'human-mark-handling', 'human-mark-making', 'human-mark-passage', 'human-mark-sentinel'] },
         { sub: ['mark-of-healing', 'mark-of-hospitality', 'mark-of-scribing', 'mark-of-shadow', 'mark-of-warding'] },
@@ -78,7 +78,7 @@ export const other = [
     { id: 'svirfneblin-magic', n: 'Магия свирфнеблинов', en: 'Svirfneblin Magic', book: 'mtf', page: 114, pre: { race: ['deep-gnome'] },
         spells: [{ ...sp('nondetection', 'int'), self: true, alter: [{ k: 'comp', v: 'ME' }] }, sp('blindness-deafness', 'int', 'long'), sp('blur', 'int', 'long'), sp('disguise-self', 'int', 'long')],
         note: '«Необнаружимость» — только на себя и без материального компонента' },
-    { id: 'cartomancer', n: 'Картомант', en: 'Cartomancer', book: 'bmt', page: 49, pre: { lvl: 4, cast: true },
+    { id: 'cartomancer', n: 'Картомант', en: 'Cartomancer', book: 'bmt', page: 49, pre: { lvl: 4, cast: 'class' },
         spells: [cantrip('prestidigitation')],
         choose: [{
                 id: 'cartomancer-ace', n: 'Туз в рукаве: из какого списка', swap: 'long',

@@ -15,13 +15,14 @@ import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd, summonsGrown } from './summons.js';
 import { fitPicks } from './repick.js';
+import { basicAct } from '../format/basic.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
 /** Отчёт, который ничего не хранит: нужен только обход героя. */
 const quiet = /** @type {any} */ ({ add() {}, errs: [] });
 /** Части состояния, которые зависят от уровня. */
-const PARTS = ['slots', 'res', 'hd', 'prep', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
+const PARTS = ['slots', 'res', 'hd', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
 
 /** @param {any} v */
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
@@ -66,6 +67,9 @@ function fitSpent(c) {
 /** Действующее, облик, призванные и режимы умений, которых у героя больше нет. @param {Ctx} c @param {any} w */
 function fitActs(c, w) {
   const st = c.st;
+  // общее действие за новым столом ничего не держит («Засада» 2014 не делает невидимым): висеть ему не на чем.
+  // У «Подготовки» эффекта нет никогда, она хранит, что сделать (opts.k), и остаётся
+  for (const a of [...(st.act || [])]) if (a.src === 'basic' && !a.opts?.k && !basicAct(c.rules, a.id)?.eff) endAct(c, a);
   if (st.act?.some((/** @type {any} */ a) => a.src === 'act') || st.form || st.sum || st.sumRoll) {
     const acts = ownActs(c, w);
     const lost = (/** @type {string} */ id) => !acts.has(id) && !c.rules.spells.has(id);
@@ -113,6 +117,8 @@ function fitSpells(c, w, up) {
       return always.has(id) || ++n <= lim;
     });
   }
+  // готовить больше некому: день выбирать не из чего
+  if (st.prepOpen && !c.sheet().spellcasting.some((/** @type {any} */ x) => x.prep)) delete st.prepOpen;
 }
 
 /** Настройка: лишнее снимается с последних. @param {Ctx} c */

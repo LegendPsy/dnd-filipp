@@ -4,6 +4,7 @@ import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
 import { castOf, walkHero } from '../format/hero.js';
 import { onList, tableOf } from '../format/allow.js';
+import { kinId } from '../format/kin.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -181,6 +182,8 @@ export function storeWhy(c, s, sp) {
         return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
     if (s.long && ['bonus', 'reaction'].includes(sp.time))
         return `«${sp.n}» накладывают ${sp.time === 'bonus' ? 'бонусным действием' : 'реакцией'}, а эта вещь принимает заклинания, которые накладывают действием или от минуты`;
+    if (s.act && sp.time !== 'action')
+        return `«${sp.n}» накладывают не действием, а здесь нужно такое`;
     if (s.cls && !onList(c.h, sp, s.cls.map((x) => { var _a, _b; return (_b = (_a = castOf(c.rules, x)) === null || _a === void 0 ? void 0 : _a.list) !== null && _b !== void 0 ? _b : x; }))) {
         return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((x) => { var _a, _b; return ((_b = (_a = c.rules.classes.get(x)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : x).toLowerCase(); }).join(' или ')}`;
     }
@@ -754,7 +757,9 @@ function keepRoll(c, g) {
 }
 export function levelRoll(c, cmd) {
     var _a, _b;
-    const lvl = c.h.build.lv.length + 1;
+    const lvl = c.h.build.lv.length + (cmd.redo ? 0 : 1);
+    if (lvl < 2)
+        c.no('min', 'Первый уровень не меняют');
     if (lvl > 20)
         c.no('max', 'Уровень 20 — последний');
     if ((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.hp_avg)
@@ -770,28 +775,32 @@ export function levelRoll(c, cmd) {
     c.out.v = e.total;
 }
 export function levelUp(c, cmd) {
-    var _a;
+    var _a, _b;
     const b = c.h.build;
     if (b.lv.length >= 20)
         c.no('max', 'Уровень 20 — последний');
     const before = c.sheet().hp.max, hp = c.st.hp.cur;
     const own = ((_a = c.h.prefs) === null || _a === void 0 ? void 0 : _a.fight) && seats(c);
+    const readied = new Set(readies(c)), again = ((_b = asideEntry(c.h, b.lv.length + 1)) === null || _b === void 0 ? void 0 : _b.cls) === cmd.entry.cls;
     b.lv = [...b.lv, cmd.entry];
     c.dirty();
     c.st.hp.cur = Math.max(0, hp + c.sheet().hp.max - before);
     keepRoll(c, null);
     giveBack(c, hp);
     fitLevel(c, true);
+    if (!again && readies(c).some((x) => !readied.has(x)))
+        c.st.prepOpen = true;
     if (own)
         c.h.prefs = { ...c.h.prefs, fight: fightNew(c.h.prefs.fight, own, seats(c), FIGHT_PICK_MAX) };
     c.emit('level', { to: b.lv.length, cls: cmd.entry.cls });
 }
+const readies = (c) => c.sheet().spellcasting.filter((x) => { var _a; return ((_a = x.prep) === null || _a === void 0 ? void 0 : _a.max) > 0; }).map((x) => x.cls);
 function seats(c) {
     const h = { ...c.h, state: { ...c.st, form: null }, prefs: { ...c.h.prefs, fight: undefined } };
     return fightPlaces(h, derive(h, c.rules), c.rules);
 }
 export function levelDown(c) {
-    var _a;
+    var _a, _b;
     const b = c.h.build;
     if (b.lv.length <= 1)
         c.no('min', 'Первый уровень отменить нельзя');
@@ -799,7 +808,8 @@ export function levelDown(c) {
     const was = levelState(c), lvl = b.lv.length;
     const gone = b.lv[lvl - 1];
     const hd = (_a = c.rules.classes.get(gone.cls)) === null || _a === void 0 ? void 0 : _a.hd;
-    keepRoll(c, typeof gone.hp === 'number' && hd ? { lvl, cls: gone.cls, d: hd, v: gone.hp } : null);
+    const grow = (_b = c.h.prefs) === null || _b === void 0 ? void 0 : _b.grow;
+    keepRoll(c, (grow === null || grow === void 0 ? void 0 : grow.lvl) === lvl ? grow : typeof gone.hp === 'number' && hd ? { lvl, cls: gone.cls, d: hd, v: gone.hp } : null);
     b.lv = b.lv.slice(0, -1);
     gmClamp(b, b.lv.length);
     c.dirty();
@@ -809,6 +819,11 @@ export function levelDown(c) {
     fitLevel(c);
     putAside(c, was, lvl, before - after, gone);
     c.emit('level', { to: b.lv.length, cls: gone.cls });
+}
+export function levelRedo(c, cmd) {
+    levelDown(c);
+    c.events.pop();
+    levelUp(c, cmd);
 }
 export function levelSwap(c, cmd) {
     var _a, _b;
@@ -1200,9 +1215,9 @@ export function lovedSet(c, cmd) {
     if (!c.rules.creatures.has(cmd.id))
         c.no('none', 'Такого существа в правилах нет');
     const { loved = [], ...prefs } = c.h.prefs || {};
-    const l = loved.filter((x) => x !== cmd.id);
+    const id = kinId(cmd.id), l = loved.filter((x) => x !== id);
     if (cmd.on)
-        l.push(cmd.id);
+        l.push(id);
     if (l.length)
         prefs.loved = l;
     if (Object.keys(prefs).length)

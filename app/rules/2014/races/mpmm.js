@@ -121,7 +121,7 @@ const hobgoblin22 = race('hobgoblin', 'Хобгоблин', 'Hobgoblin', 23, {
     {
       id: 'fey-gift', n: 'Дар фей', en: 'Fey Gift',
       acts: [
-        { id: 'fey-gift', n: 'Дар фей: Помощь', cost: 'bonus', use: PB, note: `${HELP}; с 3 уровня вместе с ней берите одно из трёх: Гостеприимство, Путь или Злость` },
+        { id: 'fey-gift', n: 'Дар фей: Помощь', cost: 'bonus', help: true, use: PB, note: `${HELP}; с 3 уровня вместе с ней берите одно из трёх: Гостеприимство, Путь или Злость` },
         { id: 'fey-gift-hospitality', n: 'Дар фей: Гостеприимство', cost: 'bonus', at: 3, pay: [{ res: 'fey-gift' }], tgt: SELF, thp: '1d6 + pb', note: `${HELP}: вы и тот, кому помогаете, получаете столько временных хитов` },
         { id: 'fey-gift-passage', n: 'Дар фей: Путь', cost: 'bonus', at: 3, pay: [{ res: 'fey-gift' }], tgt: SELF, eff: { id: 'fey-gift-passage', dur: '1 round', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: `${HELP}: у вас и у того, кому помогаете, скорость ходьбы +10 футов до начала вашего следующего хода` },
         { id: 'fey-gift-spite', n: 'Дар фей: Злость', cost: 'bonus', at: 3, pay: [{ res: 'fey-gift' }], note: `${HELP}: до начала вашего следующего хода первая цель, по которой попадёт тот, кому помогаете, бросает свою следующую атаку в ближайшую минуту с помехой` },

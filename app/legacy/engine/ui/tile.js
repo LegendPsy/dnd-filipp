@@ -734,9 +734,10 @@ export function signTile(ic, n, onTap, o = {}) {
     return card;
 }
 export const basicLive = (ctx, id) => { var _a, _b; return (((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) === null || _b === void 0 ? void 0 : _b.some((x) => x.src !== 'other' && x.id === id)) ? id : ''); };
+const ACT_SIGN = { study: 'int', influence: 'cha' };
 export function actTile(a, onTap, o = {}) {
     const cost = o.cost || 'action';
-    const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent, live: o.live });
+    const card = signTile(ACT_SIGN[a.id] || `act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent, live: o.live });
     card.dataset.basic = a.id;
     card.dataset.cost = cost;
     return card;

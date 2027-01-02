@@ -1,7 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/level.js
 import { tableLeveler } from '../create/levelup.js';
+import { needsPrep } from '../create/raise.js';
 import { asideEntry } from '../core/level-fit.js';
+import { apply } from '../core/apply.js';
+import { derive } from '../core/derive.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS, optOn } from '../format/dict.js';
 import { sayLines } from '../../texts/ru/describe.js';
@@ -12,7 +15,7 @@ import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { withArt } from './sign-art.js';
 import { classGlyph } from './class-signs.js';
-import { optionPicker, pickList, sayCard, OUT_GROUP, OUT_SAY, setPicked, settle, tray, fitTiles } from './picks.js';
+import { optionPicker, plusRow, pickList, sayCard, OUT_GROUP, OUT_SAY, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile, allDmg } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
@@ -28,6 +31,7 @@ import { partHead, stepHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
 import { edgeMelt } from './melt.js';
 import { sureAsk } from './ask-box.js';
+import { prepSheet } from './prep.js';
 export const levelerOf = (rules) => tableLeveler(rules);
 const listOf = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
 const HEART = '<path d="M12 19.6C7.4 15.9 4.2 13 4.2 9.3c0-2.5 1.9-4.3 4.2-4.3 1.5 0 2.8.8 3.6 2.1C12.8 5.8 14.1 5 15.6 5c2.3 0 4.2 1.8 4.2 4.3 0 3.7-3.2 6.6-7.8 10.3z"/>';
@@ -94,8 +98,16 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     let card = false;
     let busy = false;
     let past = null;
+    let redo = null;
+    const lowered = () => {
+        const src = ctx.hero, h = apply(src, { t: 'level.down' }, ctx.rules).hero;
+        return { src, hero: h, sheet: derive(h, ctx.rules), was: src.build.lv[src.build.lv.length - 1].cls };
+    };
+    const redoNow = () => { if (redo && redo.src !== ctx.hero && ctx.hero.build.lv.length > 1)
+        redo = lowered(); return redo; };
     const key = id ? KEY.grow(id) : '';
-    const hero = () => (past ? past.hero : ctx.hero);
+    const hero = () => { var _a; return (past ? past.hero : ((_a = redoNow()) === null || _a === void 0 ? void 0 : _a.hero) || ctx.hero); };
+    const sheetNow = () => { var _a; return ((_a = redoNow()) === null || _a === void 0 ? void 0 : _a.sheet) || ctx.sheet; };
     const need = () => hero().build.lv.length + 1;
     const saved = () => readBegun(key && kv ? kv.getItem(key) : mem, hero(), ctx.rules);
     const write = (n, v) => {
@@ -112,7 +124,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         catch (_a) { }
     };
     const save = () => { if (!past)
-        write(lvl, { dr, at, ...(askCls ? { cls: true } : {}), ...(wish ? { wish } : {}) }); };
+        write(lvl, { dr, at, ...(redo ? { redo: true } : {}), ...(askCls ? { cls: true } : {}), ...(wish ? { wish } : {}) }); };
     const undone = () => write(need(), null);
     const questions = () => (past ? past.questions(dr) : L.questions(hero(), dr));
     const hpQ = () => (questions().find((q) => q.kind === 'hp'));
@@ -184,7 +196,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         var _a;
         if (!raise)
             return;
-        raise.side(beside, { sheet: L.after(hero(), dr) || ctx.sheet, lvl, ...(dr.hp === null ? { hp: ctx.sheet.hp.max } : {}),
+        raise.side(beside, { sheet: L.after(hero(), dr) || sheetNow(), lvl, ...(dr.hp === null ? { hp: sheetNow().hp.max } : {}),
             sub: [clsName(), subName(), (_a = ctx.rules.races.get(hero().build.race)) === null || _a === void 0 ? void 0 : _a.n].filter(Boolean).join(' · ') });
     }
     let headKey = '';
@@ -235,23 +247,23 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const clsName = () => { var _a; return ((_a = ctx.rules.classes.get(dr.cls)) === null || _a === void 0 ? void 0 : _a.n) || dr.cls; };
     const subName = () => { var _a, _b; return ((_b = ctx.rules.subclasses.get(dr.sub || ((_a = hero().build.lv.find((e) => e.cls === dr.cls && e.sub)) === null || _a === void 0 ? void 0 : _a.sub))) === null || _b === void 0 ? void 0 : _b.n) || ''; };
     function drawName() {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g;
         const s = now();
         let p = '';
-        const many = Object.keys(ctx.sheet.levels || {}).length > 1 || !((_a = ctx.sheet.levels) === null || _a === void 0 ? void 0 : _a[dr.cls]);
+        const many = Object.keys(sheetNow().levels || {}).length > 1 || !((_a = sheetNow().levels) === null || _a === void 0 ? void 0 : _a[dr.cls]);
         if (past && s.kind === 'end')
             p = 'Уровень уже взят: хиты и прежние выборы останутся';
         else if (s.kind === 'new' || s.kind === 'end')
             p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '') + (raise ? `. Создаём героя ${raise.aim} уровня` : '');
         else if (s.kind === 'class')
-            p = 'Своего класса или нового';
+            p = redo ? `Пока не возьмёте новый, уровень остаётся у класса «${(_b = ctx.rules.classes.get(redo.was)) === null || _b === void 0 ? void 0 : _b.n}»` : 'Своего класса или нового';
         else if (s.kind === 'swap')
-            p = ((_c = (_b = s.q) === null || _b === void 0 ? void 0 : _b.value) === null || _c === void 0 ? void 0 : _c.out) ? `Что взять вместо «${optN((s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять';
+            p = ((_d = (_c = s.q) === null || _c === void 0 ? void 0 : _c.value) === null || _d === void 0 ? void 0 : _d.out) ? `Что взять вместо «${optN((s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять';
         else if (s.kind === 'sub')
             p = 'Выбор на всю игру: от него зависят умения';
         else {
-            const src = (_d = s.q) === null || _d === void 0 ? void 0 : _d.src, own = (_e = src === null || src === void 0 ? void 0 : src.owner) === null || _e === void 0 ? void 0 : _e.kind;
-            const ref = own === 'feat' ? `feat:${src === null || src === void 0 ? void 0 : src.id}` : [`cf:${(_f = src === null || src === void 0 ? void 0 : src.owner) === null || _f === void 0 ? void 0 : _f.id}:${src === null || src === void 0 ? void 0 : src.id}`, `opt:${src === null || src === void 0 ? void 0 : src.id}`].find((r) => hasDesc(ctx, r)) || '';
+            const src = (_e = s.q) === null || _e === void 0 ? void 0 : _e.src, own = (_f = src === null || src === void 0 ? void 0 : src.owner) === null || _f === void 0 ? void 0 : _f.kind;
+            const ref = own === 'feat' ? `feat:${src === null || src === void 0 ? void 0 : src.id}` : [`cf:${(_g = src === null || src === void 0 ? void 0 : src.owner) === null || _g === void 0 ? void 0 : _g.id}:${src === null || src === void 0 ? void 0 : src.id}`, `opt:${src === null || src === void 0 ? void 0 : src.id}`].find((r) => hasDesc(ctx, r)) || '';
             if (src && src.n !== s.title && hasDesc(ctx, ref)) {
                 p = linkBtn(`${own === 'feat' ? 'Черта ' : ref.startsWith('cf:') ? 'Умение ' : ''}«${src.n}»`, () => descSheet(ctx, ref), 'lv-src');
             }
@@ -289,7 +301,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         return c;
     }
     function cells(box, g, scores) {
-        const many = (ctx.sheet.spellcasting || []).length > 1 || g.cast.length > 1;
+        const many = (sheetNow().spellcasting || []).length > 1 || g.cast.length > 1;
         const list = gainCells(ctx.rules, g, { scores, many });
         const power = gainPower(ctx.rules, g);
         const tags = gainTags(ctx.rules, g);
@@ -348,7 +360,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         }
         const given = g.given.filter((x) => ctx.rules.spells.has(x.id));
         if (given.length) {
-            const then = { ...ctx, sheet: L.after(hero(), dr) || ctx.sheet };
+            const then = { ...ctx, sheet: L.after(hero(), dr) || sheetNow() };
             const t = tray('lv.given', given.map((x) => tileEl(tileOf(then, { kind: 'spell', rec: ctx.rules.spells.get(x.id) }), () => descSheet(ctx, 'spell:' + x.id), { lit: true })));
             box.append(partHead(given.length > 1 ? 'Новые заклинания, всегда с вами' : 'Новое заклинание, всегда с вами'), t);
             settle(t);
@@ -962,35 +974,16 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             }
         }
         dock.append(box);
-        if (s.plus)
-            dock.append(plusRow(s.plus));
-        dock.append(sayBox(q, words || q.bad || '', have.length ? '' : 'Нажмите на вариант: здесь будет сказано, что он даёт.'));
-        fitTiles(box);
-        settle(box);
-    }
-    function plusRow(p) {
-        const row = el('div', 'lv-plus1');
-        const have = Object.keys(p.value || {});
-        if (p.options.length <= p.n) {
-            for (const o of p.options)
-                row.append(el('span', 'lv-plus1-n', o.why ? `${o.n} ${o.why}, остальное от черты вы получите` : `${o.n} ${o.v} → ${Number(o.v) + 1}`));
-            return row;
-        }
-        row.classList.toggle('is-many', p.options.length > 3);
-        row.append(el('span', 'lv-plus1-n', p.n > 1 ? `+1 к ${p.n} характеристикам на выбор` : '+1 к характеристике на выбор'));
-        for (const o of p.options) {
-            const b = numTile({ n: o.n, v: have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`, note: o.why ? 'не вырастет' : undefined, sm: true }, () => {
-                const next = have.includes(o.id) ? have.filter((x) => x !== o.id) : p.n > 1 ? [...have, o.id].slice(-p.n) : [o.id];
+        const p = s.plus;
+        if (p)
+            dock.append(plusRow(p, Object.keys(p.value || {}), (next) => {
                 put(p.id, Object.fromEntries(next.map((x) => [x, 1])));
                 drawHead();
                 drawDock();
-            }, 'lv-p1');
-            b.dataset.ab = o.id;
-            (b).disabled = !o.ok;
-            setPicked(b, have.includes(o.id));
-            row.append(b);
-        }
-        return row;
+            }));
+        dock.append(sayBox(q, words || q.bad || '', have.length ? '' : 'Нажмите на вариант: здесь будет сказано, что он даёт.'));
+        fitTiles(box);
+        settle(box);
     }
     function sayBox(q, words, hint) {
         var _a, _b;
@@ -1107,7 +1100,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
                 drawDock();
                 return;
             }
-            const r = ctx.play({ t: 'level.roll', cls: dr.cls }, () => ctx.redraw());
+            const r = ctx.play({ t: 'level.roll', cls: dr.cls, ...(redo ? { redo: true } : {}) }, () => ctx.redraw());
             if (!r.no)
                 ctx.redraw();
         });
@@ -1167,8 +1160,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             nudge(dock);
             return;
         }
-        const g = L.diff(hero(), dr);
-        const r = ctx.play({ t: 'level.up', entry });
+        const g = L.diff(hero(), dr), before = sheetNow();
+        const r = ctx.play({ t: redo ? 'level.redo' : 'level.up', entry });
         if (r.no) {
             drawDock(r.no.code === 'invalid' ? 'Ответы не сходятся с правилами. Нажмите «Выбрать всё заново».' : r.no.n);
             nudge(dock);
@@ -1191,20 +1184,36 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
                 } });
             return;
         }
+        if (redo) {
+            write(lvl, null);
+            redo = null;
+        }
         const plusNow = () => (app.querySelector('.lv-plus'));
         ctx.redraw();
         takeFx({
             app, layer, win, head, lvl,
             plus: plusNow,
             grew: g ? keysOf(g) : [],
-            done: () => { busy = false; layer.hidden = true; layer.classList.remove('is-open'); from = null; headKey = ''; },
+            done: () => { busy = false; layer.hidden = true; layer.classList.remove('is-open'); from = null; headKey = ''; firstDay(before); },
         });
     }
+    function firstDay(was) {
+        var _a;
+        const had = new Set((was.spellcasting || []).filter((x) => x.prep).map((x) => x.cls));
+        const sc = ctx.sheet.spellcasting.find((x) => x.prep && !had.has(x.cls));
+        if (sc && ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen) && needsPrep(ctx.hero, ctx.rules))
+            prepSheet(ctx, { cls: sc.cls, done: (r) => { ctx.redraw(); if (!r.no)
+                    ctx.drawer.hide(); } });
+    }
     const keysOf = (g) => gainCells(ctx.rules, g, { scores: true }).map((c) => c.k);
-    function show(src = null, n = 0, cls) {
+    function show(src = null, n = 0, cls, again = false) {
+        var _a;
         if (open || busy)
             return;
         past = n ? L.past(ctx.hero, n) : null;
+        redo = again && ctx.hero.build.lv.length > 1 ? lowered() : null;
+        if (redo && !((_a = saved()) === null || _a === void 0 ? void 0 : _a.redo))
+            undone();
         if (!past && hero().build.lv.length >= 20) {
             ctx.grow();
             return;
@@ -1248,7 +1257,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             byFeat = false;
             return;
         }
-        const own = Object.keys(ctx.sheet.levels || {});
+        const own = Object.keys(sheetNow().levels || {});
         const begun = saved(), was = begun && fits(begun.dr.cls) ? begun : null;
         askCls = own.length > 1 || !!(was === null || was === void 0 ? void 0 : was.cls) || !!(begun && !was) || !!(!raise && (begun === null || begun === void 0 ? void 0 : begun.back) && optOn(hero().house, 'multi'));
         const last = (_a = hero().build.lv[hero().build.lv.length - 1]) === null || _a === void 0 ? void 0 : _a.cls;
@@ -1296,6 +1305,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             return;
         save();
         past = null;
+        redo = null;
         open = false;
         ctx.drawer.hide();
         layer.classList.remove('is-open');

@@ -16,6 +16,7 @@ import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
 import { mineRec, otherRec } from './onme.js';
 import { bestCast } from './whose.js';
+import { basicAct } from '../format/basic.js';
 
 /** Сколько бросков держит журнал героя (hero.log). Экран показывает последние 7, переброс ищет здесь. */
 export const LOG_MAX = 30;
@@ -28,7 +29,7 @@ export class Refuse extends Error {
   /**
    * @param {string} code
    * @param {string} n
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, spell?: string, rest?: any[]}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, max?: number, pay?: boolean, take?: boolean, dmg?: boolean, pick?: string, spell?: string, rest?: any[]}}} [more]
    */
   constructor(code, n, more = {}) {
     super(n);
@@ -61,7 +62,7 @@ export function durText(s) {
 export function actRec(rules, a) {
   if (a.src === 'spell') return mineRec(rules.spells.get(a.id), a);
   if (a.src === 'other') return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a, rules) : undefined;
-  if (a.src === 'basic') return D.BASIC_ACTS.find((x) => x.id === a.id);
+  if (a.src === 'basic') return basicAct(rules, a.id);
   return rules.acts.get(a.id)?.a;
 }
 
@@ -95,6 +96,8 @@ export class Ctx {
     this.hold = null;
     /** команда потратила действие или реакцию: конец эффектов end 'acted' */
     this.acted = false;
+    /** то же, но и бонусное действие: конец эффектов end 'acted-any' */
+    this.actedAny = false;
     /** команда потратила действие, в бою или вне его: конец эффектов endBy 'other-action' */
     this.deed = false;
     /** команда нанесла урон или вынудила к спасброску: конец эффектов end 'harm' */
@@ -115,7 +118,7 @@ export class Ctx {
     this.moment = false;
     /** Вещь, у которой сейчас потрачен последний заряд: бросок к20 после действия (И4б). @type {string|undefined} */
     this.lastOf = undefined;
-    /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, die?: number|string, foe?: string}|null} */
+    /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, die?: number|string, mod?: number, ab?: string, uid?: string, foe?: string}|null} */
     this.hit = null;
   }
 
@@ -134,7 +137,7 @@ export class Ctx {
     this._sheet = null;
   }
 
-  /** Подстановки «$выбор.поле» по ответам героя. @returns {(v:any) => any} */
+  /** Подстановки «$выбор.поле» по ответам героя (mods.js, makeSubst). @returns {((v: any) => any) & {any: (v: any) => any, each: (v: any) => any[]}} */
   subst() {
     if (!this._subst) this._subst = makeSubst(this.rules, walkHero(this.h, this.rules, new Report()).picked).sub;
     return this._subst;
@@ -153,7 +156,7 @@ export class Ctx {
 
   /**
    * Отказ. @param {string} code @param {string} n что сделать
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, spell?: string, rest?: any[]}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, max?: number, pay?: boolean, take?: boolean, dmg?: boolean, pick?: string, spell?: string, rest?: any[]}}} [more]
    * @returns {never}
    */
   no(code, n, more) {
@@ -241,8 +244,13 @@ export class Ctx {
 
   /** Имена умений «выпало 1 или 20 на к20 атаки или спасброска» к этому броску. @param {any} e @returns {string|undefined} */
   edgeActs(e) {
-    if (e.sum || !onEdge(e)) return undefined;
-    const list = this.sheet().acts.filter((/** @type {any} */ v) => v.ok !== false && [].concat(this.rules.acts.get(v.id)?.a?.when || []).includes(/** @type {never} */ ('edge')));
+    return onEdge(e) ? this.whenNames(e, 'edge') : undefined;
+  }
+
+  /** Имена умений, которым нужен этот бросок, по слову «когда». @param {any} e @param {string} t @returns {string|undefined} */
+  whenNames(e, t) {
+    if (e.sum) return undefined;
+    const list = this.sheet().acts.filter((/** @type {any} */ v) => v.ok !== false && [].concat(this.rules.acts.get(v.id)?.a?.when || []).includes(/** @type {never} */ (t)));
     return list.map((/** @type {any} */ v) => this.rules.acts.get(v.id)?.a?.n || v.src?.n).join(', ') || undefined;
   }
 
@@ -253,7 +261,7 @@ export class Ctx {
       crit: e.crit || undefined, fumble: e.fumble || undefined, tags: e.tags, id: e.id, of: e.of, re: re || undefined,
       fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: e.plus?.map((/** @type {any} */ x) => ({ ...x })),
       parts: e.parts?.map((/** @type {any} */ x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
-      min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
+      min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined, extra: e.extra || undefined,
       // бросок призванного (uid): к нему из умений героя подходит только то, что по книге меняет бросок другого существа
       sum: e.sum || undefined,
       // слово мастера, сказанное уже к лежащему кубику (roll.adv)
@@ -262,8 +270,12 @@ export class Ctx {
       whom: e.whom ? { ...e.whom } : undefined,
       // число волны дикой магии за этим столом; e.at занято: это время броска
       wave: e.wave,
+      // инициативой поменялись с союзником (Бдительный): его число теперь у героя; промах стал попаданием сам (Удача)
+      swap: e.swap, sure: e.sure,
       // на к20 крайнее число, и у героя есть умение на него (Хаотическая вспышка): окно броска назовёт его само
       edge: this.edgeActs(e),
+      // выпала 1, и у героя тёмный дар: он выходит из-под контроля, это не выбор
+      one: onOne(e) ? this.whenNames(e, 'one') : undefined,
     });
   }
 
@@ -330,7 +342,9 @@ export class Ctx {
     if (ab) e.ab = ab;
     if (q.skill) e.skill = q.skill;
     if (q.tool) e.tool = q.tool;
-    this.endOnRoll(info, !!(info.fail || o.fail));
+    // «потрачено, только если проверка удалась» (Острый глаз: преимущество взяли до броска): бросок помнит, что вернуть
+    const back = this.endOnRoll(info, !!(info.fail || o.fail)).filter((id) => this.rules.acts.get(id)?.a?.ifOk);
+    if (back.length) e.back = back.map((id) => ({ res: id, n: 1, by: id }));
     return this.logRoll(e);
   }
 
@@ -360,6 +374,7 @@ export class Ctx {
    * (eff.once: Указание, Сопротивление) гаснут после первого броска, к которому они подошли: Поток хаоса — к любому к20,
    * Указание — только к проверке; спасбросок его не тратит.
    * @param {any} [info] rollInfo броска; без него гаснет всё «до следующего броска» @param {boolean} [failed] бросок провален сам, кубика не было
+   * @returns {string[]} что погасло
    */
   endOnRoll(info, failed) {
     const st = this.st;
@@ -390,21 +405,22 @@ export class Ctx {
       });
       this.dirty();
     }
-    if (!gone.length) return;
     for (const a of gone) {
       if (a.conc && st.conc?.id === a.id) breakConc(this, 'used');
       else endAct(this, a);
     }
+    return gone.map((/** @type {any} */ a) => a.id);
   }
 
   /**
    * Бросок костей урона, лечения и прочего по формуле.
    * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
    * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, any>, crit?: boolean,
-   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, adv?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean, wave?: number}} o
+   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, adv?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean, wave?: number, extra?: boolean}} o
    *   wave — число, на котором случается волна дикой магии (его показывает экран); crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
    *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу;
    *   adv — бросок самой вещи или умения с преимуществом (act.rollAdv): к20 бросают два, в счёт больший;
+   *   extra — кость добавлена выпавшей (Damage.more);
    *   max — урон по максимуму: кубик не бросается, каждая кость — наибольшая (волна дикой магии)
    */
   dice(f, o) {
@@ -447,6 +463,7 @@ export class Ctx {
     /** @type {any} */
     const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(plan.floor ?? 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
     if (o.max) e.max = true;
+    if (o.extra) e.extra = true;
     if (o.adv && out.length > 1 && out[0].d === 20) e.adv = 1;
     if (o.whom) e.whom = o.whom;
     if (o.wave) e.wave = o.wave;
@@ -457,6 +474,8 @@ export class Ctx {
       const WORD = { 'spell.mod': 'модификатор заклинательной характеристики', lvl: 'уровень героя', clvl: o.owner?.cls ? `уровень в классе «${this.rules.classes.get(o.owner.cls)?.n || o.owner.cls}»` : 'уровень героя', pb: 'бонус мастерства' };
       return { n: /** @type {Record<string, string>} */ (WORD)[m[1]] || `модификатор ${AB_GEN[m[2]]}`, v };
     });
+    // урон, равный модификатору самой атаки («Задевающее»)
+    if (!o.parts && /\bhit\.mod\b/.test(String(f)) && this.hit?.mod && this.hit.ab) fromF.push({ n: `модификатор ${AB_GEN[this.hit.ab]}`, v: this.hit.mod });
     const given = o.parts || fromF;
     if (e.mod && given.length) {
       const named = given.filter((x) => x.v);
@@ -489,7 +508,7 @@ export class Ctx {
   /**
    * Потратить время хода. Вне боя ничего не считается.
    * @param {string} time action | bonus | reaction | free | auto | '1 min' …
-   * @param {{spell?: {lvl:number, time:string, cls?:string, id?:string}, what?: string, zero?: boolean, quit?: boolean}} [o] quit — закончить своё умение, которое и запретило действия; zero — реакция на «хиты опустились до 0»
+   * @param {{spell?: {lvl:number, time:string, cls?:string, id?:string, slot?:boolean}, what?: string, zero?: boolean, quit?: boolean}} [o] quit — закончить своё умение, которое и запретило действия; zero — реакция на «хиты опустились до 0»
    *   (Душа изобретения): она раньше беспамятства от этих нуля хитов, поэтому беспамятство ей не мешает
    */
   spend(time, o = {}) {
@@ -514,7 +533,7 @@ export class Ctx {
     // «Особое» — время не этого хода: срок назван в пометке умения (победа над элементалем, 80 часов чтения), в бою его и отмечают
     if (time === 'free' || time === 'auto' || time === 'special') return;
     // застигнут врасплох (Внезапность): в первый свой ход ничего, реакции до конца этого хода нет
-    if (t.surp && (time === 'action' || time === 'bonus' || time === 'reaction')) {
+    if (t.surp && this.rules.play.surprise === 'skip-turn' && (time === 'action' || time === 'bonus' || time === 'reaction')) {
       this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончите ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });
     }
     if (time === 'action' || time === 'bonus') {
@@ -540,6 +559,10 @@ export class Ctx {
         this.no('bonus-spell', 'Бонусным действием уже наложено заклинание: в этот ход можно ещё только заговор действием', { go: 'turn.end' });
       }
     }
+    // 'one-slot' (2024): за ход на заклинания уходит одна ячейка; заговоры и наложенное без ячейки не в счёт
+    if (o.spell?.slot && t.me && this.rules.play.spellsPerTurn === 'one-slot' && (u.spells || []).some((/** @type {any} */ p) => p.slot)) {
+      this.no('one-slot', 'В этот ход ячейка на заклинание уже потрачена, вторую можно в следующий ход. Заговоры и заклинания без ячейки можно и сейчас', { go: 'turn.end' });
+    }
     if (time === 'action') {
       if ((u.action || 0) >= 1 + (u.extra || 0)) {
         // ещё одно действие есть в запасе (Всплеск действий): звать заканчивать ход рано (ПВ-9)
@@ -555,8 +578,9 @@ export class Ctx {
       if (u.reaction) this.no('no-reaction', 'Реакция уже потрачена. Она вернётся в начале вашего хода', { go: 'turn.start' });
       u.reaction = 1;
     }
-    if (o.spell && t.me) u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
+    if (o.spell && t.me) u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}), ...(o.spell.slot && this.rules.play.spellsPerTurn === 'one-slot' ? { slot: true } : {}) }];
     if (time === 'action' || time === 'reaction') this.acted = true;
+    if (time === 'action' || time === 'reaction' || time === 'bonus') this.actedAny = true;
     if (time === 'action') this.deed = true;
     this.emit('cost', { what: time });
   }
@@ -599,6 +623,9 @@ function whyOf(info, o) {
   if (no.length) out.no = no;
   return Object.keys(out).length ? out : undefined;
 }
+
+/** Любой свой бросок к20, где выпала 1: атака, проверка, инициатива, спасбросок. @param {any} e бросок из журнала */
+export const onOne = (e) => !e?.sum && e?.nat === 1;
 
 /** Атака или спасбросок, где на к20 лежит 1 или 20. @param {any} e бросок из журнала */
 export const onEdge = (e) => ['attack', 'save', 'conc', 'death'].includes(e?.kind) && (e.nat === 1 || e.nat === 20);

@@ -53,16 +53,21 @@ test('экраны не ищут слова записей в словарях �
 
 test('у набора без своих слов ответы те же, что у словарей', () => {
   const r = T.of({}), W = textsOf(r);
-  for (const s of r.spells.values()) assert.equal(W.spell(s.id), /** @type {any} */ (spellTexts)[s.id]);
-  for (const f of r.feats.values()) assert.equal(W.feat(f.id), /** @type {any} */ (charFeatTexts)[f.id]);
+  // новое из другого года лежит в наборе выключенным (off) со своими словами: оно никому не предлагается
+  for (const s of r.spells.values()) if (!s.off) assert.equal(W.spell(s.id), /** @type {any} */ (spellTexts)[s.id]);
+  for (const f of r.feats.values()) if (!f.off) assert.equal(W.feat(f.id), /** @type {any} */ (charFeatTexts)[f.id]);
   for (const [id, t] of Object.entries(ruleTips)) assert.equal(W.rule(id), t);
-  for (const [id, { f, owner }] of r.features) assert.deepEqual(W.feature({ id, kind: owner.kind, from: owner.id, cls: owner.cls, n: f.n }), featureText({ id, kind: owner.kind, from: owner.id, cls: owner.cls }));
-  for (const [id, { owner }] of r.acts) assert.equal(W.act({ id, src: owner })?.s, actText({ id, src: owner })?.s);
+  const KIN = /** @type {Record<string, Map<string, any>>} */ ({ feat: r.feats, spell: r.spells, option: r.options });
+  const away = (/** @type {any} */ o) => !!KIN[o.kind]?.get(o.id)?.off;
+  for (const [id, { f, owner }] of r.features) if (!away(owner)) assert.deepEqual(W.feature({ id, kind: owner.kind, from: owner.id, cls: owner.cls, n: f.n }), featureText({ id, kind: owner.kind, from: owner.id, cls: owner.cls }));
+  for (const [id, { owner }] of r.acts) if (!away(owner)) assert.equal(W.act({ id, src: owner })?.s, actText({ id, src: owner })?.s);
 });
 
 test('у записи другого года на карточке, в справке и у её действий свои слова; соседи не тронуты', () => {
   const r = T.of({ edition: '2014', house: { mix: { 'feat:lucky': '2024', 'rule:exhaustion': '2024', 'rule:insp': '2024', 'rule:longRest': '2024' } } });
-  const W = textsOf(r), luck = R24.feat.lucky({}, '2014').text;
+  const W = textsOf(r), own = R24.feat.lucky({}, '2014').text;
+  // у стола 2014 года нет места «черта происхождения»: на карточке сказано, где её берут (rules/table.js, PLACE)
+  const luck = { ...own, f: `${own.f}\nСаму черту берут на обычном месте: там, где растут характеристики.` };
   assert.deepEqual(W.feat('lucky'), luck);
   assert.deepEqual(W.feature({ id: 'lucky', kind: 'feat', from: 'lucky' }), luck);
   assert.deepEqual(W.act({ id: 'lucky-pre', src: { kind: 'feat', id: 'lucky' } }), luck);

@@ -26,7 +26,10 @@
 // Вид — level.css, знак — level-sign.js. Проверка: tests/ui/level.test.js.
 
 import { tableLeveler } from '../create/levelup.js';
+import { needsPrep } from '../create/raise.js';
 import { asideEntry } from '../core/level-fit.js';
+import { apply } from '../core/apply.js';
+import { derive } from '../core/derive.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS, optOn } from '../format/dict.js';
 import { sayLines } from '../../texts/ru/describe.js';
@@ -37,7 +40,7 @@ import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { withArt } from './sign-art.js';
 import { classGlyph } from './class-signs.js';
-import { optionPicker, pickList, sayCard, OUT_GROUP, OUT_SAY, setPicked, settle, tray, fitTiles } from './picks.js';
+import { optionPicker, plusRow, pickList, sayCard, OUT_GROUP, OUT_SAY, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile, allDmg } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
@@ -53,6 +56,7 @@ import { partHead, stepHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
 import { edgeMelt } from './melt.js';
 import { sureAsk } from './ask-box.js';
+import { prepSheet } from './prep.js';
 
 /** Механика повышения одна на правила: она помнит посчитанное. @param {any} rules */
 export const levelerOf = (rules) => tableLeveler(rules);
@@ -151,9 +155,24 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Замены на уровне, который уже взят (кнопка ступени в «Пути героя»). @type {ReturnType<ReturnType<typeof tableLeveler>['past']> | null} */
   let past = null;
 
+  /**
+   * Последний взятый уровень отдают другому классу. Пока новый не собран, прежний остаётся у героя: окно работает с героем
+   * «без этого уровня», а меняет его одной командой level.redo в конце. Закрыл на полпути — ничего не потерял.
+   * @type {{src: any, hero: any, sheet: any, was: string} | null}
+   */
+  let redo = null;
+  /** Герой без последнего уровня. */
+  const lowered = () => {
+    const src = ctx.hero, h = apply(src, { t: 'level.down' }, ctx.rules).hero;
+    return { src, hero: h, sheet: derive(h, ctx.rules), was: src.build.lv[src.build.lv.length - 1].cls };
+  };
+  const redoNow = () => { if (redo && redo.src !== ctx.hero && ctx.hero.build.lv.length > 1) redo = lowered(); return redo; };
+
   const key = id ? KEY.grow(id) : '';
   /** Герой перед этим уровнем. */
-  const hero = () => (past ? past.hero : ctx.hero);
+  const hero = () => (past ? past.hero : redoNow()?.hero || ctx.hero);
+  /** Лист перед этим уровнем. */
+  const sheetNow = () => redoNow()?.sheet || ctx.sheet;
   const need = () => hero().build.lv.length + 1;
 
   // ——— память ———
@@ -166,7 +185,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     try { if (key) kv?.setItem(key, mem); } catch { /* памяти нет: уровень помнится до закрытия приложения */ }
   };
   // взятый уровень память не стирает: нажали «Отменить» — плюс предложит продолжить с теми же ответами
-  const save = () => { if (!past) write(lvl, { dr, at, ...(askCls ? { cls: true } : {}), ...(wish ? { wish } : {}) }); };
+  const save = () => { if (!past) write(lvl, { dr, at, ...(redo ? { redo: true } : {}), ...(askCls ? { cls: true } : {}), ...(wish ? { wish } : {}) }); };
   /**
    * Уровень отменили в «Пути героя»: его выборы лежат в самой записи героя (core/level-fit.js, у каждого отменённого уровня
    * свои), и окно начнёт с них. Черновик, что остался с прошлого раза, старше: его забываем.
@@ -246,7 +265,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** «Ваш герой» рядом: с тем, что выбрано сейчас. */
   function drawSide() {
     if (!raise) return;
-    raise.side(beside, { sheet: L.after(hero(), dr) || ctx.sheet, lvl, ...(dr.hp === null ? { hp: ctx.sheet.hp.max } : {}),
+    raise.side(beside, { sheet: L.after(hero(), dr) || sheetNow(), lvl, ...(dr.hp === null ? { hp: sheetNow().hp.max } : {}),
       sub: [clsName(), subName(), ctx.rules.races.get(hero().build.race)?.n].filter(Boolean).join(' · ') });
   }
 
@@ -301,10 +320,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const s = now();
     /** @type {string | Node} */
     let p = '';
-    const many = Object.keys(ctx.sheet.levels || {}).length > 1 || !ctx.sheet.levels?.[dr.cls];
+    const many = Object.keys(sheetNow().levels || {}).length > 1 || !sheetNow().levels?.[dr.cls];
     if (past && s.kind === 'end') p = 'Уровень уже взят: хиты и прежние выборы останутся';
     else if (s.kind === 'new' || s.kind === 'end') p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '') + (raise ? `. Создаём героя ${raise.aim} уровня` : '');
-    else if (s.kind === 'class') p = 'Своего класса или нового';
+    else if (s.kind === 'class') p = redo ? `Пока не возьмёте новый, уровень остаётся у класса «${ctx.rules.classes.get(redo.was)?.n}»` : 'Своего класса или нового';
     else if (s.kind === 'swap') p = s.q?.value?.out ? `Что взять вместо «${optN(/** @type {Question} */ (s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять';
     else if (s.kind === 'sub') p = 'Выбор на всю игру: от него зависят умения';
     else {
@@ -347,7 +366,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   }
   /** Блоки «Станет больше» и «Теперь у вас есть». @param {HTMLElement} box @param {any} g @param {boolean} scores итог: с характеристиками и именами новых умений */
   function cells(box, g, scores) {
-    const many = (ctx.sheet.spellcasting || []).length > 1 || g.cast.length > 1;
+    const many = (sheetNow().spellcasting || []).length > 1 || g.cast.length > 1;
     const list = gainCells(ctx.rules, g, { scores, many });
     const power = gainPower(ctx.rules, g);
     const tags = gainTags(ctx.rules, g);
@@ -404,7 +423,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const given = g.given.filter((x) => ctx.rules.spells.has(x.id));
     if (given.length) {
       // плитка сразу такая, какой она ляжет на «Бой», когда уровень взят: цена хода и ячейка по новому листу
-      const then = { ...ctx, sheet: L.after(hero(), dr) || ctx.sheet };
+      const then = { ...ctx, sheet: L.after(hero(), dr) || sheetNow() };
       const t = tray('lv.given', given.map((x) => tileEl(tileOf(then, { kind: 'spell', rec: ctx.rules.spells.get(x.id) }), () => descSheet(ctx, 'spell:' + x.id), { lit: true })));
       box.append(partHead(given.length > 1 ? 'Новые заклинания, всегда с вами' : 'Новое заклинание, всегда с вами'), t);
       settle(t);
@@ -963,36 +982,16 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }
     dock.append(box);
     // «+1 к чему»: черта, которая ещё и поднимает характеристику
-    if (s.plus) dock.append(plusRow(s.plus));
+    const p = s.plus;
+    if (p) dock.append(plusRow(p, Object.keys(p.value || {}), (next) => {
+      put(p.id, Object.fromEntries(next.map((x) => [x, 1])));
+      drawHead();
+      drawDock();
+    }));
     // начатый выбор больше не годится (заклинание с тех пор переписали в книгу): это сказано сразу, не дожидаясь нажатия
     dock.append(sayBox(q, words || q.bad || '', have.length ? '' : 'Нажмите на вариант: здесь будет сказано, что он даёт.'));
     fitTiles(box);
     settle(box);
-  }
-  /** @param {Question} p */
-  function plusRow(p) {
-    const row = el('div', 'lv-plus1');
-    const have = Object.keys(p.value || {});
-    if (p.options.length <= p.n) {
-      // выбирать не из чего: только сказать, что вырастет
-      for (const o of p.options) row.append(el('span', 'lv-plus1-n', o.why ? `${o.n} ${o.why}, остальное от черты вы получите` : `${o.n} ${o.v} → ${Number(o.v) + 1}`));
-      return row;
-    }
-    row.classList.toggle('is-many', p.options.length > 3);
-    row.append(el('span', 'lv-plus1-n', p.n > 1 ? `+1 к ${p.n} характеристикам на выбор` : '+1 к характеристике на выбор'));
-    for (const o of p.options) {
-      const b = numTile({ n: o.n, v: have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`, note: o.why ? 'не вырастет' : undefined, sm: true }, () => {
-        const next = have.includes(o.id) ? have.filter((x) => x !== o.id) : p.n > 1 ? [...have, o.id].slice(-p.n) : [o.id];
-        put(p.id, Object.fromEntries(next.map((x) => [x, 1])));
-        drawHead();
-        drawDock();
-      }, 'lv-p1');
-      b.dataset.ab = o.id;
-      /** @type {HTMLButtonElement} */ (b).disabled = !o.ok;
-      setPicked(b, have.includes(o.id));
-      row.append(b);
-    }
-    return row;
   }
   /** Слова под гнёздами: что это; нажатие открывает целиком. @param {Question} q @param {string} words @param {string} hint */
   function sayBox(q, words, hint) {
@@ -1092,7 +1091,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       if (own) { tableSheet(die); return; }
       if (dr.roll) { put('hp', 'roll'); drawHead(); drawDock(); return; }
       // кубик летит в окне бросков; итог приходит с листом (refresh), отменили бросок — хиты снова не выбраны
-      const r = ctx.play({ t: 'level.roll', cls: dr.cls }, () => ctx.redraw());
+      const r = ctx.play({ t: 'level.roll', cls: dr.cls, ...(redo ? { redo: true } : {}) }, () => ctx.redraw());
       if (!r.no) ctx.redraw();
     });
     setPicked(roll, byDie);
@@ -1145,8 +1144,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       nudge(dock);
       return;
     }
-    const g = L.diff(hero(), dr);
-    const r = ctx.play({ t: 'level.up', entry });
+    const g = L.diff(hero(), dr), before = sheetNow();
+    const r = ctx.play({ t: redo ? 'level.redo' : 'level.up', entry });
     if (r.no) { drawDock(r.no.code === 'invalid' ? 'Ответы не сходятся с правилами. Нажмите «Выбрать всё заново».' : r.no.n); nudge(dock); return; }
     busy = true;
     open = false;
@@ -1162,23 +1161,37 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       } });
       return;
     }
+    if (redo) { write(lvl, null); redo = null; }
     const plusNow = () => /** @type {HTMLElement | null} */ (app.querySelector('.lv-plus'));
     ctx.redraw();
     takeFx({
       app, layer, win, head, lvl,
       plus: plusNow,
       grew: g ? keysOf(g) : [],
-      done: () => { busy = false; layer.hidden = true; layer.classList.remove('is-open'); from = null; headKey = ''; },
+      done: () => { busy = false; layer.hidden = true; layer.classList.remove('is-open'); from = null; headKey = ''; firstDay(before); },
     });
+  }
+  /**
+   * Класс, который готовит заклинания на день, пришёл только что: сразу выбрать, что готово сегодня, как при создании.
+   * Без этого взятое в книгу не видно ни на «Бое», ни в шторке (2027-01-02). Закрыли, не выбрав, — зовёт «Заклинания» справа.
+   * @param {any} was лист до уровня
+   */
+  function firstDay(was) {
+    const had = new Set((was.spellcasting || []).filter((/** @type {any} */ x) => x.prep).map((/** @type {any} */ x) => x.cls));
+    const sc = ctx.sheet.spellcasting.find((/** @type {any} */ x) => x.prep && !had.has(x.cls));
+    if (sc && ctx.hero.state?.prepOpen && needsPrep(ctx.hero, ctx.rules)) prepSheet(ctx, { cls: sc.cls, done: (r) => { ctx.redraw(); if (!r.no) ctx.drawer.hide(); } });
   }
   /** Какие ячейки «Персонажа» выросли. @param {any} g */
   const keysOf = (g) => gainCells(ctx.rules, g, { scores: true }).map((c) => c.k);
 
   // ——— открыть и закрыть ———
-  /** @param {HTMLElement | null} [src] знак, от которого раскрыться @param {number} [n] взятый уровень, на котором меняют выбранное @param {string} [cls] чей уровень берут: '' — спросить */
-  function show(src = null, n = 0, cls) {
+  /** @param {HTMLElement | null} [src] знак, от которого раскрыться @param {number} [n] взятый уровень, на котором меняют выбранное @param {string} [cls] чей уровень берут: '' — спросить @param {boolean} [again] последний взятый уровень отдают другому классу */
+  function show(src = null, n = 0, cls, again = false) {
     if (open || busy) return;
     past = n ? L.past(ctx.hero, n) : null;
+    redo = again && ctx.hero.build.lv.length > 1 ? lowered() : null;
+    // черновик того же уровня, что остался с прошлого раза, старше взятого; начатую смену класса продолжают
+    if (redo && !saved()?.redo) undone();
     if (!past && hero().build.lv.length >= 20) { ctx.grow(); return; }
     card = !!src?.closest('.drawer-layer');
     ctx.drawer.hide();
@@ -1217,7 +1230,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       byFeat = false;
       return;
     }
-    const own = Object.keys(ctx.sheet.levels || {});
+    const own = Object.keys(sheetNow().levels || {});
     const begun = saved(), was = begun && fits(begun.dr.cls) ? begun : null;
     // уровень отменили, а второй класс за столом берут: отменяют часто ради него, поэтому «чей» спрашивают снова
     askCls = own.length > 1 || !!was?.cls || !!(begun && !was) || !!(!raise && begun?.back && optOn(hero().house, 'multi'));
@@ -1259,6 +1272,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (!open || busy || raise) return;
     save();
     past = null;
+    redo = null;
     open = false;
     ctx.drawer.hide();
     layer.classList.remove('is-open');
@@ -1309,7 +1323,7 @@ function drafts(text) {
 /**
  * Начатый и не законченный следующий уровень героя: черновик из памяти устройства, а нет его — выборы отменённого уровня.
  * @param {string | null | undefined} text @param {any} hero @param {any} rules
- * @returns {{lvl: number, dr: LevelDraft, at: string, cls?: boolean, wish?: string, back?: boolean} | null} wish — класс, который хотели, а было нельзя; back — это выборы отменённого уровня
+ * @returns {{lvl: number, dr: LevelDraft, at: string, cls?: boolean, wish?: string, back?: boolean, redo?: boolean} | null} wish — класс, который хотели, а было нельзя; back — это выборы отменённого уровня; redo — начали отдавать взятый уровень другому классу
  */
 function readBegun(text, hero, rules) {
   const lvl = hero.build.lv.length + 1;

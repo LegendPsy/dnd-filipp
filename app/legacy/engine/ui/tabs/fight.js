@@ -9,8 +9,10 @@ import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
 import { actGroup, BAR_POOLS } from '../../core/places.js';
 import { ammoBack, ammoLack } from '../../core/ammo.js';
-import { attackCls, entryOf, shotCls, spellRow } from '../../core/whose.js';
+import { attackCls, entryOf, shotCls, shotVia, spellRow } from '../../core/whose.js';
 import { cellKind } from '../../core/slots.js';
+import { grabSave } from '../../core/grab.js';
+import { bodyBasic } from '../../core/forms.js';
 import { clsFact, clsOf, ownSp, whoseRow } from '../whose.js';
 import { flagFor, flagMark, markOf, marksNow } from '../foe-mark.js';
 import { handsSheet } from './hands.js';
@@ -31,18 +33,18 @@ import { helpWindow, barHelp } from './help.js';
 import { explainTap } from '../roll-explain.js';
 import { remind, sayLine, ofAttack, ofSpell } from '../remind.js';
 import { says } from '../../core/says.js';
-import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
+import { DAMAGE, CONDITIONS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
-import { condsText } from '../../core/when.js';
+import { condsText, quickOff, offOpen, nextBlow } from '../../core/when.js';
 import { costNow, itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
-import { onEdge } from '../../core/ctx.js';
+import { onEdge, onOne } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
-import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
-import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
+import { ONME_GROUPS, ONME_ICON, onMeShort, onMeGroup, onMeLayout } from '../onme-groups.js';
+import { offers, selfCare, fixOf, AFTER_ROLL, slotTo, zoneWhen } from '../../core/offers.js';
 import { thingName } from '../../core/spend.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
-import { attackItems, afterItems, inspItems } from '../tray-boost.js';
+import { attackItems, afterItems, inspItems, slotSwitch } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore, surpOpen } from '../../core/time.js';
 import { anchorNext, forgetTap } from '../cards.js';
@@ -51,15 +53,16 @@ import { surgeTable } from '../surge-result.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { textsOf } from '../texts.js';
+import { basicAct, basicActs, basicRoll } from '../../format/basic.js';
 import { afterTexts } from '../../../texts/ru/spells/after.js';
 import { saidIn } from '../eff-words.js';
 import { signed, plural, roman, minsWords, spellFacts, spellTime, span, SPAN_WORDS } from '../words.js';
-import { PROPS, dice } from './bag.js';
+import { PROPS, TEXT_ROOM, dice } from './bag.js';
 import { throwOrUse, throwCard } from '../throw-card.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spendMarkOf, itemSpellFacts } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
-import { compAsk, numAsk, slotsAsk, isLongNum, wordsAsk, isLongWords } from '../asks.js';
+import { compAsk, numAsk, slotsAsk, isLongNum, wordsAsk, isLongWords, pickSay } from '../asks.js';
 import { modeSwitch, manySwitch, modeShow } from '../modes.js';
 import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
@@ -67,18 +70,18 @@ import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { heroRow, footBtn } from '../foot.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
-import { ownFoot } from '../table.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, resClass, costPips, resPipsEl, slotGems, slotWords, leftOf, backWords, timesWords, backShort } from '../res.js';
 import { concSign, linkDesc } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
 import { inspReroll } from '../../core/derive.js';
+import { hpIn } from '../../core/forms.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { mainClass } from '../hero-words.js';
 import { actsOf } from '../drawer.js';
-import { startBtn, deedBtn, softBtn } from '../kit.js';
+import { startBtn, deedBtn, softBtn, moreBtn } from '../kit.js';
 import { settle, setPicked, tray, dmgPicks } from '../picks.js';
 import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
@@ -87,7 +90,8 @@ import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '
 import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, castLvl, actN, ofCls, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg, resWords, usesPact } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
-import { findBox, textField } from '../fields.js';
+import { findBox, numField, textField } from '../fields.js';
+export { numField } from '../fields.js';
 import { pickRow, rowList, workRow } from '../rows.js';
 import { deathPips, zeroState } from './top.js';
 import { askRage, furySay, rageOpen } from './rage.js';
@@ -101,23 +105,6 @@ export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, 
 const dd = (d) => dice(d);
 const plusD = (d) => (String(d).startsWith('-') ? `− ${dd(String(d).slice(1))}` : `+ ${dd(d)}`);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
-export const BASIC_TEXT = {
-    dodge: 'До начала вашего следующего хода атаки по вам совершаются с помехой, если вы видите атакующего, а спасброски Ловкости вы делаете с преимуществом. Пропадает, если вы стали недееспособны или ваша скорость стала 0.',
-    dash: 'В этот ход вы можете пройти ещё столько же, сколько ваша скорость сейчас (с учётом прибавок и штрафов к ней).',
-    disengage: 'До конца хода ваше перемещение не провоцирует атак по возможности. Само действие не двигает вас: двигаетесь вы своей скоростью.',
-    help: 'Союзник получает преимущество: на следующую проверку в деле, где вы помогаете (до начала вашего следующего хода), или на первую атаку по существу в 5 футах от вас.',
-    hide: 'Попробовать спрятаться: проверка Ловкости (Скрытность). Спрятаться можно, только если вас не видят ясно: за укрытием или в тени. Мастер сверяет итог с пассивным Восприятием врагов. Атака или громкий звук выдаёт, где вы.',
-    ready: 'Назовите, что должно случиться и что вы тогда сделаете (или на сколько сдвинетесь). Когда это случится, вы делаете это реакцией до начала своего следующего хода; можно и пропустить. Подготовить заклинание можно, если оно творится за действие: оно держится концентрацией, ячейка тратится сразу, а если концентрация сорвалась, заклинание пропало.',
-    search: 'Поискать что-то: проверка Мудрости (Восприятие) или Интеллекта (Анализ).',
-    'use-object': 'Взять, достать или применить предмет, если на это нужно действие. Одно простое касание предмета за ход и так бесплатно.',
-    escape: 'Вырваться из захвата: проверка Силы (Атлетика) или Ловкости (Акробатика) против Силы (Атлетики) схватившего. При ничьей захват держится.',
-    stabilize: 'Помочь существу с 0 хитов, которое без сознания: проверка Мудрости (Медицина) Сл 10. Успех — оно стабилизировано и больше не бросает спасброски от смерти.',
-    opportunity: 'Враг, которого вы видите, уходит из вашей досягаемости: вы бьёте его одной рукопашной атакой, пока он не ушёл. Не провоцирует тот, кто совершил Отход, телепортировался или кого переместили без его движения.',
-    grapple: 'Вместо одной атаки действия «Атака» схватить существо не больше вас на один размер свободной рукой: ваша Сила (Атлетика) против его Силы (Атлетики) или Ловкости (Акробатики), он выбирает сам. Недееспособное существо схватить удаётся само. Победа — его скорость 0, пока держите; отпустить можно бесплатно. Тащить его с собой можно со скоростью вдвое меньше. Ничья — не вышло.',
-    shove: 'Вместо одной атаки действия «Атака» толкнуть существо не больше вас на один размер: ваша Сила (Атлетика) против его Силы (Атлетики) или Ловкости (Акробатики). Недееспособное существо толкнуть удаётся само. Победа — сбить его с ног или оттолкнуть на 5 футов.',
-    'cover-half': 'Вы наполовину за преградой: низкая стена, мебель, другое существо. +2 к классу доспеха и спасброскам Ловкости, но только против атак и эффектов с противоположной стороны преграды.',
-    'cover-three': 'Вы на три четверти за преградой: бойница, толстый ствол дерева. +5 к классу доспеха и спасброскам Ловкости, но только против атак и эффектов с противоположной стороны преграды.',
-};
 export function mountFight(pane, ctx) {
     var _a;
     const box = el('div', 'fight ft-new');
@@ -163,8 +150,8 @@ export function turnKey(ctx) {
     return startBtn(() => toggleFight(ctx));
 }
 function downRow(ctx) {
-    var _a, _b;
-    if (formNow(ctx) || ((_b = (_a = ctx.sheet.hp) === null || _a === void 0 ? void 0 : _a.cur) !== null && _b !== void 0 ? _b : 1) > 0)
+    var _a, _b, _c, _d;
+    if (((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.hp) || ((_d = (_c = ctx.sheet.hp) === null || _c === void 0 ? void 0 : _c.cur) !== null && _d !== void 0 ? _d : 1) > 0)
         return null;
     const d = ctx.sheet.death || { ok: 0, fail: 0 };
     const z = zeroState(ctx.sheet);
@@ -800,13 +787,23 @@ export function toggleFight(ctx) {
     }
     myTurn(ctx);
 }
-const SURP = 'Вас застали врасплох: в этот ход ни действий, ни передвижения. Реакция вернётся, когда ход закончится.';
+const SURP = {
+    'skip-turn': 'Вас застали врасплох: в этот ход ни действий, ни передвижения. Реакция вернётся, когда ход закончится.',
+    'init-dis': 'Вас застали врасплох: инициативу бросаете с помехой. Сам ход обычный.',
+};
+const surpWords = (ctx, ts) => {
+    var _a, _b;
+    const how = (_a = ctx.rules.play) === null || _a === void 0 ? void 0 : _a.surprise;
+    return ((_b = ctx.hero.state.turn) === null || _b === void 0 ? void 0 : _b.surp) && (how === 'skip-turn' || ts.init === undefined) ? SURP[how] || '' : '';
+};
 function surprised(ctx) {
-    const on = !!turnState(ctx);
-    const r = ctx.play({ t: 'fight.start', surp: true });
-    const r2 = !r.no && !on ? ctx.play({ t: 'turn.start' }) : r;
+    var _a;
+    const on = turnState(ctx), dis = ((_a = ctx.rules.play) === null || _a === void 0 ? void 0 : _a.surprise) === 'init-dis';
+    const begin = () => { const r = ctx.play({ t: 'fight.start', surp: true }); return { r, r2: !r.no && !on ? ctx.play({ t: 'turn.start' }) : r }; };
+    const { r, r2 } = dis ? ctx.stay('дальше инициатива с помехой', begin) : begin();
     ctx.redraw();
-    turnSheet(ctx, r2.no ? r2.no.n : r.out.alert ? 'Вас врасплох не застать: ход обычный.' : '');
+    const late = !r2.no && !r.out.alert && dis && (on === null || on === void 0 ? void 0 : on.init) !== undefined ? `Вас застали врасплох: к инициативе докинут второй кубик. ${initLine(ctx)}` : '';
+    turnSheet(ctx, r2.no ? r2.no.n : r.out.alert ? 'Вас врасплох не застать: ход обычный.' : late);
 }
 function turnSheet(ctx, note, after) {
     const ts = turnState(ctx);
@@ -848,14 +845,17 @@ function turnSheet(ctx, note, after) {
             };
             if (!ts) {
                 box.append(startBtn(() => toggleFight(ctx)));
-                if (((_a = ctx.rules.play) === null || _a === void 0 ? void 0 : _a.surprise) === 'skip-turn')
-                    box.append(softBtn('Начать бой: меня застали врасплох', () => surprised(ctx)));
+                box.append(softBtn('Начать бой: меня застали врасплох', () => surprised(ctx)));
                 say(box, `Когда мастер объявит бой, нажмите «Начать бой» здесь или ещё раз вкладку «Бой» ${tabsAt()}: лист начнёт считать ход, вкладка станет красной. Ещё одно нажатие на неё закончит бой.`);
                 say(box, 'Кубик инициативы сам не бросается: если бросаете сами, ' + byScreen('он в левой шторке', 'он на странице бросков', 'он в левой шторке') + '. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
                 return;
             }
             if (ts.me) {
-                say(box, ctx.hero.state.turn.surp ? SURP : gemsText(ts));
+                const surp = surpWords(ctx, ts);
+                if (surp)
+                    say(box, surp);
+                if (!surp || ((_a = ctx.rules.play) === null || _a === void 0 ? void 0 : _a.surprise) !== 'skip-turn')
+                    say(box, gemsText(ts));
                 if (ts.round === 1)
                     remind(ctx, box, 'start');
                 remind(ctx, box, 'turn-end', undefined, { pre: 'в конце хода ' });
@@ -873,6 +873,11 @@ function turnSheet(ctx, note, after) {
                     say(box, `Воровские рефлексы: в первом раунде у вас ещё один ход${ts.init !== undefined ? `, на инициативе ${ts.init - 10}` : ', на инициативе − 10'}. Когда до него дойдёт очередь, нажмите «Второй ход».`);
                     go('Второй ход', [{ t: 'turn.start', second: true }], undefined, softBtn);
                 }
+            }
+            const swap = ts.init !== undefined && ts.round <= 1 ? offers(ctx.hero, { t: 'init' }, ctx.rules).list.filter((o) => o.can) : [];
+            if (swap.length) {
+                box.append(el('h3', 'ft-h3', 'Сразу после инициативы можно'));
+                offerTiles(ctx, box, swap);
             }
             if (ts.init === undefined)
                 go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), softBtn);
@@ -919,7 +924,7 @@ function stepName(ctx, cmd) {
     if (!cmd)
         return 'последний шаг';
     const sp = (id) => { var _a; return (_a = ctx.rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n; };
-    const act = (id) => { var _a, _b, _c, _d; return ((_a = BASIC_ACTS.find((x) => x.id === id)) === null || _a === void 0 ? void 0 : _a.n) || ((_b = ctx.sheet.acts.find((a) => a.id === id)) === null || _b === void 0 ? void 0 : _b.n) || ((_d = (_c = ctx.rules.acts.get(id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || id; };
+    const act = (id) => { var _a, _b, _c, _d; return ((_a = basicAct(ctx.rules, id)) === null || _a === void 0 ? void 0 : _a.n) || ((_b = ctx.sheet.acts.find((a) => a.id === id)) === null || _b === void 0 ? void 0 : _b.n) || ((_d = (_c = ctx.rules.acts.get(id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n) || id; };
     const row = (w) => { var _a; return ((_a = ctx.sheet.attacks.find((a) => a.uid === w || a.with === w)) === null || _a === void 0 ? void 0 : _a.n) || sp(w) || w; };
     switch (cmd.t) {
         case 'cast': return `заклинание «${sp(cmd.spell) || cmd.spell}»`;
@@ -1128,7 +1133,7 @@ export function actName(ctx, a) {
     if (a.src === 'basic' && a.id === 'ready' && ((_c = a.opts) === null || _c === void 0 ? void 0 : _c.spell))
         return `Подготовка: ${((_d = ctx.rules.spells.get(a.opts.spell)) === null || _d === void 0 ? void 0 : _d.n) || a.opts.spell}`;
     if (a.src === 'basic')
-        return ((_e = BASIC_ACTS.find((x) => x.id === a.id)) === null || _e === void 0 ? void 0 : _e.n) || a.id;
+        return ((_e = basicAct(ctx.rules, a.id)) === null || _e === void 0 ? void 0 : _e.n) || a.id;
     return shadeName(ctx, a.id) || thingName(ctx.rules, a) || ((_f = ctx.sheet.acts.find((x) => x.id === a.id)) === null || _f === void 0 ? void 0 : _f.n) || ((_h = (_g = ctx.rules.acts.get(a.id)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.n) || a.id;
 }
 export function concRings() {
@@ -1276,7 +1281,7 @@ export function concAsk(ctx, out, cmd, go, _back) {
 }
 export function zoneRow(ctx, rec, again) {
     const z = el('div', 'ft-zone');
-    z.append(el('span', '', 'Кто-то вошёл в область или начал в ней ход'));
+    z.append(el('span', '', `Кто-то ${zoneWhen(rec).who}`));
     const hit = (save) => {
         const r = ctx.play({ t: 'zone.hit', id: rec.id, ...(save ? { save } : {}) });
         if (r.no) {
@@ -1284,7 +1289,8 @@ export function zoneRow(ctx, rec, again) {
             return;
         }
         const o = r.out.zone;
-        again(`${rec.n}: урон ${o.total}${o.saved ? ' (спасся)' : ''}.${rollsLine(ctx, r)}`);
+        const more = save === 'fail' ? failWords(ctx, rec) : '';
+        again(`${rec.n}: урон ${o.total}${o.saved ? ' (спасся)' : ''}.${more ? ` Провал: ${more}.` : ''}${rollsLine(ctx, r)}`);
     };
     const row = el('div', 'ft-types');
     if (rec.save) {
@@ -1351,7 +1357,7 @@ export function othersSheet(ctx, back) {
                 const card = signTile(ONME_ICON[r.id] || (g === null || g === void 0 ? void 0 : g.ic) || 'act-on-me', r.n, () => { if (held) {
                     held = false;
                     return;
-                } onMeDetail(ctx, r, back); }, { sub: short ? ONME_SHORT[r.id] || (r.g ? giftShort(r.g) : onMeTagShort(r.sp)) : '' });
+                } onMeDetail(ctx, r, back); }, { sub: short ? onMeShort(r.id, r.sp) || (r.g ? giftShort(r.g) : onMeTagShort(r.sp)) : '' });
                 card.dataset.onme = r.id;
                 card.dataset.kind = k || 'other';
                 const head = (card.firstElementChild);
@@ -1602,13 +1608,6 @@ function fixHeight(box, stack) {
         if (p.classList.contains('hp-ghost'))
             p.remove();
 }
-export function numField(label) {
-    const lab = el('label', 'ft-num');
-    lab.append(el('span', 'tk-field-n', label));
-    const inp = textField({ num: { max: 999 } });
-    lab.append(inp);
-    return { lab, inp };
-}
 export function defenseWords(sheet, what, when) {
     var _a, _b;
     const type = when === 'before' ? what : what.type;
@@ -1691,7 +1690,7 @@ function thrownBack(ctx, id) {
 function hurtPart(ctx, box, done) {
     var _a, _b, _c;
     const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
-    const rawOf = (id) => { var _a; return (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a; };
+    const rawOf = (id) => { var _a, _b, _c; return (_b = (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) !== null && _b !== void 0 ? _b : (((_c = ctx.rules.spells.get(id)) === null || _c === void 0 ? void 0 : _c.less) !== undefined ? ctx.rules.spells.get(id) : undefined); };
     const halves = (id) => withDamage(rawOf(id));
     const lessNow = new Map();
     for (const t of ['hit', 'damage', 'fall']) {
@@ -1700,7 +1699,8 @@ function hurtPart(ctx, box, done) {
                 lessNow.set(o.id, o);
     }
     const onMe = (a) => { var _a, _b; return !a.from || ((_b = (_a = (ctx.hero.state.act || []).find((x) => x.id === a.from)) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.self) !== false; };
-    const dodgeActs = ctx.sheet.acts.filter((a) => { var _a, _b, _c, _d; return a.ok !== false && halves(a.id) && (((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.less) !== undefined ? lessNow.has(a.id) && onMe(a) : ((_c = (_b = ctx.sheet.res[a.id]) === null || _b === void 0 ? void 0 : _b.left) !== null && _c !== void 0 ? _c : 1) > 0 && (a.cost !== 'reaction' || ((_d = rawOf(a.id)) === null || _d === void 0 ? void 0 : _d.cost) === 'free' || costOpen(ctx, 'reaction'))); });
+    const dodgeActs = ctx.sheet.acts.filter((a) => { var _a, _b, _c, _d; return a.ok !== false && halves(a.id) && (((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.less) !== undefined ? lessNow.has(a.id) && onMe(a) : ((_c = (_b = ctx.sheet.res[a.id]) === null || _b === void 0 ? void 0 : _b.left) !== null && _c !== void 0 ? _c : 1) > 0 && (a.cost !== 'reaction' || ((_d = rawOf(a.id)) === null || _d === void 0 ? void 0 : _d.cost) === 'free' || costOpen(ctx, 'reaction'))); })
+        .concat([...lessNow.values()].filter((o) => o.kind === 'spell'));
     const halfSave = ctx.sheet.acts.some((a) => { var _a; return a.ok !== false && ([]).concat((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.when).includes('half-save'); });
     const halfActs = ctx.sheet.acts.filter((a) => { var _a; return a.ok !== false && ([]).concat((_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.when).includes('half-save'); });
     const calmBy = halfActs.length && halfActs.every((a) => { var _a; return (_a = rawOf(a.id)) === null || _a === void 0 ? void 0 : _a.okOnly; }) ? rawOf(halfActs[0].id).n : '';
@@ -1915,7 +1915,7 @@ function hurtPart(ctx, box, done) {
             else if (((_k = r.out.taken) !== null && _k !== void 0 ? _k : n) < (wd ? wd.rest : n))
                 parts.push('Часть урона поглотили временные хиты.');
             if (typeof r.out.kept === 'string')
-                parts.push(`«${((_l = ctx.rules.spells.get(r.out.kept)) === null || _l === void 0 ? void 0 : _l.n) || ((_m = rawOf(r.out.kept)) === null || _m === void 0 ? void 0 : _m.n) || ((_p = (_o = sh.acts.find((a) => a.id === r.out.kept)) === null || _o === void 0 ? void 0 : _o.src) === null || _p === void 0 ? void 0 : _p.n)}»: вместо 0 у вас остался 1 хит.`);
+                parts.push(`«${((_l = ctx.rules.spells.get(r.out.kept)) === null || _l === void 0 ? void 0 : _l.n) || ((_m = rawOf(r.out.kept)) === null || _m === void 0 ? void 0 : _m.n) || ((_p = (_o = sh.acts.find((a) => a.id === r.out.kept)) === null || _o === void 0 ? void 0 : _o.src) === null || _p === void 0 ? void 0 : _p.n)}»: вместо 0 у вас остался 1 хит${r.out.keptHeal ? ` и сразу вернулось ещё ${r.out.keptHeal}` : ''}.`);
             if (r.out.woke)
                 parts.push(`Урон вас разбудил: «${r.out.woke.join('», «')}» больше не действует.${(sh.cond || []).includes('prone') ? ' Вы лежите: чтобы встать, снимите «Сбитый с ног».' : ''}`);
             if (r.out.hardy)
@@ -2213,7 +2213,7 @@ export function rollsLine(ctx, r) {
 }
 const TILE_LONG = 44;
 export function askNeed(ctx, out, no, cmd, retry) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     out.replaceChildren(el('span', '', no.n));
     const f = no.need.field;
     if (f === 'creature' && out.isConnected && out.closest('.drawer-layer')) {
@@ -2240,7 +2240,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
         compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v)));
         return;
     }
-    if (no.need.dmg || allDmg(no.need.from || []) || no.need.spells || isLongWords(no.need)) {
+    if (no.need.dmg || allDmg(no.need.from || []) || no.need.spells || isLongWords(no.need) || ((_e = no.need.from) === null || _e === void 0 ? void 0 : _e.some((v) => pickSay(ctx, no.need, v)))) {
         wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v)));
         return;
     }
@@ -2248,7 +2248,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
         numAsk(ctx, out, no, (v) => retry(withField(cmd, f, v)));
         return;
     }
-    if (f === 'slots' && no.need.sum) {
+    if (f === 'slots' && (no.need.sum || no.need.max)) {
         slotsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v)));
         return;
     }
@@ -2264,7 +2264,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
     if (tiles)
         wrap = long ? rowList() : tray('ask.words');
     for (const v of no.need.from || []) {
-        const word = (_f = (_e = no.need.words) === null || _e === void 0 ? void 0 : _e[v]) !== null && _f !== void 0 ? _f : needWord(ctx, f, v), sl = cells ? (ctx.sheet.slotsPay || ctx.sheet.slots || []).find((x) => x.lvl === v) : null;
+        const word = (_g = (_f = no.need.words) === null || _f === void 0 ? void 0 : _f[v]) !== null && _g !== void 0 ? _g : needWord(ctx, f, v), sl = cells ? (ctx.sheet.slotsPay || ctx.sheet.slots || []).find((x) => x.lvl === v) : null;
         const pickIt = () => {
             const c = withField(cmd, f, v);
             if (card)
@@ -2534,12 +2534,12 @@ function twfWait(ctx, a) {
     return a.kind === 'weapon' && a.hand === 'off' && !!(t === null || t === void 0 ? void 0 : t.me) && !((_b = t.used) === null || _b === void 0 ? void 0 : _b.twf);
 }
 function twfReady(ctx) {
-    var _a, _b, _c;
+    var _a, _b;
     const t = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn;
-    if (!(t === null || t === void 0 ? void 0 : t.me) || !((_b = t.used) === null || _b === void 0 ? void 0 : _b.twf) || ((_c = t.used) === null || _c === void 0 ? void 0 : _c.bonus))
+    if (!(t === null || t === void 0 ? void 0 : t.me) || !((_b = t.used) === null || _b === void 0 ? void 0 : _b.twf))
         return [];
     const seen = new Set();
-    return (ctx.sheet.attacks || []).filter((a) => a.kind === 'weapon' && !a.away
+    return (ctx.sheet.attacks || []).filter((a) => a.kind === 'weapon' && !a.away && offOpen(t.used, a)
         && ((a.hand === 'off' && a.eq) || (a.twfOff && a.ready && !a.eq))).sort((x, y) => (y.eq ? 1 : 0) - (x.eq ? 1 : 0))
         .filter((a) => !seen.has(a.n) && seen.add(a.n));
 }
@@ -2550,12 +2550,38 @@ function twfNext(ctx, flow, a) {
     const list = twfReady(ctx);
     if (!list.length)
         return;
-    flow.append(el('p', 'drawer-foot', 'Бонусным действием можно ударить лёгким оружием во второй руке: вблизи или метнуть.'));
+    const quick = list.some((x) => { var _a, _b; return quickOff((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.used, x); });
+    flow.append(el('p', 'drawer-foot', quick ? 'Быстрое: второй удар входит в эту же атаку. Бонусное действие остаётся.' : 'Бонусным действием можно ударить лёгким оружием во второй руке: вблизи или метнуть.'));
     for (const off of list) {
         const b = softBtn('', () => atkSheet(ctx, off, { off: true }));
         b.dataset.twf = off.uid;
         b.textContent = `Второй рукой: ${off.n}`;
         flow.append(b);
+    }
+}
+export const masteryWord = (ctx, id) => { var _a; return wordLink((((_a = ctx.rules.options.get(`mastery-${id}`)) === null || _a === void 0 ? void 0 : _a.n) || id).toLowerCase(), `opt:mastery-${id}`, '', true); };
+function sameNext(ctx, flow, a, base) {
+    var _a;
+    const list = offers(ctx.hero, { t: 'my-hit', with: base.with }, ctx.rules).list.filter((x) => x.can && nextBlow(ctx.rules, x.id));
+    for (const x of list) {
+        const def = ctx.rules.acts.get(x.id).a, row = { ...a, dmg: def.grant.noMod ? (_a = a.dry) !== null && _a !== void 0 ? _a : a.dmg : a.dmg };
+        flow.append(el('p', 'drawer-foot', `${def.n}: ${def.note}. Урон ${dd(row.dmg)}${def.grant.noMod && a.dry !== undefined ? ', без модификатора' : ''}.`));
+        const out = el('div', 'ft-note');
+        const b = softBtn(`Ударить второго: ${a.n}`, () => {
+            var _a;
+            const fight = !!((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn);
+            if (fight) {
+                const r = ctx.stay('второй удар ещё впереди', () => ctx.play({ t: 'use', act: x.id }));
+                if (r.no) {
+                    noLine(ctx, out, r.no, () => { });
+                    return;
+                }
+                ctx.redraw();
+            }
+            atkSheet(ctx, row, { melee: true, free: true, from: def.n, ...(fight || !def.grant.noMod ? {} : { dry: true }) });
+        });
+        b.dataset.blow = x.id;
+        flow.append(b, out);
     }
 }
 export const inWin = (flow) => { var _a; return !!((_a = flow.closest) === null || _a === void 0 ? void 0 : _a.call(flow, '.r2-dock')); };
@@ -2580,14 +2606,14 @@ const slotFace = (ctx, rec) => (slot) => {
     return gist ? { lvl: slot, gist } : {};
 };
 export function atkSheet(ctx, a, mode = {}) {
-    var _a;
+    var _a, _b, _c;
     if (a.kind === 'spell' && !mode.held && storeOnly(ctx, a.with)) {
         storeSheet(ctx);
         return;
     }
     const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
     let sp = rec ? entryOf(ctx.sheet, rec.id, a.cls) : null;
-    const cost = mode.bead ? 'action' : mode.opp || mode.ready || mode.held ? 'reaction' : mode.off ? 'bonus' : atkCost(ctx, a);
+    const cost = mode.bead ? 'action' : mode.opp || mode.ready || mode.held ? 'reaction' : mode.free ? 'free' : mode.off ? (quickOff((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.used, a) ? 'free' : 'bonus') : atkCost(ctx, a);
     const name = atkName(ctx, a);
     const canThrow = (a.kind === 'weapon' || a.kind === 'act') && !!a.throw && !mode.opp && !mode.melee && !a.away;
     const sub = [
@@ -2596,7 +2622,7 @@ export function atkSheet(ctx, a, mode = {}) {
         a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : mode.throw && canThrow ? 'дальнобойная атака, бросок' : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : `${a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака'}${a.kind === 'act' && a.spell ? ' заклинанием' : ''}`,
         a.away ? '' : COST_WORDS[cost] || '', (rec === null || rec === void 0 ? void 0 : rec.conc) ? 'концентрация' : '',
     ].filter(Boolean).join(' · ');
-    let how = canThrow && (mode.throw || ((_a = ctx.ui.how) === null || _a === void 0 ? void 0 : _a[a.uid]) === 'throw') ? 'throw' : 'hit';
+    let how = canThrow && (mode.throw || ((_c = ctx.ui.how) === null || _c === void 0 ? void 0 : _c[a.uid]) === 'throw') ? 'throw' : 'hit';
     const asAct = a.kind === 'act' ? (ctx.sheet.acts || []).find((x) => x.id === a.act) : null;
     if (ctx.ui.foe === OTHER)
         ctx.ui.foe = undefined;
@@ -2621,7 +2647,7 @@ export function atkSheet(ctx, a, mode = {}) {
             if (who)
                 top.append(who);
             const draw = () => {
-                var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+                var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
                 info.replaceChildren();
                 for (const n of [...top.children])
                     if (n !== who)
@@ -2629,6 +2655,7 @@ export function atkSheet(ctx, a, mode = {}) {
                 if (a.kind === 'weapon' && a.away)
                     return awayPart(ctx, info, a, mode);
                 const thr = how === 'throw';
+                const quick = quickOff((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.used, a) || (ctx.sheet.attacks || []).some((y) => y.twfMain && y.mastery === 'nick');
                 const x = thr ? { ...a, ...a.throw, range: 'ranged', extra: a.throw.extra } : a;
                 const facts = factBox();
                 const fact = (k, v) => addFact(facts, k, v);
@@ -2648,17 +2675,19 @@ export function atkSheet(ctx, a, mode = {}) {
                 if (a.kind === 'weapon') {
                     fact('Дальность', thr || (a.range === 'ranged' && a.rng) ? rngWords(ctx, x, thr) : `${a.reach || 5} футов`);
                     fact('Свойства', propWords(ctx, a));
+                    if (a.mastery)
+                        addFact(facts, 'Мастерство', masteryWord(ctx, a.mastery));
                     if (a.ammo && !thr)
-                        fact(a.ammo.n, `${a.ammo.left}${a.ammo.nock ? ` и на тетиве «${(_a = ctx.rules.items.get(a.ammo.nock)) === null || _a === void 0 ? void 0 : _a.n}»` : ''}`);
+                        fact(a.ammo.n, `${a.ammo.left}${a.ammo.nock ? ` и на тетиве «${(_c = ctx.rules.items.get(a.ammo.nock)) === null || _c === void 0 ? void 0 : _c.n}»` : ''}`);
                     if (a.hand === 'off' || mode.off)
-                        fact('Вторая рука', `бонусным действием, после атаки лёгким оружием основной рукой${a.offNoMod || mode.off ? '; к урону без прибавки характеристики' : ''}`);
+                        fact('Вторая рука', `${quick ? 'в том же действии «Атака», бонусное действие остаётся; после удара' : 'бонусным действием, после атаки'} лёгким оружием основной рукой${a.offNoMod || mode.off ? '; к урону без прибавки характеристики' : ''}`);
                 }
                 if (a.kind === 'unarmed')
                     fact('Дальность', `${a.reach || 5} футов`);
                 if (thr || x.range === 'ranged')
                     farFacts(ctx, x, thr, fact);
                 if (rec) {
-                    const f = spellFacts(rec, (_c = (_b = ctx.sheet.attacks) === null || _b === void 0 ? void 0 : _b.find((y) => y.with === rec.id)) === null || _c === void 0 ? void 0 : _c.far, ctx.sheet);
+                    const f = spellFacts(rec, (_e = (_d = ctx.sheet.attacks) === null || _d === void 0 ? void 0 : _d.find((y) => y.with === rec.id)) === null || _e === void 0 ? void 0 : _e.far, ctx.sheet);
                     fact('Время', f.time);
                     fact('Дальность', f.range);
                     fact('Длительность', f.dur);
@@ -2692,7 +2721,7 @@ export function atkSheet(ctx, a, mode = {}) {
                         sayMarked(info, t.f);
                     else if (t === null || t === void 0 ? void 0 : t.s)
                         sayMarked(info, t.s);
-                    else if ((view === null || view === void 0 ? void 0 : view.note) || ((_g = (_f = (_e = (_d = ctx.rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, a.act)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.note))
+                    else if ((view === null || view === void 0 ? void 0 : view.note) || ((_j = (_h = (_g = (_f = ctx.rules.acts) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, a.act)) === null || _h === void 0 ? void 0 : _h.a) === null || _j === void 0 ? void 0 : _j.note))
                         say(info, (view === null || view === void 0 ? void 0 : view.note) || ctx.rules.acts.get(a.act).a.note);
                 }
                 if (rec) {
@@ -2709,9 +2738,9 @@ export function atkSheet(ctx, a, mode = {}) {
                     info.append(el('p', 'drawer-foot', a.twfNo));
                 const flow = el('div', 'ft-flow');
                 top.append(flow);
-                (_h = ctx.useFlow) === null || _h === void 0 ? void 0 : _h.call(ctx, flow, {
+                (_k = ctx.useFlow) === null || _k === void 0 ? void 0 : _k.call(ctx, flow, {
                     name,
-                    tile: useHead(atkTile(ctx, thr ? { ...a, dmg: x.dmg, t: (_j = x.t) !== null && _j !== void 0 ? _j : a.t, extra: x.extra } : a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : '', rec ? slotFace(ctx, rec) : undefined),
+                    tile: useHead(atkTile(ctx, thr ? { ...a, dmg: x.dmg, t: (_l = x.t) !== null && _l !== void 0 ? _l : a.t, extra: x.extra } : a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : '', rec ? slotFace(ctx, rec) : undefined),
                     steps: x.hit !== undefined && x.dmg ? ['Попадание', 'Урон'] : undefined,
                 });
                 if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
@@ -2728,7 +2757,7 @@ export function atkSheet(ctx, a, mode = {}) {
                     return;
                 }
                 if (a.kind !== 'spell') {
-                    return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}), ...(mode.opts ? { opts: mode.opts } : {}) });
+                    return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(mode.dry ? { dry: true } : {}), ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}), ...(mode.opts ? { opts: mode.opts } : {}) });
                 }
                 spellStep(ctx, flow, a, rec, sp, mode);
             };
@@ -2964,7 +2993,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         }
     }
     const miss = softBtn('Мимо', () => {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+        var _a, _b, _c, _d, _e, _f, _g;
         const foe = pickedFoe(ctx);
         const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
         const auto = missOffers.list.filter((x) => x.auto);
@@ -2972,31 +3001,49 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         const slip = missEnds(ctx.hero, ctx.rules, base.with);
         const missPart = !!((_b = (_a = ctx.rules.spells.get(base.with)) === null || _a === void 0 ? void 0 : _a.dmg) === null || _b === void 0 ? void 0 : _b.some((d) => d.miss));
         let around = [];
+        const said = (r) => {
+            var _a, _b, _c, _d, _e, _f;
+            if ((_a = r.out.sum) === null || _a === void 0 ? void 0 : _a.total)
+                note = `Мимо, но урон всё равно есть: ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
+            if (((_b = r.out.sum) === null || _b === void 0 ? void 0 : _b.total) || r.out.apart) {
+                (_c = ctx.trayTotal) === null || _c === void 0 ? void 0 : _c.call(ctx, { total: ((_d = r.out.sum) === null || _d === void 0 ? void 0 : _d.total) || 0, apart: (_e = r.out.apart) === null || _e === void 0 ? void 0 : _e.rolls });
+                around = [...spellLines(ctx, r, base, true), ...addLines(ctx, r)];
+                if (!((_f = r.out.sum) === null || _f === void 0 ? void 0 : _f.total))
+                    note = 'Мимо, но урон вокруг цели всё равно есть.';
+            }
+            else
+                around = addLines(ctx, r);
+        };
         if (auto.length || slip || missPart) {
             const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}) });
             ctx.redraw();
             if (!r.no && r.out.back)
                 note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
-            if (!r.no && ((_c = r.out.sum) === null || _c === void 0 ? void 0 : _c.total))
-                note = `Мимо, но урон всё равно есть: ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
-            if (!r.no && (((_d = r.out.sum) === null || _d === void 0 ? void 0 : _d.total) || r.out.apart)) {
-                (_e = ctx.trayTotal) === null || _e === void 0 ? void 0 : _e.call(ctx, { total: ((_f = r.out.sum) === null || _f === void 0 ? void 0 : _f.total) || 0, apart: (_g = r.out.apart) === null || _g === void 0 ? void 0 : _g.rolls });
-                around = [...spellLines(ctx, r, base, true), ...addLines(ctx, r)];
-                if (!((_h = r.out.sum) === null || _h === void 0 ? void 0 : _h.total))
-                    note = 'Мимо, но урон вокруг цели всё равно есть.';
+            const own = !r.no && ((_c = r.out.sum) === null || _c === void 0 ? void 0 : _c.total) && !r.out.apart && (r.out.adds || []).find((x) => { var _a, _b; return (_b = (_a = ctx.rules.acts.get(x.act)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.fixed; });
+            if (own && r.out.adds.length === 1) {
+                ctx.redraw();
+                flow.replaceChildren(el('p', 'ft-note', `${ctx.rules.acts.get(own.act).a.n}: вы промахнулись, но цель всё равно получает ${r.out.sum.total} (${kindsOf(r.out.sum.by).slice(2)}).`));
+                remind(ctx, flow, 'miss', ofAttack(a));
+                useMark(flow, false, 1);
+                const e = (r.events || []).find((v) => v.t === 'roll');
+                (_d = ctx.trayFlat) === null || _d === void 0 ? void 0 : _d.call(ctx, r.out.sum.total, `Мимо, но урон есть. Назовите мастеру${kindsOf(r.out.sum.by)}`, e);
+                if (!base.opp && !base.ready)
+                    twfNext(ctx, flow, a);
+                useTail(ctx, flow, false);
+                return;
             }
-            else if (!r.no)
-                around = addLines(ctx, r);
+            if (!r.no)
+                said(r);
             if (!r.no && slip)
-                note += ` «${(_j = ctx.rules.spells.get(base.with)) === null || _j === void 0 ? void 0 : _j.n}» больше не держится.`;
+                note += ` «${(_e = ctx.rules.spells.get(slip.id)) === null || _e === void 0 ? void 0 : _e.n}» больше не держится.`;
         }
         flow.replaceChildren(el('p', 'ft-note', note), ...around.map((t) => el('p', 'ft-note', t)));
         remind(ctx, flow, 'miss', ofAttack(a));
         useMark(flow, false);
-        (_k = ctx.trayMean) === null || _k === void 0 ? void 0 : _k.call(ctx, 'Мимо');
-        const hookOf = (x) => { var _a, _b; return (_b = (_a = ctx.rules.acts.get(x.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook; };
+        (_f = ctx.trayMean) === null || _f === void 0 ? void 0 : _f.call(ctx, 'Мимо');
+        const hookOf = (x) => { var _a; return (_a = fixOf(ctx.rules, x)) === null || _a === void 0 ? void 0 : _a.hook; };
         const again = roll && !afterMiss ? missOffers.list.filter((x) => { var _a, _b; return !x.auto && x.can && (hookOf(x) === 'reroll-fail' || hookOf(x) === 'new-attack' || (AFTER_ROLL.has(hookOf(x)) && ((_b = (_a = x.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll.id)); }) : [];
-        const inTray = again.length > 0 && !!((_l = ctx.trayMore) === null || _l === void 0 ? void 0 : _l.call(ctx, roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
+        const inTray = again.length > 0 && !!((_g = ctx.trayMore) === null || _g === void 0 ? void 0 : _g.call(ctx, roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
             hitStep(ctx, flow, a, base, true);
         }), true));
         if (again.length && !inTray) {
@@ -3024,16 +3071,41 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
                         hitResult(ctx, flow, a, base, logOf(ctx, roll.id), true);
                         flow.prepend(el('p', 'ft-note', re ? `${o.n}: к20 брошен заново, берётся новый бросок.` : `${o.n}: бросок изменён.`));
                     };
-                    send(re ? { t: 'reroll', roll: roll.id, via: o.id } : { t: 'use', act: o.id, opts: o.cmd.opts });
+                    send(o.kind === 'spell' ? o.cmd : re ? { t: 'reroll', roll: roll.id, via: o.id } : { t: 'use', act: o.id, opts: o.cmd.opts });
                 }, { cls: 'ft-offer ft-add-o' });
                 b.dataset.again = o.id;
                 flow.append(b, no);
             }
         }
+        const blows = missOffers.list.filter((x) => x.kind === 'spell' && x.can);
+        if (blows.length && !again.length)
+            flow.append(el('p', 'ft-note', 'После промаха можно'));
+        for (const o of blows) {
+            const no = el('div', 'ft-note');
+            const b = pickRow(offerName(o, true), offerSay(o, 'Только если'), (e) => {
+                if (onName(e))
+                    return;
+                const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}), add: [o.cmd] });
+                if (r.no) {
+                    noLine(ctx, no, r.no, () => no.replaceChildren());
+                    return;
+                }
+                ctx.redraw();
+                said(r);
+                flow.replaceChildren(el('p', 'ft-note', note), ...around.map((t) => el('p', 'ft-note', t)));
+                useMark(flow, false);
+                edgeTiles(ctx, flow);
+                if (!base.opp && !base.ready)
+                    twfNext(ctx, flow, a);
+                useTail(ctx, flow, false);
+            }, { cls: 'ft-offer ft-add-o' });
+            b.dataset.add = o.id;
+            flow.append(b, ...(o.slots && o.slots.length > 1 ? [slotSwitch(o.slots, (s) => { o.cmd = slotTo(o.cmd, s); })] : []), no);
+        }
         edgeTiles(ctx, flow);
         if (!base.opp && !base.ready)
             twfNext(ctx, flow, a);
-        useTail(ctx, flow, !auto.length && !missPart && !again.length && !flow.querySelector('[data-more]'));
+        useTail(ctx, flow, !auto.length && !missPart && !again.length && !blows.length && !flow.querySelector('[data-more]'));
     });
     row.append(miss);
     flow.append(row);
@@ -3080,21 +3152,25 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
     const { leap, ...base } = base0;
     const foe = leap ? undefined : pickedFoe(ctx);
     const o = offers(ctx.hero, { t: 'my-hit', with: base.with, crit, ...(foe ? { foe } : {}) }, ctx.rules);
+    o.list = o.list.filter((x) => !nextBlow(ctx.rules, x.id));
     const chosen = addPicker(flow, o);
     let savage = false;
-    if (a.savage)
+    if (base.opp && a.oppTwice)
+        flow.append(toggleCard(a.oppTwice, 'Бросить кости урона дважды и взять лучшее', false, (on) => { savage = on; }));
+    else if (a.savage)
         flow.append(toggleCard('Дикий атакующий', 'Перебросить кости урона оружия и взять лучшее. Раз в ход', false, (on) => { savage = on; }));
     const out = el('div', 'ft-note');
     const go = deedBtn(crit ? 'Бросить урон крита' : 'Бросить урон', () => {
         const add = o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);
         const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
         const shown = (r) => {
-            var _a;
             dmgResult(ctx, flow, r, base);
-            if ((_a = r.out.chaos) === null || _a === void 0 ? void 0 : _a.leap)
+            if (r.out.leap)
                 flow.append(leapAsk(ctx, flow, a, base));
             afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
             edgeTiles(ctx, flow);
+            if (!base.dry)
+                sameNext(ctx, flow, a, base);
             if (!base.opp && !base.ready)
                 twfNext(ctx, flow, a);
             useTail(ctx, flow, false);
@@ -3129,7 +3205,7 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
         go.click();
 }
 function addPicker(flow, o) {
-    var _a;
+    var _a, _b;
     const chosen = new Set();
     if (o.list.length || ((_a = o.plus) === null || _a === void 0 ? void 0 : _a.length)) {
         flow.append(el('h3', 'ft-h3', 'После попадания можно добавить'));
@@ -3150,6 +3226,8 @@ function addPicker(flow, o) {
                 card.classList.add('is-auto');
             card.dataset.add = x.id;
             flow.append(card);
+            if (x.can && !x.auto && ((_b = x.slots) === null || _b === void 0 ? void 0 : _b.length) > 1)
+                flow.append(slotSwitch(x.slots, (s) => { x.cmd = slotTo(x.cmd, s); }));
         }
         for (const p of o.plus || [])
             flow.append(el('p', 'drawer-foot', `${p.n}: +${p.v} к урону по этой цели, само.`));
@@ -3181,7 +3259,7 @@ function leapAsk(ctx, flow, a, base) {
         ctx.redraw();
         hitResult(ctx, flow, a, next, logOf(ctx, (_a = r.out.attack) === null || _a === void 0 ? void 0 : _a.roll));
     });
-    box.append(el('p', 'ft-note', 'На двух к8 одно число: снаряд перескакивает на другое существо в 30 футах от цели. Мастер назовёт кого.'), go, out);
+    box.append(el('p', 'ft-note', 'На двух костях одно число: снаряд перескакивает на другое существо в 30 футах от цели. Мастер назовёт кого.'), go, out);
     return box;
 }
 const plusWords = (ctx, r) => (r.out.plus || []).map((x) => { var _a, _b, _c; return `ещё ${x.n} · ${((_b = (_a = ctx.rules.acts.get(x.from)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.n) || ((_c = ctx.rules.spells.get(x.from)) === null || _c === void 0 ? void 0 : _c.n) || 'по отмеченной цели'}`; }).join(', ');
@@ -3273,7 +3351,7 @@ export function spellLines(ctx, r, base, miss = false) {
 function hitWords(ctx, rec) {
     var _a, _b;
     const dc = (_a = entryOf(ctx.sheet, rec.id, shotCls(ctx.hero.log, rec.id))) === null || _a === void 0 ? void 0 : _a.dc;
-    return (((_b = afterTexts[rec.id]) === null || _b === void 0 ? void 0 : _b.hit) || '').replace(/спасбросок [А-Я][а-я]+/, (w) => (dc ? `${w}, Сл ${dc}` : w));
+    return (((_b = textsOf(ctx.rules).after(rec.id)) === null || _b === void 0 ? void 0 : _b.hit) || '').replace(/спасбросок [А-Я][а-я]+/, (w) => (dc ? `${w}, Сл ${dc}` : w));
 }
 function twiceAsk(ctx, d, total) {
     const row = el('div', 'ft-two');
@@ -3298,7 +3376,7 @@ function dmgResult(ctx, flow, r, base = {}) {
     const sum = r.out.sum || { total: 0, by: {} };
     const rolls = (r.events || []).filter((e) => e.t === 'roll');
     const empty = !sum.total && !rolls.some((e) => { var _a; return (_a = e.dice) === null || _a === void 0 ? void 0 : _a.length; }) && !r.out.apart;
-    if (empty && (((_a = afterTexts[base.with]) === null || _a === void 0 ? void 0 : _a.hit) || r.out.strike)) {
+    if (empty && (((_a = textsOf(ctx.rules).after(base.with)) === null || _a === void 0 ? void 0 : _a.hit) || r.out.strike)) {
         if (win)
             (_b = ctx.trayMean) === null || _b === void 0 ? void 0 : _b.call(ctx, 'Попал');
         strikeInto(flow, r, true);
@@ -3804,7 +3882,8 @@ const atPicked = (ctx) => { const foe = pickedFoe(ctx); return foe ? { foe } : {
 export function dmgEvent(ctx, base, ids) {
     var _a;
     const spell = ctx.rules.spells.has(base.with) ? base.with : undefined, cls = spell && ((_a = base.cls) !== null && _a !== void 0 ? _a : shotCls(ctx.hero.log, spell));
-    return { t: 'my-dmg', rolls: ids || [], with: base.with, ...atPicked(ctx), ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
+    const via = spell && shotVia(ctx.hero.log, spell);
+    return { t: 'my-dmg', rolls: ids || [], with: base.with, ...atPicked(ctx), ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}), ...(via ? { via } : {}) };
 }
 function castEvents(ctx, r) {
     var _a;
@@ -3812,7 +3891,7 @@ function castEvents(ctx, r) {
     if (!c)
         return [];
     const rolls = (c.rolls || []).map((id) => logOf(ctx, id)).filter(Boolean);
-    const more = { spell: c.spell, ...(c.cls ? { cls: c.cls } : {}), ...(c.slot ? { slot: c.slot } : {}) };
+    const more = { spell: c.spell, ...(c.cls ? { cls: c.cls } : {}), ...(c.slot ? { slot: c.slot } : {}), ...(c.via ? { via: c.via } : {}) };
     const out = [];
     const dmg = rolls.filter((x) => x.kind === 'dmg').map((x) => x.id);
     const heal = rolls.filter((x) => x.kind === 'heal').map((x) => x.id);
@@ -3833,6 +3912,8 @@ function nextTiles(ctx, box, list, title, hold = true) {
 const withActs = (ctx, a) => (ctx.sheet.acts || []).filter((v) => { var _a; return v.ok !== false && v.cost !== 'auto' && withOf((_a = ctx.rules.acts.get(v.id)) === null || _a === void 0 ? void 0 : _a.a).includes(a.id); }).map((v) => ({ id: v.id, kind: 'act', can: true }));
 function edgeTiles(ctx, box) {
     const roll = (ctx.hero.log || []).findLast((e) => e.kind === 'attack' && !e.sum);
+    if (onOne(roll))
+        nextTiles(ctx, box, offers(ctx.hero, { t: 'one' }, ctx.rules).list.filter((x) => x.can && !x.auto), 'На к20 выпала 1');
     if (onEdge(roll))
         nextTiles(ctx, box, offers(ctx.hero, { t: 'edge' }, ctx.rules).list.filter((x) => x.can && !x.auto), 'На к20 выпало 1 или 20');
 }
@@ -3840,7 +3921,7 @@ function castTiles(ctx, box, c) {
     if (!(c === null || c === void 0 ? void 0 : c.spell) || c.ready || c.bead)
         return;
     const under = new Set(castEvents(ctx, { out: { cast: c } }).flatMap((ev) => offers(ctx.hero, ev, ctx.rules).list.map((x) => x.id)));
-    const list = offers(ctx.hero, { t: 'cast', spell: c.spell, ...(c.cls ? { cls: c.cls } : {}), ...(c.slot ? { slot: c.slot } : {}) }, ctx.rules).list
+    const list = offers(ctx.hero, { t: 'cast', spell: c.spell, via: c.via, ...(c.cls ? { cls: c.cls } : {}), ...(c.slot ? { slot: c.slot } : {}) }, ctx.rules).list
         .filter((x) => { var _a, _b, _c, _d, _e, _f, _g, _h; return x.kind === 'act' && x.can && !x.auto && !under.has(x.id) && (((_b = (_a = ctx.rules.acts.get(x.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.if) || (((_d = (_c = ctx.rules.acts.get(x.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.afterAct) === 'meta' && ((_g = (_f = (_e = ctx.hero.state) === null || _e === void 0 ? void 0 : _e.turn) === null || _f === void 0 ? void 0 : _f.used) === null || _g === void 0 ? void 0 : _g.meta))) && !onSpell(x.id, (_h = ctx.rules.acts.get(x.id)) === null || _h === void 0 ? void 0 : _h.a); });
     nextTiles(ctx, box, list, 'К этому заклинанию можно', list.some((x) => x.cost === 'free'));
 }
@@ -4152,7 +4233,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     if (!mode.held && !mode.prep && !inWin(box) && throwSpell())
         return;
     function throwSpell() {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r;
         const sh = ctx.sheet;
         const pact = cellKind(sh, ctx.rules, rec, cls) === 'pact';
         const rank = (w) => (w.via === 'free' ? 0 : w.via === 'pact' && pact ? 1 : 2);
@@ -4193,7 +4274,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
             return false;
         const whom = rec.heal && !mode.self ? ctx.peek([list[0].cmd]).no : null;
         const asks = ((_k = whom === null || whom === void 0 ? void 0 : whom.need) === null || _k === void 0 ? void 0 : _k.field) === 'self' ? whom.need : null;
-        const hurt = ((_s = (_p = (_o = (_m = (_l = ctx.hero.state) === null || _l === void 0 ? void 0 : _l.form) === null || _m === void 0 ? void 0 : _m.hp) === null || _o === void 0 ? void 0 : _o.cur) !== null && _p !== void 0 ? _p : (_r = (_q = ctx.hero.state) === null || _q === void 0 ? void 0 : _q.hp) === null || _r === void 0 ? void 0 : _r.cur) !== null && _s !== void 0 ? _s : 0) < (((_t = ctx.hero.state) === null || _t === void 0 ? void 0 : _t.form) ? (_w = (_v = (_u = sh.form) === null || _u === void 0 ? void 0 : _u.hp) === null || _v === void 0 ? void 0 : _v.max) !== null && _w !== void 0 ? _w : 0 : sh.hp.max);
+        const hurt = ((_m = (_l = hpIn(ctx.hero.state)) === null || _l === void 0 ? void 0 : _l.cur) !== null && _m !== void 0 ? _m : 0) < (((_o = ctx.hero.state) === null || _o === void 0 ? void 0 : _o.form) ? (_r = (_q = (_p = sh.form) === null || _p === void 0 ? void 0 : _p.hp) === null || _q === void 0 ? void 0 : _q.max) !== null && _r !== void 0 ? _r : 0 : sh.hp.max);
         let me = hurt;
         const own = (c) => { var _a; return (asks || (mode.self && ((_a = c.opts) === null || _a === void 0 ? void 0 : _a.self) === undefined) ? { ...c, opts: { ...(c.opts || {}), self: asks ? me : true } } : c); };
         const full = () => {
@@ -4403,7 +4484,8 @@ function moreCard(ctx, x) {
     return tile(ctx, x, () => (x.kind === 'spell' ? spellSheet(ctx, x) : actSheet(ctx, x.act)));
 }
 function oppCard(ctx) {
-    return tileEl({ kind: 'basic', id: 'opportunity', n: 'Провоцированная атака', lvl: 0, cost: 'reaction', gist: 'враг уходит от вас', res: null, spent: !costOpen(ctx, 'reaction') }, () => basicSheet(ctx, undefined, 'opportunity'));
+    var _a;
+    return tileEl({ kind: 'basic', id: 'opportunity', n: 'Провоцированная атака', lvl: 0, cost: 'reaction', gist: 'враг уходит от вас', res: null, spent: !costOpen(ctx, 'reaction') || !!((_a = ctx.sheet.no) === null || _a === void 0 ? void 0 : _a.opportunity) }, () => basicSheet(ctx, undefined, 'opportunity'));
 }
 const TRIG_SHORT = { hit: 'по вам попали', 'hit-melee': 'по вам попали', damage: 'вас ранили', 'damage-elemental': 'урон стихией', 'see-cast': 'враг колдует', 'magic-missile': 'в вас Волшебная стрела', attacked: 'вас атакуют', zero: 'хиты на нуле', 'fail-save': 'провал спасброска', save: 'враг заставил делать спасбросок', 'ally-hit': 'по союзнику попали', leave: 'враг уходит' };
 export function useTile(mark, t, sub, onTap, off) {
@@ -4624,9 +4706,6 @@ export function actSheet(ctx, a, note, done, me, did) {
             const sv = pw ? '' : saveWords(ctx, a, done);
             if (sv)
                 box.append(el('p', 'drawer-foot act-save', sv));
-            const table = done ? null : ownFoot(ctx, a.src);
-            if (table)
-                box.append(table);
             if (!done)
                 remind(ctx, box, 'use', { with: a.id });
             const top = actsOf(box);
@@ -4727,13 +4806,18 @@ export function actSheet(ctx, a, note, done, me, did) {
                 actChecks(ctx, host, a, a.check || def.check, send, out);
                 return;
             }
+            const twin = basicActs(ctx.rules).find((b) => { var _a; return (_a = b.twins) === null || _a === void 0 ? void 0 : _a.includes(a.id); });
+            if (twin) {
+                actChecks(ctx, host, a, { act: twin.id, skill: twin.rolls.skills, dc: twin.rolls.dc }, send, out);
+                return;
+            }
             if (onSpell(a.id, def)) {
                 box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
                 return;
             }
             const costs = spendOf(ctx, a);
             const c = costs[0];
-            const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» потрачен`) : undefined;
+            const spendSay = c ? (c.r.left ? `запас «${c.r.n || actN(a)}», ${leftOf(c.r.left, c.r.max)}, уйдёт ${c.n}` : `запас «${c.r.n || actN(a)}» ${c.r.gain ? 'пуст' : 'потрачен'}`) : undefined;
             const foe = ((_f = def.eff) === null || _f === void 0 ? void 0 : _f.foe) ? pickedFoe(ctx) : undefined;
             const opts = { ...(foe ? { foe: foe === OTHER ? 'new' : foe } : {}), ...(me ? { self: true } : {}) };
             const cmd = { t: 'use', act: a.id, ...(Object.keys(opts).length ? { opts } : {}) };
@@ -4844,18 +4928,25 @@ function tableRow(ctx, r) {
     return def.table.find((t) => die.total >= t[0] && die.total <= t[1]) || null;
 }
 export function saveWords(ctx, a, done, o = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    const own = a.trial;
+    if (own) {
+        const t = (_a = done === null || done === void 0 ? void 0 : done.out) === null || _a === void 0 ? void 0 : _a.trial;
+        if (!t)
+            return `Ваш спасбросок ${AB_SAVE[(own.ab)]}, Сл ${own.dc}.`;
+        return !t.ok ? 'Спасбросок провален.' : ((_d = (_c = (_b = ctx.rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.trial) === null || _d === void 0 ? void 0 : _d.end) ? 'Спасбросок удался: всё прошло.' : 'Спасбросок удался: ничего не случилось.';
+    }
     const s = a.save;
     if (!s)
         return '';
     const abs = ([]).concat(s.ab || []);
     const ab = abs.length > 2 ? 'той характеристикой, которой колдует' : abs.map((x) => AB_SAVE[(x)] || x).join(' или ');
-    const dc = (_a = s.dc) !== null && _a !== void 0 ? _a : (_d = (_c = (_b = done === null || done === void 0 ? void 0 : done.out) === null || _b === void 0 ? void 0 : _b.use) === null || _c === void 0 ? void 0 : _c.save) === null || _d === void 0 ? void 0 : _d.dc;
+    const dc = (_e = s.dc) !== null && _e !== void 0 ? _e : (_h = (_g = (_f = done === null || done === void 0 ? void 0 : done.out) === null || _f === void 0 ? void 0 : _f.use) === null || _g === void 0 ? void 0 : _g.save) === null || _h === void 0 ? void 0 : _h.dc;
     const W = o.who ? { who: `${o.who} бросают`, bad: 'Провалили', ok: 'спаслись' } : { who: 'Цель бросает', bad: 'Провалила', ok: 'спаслась' };
     const Ok = W.ok[0].toUpperCase() + W.ok.slice(1);
     const head = `${W.who} спасбросок ${ab}${dc != null ? `, Сл ${dc}` : ', Сл считается в момент действия'}.`;
-    const dmg = (_e = o.dmg) !== null && _e !== void 0 ? _e : [...(((_g = (_f = done === null || done === void 0 ? void 0 : done.out) === null || _f === void 0 ? void 0 : _f.use) === null || _g === void 0 ? void 0 : _g.rolls) || []), ...(((_j = (_h = done === null || done === void 0 ? void 0 : done.out) === null || _h === void 0 ? void 0 : _h.cast) === null || _j === void 0 ? void 0 : _j.rolls) || [])].map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'dmg' && !e.me).reduce((n, e) => n + e.total, 0);
-    const bad = s.fail || condFail((_k = ctx.rules.acts.get(a.id)) === null || _k === void 0 ? void 0 : _k.a);
+    const dmg = (_j = o.dmg) !== null && _j !== void 0 ? _j : [...(((_l = (_k = done === null || done === void 0 ? void 0 : done.out) === null || _k === void 0 ? void 0 : _k.use) === null || _l === void 0 ? void 0 : _l.rolls) || []), ...(((_o = (_m = done === null || done === void 0 ? void 0 : done.out) === null || _m === void 0 ? void 0 : _m.cast) === null || _o === void 0 ? void 0 : _o.rolls) || [])].map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'dmg' && !e.me).reduce((n, e) => n + e.total, 0);
+    const bad = s.fail || condFail((_p = ctx.rules.acts.get(a.id)) === null || _p === void 0 ? void 0 : _p.a);
     const fail = bad ? ` ${W.bad} — ${bad}.` : '';
     const ok = s.ok ? ` ${Ok} — ${s.ok}.` : '';
     if (!dmg)
@@ -4875,12 +4966,12 @@ function condFail(def) {
     const l = def.cond.map((c) => COND_FAIL[c.id] && COND_FAIL[c.id] + (COND_FOR[c.dur] || '')).filter(Boolean);
     return l.join(' и ');
 }
+const failWords = (ctx, rec) => { var _a; return ((_a = textsOf(ctx.rules).after(rec.id)) === null || _a === void 0 ? void 0 : _a.fail) || (rec.cond || []).map((c) => COND_FAIL[c.id]).filter(Boolean).join(' и '); };
 export function spellSave(ctx, rec, a, dmg, who) {
     if (!(rec === null || rec === void 0 ? void 0 : rec.save) || (a === null || a === void 0 ? void 0 : a.dc) == null)
         return '';
-    const cond = (rec.cond || []).map((c) => COND_FAIL[c.id]).filter(Boolean).join(' и ');
-    const t = afterTexts[rec.id];
-    return saveWords(ctx, { save: { ...rec.save, dc: a.dc, half: rec.save.half || a.half, fail: (t === null || t === void 0 ? void 0 : t.fail) || cond || undefined, ok: t === null || t === void 0 ? void 0 : t.ok, both: true } }, undefined, { dmg, who });
+    const t = textsOf(ctx.rules).after(rec.id);
+    return saveWords(ctx, { save: { ...rec.save, dc: a.dc, half: rec.save.half || a.half, fail: failWords(ctx, rec) || undefined, ok: t === null || t === void 0 ? void 0 : t.ok, both: true } }, undefined, { dmg, who });
 }
 const aroundWho = (area, other) => `${other ? 'Остальные' : 'Цель и все'} в ${(area === null || area === void 0 ? void 0 : area.size) || 5} футах от ${other ? 'цели' : 'неё'}`;
 function actAfter(ctx, box, a, r) {
@@ -4925,25 +5016,26 @@ function grantAtks(ctx, box, g) {
     return true;
 }
 function actChecks(ctx, box, a, spec, send, out) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     const vs = ([]).concat(spec.vs || []);
     if (vs.length)
         box.append(el('p', 'drawer-foot', `Против проверки цели: ${vs.map((id) => skillName(id)).join(' или ')}. Мастер бросает за неё.`));
     if (spec.adv)
         box.append(el('p', 'drawer-foot', 'Проверка идёт с преимуществом.'));
-    if (spec.dc)
-        box.append(el('p', 'drawer-foot', `Нужно ${spec.dc} или больше.`));
+    const deed = spec.act ? basicAct(ctx.rules, spec.act) : undefined;
+    if (((_a = deed === null || deed === void 0 ? void 0 : deed.text) === null || _a === void 0 ? void 0 : _a.s) || spec.dc)
+        box.append(el('p', 'drawer-foot', ((_b = deed === null || deed === void 0 ? void 0 : deed.text) === null || _b === void 0 ? void 0 : _b.s) || `Нужно ${spec.dc} или больше.`));
     const list = el('div', 'rolls ft-brolls act-rolls');
     const foot = el('div', 'rr-box');
-    const sk = formNow(ctx) && ((_a = ctx.sheet.form) === null || _a === void 0 ? void 0 : _a.skills) ? ctx.sheet.form.skills : ctx.sheet.skills;
+    const sk = formNow(ctx) && ((_c = ctx.sheet.form) === null || _c === void 0 ? void 0 : _c.skills) ? ctx.sheet.form.skills : ctx.sheet.skills;
     for (const id of ([]).concat(spec.skill)) {
         const isAb = (ABILITIES).includes(id);
-        const k = isAb ? { v: (_f = (_d = (formNow(ctx) && ((_c = (_b = ctx.sheet.form) === null || _b === void 0 ? void 0 : _b.checks) === null || _c === void 0 ? void 0 : _c[id]))) !== null && _d !== void 0 ? _d : (_e = ctx.sheet.checks) === null || _e === void 0 ? void 0 : _e[id]) !== null && _f !== void 0 ? _f : 0, prof: 0 } : (sk === null || sk === void 0 ? void 0 : sk[id]) || { v: 0, prof: 0 };
+        const k = isAb ? { v: (_h = (_f = (formNow(ctx) && ((_e = (_d = ctx.sheet.form) === null || _d === void 0 ? void 0 : _d.checks) === null || _e === void 0 ? void 0 : _e[id]))) !== null && _f !== void 0 ? _f : (_g = ctx.sheet.checks) === null || _g === void 0 ? void 0 : _g[id]) !== null && _h !== void 0 ? _h : 0, prof: 0 } : (sk === null || sk === void 0 ? void 0 : sk[id]) || { v: 0, prof: 0 };
         const { b, out: res } = rollRow(skillName(id), signed(k.v || 0), () => {
             out.replaceChildren();
             let die = 0;
             const shown = (r) => {
-                var _a;
+                var _a, _b;
                 const ev = logOf(ctx, (_a = r.out) === null || _a === void 0 ? void 0 : _a.roll);
                 if (!ev)
                     return;
@@ -4960,6 +5052,10 @@ function actChecks(ctx, box, a, spec, send, out) {
                     useMark(fl, vs.length > 0);
                 if (vs.length)
                     contestAsk(ctx, out, a, total, plus);
+                else if (deed === null || deed === void 0 ? void 0 : deed.rolls.eff)
+                    out.textContent = `${rollMeaning(ev, [])}.`;
+                else if ((_b = deed === null || deed === void 0 ? void 0 : deed.text) === null || _b === void 0 ? void 0 : _b.after)
+                    out.textContent = deed.text.after;
                 else if (spec.dc)
                     out.textContent = total >= spec.dc ? `Успех: ${total}${plus}, нужно было ${spec.dc}.` : `Провал: ${total}${plus}, нужно было ${spec.dc}.`;
                 else
@@ -4969,7 +5065,7 @@ function actChecks(ctx, box, a, spec, send, out) {
                 var _a, _b, _c;
                 die = (((_b = (_a = r0.out) === null || _a === void 0 ? void 0 : _a.use) === null || _b === void 0 ? void 0 : _b.rolls) || []).map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'die').reduce((n, e) => n + e.total, 0);
                 const adv = spec.adv ? Math.max(1, ctx.adv || 0) : ctx.adv;
-                const cmd = isAb ? { t: 'roll.check', ab: id, ...(adv ? { adv } : {}) } : { t: 'roll.check', ab: (_c = (SKILLS)[id]) === null || _c === void 0 ? void 0 : _c.ab, skill: id, ...(adv ? { adv } : {}) };
+                const cmd = { t: 'roll.check', ...(isAb ? { ab: id } : { ab: (_c = (SKILLS)[id]) === null || _c === void 0 ? void 0 : _c.ab, skill: id }), ...(deed ? basicRoll(deed) : {}), ...(adv ? { adv } : {}) };
                 const r = ctx.play(cmd, (r2) => shown(r2));
                 ctx.redraw();
                 if (!r.no)
@@ -4982,7 +5078,7 @@ function actChecks(ctx, box, a, spec, send, out) {
         list.append(b);
     }
     box.append(list, foot);
-    if ((_k = (_j = (_h = (_g = ctx.rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, a.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.roll) {
+    if ((_m = (_l = (_k = (_j = ctx.rules.acts) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, a.id)) === null || _l === void 0 ? void 0 : _l.a) === null || _m === void 0 ? void 0 : _m.roll) {
         const only = softBtn('Только бросить кость', () => send({ t: 'use', act: a.id }));
         box.append(only);
     }
@@ -5084,15 +5180,17 @@ const BASIC_MEANING = [
     { k: 'wrestle', n: 'Бороться', ids: ['grapple', 'shove', 'escape'] },
     { k: 'aid', n: 'Помочь', ids: ['help', 'stabilize'] },
     { k: 'item', n: 'Предмет', ids: ['use-object'] },
+    { k: 'talk', n: 'Говорить', ids: ['influence'] },
     { k: 'look', n: 'Спрятаться и искать', ids: ['hide', 'search'] },
 ];
+const BASIC_MEANING_MORE = BASIC_MEANING.map((g) => (g.k === 'guard' ? { ...g, ids: [...g.ids, 'hide'] } : g.k === 'look' ? { ...g, n: 'Искать и изучать', ids: ['search', 'study'] } : g));
 const BASIC_COST = { grapple: 'attack', shove: 'attack', 'cover-half': 'free', 'cover-three': 'free', opportunity: 'reaction' };
 const BASIC_COST_WORDS = { action: 'действие', attack: 'вместо одной атаки действия «Атака»', free: 'ничего не тратит', reaction: 'реакция' };
 const READY_WHAT = { attack: 'Атака', spell: 'Заклинание', move: 'Перемещение', other: 'Другое' };
 export function basicSheet(ctx, note, open) {
     const ts = turnState(ctx);
     const theirs = !!ts && !ts.me;
-    const a0 = open ? BASIC_ACTS.find((x) => x.id === open) : null;
+    const a0 = open ? basicAct(ctx.rules, open) : null;
     if (a0) {
         ctx.drawer.push({
             title: a0.n, sub: BASIC_COST_WORDS[BASIC_COST[a0.id] || 'action'],
@@ -5104,7 +5202,7 @@ export function basicSheet(ctx, note, open) {
         });
         return;
     }
-    let groups = BASIC_MEANING;
+    let groups = basicAct(ctx.rules, 'study') ? BASIC_MEANING_MORE : BASIC_MEANING;
     if (theirs)
         groups = [...groups.filter((g) => g.k === 'reaction'), ...groups.filter((g) => g.k !== 'reaction')];
     const grappled = (ctx.sheet.cond || []).includes('grappled');
@@ -5112,7 +5210,6 @@ export function basicSheet(ctx, note, open) {
         title: 'Общие действия',
         sub: theirs ? 'сейчас чужой ход: реакции наверху' : '',
         body: (box) => {
-            var _a;
             const wrap = el('div', 'ft-acts');
             wrap.append(costLegend());
             if (note)
@@ -5120,7 +5217,7 @@ export function basicSheet(ctx, note, open) {
             const rd = readyNow(ctx);
             if (rd)
                 wrap.append(readyCard(ctx, rd));
-            if ((ts === null || ts === void 0 ? void 0 : ts.me) && surpOpen(ctx.hero.state.turn) && ((_a = ctx.rules.play) === null || _a === void 0 ? void 0 : _a.surprise) === 'skip-turn')
+            if ((ts === null || ts === void 0 ? void 0 : ts.me) && surpOpen(ctx.hero.state.turn))
                 wrap.append(softBtn('Меня застали врасплох', () => surprised(ctx)));
             remind(ctx, wrap, 'act');
             if (!(ts === null || ts === void 0 ? void 0 : ts.me)) {
@@ -5129,7 +5226,7 @@ export function basicSheet(ctx, note, open) {
             }
             const grid = el('div', 'ft-bgroups');
             for (const g of groups) {
-                const ids = g.ids.filter((id) => id !== 'escape' || grappled);
+                const ids = g.ids.filter((id) => basicAct(ctx.rules, id) && (id !== 'escape' || grappled));
                 if (!ids.length)
                     continue;
                 const sec = el('div', 'ft-bgroup');
@@ -5139,9 +5236,7 @@ export function basicSheet(ctx, note, open) {
                 const h = partHead(g.n, { s: true });
                 const tiles = el('div', 'ft-btiles');
                 for (const id of ids) {
-                    const a = BASIC_ACTS.find((x) => x.id === id);
-                    if (a)
-                        tiles.append(basicTile(ctx, a));
+                    tiles.append(basicTile(ctx, basicAct(ctx.rules, id)));
                 }
                 sec.append(h, tiles);
                 grid.append(sec);
@@ -5171,34 +5266,35 @@ function basicTile(ctx, a) {
     return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c), live: basicLive(ctx, a.id) });
 }
 function basicRow(ctx, a, on, acts) {
+    var _a;
     const card = el('div', 'ft-bact');
     card.dataset.basic = a.id;
     card.dataset.cost = BASIC_COST[a.id] || 'action';
     const body = el('div', 'ft-bact-b');
-    say(body, BASIC_TEXT[a.id] || a.note || '');
+    const full = textsOf(ctx.rules).basic(a.id) || a.note || '';
+    if (a.rolls && ((_a = a.text) === null || _a === void 0 ? void 0 : _a.s) && full.length > TEXT_ROOM) {
+        const text = el('div', 'bg-text');
+        say(text, a.text.s);
+        text.append(moreBtn(() => { text.replaceChildren(); say(text, full); }, { cls: 'bg-text-more' }));
+        body.append(text);
+    }
+    else
+        say(body, full);
     if (a.id === 'dash' || a.id === 'hide')
         remind(ctx, body, a.id);
+    if (a.mine === 'prof')
+        ownSkills(ctx, body);
+    if (grabs(a) && !a.rolls)
+        body.append(el('p', 'drawer-foot act-save', saveWords(ctx, { id: a.id, save: grabSave(ctx.sheet, a.id) })));
     const out = el('div', 'ft-note');
     if (a.id === 'opportunity')
         oppBody(ctx, body, out);
     else if (a.id === 'ready')
         readyBody(ctx, body, out);
-    else if (BASIC_ROLLS[a.id])
+    else if (a.rolls)
         basicRolls(ctx, a, body, out);
     else {
-        const send = (c) => {
-            const r = ctx.play(c);
-            if (r.no) {
-                if (r.no.need) {
-                    askNeed(ctx, out, r.no, c, send);
-                    return;
-                }
-                noLine(ctx, out, r.no, () => basicSheet(ctx, undefined, a.id));
-                return;
-            }
-            ctx.redraw();
-            basicSheet(ctx, basicDone(a, r));
-        };
+        const send = basicSend(ctx, a, out);
         acts.append(useBtn(() => send({ t: 'use', act: a.id })));
         if (a.id === 'use-object') {
             body.append(softBtn('Открыть сумку', () => { ctx.drawer.hide(); ctx.go('bag'); }));
@@ -5210,17 +5306,33 @@ function basicRow(ctx, a, on, acts) {
     card.append(body);
     return card;
 }
-const BASIC_ROLLS = ({
-    search: { skills: ['perception', 'investigation'] },
-    hide: { skills: ['stealth'] },
-    stabilize: { skills: ['medicine'], dc: 10 },
-    grapple: { skills: ['athletics'], contest: true },
-    shove: { skills: ['athletics'], contest: true },
-    escape: { skills: ['athletics', 'acrobatics'] },
-});
+const grabs = (a) => a.hook === 'contest';
+function basicSend(ctx, a, out) {
+    const send = (c) => {
+        const r = ctx.play(c);
+        if (r.no) {
+            if (r.no.need) {
+                askNeed(ctx, out, r.no, c, send);
+                return;
+            }
+            noLine(ctx, out, r.no, () => basicSheet(ctx, undefined, a.id));
+            return;
+        }
+        ctx.redraw();
+        basicSheet(ctx, basicDone(ctx, a, r));
+    };
+    return send;
+}
+function ownSkills(ctx, body) {
+    var _a;
+    const list = [...Object.entries(ctx.sheet.skills || {}).filter(([, k]) => (k).prof >= 1).map(([id]) => skillName(id)),
+        ...(((_a = ctx.sheet.prof) === null || _a === void 0 ? void 0 : _a.tools) || []).map((id) => { var _a; return ((_a = ctx.rules.items.get(id)) === null || _a === void 0 ? void 0 : _a.n) || ''; }).filter(Boolean)];
+    if (list.length)
+        body.append(el('p', 'drawer-foot', `Вы владеете: ${list.join(', ')}.`));
+}
 function basicRolls(ctx, a, body, out) {
     var _a;
-    const spec = BASIC_ROLLS[a.id];
+    const spec = a.rolls;
     const list = el('div', 'rolls ft-brolls');
     const foot = el('div', 'rr-box');
     const sk = formNow(ctx) && ((_a = ctx.sheet.form) === null || _a === void 0 ? void 0 : _a.skills) ? ctx.sheet.form.skills : ctx.sheet.skills;
@@ -5249,14 +5361,15 @@ function basicRolls(ctx, a, body, out) {
                 res.replaceChildren(el('b', 'roll-total', String(ev.total)));
                 b.classList.add('is-rolled');
                 if (a.id === 'escape' && r.out.escape && r.out.escape.won === undefined) {
-                    fixLine(out, rollAfter(a, r, ev), 'Вырвались: снять «Схваченный»', () => { ctx.play({ t: 'cond.off', id: 'grappled' }); ctx.redraw(); ctx.drawer.hide(); });
+                    fixLine(out, rollAfter(ctx, a, r, ev), 'Вырвались: снять «Схваченный»', () => { ctx.play({ t: 'cond.off', id: 'grappled' }); ctx.redraw(); ctx.drawer.hide(); });
+                    moreMark((out.firstElementChild), 'вырвались ли, говорит мастер');
                 }
                 else
-                    out.textContent = rollAfter(a, r, ev);
+                    out.textContent = rollAfter(ctx, a, r, ev);
                 rerollOffer(ctx, foot, ev.id, 'fail-check');
             };
             let cmd = { t: 'use', act: a.id, ...(a.id === 'escape' ? { opts: { skill: id } } : {}) };
-            if (spec.contest || a.id === 'escape') {
+            if (a.hook) {
                 const r = ctx.play(cmd);
                 if (!r.no)
                     ctx.redraw();
@@ -5268,7 +5381,7 @@ function basicRolls(ctx, a, body, out) {
                 shown(used);
                 return;
             }
-            cmd = { t: 'roll.check', ab: (_a = (SKILLS)[id]) === null || _a === void 0 ? void 0 : _a.ab, skill: id, tags: [a.id], ...(ctx.adv ? { adv: ctx.adv } : {}) };
+            cmd = { t: 'roll.check', ab: (_a = (SKILLS)[id]) === null || _a === void 0 ? void 0 : _a.ab, skill: id, ...basicRoll(a), ...(ctx.adv ? { adv: ctx.adv } : {}) };
             const r = ctx.play(cmd, (r2) => shown(r2));
             ctx.redraw();
             shown(r);
@@ -5278,20 +5391,27 @@ function basicRolls(ctx, a, body, out) {
     }
     body.append(list, foot);
 }
-function rollAfter(a, r, ev) {
-    if (a.id === 'grapple' || a.id === 'shove' || a.id === 'escape')
-        return basicDone(a, r);
+function rollAfter(ctx, a, r, ev) {
+    var _a;
+    if (a.hook)
+        return basicDone(ctx, a, r);
+    if ((_a = a.text) === null || _a === void 0 ? void 0 : _a.after)
+        return a.text.after;
+    if (a.rolls.eff)
+        return `${rollMeaning(ev, r.events || [])}.`;
     if (a.id === 'stabilize')
         return ev.total >= 10 ? 'Успех: существо стабилизировано, больше не бросает спасброски от смерти.' : 'Меньше 10: не вышло. Можно попробовать снова следующим действием.';
     if (a.id === 'hide')
         return 'Назовите итог мастеру: он сравнит с пассивным Восприятием врагов.';
     return 'Назовите итог мастеру: он скажет, что вы нашли.';
 }
-function basicDone(a, r) {
+function basicDone(ctx, a, r) {
     const esc = r.out.escape;
     const ct = r.out.contest;
     if (ct) {
         const what = ct.kind === 'grapple' ? 'Захват' : 'Толчок';
+        if (ct.save)
+            return `${what}. ${saveWords(ctx, { id: a.id, save: ct.save })}`;
         return `${what}: Атлетика ${ct.total}.${ct.won === true ? (ct.kind === 'grapple' ? ' Цель схвачена: её скорость 0, пока держите.' : ct.how === 'prone' ? ' Цель сбита с ног.' : ' Цель отлетела на 5 футов.') : ct.won === false ? ' Не вышло.' : ' Цель бросает Атлетику или Акробатику: у вас больше — вышло, ничья — нет.'}`;
     }
     if (esc)
@@ -5305,6 +5425,7 @@ function reactAttacks(ctx, melee) {
     return list.filter((a) => a.kind !== 'spell' && (!melee || a.range === 'melee') && held(ctx, a));
 }
 function oppBody(ctx, body, out) {
+    var _a, _b;
     remind(ctx, body, 'opp');
     remind(ctx, body, 'opp-hit', undefined, { pre: 'если попали, ' });
     const list = reactAttacks(ctx, true);
@@ -5312,16 +5433,25 @@ function oppBody(ctx, body, out) {
         body.append(el('p', 'drawer-foot', 'Рукопашной атаки нет: возьмите оружие ближнего боя на «Экипировке» или бейте без оружия.'));
         return;
     }
-    body.append(el('p', 'drawer-foot', 'Чем ударить?'));
+    const grab = ((_b = (_a = ctx.rules.play) === null || _a === void 0 ? void 0 : _a.grapple) === null || _b === void 0 ? void 0 : _b.opp) ? ['grapple', 'shove'].filter((id) => !bodyBasic(ctx.sheet.body, id, ctx.rules)) : [];
+    const GRAB = ({ grapple: 'схватить', shove: 'толкнуть' }), words = grab.map((id) => GRAB[id]).join(' или ');
+    body.append(el('p', 'drawer-foot', grab.length > 1 ? `Ударить, ${words}?` : words ? `Ударить или ${words}?` : 'Чем ударить?'));
     const row = el('div', 'ft-types');
     for (const a of list) {
         const b = softBtn(a.kind === 'unarmed' ? 'Без оружия' : a.n || a.with, () => atkSheet(ctx, a, { opp: true }));
         b.dataset.atk = a.uid || a.with;
         row.append(b);
     }
+    for (const id of grab) {
+        const a = basicAct(ctx.rules, id), b = softBtn(a.n, () => basicSend(ctx, a, out)({ t: 'use', act: id, opts: { opp: true } }));
+        b.dataset.grab = id;
+        row.append(b);
+    }
     if (!costOpen(ctx, 'reaction'))
         out.textContent = 'Реакция уже потрачена: она вернётся в начале вашего хода.';
     body.append(row);
+    if (words)
+        body.append(el('p', 'drawer-foot act-save', `${words[0].toUpperCase()}${words.slice(1)}. ${saveWords(ctx, { id: 'grapple', save: { ...grabSave(ctx.sheet, 'grapple'), fail: '' } })}`));
 }
 function readyBody(ctx, body, out) {
     const when = textField({ hint: 'Когда… например, «гоблин выйдет из-за угла»', max: 120, label: 'Что должно случиться', value: ctx.ui.readyWhen || '' });

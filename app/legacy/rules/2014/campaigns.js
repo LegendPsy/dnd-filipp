@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/campaigns.js
-const U = ['phb', 'dmg', 'mm', 'xge', 'tce', 'vgm', 'mtf', 'mpmm', 'eepc', 'ftd', 'bgg', 'bmt', 'vrgr', 'gos', 'wbtw', 'wbw', 'llk', 'jttrc', 'kftgv'];
-const FR = ['scag', 'pota', 'toa', 'ttp', 'oga', 'lr', 'ai', 'bgdia', 'idrotf', 'hotdq', 'rot', 'oota', 'wdh', 'wdmm', 'skt', 'lmop', 'pabtso', 'cm'];
+const U = ['phb', 'dmg', 'mm', 'xge', 'tce', 'vgm', 'mtf', 'mpmm', 'eepc', 'ftd', 'bgg', 'bmt', 'vrgr', 'gos', 'wbtw', 'wbw', 'llk', 'jttrc', 'kftgv', 'rhw', 'au'];
+const FR = ['scag', 'pota', 'toa', 'ttp', 'oga', 'lr', 'ai', 'bgdia', 'idrotf', 'hotdq', 'rot', 'oota', 'wdh', 'wdmm', 'skt', 'lmop', 'pabtso', 'cm', 'frhof'];
 const PHB_RACES = ['dwarf', 'elf', 'halfling', 'human', 'human-variant', 'dragonborn', 'gnome', 'half-elf', 'half-orc', 'tiefling'];
 export const campaigns = [
     {
@@ -17,7 +17,7 @@ export const campaigns = [
         about: 'Классический мир из «Руководства мастера». Только общие книги, без вариантов других миров.',
     },
     {
-        id: 'eberron', kind: 'world', n: 'Эберрон', books: [...U, 'erlw'],
+        id: 'eberron', kind: 'world', n: 'Эберрон', books: [...U, 'erlw', 'efa'],
         races: [...PHB_RACES, 'changeling', 'kalashtar', 'orc', 'shifter', 'warforged', 'bugbear', 'goblin', 'hobgoblin',
             'human-mark-finding', 'human-mark-handling', 'human-mark-making', 'human-mark-passage', 'human-mark-sentinel',
             'half-elf-mark-detection', 'half-elf-mark-storm', 'half-orc-mark-finding', 'custom-lineage'],

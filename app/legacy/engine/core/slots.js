@@ -63,3 +63,9 @@ export function hdWays(hd, n) {
         ways.set(w.length > 1 ? w.map(([d, k]) => `${k}d${d}`).join('+') : w[0][0], w);
     return ways;
 }
+export const bySlot = (via, entry) => { var _a; return via === undefined || via === 'slot' || via === 'pact' || (via === 'alt' && !!((_a = entry === null || entry === void 0 ? void 0 : entry.payAlt) === null || _a === void 0 ? void 0 : _a.some((p) => p.as !== undefined))); };
+export const byCastSlot = (raw) => {
+    var _a, _b;
+    return ([]).concat((_a = raw.when) !== null && _a !== void 0 ? _a : []).includes('cast') && !(raw.pay || []).some((p) => p.slot !== undefined)
+        && [raw.thp, raw.heal, raw.roll, ...(((_b = raw.eff) === null || _b === void 0 ? void 0 : _b.mods) || []).map((m) => m.v)].some((f) => typeof f === 'string' && /\bslot\b/.test(f));
+};

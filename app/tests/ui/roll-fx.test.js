@@ -172,7 +172,10 @@ async function rays(o = {}) {
 }
 
 test('лучи и звезда вдохновения: эффект виден, потом стол чист, вдохновение ушло; «меньше движения» — эффекта нет', async () => {
-  const [live, calm] = await Promise.all([rays(), rays({ calm: true })]);
+  // По очереди: два объёмных стола сразу делят одну слабую машину GitHub, кадр там длится секунды, и один бросок
+  // не укладывался в 30 секунд (2027-01-02)
+  const live = await rays();
+  const calm = await rays({ calm: true });
   for (const r of [live, calm]) { assert.deepEqual(r.errors, []); assert.equal(r.insp, 0, 'вдохновение потрачено'); assert.equal(r.first.length, r.second.length, 'бросков столько же'); }
   assert.ok(live.thrown > 0, 'лучи видны');
   assert.ok(live.redone > 0, 'удар звезды виден');

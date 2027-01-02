@@ -41,7 +41,7 @@ export const mastermind = {
         },
         {
             id: 'master-of-tactics', n: 'Мастер тактики', en: 'Master of Tactics',
-            acts: [{ id: 'master-of-tactics', n: 'Помощь', cost: 'bonus', range: 30, note: 'помогая союзнику атаковать, цель может быть в 30 футах от вас, если она видит или слышит вас' }],
+            acts: [{ id: 'master-of-tactics', n: 'Помощь', cost: 'bonus', help: true, range: 30, note: 'помогая союзнику атаковать, цель может быть в 30 футах от вас, если она видит или слышит вас' }],
         },
         {
             id: 'insightful-manipulator', n: 'Проницательный манипулятор', en: 'Insightful Manipulator',
