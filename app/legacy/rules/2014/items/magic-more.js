@@ -39,7 +39,7 @@ export const magicMore = [
         id: 'hither-thither-staff', n: 'Посох «Туда и сюда»', en: 'Hither-Thither Staff', book: 'hat-lmi', cat: 'staff', lb: 4, magic: { rarity: 'legendary', charges: { max: 4, on: 'dawn', back: '1d4' } }, when: 'held',
         weapon: { cat: 'simple', range: 'melee', d: '1d6', t: 'blunt', props: ['versatile'], vers: '1d8' },
         acts: [
-            { id: 'hither-thither-staff-open', n: 'Открыть порталы', cost: 'action', range: 1500, pay: [{ charges: 1 }], eff: { dur: '24 h' }, note: 'два видимых места на ровных поверхностях: вошедший в один портал выходит из другого. Проём 6 футов в высоту и 4 в ширину' },
+            { id: 'hither-thither-staff-open', n: 'Открыть порталы', cost: 'action', range: 1500, pay: [{ charges: 1 }], eff: { dur: '24 h', off: 'stay' }, note: 'два видимых места на ровных поверхностях: вошедший в один портал выходит из другого. Проём 6 футов в высоту и 4 в ширину' },
             { id: 'hither-thither-staff-move', n: 'Перенести портал', cost: 'action', range: 1500, if: 'act:hither-thither-staff-open', pay: [{ charges: 1 }], note: 'один или оба портала на новые видимые места; погашенный портал так снова открывается' },
             { id: 'hither-thither-staff-hide', n: 'Погасить портал', cost: 'bonus', if: 'act:hither-thither-staff-open', note: 'один портал исчезает, пока вы его не перенесёте; второй пока не работает. Закрыть оба — снимите эффект, тоже бонусным действием' },
         ],
@@ -47,7 +47,7 @@ export const magicMore = [
     {
         id: 'horn-of-beckoning-death', n: 'Рог зовущей смерти', en: 'Horn of Beckoning Death', book: 'hat-lmi', cat: 'wondrous', magic: { rarity: 'legendary', attune: 'чародеем, колдуном или волшебником', by: { cls: ['sorcerer', 'warlock', 'wizard'] } }, when: 'held',
         acts: [{
-                id: 'horn-of-beckoning-death-call', n: 'Зовущая смерть', cost: 'action', area: { shape: 'sphere', size: 30 }, use: { n: 1, on: 'never' }, eff: { dur: '10 min', conc: true },
+                id: 'horn-of-beckoning-death-call', n: 'Зовущая смерть', cost: 'action', area: { shape: 'sphere', size: 30 }, use: { n: 1, on: 'never' }, eff: { dur: '10 min', conc: true, off: 'stay' },
                 note: 'облако появится в начале вашего следующего хода и дальше в начале каждого растёт на 30 футов. Кто кончил в нём ход с 9 хитами или меньше, умирает, и вы тоже; гуманоид встаёт зомби, который слушается создателя рога, а не вас. Снова через год: заряд вернёт мастер',
             }],
     },
@@ -68,7 +68,7 @@ export const magicMore = [
             {
                 id: `${NB}-blessing`, n: 'Благословение Королевы драконов', cost: 'special', note: 'только злому герою, выбирают один раз, при настройке',
                 eff: {
-                    dur: 'disp', ask: 'Невосприимчивость к какому урону?', mods: [{ k: 'cimm.charmed' }, { k: 'cimm.frightened' }, { k: 'sense.darkvision.or', v: 60 }],
+                    dur: 'disp', off: 'idle', ask: 'Невосприимчивость к какому урону?', mods: [{ k: 'cimm.charmed' }, { k: 'cimm.frightened' }, { k: 'sense.darkvision.or', v: 60 }],
                     pick: Object.entries({ acid: 'Кислота', cold: 'Холод', fire: 'Огонь', elec: 'Электричество', poi: 'Яд' }).map(([t, n]) => ({ id: t, n, mods: [{ k: `imm.${t}` }] })),
                 },
             },

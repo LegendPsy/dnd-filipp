@@ -3,6 +3,7 @@
 import { apply } from '../core/apply.js';
 import { numsOf } from '../core/journal.js';
 import { makeRetry } from './retry.js';
+import { bare, faceOf } from './whole.js';
 export const emptyBox = () => ({ wait: [], led: [], num: 0 });
 export const OLD_MS = 29 * 24 * 60 * 60 * 1000;
 const LED_KEEP = 50;
@@ -46,6 +47,17 @@ export function moveOn(hero, move, rules) {
     if ('in' in move) {
         const r = by({ t: 'item.add', ...move.in });
         return r.no ? raw((bag) => put(bag, { ...move.in })) : r;
+    }
+    if ('got' in move) {
+        const it = bare(move.got.it), { n } = move.got;
+        return raw((bag) => {
+            var _a;
+            const pile = bag.items.find((x) => x.eq === undefined && faceOf(x) === faceOf(it));
+            if (pile)
+                pile.n = ((_a = pile.n) !== null && _a !== void 0 ? _a : 1) + n;
+            else
+                put(bag, { ...it, uid: 'i1', ...(n > 1 ? { n } : {}) });
+        });
     }
     if ('back' in move) {
         return raw((bag) => {

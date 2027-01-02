@@ -2,12 +2,14 @@
 // Исходник: engine/ui/rest.js
 import { CONDITIONS } from '../format/dict.js';
 import { apply } from '../core/apply.js';
-import { derive } from '../core/derive.js';
-import { signed, roman } from './words.js';
+import { derive, PACT_RES } from '../core/derive.js';
+import { signed, roman, plural } from './words.js';
+import { remind } from './remind.js';
 import { el } from './tabs/parts.js';
 import { stepBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
 import { dayBlock, prepRow, seenPicks, unseePicks } from './repick.js';
+import { restedBlock, restingBlock } from './rested.js';
 import { nameNode } from './desc.js';
 import { timeBlock } from './fix.js';
 import { tileEl } from './tile.js';
@@ -18,6 +20,11 @@ const RESTS = [
     { kind: 'short', n: 'Короткий отдых', tile: 'Короткий', span: '1 час', go: 'Отдохнуть час' },
     { kind: 'long', n: 'Долгий отдых', tile: 'Долгий', span: '8 часов', go: 'Отдохнуть ночь' },
 ];
+export function longSpan(sheet) {
+    var _a;
+    const h = Math.min(8, ...(((_a = sheet.changes) === null || _a === void 0 ? void 0 : _a.get('rest.long.h')) || []).map((e) => Number(e.v)));
+    return `${h} ${plural(h, 'час', 'часа', 'часов')}`;
+}
 const STOP = ['fight', 'zero', 'dead'];
 function resWord(ctx, id, y) {
     var _a, _b, _c, _d, _e;
@@ -27,7 +34,7 @@ function resWord(ctx, id, y) {
     return n ? `«${n}»` : 'умения';
 }
 export function restGain(ctx, kind) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const r = apply(ctx.hero, { t: kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules);
     if (r.no)
         return { no: r.no, back: [], ends: [] };
@@ -39,12 +46,15 @@ export function restGain(ctx, kind) {
     if (used(a) > used(b))
         back.push(`кости хитов +${used(a) - used(b)}`);
     const lv = (b.slots || []).filter((y) => { var _a, _b; return y.left > ((_b = (_a = (a.slots || []).find((x) => x.lvl === y.lvl)) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0); }).map((y) => roman(y.lvl));
+    const temp = ((_a = r.hero.state.hp) === null || _a === void 0 ? void 0 : _a.temp) || 0;
+    if (temp > (((_c = (_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.hp) === null || _c === void 0 ? void 0 : _c.temp) || 0))
+        back.push(`временные хиты ${temp}`);
     if (lv.length)
         back.push(`ячейки ${lv.join(', ')} круга`);
-    if (((_b = (_a = b.pact) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0) > ((_d = (_c = a.pact) === null || _c === void 0 ? void 0 : _c.left) !== null && _d !== void 0 ? _d : 0))
+    if (((_e = (_d = b.pact) === null || _d === void 0 ? void 0 : _d.left) !== null && _e !== void 0 ? _e : 0) > ((_g = (_f = a.pact) === null || _f === void 0 ? void 0 : _f.left) !== null && _g !== void 0 ? _g : 0))
         back.push('ячейки договора');
     for (const [id, y] of Object.entries((b.res || {})))
-        if (y.left > ((_g = (_f = (_e = a.res) === null || _e === void 0 ? void 0 : _e[id]) === null || _f === void 0 ? void 0 : _f.left) !== null && _g !== void 0 ? _g : 0))
+        if (id !== PACT_RES && y.left > ((_k = (_j = (_h = a.res) === null || _h === void 0 ? void 0 : _h[id]) === null || _j === void 0 ? void 0 : _j.left) !== null && _k !== void 0 ? _k : 0))
             back.push(resWord(ctx, id, y));
     if ((a.exh || 0) > (b.exh || 0))
         back.push(`истощение ${a.exh} → ${b.exh || 0}`);
@@ -57,26 +67,43 @@ function hdPick(ctx) {
     var _a, _b;
     const s = ctx.sheet;
     const left = Object.entries(s.hd || {}).map(([d, h]) => ({ d: Number(d), n: (h).max - (h).used })).filter((x) => x.n > 0).sort((a, b) => b.d - a.d);
-    const have = left.reduce((k, x) => k + x.n, 0);
+    if (!left.length)
+        return { node: el('p', 'rs-line rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), cmd: () => ({}) };
+    const many = left.length > 1, con = `к каждой ${signed((_b = (_a = s.mod) === null || _a === void 0 ? void 0 : _a.con) !== null && _b !== void 0 ? _b : 0)}`;
+    const box = el('div', 'rest-hds');
+    const rows = left.map((x) => {
+        const row = hdRow(many ? `Кости хитов к${x.d}` : 'Кости хитов', x.n, many ? `есть ${x.n}, ${con}` : `есть ${x.n}к${x.d}, ${con}`);
+        box.append(row.node);
+        return { d: x.d, n: row.n };
+    });
+    return {
+        node: box,
+        cmd: () => {
+            const took = rows.filter((x) => x.n());
+            if (!took.length)
+                return {};
+            return many ? { dice: Object.fromEntries(took.map((x) => [x.d, x.n()])) } : { hd: took[0].n() };
+        },
+    };
+}
+function hdRow(name, have, w) {
     let n = 0;
-    if (!have)
-        return { node: el('p', 'rs-line rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), n: () => 0 };
-    const minus = stepBtn(-1, () => step(-1), { say: 'Бросить на одну кость хитов меньше' });
-    const plus = stepBtn(1, () => step(1), { say: 'Бросить на одну кость хитов больше' });
+    const minus = stepBtn(-1, () => step(-1), { say: `${name}: бросить на одну меньше` });
+    const plus = stepBtn(1, () => step(1), { say: `${name}: бросить на одну больше` });
     const num = el('b', 'rest-hd-n');
     num.setAttribute('aria-live', 'polite');
     const mid = el('b');
-    mid.append('Кости хитов: ', num);
-    const row = stepRow([minus, plus], mid, { w: `есть ${left.map((x) => `${x.n}к${x.d}`).join(', ')}, к каждой ${signed((_b = (_a = s.mod) === null || _a === void 0 ? void 0 : _a.con) !== null && _b !== void 0 ? _b : 0)}`, cls: 'rest-hd' });
+    mid.append(`${name}: `, num);
+    const node = stepRow([minus, plus], mid, { w, cls: 'rest-hd' });
     const step = (d) => {
         n = Math.max(0, Math.min(have, n + d));
         num.textContent = String(n);
-        num.setAttribute('aria-label', `Бросить костей хитов: ${n}`);
+        num.setAttribute('aria-label', `${name}, бросить: ${n}`);
         minus.disabled = !n;
         plus.disabled = n >= have;
     };
     step(0);
-    return { node: row, n: () => n };
+    return { node, n: () => n };
 }
 export function restSheet(ctx, note) {
     const again = (kind, no) => restSheet(ctx, { kind, no });
@@ -97,7 +124,7 @@ export function restSheet(ctx, note) {
                 }
             };
             for (const r of RESTS) {
-                const tile = tileEl({ kind: 'sign', id: r.kind, n: r.tile, lvl: 0, cost: '', gist: r.span, res: null, spent: false, sign: `rest-${r.kind}` }, () => pick(r.kind), { cls: 'nw-tile rs-tile' });
+                const tile = tileEl({ kind: 'sign', id: r.kind, n: r.tile, lvl: 0, cost: '', gist: r.kind === 'long' ? longSpan(ctx.sheet) : r.span, res: null, spent: false, sign: `rest-${r.kind}` }, () => pick(r.kind), { cls: 'nw-tile rs-tile' });
                 tile.dataset.rest = r.kind;
                 tiles.append(tile);
                 const pane = restPane(ctx, r, (note === null || note === void 0 ? void 0 : note.kind) === r.kind ? note.no : undefined, (no) => again(r.kind, no));
@@ -115,6 +142,11 @@ export function restSheet(ctx, note) {
             const now = dayBlock(ctx, true, back, prep), day = dayBlock(ctx, false, back);
             if (now)
                 root.prepend(now);
+            const deeds = restedBlock(ctx), start = restingBlock(ctx);
+            if (deeds)
+                root.prepend(deeds);
+            if (start)
+                root.append(start);
             if (day)
                 root.append(day);
             seenPicks(ctx);
@@ -138,6 +170,7 @@ function restPane(ctx, r, no0, again) {
         pane.append(out);
         return pane;
     }
+    remind(ctx, pane, r.kind === 'long' ? 'rest-long' : 'rest-short');
     const line = (k, v) => {
         const p = el('p', 'rs-line');
         p.append(el('span', 'rs-k', k), ` ${v.join(', ')}`);
@@ -170,11 +203,10 @@ function restPane(ctx, r, no0, again) {
             after(ctx.play({ t: 'rest.long' }));
             return;
         }
-        const n = (hd === null || hd === void 0 ? void 0 : hd.n()) || 0;
-        const res = ctx.play({ t: 'rest.short', ...(n ? { hd: n } : {}) }, () => ctx.redraw());
+        const res = ctx.play({ t: 'rest.short', ...hd === null || hd === void 0 ? void 0 : hd.cmd() }, () => ctx.redraw());
         after(res);
         if ((_a = res.out) === null || _a === void 0 ? void 0 : _a.rested)
-            (_b = ctx.trayTotal) === null || _b === void 0 ? void 0 : _b.call(ctx, { total: res.out.rested.healed });
+            (_b = ctx.trayTotal) === null || _b === void 0 ? void 0 : _b.call(ctx, { total: res.out.rested.healed, apart: (res.out.gifts || []).map((g) => `${g.n}: ещё ${g.v}${g.temp ? ' временных' : ''}`) });
     });
     h.append(go);
     if (no) {

@@ -90,7 +90,7 @@ put('spell-bottle', [], {
         act('spell-bottle', 'Поймать заклинание', 'reaction', 'бутылка пуста, а в 60 футах существо накладывает заклинание: 3 круга и ниже — не действует и попадает в бутылку; 4 круга и выше — проверка Интеллекта Сл 10 + круг', { when: 'see-cast' }),
     ],
 });
-const gem = (id, max, dc, hit) => btn(id, 'held', 'Заклинание из самоцвета', 'action', `заклинание из самоцвета (${max ? `до ${max} круга` : 'заговор'}), если вы его знаете или оно есть в списке вашего класса: без компонентов, Сл ${dc}, атака +${hit}, и заклинание уходит из камня. Выше ваших ячеек — проверка заклинательной характеристики Сл 10 + круг. Вложить новое: настроившись, наложить его, держа пустой камень (не чаще раза до рассвета)`, { store: { min: max ? 1 : 0, max, check: true }, dc, hit });
+const gem = (id, max, dc, hit) => btn(id, 'held', 'Заклинание из самоцвета', 'action', `заклинание из самоцвета (${max ? `до ${max} круга` : 'заговор'}), если вы его знаете или оно есть в списке вашего класса: без компонентов, Сл ${dc}, атака +${hit}, и заклинание уходит из камня. Выше ваших ячеек — проверка заклинательной характеристики Сл 10 + круг. Вложить новое: настроившись, наложить его, держа пустой камень (не чаще раза до рассвета); ${max ? 'годится то, что накладывают действием или от минуты' : 'годится заговор, который накладывают действием'}`, { store: { min: max ? 1 : 0, max, check: true, long: true }, dc, hit });
 gem('spell-gem-obsidian', 0, 13, 5);
 gem('spell-gem-lapis-lazuli', 1, 13, 5);
 gem('spell-gem-quartz', 2, 13, 5);
@@ -204,7 +204,7 @@ put('oathbow', [], {
             },
         })],
 });
-put('dragon-wing-bow', [], {
+put('dragon-wing-bow', [{ k: 'ammo.none', if: 'with:dragon-wing-bow' }], {
     when: 'held',
     acts: [act('dragon-wing-bow', 'Дыхание в луке', 'free', 'какой драконий выдох в луке (решает находка): каждое попадание этим луком +1к6 урона этого вида. Без боеприпаса лук сам создаёт стрелу, она исчезает после выстрела', {
             eff: { dur: 'disp', mods: [{ k: 'dmg.dice.weapon', v: '1d6', t: ['acid', 'cold', 'fire', 'force', 'elec', 'necro', 'poi', 'psy', 'rad', 'snd'], if: 'with:dragon-wing-bow' }] },
@@ -358,7 +358,7 @@ text('сюжетная вещь или артефакт приключения: 
     'prismatic-well',
     'horned-ring', 'gravenhollow-compass-ring',
     'sekolahian-worshiping-statuette',
-    'devastation-orb-of-water', 'helm-of-the-scavenger', 'wheel-of-wind-and-water', 'wildspace-orrery',
+    'devastation-orb-of-water', 'wheel-of-wind-and-water', 'wildspace-orrery',
 ]);
 text('вещь чудовища (карги, мозгоеда): у героя её свойство не работает', [
     'hag-eye', 'soul-bag', 'shield-of-far-sight', 'mind-flayer-skull',
@@ -377,5 +377,5 @@ text('бытовое свойство без броска: хранит, чин�
     'bag-of-devouring', 'chest-of-preserving', 'lock-of-trickery', 'enduring-spellbook',
     'nolzurs-marvelous-pigments', 'pole-of-angling', 'keycharm', 'scribes-pen', 'wand-sheath', 'armblade', 'ersatz-eye',
     'prosthetic-limb', 'cast-off-armor', 'ruby-of-the-war-mage', 'ring-of-water-walking', 'charlatans-die', 'adamantine-weapon', 'silvered-weapon',
-    'ioun-stone-sustenance', 'psi-crystal',
+    'ioun-stone-sustenance',
 ]);

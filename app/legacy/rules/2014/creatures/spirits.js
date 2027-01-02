@@ -44,7 +44,7 @@ const REAPER = {
     note: NOTE,
 };
 function shadow(v) {
-    const name = { fury: 'Ярость', despair: 'Уныние', fear: 'Страх' }[v];
+    const name = { fury: 'Ярость', despair: 'Отчаяние', fear: 'Страх' }[v];
     const id = `shadow-spirit-${v}`;
     const out = {
         id, n: `Дух тени (${name})`, en: `Shadow Spirit (${v[0].toUpperCase() + v.slice(1)})`, book: 'tce', size: 'medium', type: 'monstrosity', align: 'none',

@@ -1,7 +1,7 @@
 // ЧАСТЬ «ЗАКЛИНАНИЯ 2 КРУГА, ПОСЛЕДНЯЯ ТРЕТЬ» (engine/ui/live/parts/spells2c.js, spells2c-mats.js, spells2c-rolls.js): таблица своих дел.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { knows, me, ready, testPart } from '../helpers/live-part.js';
+import { knows, rich, me, ready, testPart } from '../helpers/live-part.js';
 import { bardHero, channelHero, handsHero, lockHero, omenHero } from '../helpers/feature-heroes.js';
 import { rangerHero } from '../helpers/rangers.js';
 import { past, play, openAt } from '../helpers/live.js';
@@ -24,8 +24,8 @@ const cast = (/** @type {string} */ spell, /** @type {any} */ more = {}) => ({ t
 const gm = { opts: { comp: 'gm' } };
 /** На «Бое» им места нет, играют в правой шторке. @type {[string, () => any, any?][]} */
 const DRAWER = [
-  ['vortex-warp', sorc('vortex-warp')], ['magic-mouth', mage('magic-mouth'), gm], ['gift-of-gab', bard('gift-of-gab')], ['zone-of-truth', priest('zone-of-truth')], ['arcane-lock', mage('arcane-lock'), gm], ['augury', priest('augury'), gm],
-  ['continual-flame', priest('continual-flame'), gm], ['gentle-repose', priest('gentle-repose')], ['jims-glowing-coin', mage('jims-glowing-coin')], ['nystuls-magic-aura', mage('nystuls-magic-aura')], ['rope-trick', mage('rope-trick')],
+  ['vortex-warp', sorc('vortex-warp')], ['magic-mouth', mage('magic-mouth'), gm], ['gift-of-gab', rich(bard('gift-of-gab'))], ['zone-of-truth', priest('zone-of-truth')], ['arcane-lock', mage('arcane-lock'), gm], ['augury', priest('augury'), gm],
+  ['continual-flame', priest('continual-flame'), gm], ['gentle-repose', priest('gentle-repose')], ['jims-glowing-coin', rich(mage('jims-glowing-coin'))], ['nystuls-magic-aura', mage('nystuls-magic-aura')], ['rope-trick', mage('rope-trick')],
   ['warding-bond', priest('warding-bond'), gm], ['find-steed', paladin('find-steed'), { opts: { creature: 'warhorse', as: 'celestial' } }], ['immovable-object', mage('immovable-object'), gm],
 ];
 const alone = (/** @type {string} */ id) => !DRAWER.some((x) => x[0] === id) && !scenes.AFTER.includes(id);
@@ -34,7 +34,7 @@ testPart({
   name: 'заклинания 2 круга, часть 3', mats, jobs: 4,
   scenes: { HOLDS: scenes.HOLDS, WAYS: Object.fromEntries(Object.entries(scenes.WAYS).filter(([id]) => alone(id))) },
   casts: [
-    ['flock-of-familiars', mage('flock-of-familiars'), 2, { opts: { creature: 'owl', as: 'celestial' } }], ['magic-weapon', mage('magic-weapon'), 2, { opts: { uid: 'o1' } }], ['branding-smite', paladin('branding-smite'), 2],
+    ['flock-of-familiars', mage('flock-of-familiars'), 2, { opts: { creature: 'owl', creature2: 'same', creature3: 'same', as: 'celestial' } }], ['magic-weapon', mage('magic-weapon'), 2, { opts: { uid: 'o1' } }], ['branding-smite', paladin('branding-smite'), 2],
     ['wristpocket', sorc('wristpocket'), 2], ['ray-of-enfeeblement', warlock('ray-of-enfeeblement'), 3],
   ],
   uses: [

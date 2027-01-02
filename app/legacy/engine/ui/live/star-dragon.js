@@ -2,6 +2,7 @@
 // Исходник: engine/ui/live/star-dragon.js
 import { part, clamp, mix, rnd, inn, both } from './kit.js';
 import { times } from './parts/circle1-draw.js';
+import { starMesh } from './star-mesh.js';
 const FOOT = ([330, 200]), MOUTH = ([436, 96]), GAZE = .5, BOX = [16, 4, 488, 206];
 const BONES = { jaw: { p: [404, 86], t: [446, 140], r: 26, soft: .3 }, head: { p: [352, 84], t: [482, 78], r: 80, soft: .5 }, wing: { p: [246, 104], t: [40, 60], r: 110, soft: .9 } };
 export const STAR = { fire: '255, 150, 70', cold: '170, 220, 255', elec: '130, 170, 255', acid: '196, 240, 90', poi: '130, 214, 120', gold: '255, 214, 130', gem: '214, 160, 255' };
@@ -67,6 +68,17 @@ function net(i) {
     return (NET = { pts, w, cells, stars });
 }
 let pad;
+let mesh;
+export const WARM_DRAGON = [
+    wakeDragon,
+    () => { const i = wakeDragon(); if ((i === null || i === void 0 ? void 0 : i.complete) && i.naturalWidth)
+        net(i); },
+    () => { if (img && NET)
+        (mesh || (mesh = starMesh(img, NET.pts, NET.cells))).begin(); },
+    () => { }, () => { },
+    () => { if (mesh && NET)
+        mesh.draw(NET.pts, 500, 300, [[1, 1, 1, 1]], 24); },
+];
 export function starDragon(g, x, y, s, { rgb = STAR.fire, f = 1, a = 1, turn = 0, jaw = 0, head = 0, wing = 0, cut = false } = {}) {
     const i = wakeDragon();
     if (!(i === null || i === void 0 ? void 0 : i.complete) || !i.naturalWidth || a <= 0)
@@ -74,6 +86,16 @@ export function starDragon(g, x, y, s, { rgb = STAR.fire, f = 1, a = 1, turn = 0
     const { pts, w, cells } = net(i), dpr = Math.min(2, devicePixelRatio || 1), K = dpr * s, M = 34, W = Math.ceil((500 + M * 2) * K), H = Math.ceil((300 + M * 2) * K), bones = Object.values(BONES), bend = [-.42 * (1 - jaw), head, wing];
     const to = pts.map(([X, Y], n) => { let u = X, v = Y; bones.forEach(({ p }, j) => { const z = bend[j] * w[j][n]; if (Math.abs(z) < .002)
         return; const c = Math.cos(z), d = Math.sin(z), dx = u - p[0], dy = v - p[1]; u = p[0] + dx * c - dy * d; v = p[1] + dx * d + dy * c; }); return [(u + M) * K, (v + M) * K]; });
+    const put = (c, top, w, h, m) => g.drawImage(c, 0, top, w, h, -(FOOT[0] + M) * s - m / dpr, -(FOOT[1] + M) * s - m / dpr, w / dpr, h / dpr);
+    const into = (draw) => { g.save(); g.translate(x, y); g.rotate(turn * f); g.scale(f, 1); g.globalAlpha *= a; draw(); g.restore(); };
+    const ink = rgb.split(',').map((v) => Number(v) / 255), glow = cut ? 0 : 12 * dpr;
+    mesh || (mesh = starMesh(i, pts, cells));
+    const got = mesh.draw(to, W, H, ([[...ink, 1], cut ? [...ink, 1] : [1, 1, 1, .45]]), glow);
+    if (got) {
+        into(() => { if (glow)
+            put(got.canvas, H, got.gw, got.gh, got.pad); put(got.canvas, 0, W, H, 0); });
+        return;
+    }
     pad || (pad = document.createElement('canvas'));
     if (pad.width < W)
         pad.width = W;
@@ -100,15 +122,8 @@ export function starDragon(g, x, y, s, { rgb = STAR.fire, f = 1, a = 1, turn = 0
             c.restore();
         }
     }
-    g.save();
-    g.translate(x, y);
-    g.rotate(turn * f);
-    g.scale(f, 1);
-    g.globalAlpha *= a;
-    g.shadowColor = `rgb(${rgb})`;
-    g.shadowBlur = cut ? 0 : 12 * dpr;
-    g.drawImage(pad, 0, 0, W, H, -(FOOT[0] + M) * s, -(FOOT[1] + M) * s, W / K * s, H / K * s);
-    g.restore();
+    const old = pad;
+    into(() => { g.shadowColor = `rgb(${rgb})`; g.shadowBlur = glow; put(old, 0, W, H, 0); });
 }
 const spot = ([px, py], x, y, s, f = 1, turn = 0) => { const a = (px - FOOT[0]) * s, b = (py - FOOT[1]) * s, c = Math.cos(turn), d = Math.sin(turn); return [x + f * (a * c - b * d), y + a * d + b * c]; };
 export const maw = (x, y, s, f, turn, head = 0) => { const [px, py] = BONES.head.p, a = MOUTH[0] - px, b = MOUTH[1] - py, c = Math.cos(head), d = Math.sin(head); return spot([px + a * c - b * d, py + a * d + b * c], x, y, s, f, turn); };

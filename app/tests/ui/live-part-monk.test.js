@@ -14,10 +14,12 @@ import { BOOK, FORMS, GIFTS, LESS } from '../../engine/ui/live/parts/monk-rolls.
 const HAND = 'way-of-the-open-hand', SHADOW = 'way-of-shadow', DEATH = 'way-of-the-long-death', DRUNK = 'way-of-the-drunken-master', KENSEI = 'way-of-the-kensei';
 /** Плитка есть на «Бое», кубиков нет. @param {string} id @param {string} [sub] @param {any} [state] @param {any[]} [first] @returns {[string, import('../helpers/live.js').Play]} */
 const use = (id, sub = HAND, state = {}, first = []) => [id, ['tile.deed', () => monkHero(sub, { state }), 'fight', first, [{ t: 'use', act: id }]]];
+/** @type {[string, import('../helpers/live.js').Play][]} */
 const TILES = [
   use('stillness-of-mind', HAND, {}, [{ t: 'cond.on', id: 'frightened' }]), use('empty-body'), use('wholeness-of-body', HAND, { hp: { cur: 40, temp: 0 } }),
   use('shadow-cloak', SHADOW), use('elemental-attunement', 'way-of-the-four-elements'), use('hour-of-reaping', DEATH), use('agile-parry', KENSEI), use('kenseis-shot', KENSEI),
-  use('drunken-technique', DRUNK, {}, [{ t: 'use', act: 'flurry-of-blows' }]),
+  // «Техника пьяницы» включается сама вместе со Шквалом: сцена идёт на нажатой плитке Шквала
+  ['drunken-technique', ['tile.deed', () => monkHero(DRUNK), 'fight', [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'attack', with: 'unarmed', mode: 'hit' }], [{ t: 'use', act: 'flurry-of-blows' }]]],
 ];
 /** Этих плиток на «Бое» нет, их нажимают в правой шторке. @type {[string, string][]} */
 const PRESS = [['stunning-strike', HAND], ['quivering-palm', HAND], ['redirect-attack', DRUNK], ['step-of-the-wind-disengage', HAND], ['drunkards-luck', DRUNK]];

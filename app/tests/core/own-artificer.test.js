@@ -97,7 +97,8 @@ test('Хранящий предмет: сменить заклинание и в
   const res = (/** @type {any} */ h) => Object.entries(D(h).res).find(([, r]) => /** @type {any} */ (r).src?.id === 'spell-storing-item');
   let h = run(h0, { t: 'cast', spell: 'cure-wounds', via: 'res', opts: { self: true } });
   assert.equal(/** @type {any} */ (res(h))[1].used, 1);
-  h = run(h, { t: 'store.set', spell: 'enhance-ability', uid: 'i3' });
+  assert.equal(no(h, { t: 'store.set', spell: 'enhance-ability', uid: 'i3' })?.code, 'rest', 'из вещи уже накладывали: до отдыха не наполнить');
+  h = run(h, { t: 'rest.long' }, { t: 'store.set', spell: 'enhance-ability', uid: 'i3' });
   assert.deepEqual([res(h)?.[0], /** @type {any} */ (res(h))[1].used, h.state.store], ['enhance-ability', 0, { uid: 'i3' }]);
   const from = /** @type {any} */ (R.features.get('spell-storing-item')).f.choose[0].from.spells;
   const all = [...R.spells.values()].filter((/** @type {any} */ s) => from.lvl.includes(s.lvl) && s.time === from.time && s.lists?.includes('artificer'));

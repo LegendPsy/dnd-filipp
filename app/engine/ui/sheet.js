@@ -2,6 +2,7 @@
 // Экран ничего не считает сам: лист даёт ядро (derive), шаги игры идут через ядро (play).
 // Вкладки внизу; на планшете и компьютере лист лежит страницами (wide.js).
 
+import { remindRoll } from './remind.js';
 import { skinClass } from './skin.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
@@ -42,13 +43,14 @@ import { turnOver } from './turn-over.js';
 import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
-import { mountLive } from './live/live.js';
+import { mountLive, soaked } from './live/live.js';
 import { makeUnfinished } from '../store/unfinished.js';
 import { warmPics } from '../body/gl/pics.js';
 import { bleeds, mountPanelLive } from './live/panel.js';
 import { addedTo, rider } from './live/deed.js';
 import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
+import { mountPrepare } from './live/prepare.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { learnKin } from './live/item-kin.js';
@@ -107,6 +109,7 @@ import { covered } from './covers.js';
  * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
  * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<string>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
+ * @property {() => boolean} [partyWhole]  запасы партии хранят вещь целиком, с описанием и зарядами
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
  * @property {boolean} [coins]  нижние вкладки монетками (Персонаж ↔ Отыгрыш, Предметы ↔ Экипировка); false — все сразу
@@ -219,7 +222,8 @@ export function mountSheet(root, opts) {
       usedCard = false;
     },
     boost: {
-      model: (spec) => boostModel(rules, spec), apply: (spec, change, kept) => redoRoll(spec, change, kept),
+      // что уже стоит переключателем на карточке заклинания (card), окно броска второй раз не показывает
+      model: (spec) => { const m = boostModel(rules, spec); return m?.items ? { ...m, items: m.items.filter((/** @type {any} */ x) => !x.card) } : m; }, apply: (spec, change, kept) => redoRoll(spec, change, kept),
       // «Можно ещё к этому броску» (кубики легли, лоток открыт): шаг ядра; итог лоток пересчитает сам (again)
       // это новый кубик (переброс, Везунчик): он летит заново, кубики до «Назад» здесь не при чём
       play: (cmd) => {
@@ -272,7 +276,7 @@ export function mountSheet(root, opts) {
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
   /** Лист нового героя оживает («Герой готов»): перерисовать его посреди сцены значит показать всё разом. */
   const borning = () => app.dataset.live === born.id;
-  const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet }));
+  const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet, after: (/** @type {HTMLElement} */ box, /** @type {any} */ e) => remindRoll(ctx, box, e) }));
   // Окно бросков и сцена кубиков готовятся заранее, в свободные минуты после показа листа, по шагу
   // за раз. Раньше всё это (программы видеокарты, картинка цифр, память холста во весь экран) делалось в миг первого
   // нажатия на бросок: первый бросок запинался на десятые доли секунды. Игрок нажал раньше — бросок идёт как шёл.
@@ -764,6 +768,7 @@ export function mountSheet(root, opts) {
     keep();
   };
   ctx.partyGive = () => party.give();
+  ctx.partyWhole = () => !!party.party?.whole;
   ctx.partyMates = () => party.mates();
   ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);
   // правая шторка «Умения и магия» (magic2.js): свайп влево; строится при первой надобности
@@ -818,6 +823,8 @@ export function mountSheet(root, opts) {
   const live = mountLive(app, { free, rules, effects: EFFECTS });
   // действует и кончилось: материал внутри плитки (live/glass.js)
   const glass = mountGlass(app);
+  // рисунки эффектов этого героя собираются заранее, пока лист просто открыт (live/prepare.js)
+  const prepare = mountPrepare(app, free);
   // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
   const panelLive = mountPanelLive(app, {
     rules, wide: () => !!wide(),
@@ -826,7 +833,7 @@ export function mountSheet(root, opts) {
     // у события большой эффект на самом листе (призвали, вылечились). Шторка стоит: своя плитка отвечает сразу ('both'), а
     // лист сыграет, когда шторку закроют. Лист переворачивается или шторка стоит рядом с ним — играет только он ('sheet')
     big: (a, b, cmd, host) => {
-      const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
+      const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd, ...soaked(cmd, rules)], app, rules }));
       // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
       // хиты дало дело со своим рисунком: играет он в своей плитке, а не общее «прибавилось» у сердца
       const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
@@ -848,6 +855,7 @@ export function mountSheet(root, opts) {
   function draw() {
     sheet = derive(j.hero, rules);
     glass.take(j.hero);
+    prepare(j.hero, sheet);
     if (hush) { late = true; return; }
     late = false;
     const look = sheet.look?.key || '';

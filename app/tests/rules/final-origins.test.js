@@ -149,6 +149,7 @@ test('Шеф-повар: угощений по бонусу мастерства
   assert.equal(r.state.hp.temp, 3);
   r = run(r, [use('chef-treat', { self: true }), use('chef-treat', { self: true })]);
   assert.ok(!on(r, 'chef-treats'), 'кончились');
+  h.state.rest = { k: 'short', hd: 1 };
   assert.equal(run(h, [use('chef-meal', { self: true })], [7]).state.hp.cur, 12);
 });
 

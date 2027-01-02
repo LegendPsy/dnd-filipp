@@ -10,10 +10,13 @@
 // «Отменить» ничего из этого не играет, у него свой эффект.
 
 import { can, playing } from './kit.js';
-import { warmPuffs } from '../roll-fx/tex.js';
 
-/** Реакция, что приняла удар временными хитами («Гробница Левистуса»): своей командой её не нажимают, её берут в окне урона, а сцена у неё та же. @param {any} cmd @param {any} rules */
-const soaked = (cmd, rules) => (cmd.t === 'hp.damage' && cmd.dodge && rules.acts.get(cmd.by)?.a?.hook === 'soak-dmg' ? [{ t: 'use', act: cmd.by, soak: true }] : []);
+/** Реакция, которую берут в окне урона, а не своей командой: приняла удар временными хитами («Гробница Левистуса») или сняла его
+ * неуязвимостью («Первородный страж»). Ядро применяет её как обычное умение, и сцена у неё та же. @param {any} cmd @param {any} rules */
+export const soaked = (cmd, rules) => {
+  const a = cmd.t === 'hp.damage' && cmd.dodge && rules.acts.get(cmd.by)?.a;
+  return a?.eff && ['soak-dmg', 'void-dmg'].includes(a.hook) ? [{ t: 'use', act: cmd.by, soak: true }] : [];
+};
 
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
@@ -56,9 +59,6 @@ export function mountLive(app, { free, rules, effects }) {
     const n = /** @type {Element} */ (e.target), d = /** @type {HTMLElement | null | undefined} */ (n.closest?.('.sheet-pane .ft-card'))?.dataset;
     if (d) tap = d.act || d.spell || d.atk || ''; else if (!n.closest?.('.drawer-layer, .app-notice')) tap = '';
   }, true);
-  // готовить заранее только в тишине: посреди эффекта это запинка
-  const puffs = () => { if (app.dataset.live) setTimeout(puffs, 500); else warmPuffs(); };
-  if (can()) setTimeout(puffs, 1500);
   /** Ждёт, пока закроются окна. @type {Wait | null} */
   let wait = /** @type {Wait | null} */ (null);
 

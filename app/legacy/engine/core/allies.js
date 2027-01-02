@@ -2,6 +2,7 @@
 // Исходник: engine/core/allies.js
 import * as D from '../format/dict.js';
 import { Ctx, Refuse, actRec } from './ctx.js';
+import { payWith } from './slots.js';
 export function alliesOf(st) {
     return st.allies || [];
 }
@@ -220,7 +221,6 @@ export function allyOffers(hero, id, rules, castFn, useFn) {
     const down = !!a.hp && a.hp.cur <= 0;
     const on = new Set(myEffOn(st, rules, id).map((x) => x.id));
     const conds = a.cond || [];
-    const free = (min) => sh.slots.filter((s) => s.lvl >= min && s.left > 0).map((s) => s.lvl);
     const list = [];
     const dry = (fn) => {
         const c = new Ctx(hero, rules, { src: () => 0 });
@@ -274,12 +274,10 @@ export function allyOffers(hero, id, rules, castFn, useFn) {
         if (rec.heal)
             o.heal = rec.heal;
         const cmd = { t: 'cast', spell: rec.id, opts: { ally: id } };
-        if (rec.lvl > 0) {
-            const sl = free(rec.lvl);
-            o.slots = sl;
-            if (sl.length)
-                cmd.slot = sl[0];
-        }
+        const pay = payWith(sh, rules, rec);
+        if (pay.slots)
+            o.slots = pay.slots;
+        Object.assign(cmd, pay.cmd);
         judge(o, dry((c) => castFn(c, cmd)));
         o.cmd = cmd;
         list.push(o);

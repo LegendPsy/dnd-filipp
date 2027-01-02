@@ -312,7 +312,7 @@ test('второй класс: сначала «Чей уровень?», чег
   await openLevel(page);
   await page.locator('.lv-link', { hasText: 'в другом классе' }).click();
   assert.equal((await levelAt(page)).title, 'Чей 6 уровень?');
-  assert.match(await page.locator('.lv-page').innerText(), /Дальше в своём[\s\S]*Чародей[\s\S]*Начать новый[\s\S]*Пока нельзя[\s\S]*Не хватает характеристик/);
+  assert.match(await page.locator('.lv-page').innerText(), /Ваш класс[\s\S]*Чародей\s*5 → 6 уровень[\s\S]*Начать новый[\s\S]*Колдун[\s\S]*Пока нельзя[\s\S]*Волшебник\s*Интеллект 13, у вас 11/);
   await page.locator('.lv-page [data-id="warlock"]').click();
   await go(page);
   assert.match(await page.locator('.step-h-s').innerText(), /Колдун: 1 уровень класса/);

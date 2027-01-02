@@ -14,7 +14,7 @@ export function heroLine(hero) {
     for (const l of lv)
         by.set(l === null || l === void 0 ? void 0 : l.cls, (by.get(l === null || l === void 0 ? void 0 : l.cls) || 0) + 1);
     const name = (c) => (CLASS_N)[c] || c;
-    const cls = by.size === 1 ? name([...by.keys()][0]) : [...by].map(([c, n]) => `${name(c)} ${n}`).join(', ');
+    const cls = by.size === 1 ? name([...by.keys()][0]) : [...by].map(([c, n]) => `${name(c)}\u00a0${n}`).join(', ');
     return `${lv.length} уровень · ${cls}`;
 }
 export function mainClass(hero) {

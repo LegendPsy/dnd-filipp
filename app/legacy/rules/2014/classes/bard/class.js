@@ -69,7 +69,7 @@ export const bard = {
         { id: 'jack-of-all-trades', n: 'Мастер на все руки', en: 'Jack of All Trades', mods: [{ k: 'check.half' }] },
         {
             id: 'song-of-rest', n: 'Песнь отдыха', en: 'Song of Rest',
-            acts: [{ id: 'song-of-rest', n: 'Песнь отдыха', cost: 'free', when: 'rest-short', tgt: { n: 1, self: true }, heal: '1d(col.song)', note: 'вам и каждому, кто в конце короткого отдыха восстановил хиты костями хитов и слышал вас' }],
+            acts: [{ id: 'song-of-rest', n: 'Песнь отдыха', cost: 'free', when: 'rest-short', restHd: true, auto: true, tgt: { n: 1, self: true }, heal: '1d(col.song)', note: 'вам и каждому, кто в конце короткого отдыха восстановил хиты костями хитов и слышал вас' }],
         },
         {
             id: 'magical-inspiration', n: 'Магическое вдохновение', en: 'Magical Inspiration', book: 'tce', opt: 'tce',

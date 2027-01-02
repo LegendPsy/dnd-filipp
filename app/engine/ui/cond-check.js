@@ -6,6 +6,7 @@
 //     её молча не применяет), что идёт вместе с ним, что оно приостановит, что держится от другого состояния.
 
 import { CONDITIONS } from '../format/dict.js';
+import { condsText } from '../core/when.js';
 import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
 
@@ -56,6 +57,17 @@ export function condCheck(hero, rules, ids, d) {
   for (const id of ids) {
     if (!d.on.has(id) || skip.has(id)) continue;
     const fresh = !had.has(id);
+    // защита с условием, которое знает игрок («Защита природы»: фея и элементаль не очаруют и не испугают). Говорится первым
+    if (fresh) {
+      /** @type {Map<string, {w: string, src: any[]}>} */
+      const by = new Map();
+      for (const h of s1.hints || []) {
+        if (h.k !== `cimm.${id}` || !h.ask?.length) continue;
+        const w = condsText(h.ask).join(', ');
+        by.set(w, { w, src: [...(by.get(w)?.src || []), h.src] });
+      }
+      for (const x of by.values()) note(id).lines.push({ t: `Не включайте, если его накладывает ${x.w.replace(/^(цель — |против: )/, '')}: от этого у вас защита.`, src: x.src });
+    }
     // спасбросок против состояния: преимущество или помеха (Наследие фей, Стойкость дворфов, Аура…)
     if (fresh) {
       const words = VS[id] || [id];

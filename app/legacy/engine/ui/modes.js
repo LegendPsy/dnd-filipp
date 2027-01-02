@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/modes.js
 import { el, btn } from './tabs/parts.js';
+import { fitWord } from './fit-words.js';
 export function modeSwitch(parts, now, set, o) {
     const { wrap, row, bs, place } = groove(parts, o, (p) => {
         const next = cur === p.v ? (o.off ? undefined : cur) : p.v;
@@ -98,11 +99,16 @@ function groove(parts, o, tap) {
         fitOn(row, bs, want, cols);
     return { wrap, row, bs, place };
 }
+function wordIn(b, cut) {
+    const n = (b.querySelector('.mode-sw-n'));
+    if (n && !n.firstElementChild)
+        fitWord(n, cut);
+}
 function fitOn(row, bs, want, cols) {
     const wide = (b) => b.scrollWidth > b.clientWidth + 1, over = () => bs.some(wide);
-    let was = 0;
-    new ResizeObserver(() => {
-        const w = row.clientWidth;
+    let was = '';
+    const size = new ResizeObserver(() => {
+        const w = row.clientWidth && `${row.clientWidth} ${getComputedStyle(row).getPropertyValue('--safe-x-half')}`;
         if (!w || w === was)
             return;
         was = w;
@@ -111,8 +117,10 @@ function fitOn(row, bs, want, cols) {
                 continue;
             cols(n);
             row.classList.remove('is-tight');
-            for (const b of bs)
+            for (const b of bs) {
                 b.classList.remove('is-long');
+                wordIn(b, () => false);
+            }
             if (!over())
                 return;
             row.classList.add('is-tight');
@@ -120,8 +128,14 @@ function fitOn(row, bs, want, cols) {
                 b.classList.toggle('is-long', wide(b));
             if (!over())
                 return;
+            for (const b of bs)
+                wordIn(b, () => wide(b));
+            if (!over())
+                return;
         }
-    }).observe(row);
+    });
+    size.observe(row);
+    size.observe(bs[0]);
 }
 const SHOW = new WeakMap();
 export const modeShow = (sw, v) => { var _a; return (_a = SHOW.get(sw)) === null || _a === void 0 ? void 0 : _a(v); };

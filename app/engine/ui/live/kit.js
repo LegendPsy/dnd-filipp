@@ -8,6 +8,7 @@
 
 import { el } from '../tabs/parts.js';
 import { settle } from '../picks.js';
+import { refit } from '../fit-words.js';
 import { wholeWords } from '../place.js';
 import { kick } from './glass.js';
 
@@ -276,7 +277,7 @@ export function holdParts(app, was, q) {
     if (!old || old === n || faceOf(old) === faceOf(n)) return;
     // подписи в лотке и на плитках листа подбирают по месту, а подбирали их, пока на плитке стояло прежнее: turn() подбирает ещё раз
     /** @type {Held} */
-    const x = { key, n, get old() { return x.n; }, from: old, on: false, keep: [...old.childNodes], look: old.className, mine: [], cls: '', turn() { if (x.on) return; x.on = true; kick(); x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; const box = /** @type {HTMLElement | null} */ (x.n.closest('.pk-tray, .is-roomy') || x.n.querySelector('.nw-groups')); if (box) settle(box); else if (x.n.matches('.ft-card') && x.n.closest('.sheet-pane')) wholeWords(x.n); } };
+    const x = { key, n, get old() { return x.n; }, from: old, on: false, keep: [...old.childNodes], look: old.className, mine: [], cls: '', turn() { if (x.on) return; x.on = true; kick(); x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; const box = /** @type {HTMLElement | null} */ (x.n.closest('.pk-tray, .is-roomy') || x.n.querySelector('.nw-groups')); if (box) settle(box); else if (x.n.matches('.ft-card') && x.n.closest('.sheet-pane')) wholeWords(x.n); else if (x.n.matches('.foot-b, .num-t')) refit(x.n); } };
     dress(x, n);
     list.push(x);
   });

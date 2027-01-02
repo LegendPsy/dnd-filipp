@@ -17,7 +17,7 @@ function plus(v) {
 }
 const SAID_IF = /^!?(vs|target|near):(?!1$)/;
 function ifWords(cond) {
-    const said = String(cond || '').split('&').map((x) => x.trim()).filter((x) => SAID_IF.test(x))
+    const said = String(cond || '').split('&').map((x) => x.trim()).filter((x) => SAID_IF.test(x) && x !== 'vs:opportunity')
         .map((x) => condText(x).replace(/\s*\([^)]*\)$/, '').replace(/^против: (?=вы )/, 'когда '));
     return said.length ? ` (${said.join(', ')})` : '';
 }
@@ -64,7 +64,7 @@ function sheetWords(m) {
     if (k === 'ac')
         return `${v} к КД`;
     if (k === 'dis.attacked')
-        return 'атаки по вам с помехой';
+        return /vs:opportunity/.test(String(m.if)) ? 'провоцированные атаки по вам с помехой' : 'атаки по вам с помехой';
     if (k === 'adv.attacked')
         return 'атаки по вам с преимуществом';
     if (k === 'noadv.attacked')
@@ -115,8 +115,10 @@ function guards(mods) {
                 by.set(c, [...(by.get(c) || []), n]);
             }
         }
-        for (const [c, list] of by)
-            out.push(`${word}: ${list.join(', ')}${c}`);
+        for (const [c, list] of by) {
+            const not = Object.values(DAMAGE).map((n) => String(n).toLowerCase()).filter((n) => !list.includes(n));
+            out.push(`${word}: ${list.length > 6 && not.length < 4 ? `любой урон, кроме: ${not.join(', ')}` : list.join(', ')}${c}`);
+        }
     }
     return out;
 }

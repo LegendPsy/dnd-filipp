@@ -22,7 +22,7 @@
 // Итог: таблица в консоли, для каждого отличающегося кадра — картинка
 // «было | стало | разница (усилена)» в папке отчёта, и общий лист было/стало.
 // Код возврата 1, если хоть один кадр отличается сильнее, чем --allow.
-import { chromium } from 'playwright';
+import { launchClosed } from './closed-browser.js';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -50,7 +50,7 @@ const SCENES = [
   { id: 'panel', power: 5, at: 'panel' },
 ].slice(0, args.quick ? 1 : 2);
 
-const browser = await chromium.launch();
+const browser = await launchClosed();
 let code = 0;
 try {
   const outNew = args.out ?? 'tests/out/frames/new';

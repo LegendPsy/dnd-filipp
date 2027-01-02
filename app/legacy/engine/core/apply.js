@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/apply.js
+import { ammoPick } from './ammo.js';
 import { checkCommand } from '../format/messages.js';
 import { checkHero } from '../format/hero.js';
 import { makeRules } from '../format/check.js';
@@ -12,6 +13,7 @@ import * as spend from './spend.js';
 import * as time from './time.js';
 import * as act from './actions.js';
 import { vesselLook } from './vessel.js';
+import { itemOffTidy } from './item-off.js';
 import * as souls from './souls.js';
 import { drakeName } from './drake.js';
 import * as artificer from './artificer.js';
@@ -48,7 +50,9 @@ function rollCheck(c, cmd) {
         c.out.roll = e.id;
         return;
     }
-    const e = c.d20({ kind: 'check', ab: cmd.ab }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
+    if (cmd.tool !== undefined && !sh.prof.tools.includes(cmd.tool))
+        c.no('bad', 'Этим инструментом герой не владеет: бросьте обычную проверку характеристики');
+    const e = c.d20({ kind: 'check', ab: cmd.ab, ...(cmd.tool ? { tool: cmd.tool } : {}) }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
     c.out.roll = e.id;
 }
 function rollSave(c, cmd) {
@@ -70,7 +74,8 @@ function rollInit(c, cmd) {
     const e = c.d20({ kind: 'init' }, { adv, advBy: advByOf(cmd, adv), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
     if (c.st.turn)
         c.st.turn = { ...c.st.turn, init: e.total };
-    time.recharge(c, ['init']);
+    if (!c.st.turn)
+        time.recharge(c, ['init']);
     c.out.roll = e.id;
 }
 function rollFree(c, cmd) {
@@ -268,6 +273,7 @@ const RUN = {
     'item.off': things.itemOff,
     'item.ready': things.itemReady,
     'item.pick': things.itemPick,
+    'ammo.pick': ammoPick,
     'item.attune': things.itemAttune,
     'item.study': things.itemStudy,
     'item.write': things.itemWrite,
@@ -394,6 +400,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
         life.concTidy(c);
         life.wakeTidy(c, cmd);
         foes.foesTidy(c, hero.state);
+        itemOffTidy(c, hero, life.endAct);
         things.itemResTidy(c, hero);
         artificer.seatTidy(c, life.endAct);
     }

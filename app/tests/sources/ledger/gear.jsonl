@@ -58,10 +58,10 @@
 {"k":"item:abacus","b":"phb","p":150,"ok":"7e66d03058","m":"ЕЧУТР"}
 {"k":"item:alchemists-fire","b":"phb","p":148,"ok":"ac434e1bbf","m":"ЕЧУТР"}
 {"k":"item:block-and-tackle","b":"phb","p":151,"ok":"24b514cee0","m":"ЕЧУТР"}
-{"k":"item:bolt","b":"phb","p":150,"ok":"b14e6bf95e","m":"ЕЧУТР"}
-{"k":"item:blowgun-needle","b":"phb","p":150,"ok":"30272d02f8","m":"ЕЧУТР"}
-{"k":"item:sling-bullet","b":"phb","p":150,"ok":"f9ecaabbf9","m":"ЕЧУТР"}
-{"k":"item:arrow","b":"phb","p":150,"ok":"57edb5c157","m":"ЕЧУТР"}
+{"k":"item:bolt","b":"phb","p":150,"ok":"2e802f2c2a","m":"ЕЧУТР"}
+{"k":"item:blowgun-needle","b":"phb","p":150,"ok":"3c48d7a543","m":"ЕЧУТР"}
+{"k":"item:sling-bullet","b":"phb","p":150,"ok":"53af5d5aaf","m":"ЕЧУТР"}
+{"k":"item:arrow","b":"phb","p":150,"ok":"13de0bc46a","m":"ЕЧУТР"}
 {"k":"item:barrel","b":"phb","p":153,"ok":"cde9e29d41","m":"ЕЧУТР"}
 {"k":"item:paper","b":"phb","p":150,"ok":"855ff94685","m":"ЕЧУТР"}
 {"k":"item:waterskin","b":"phb","p":153,"ok":"28dddf7c27","m":"ЕЧУТР"}
@@ -227,8 +227,8 @@
 {"k":"item:basic-fishing-equipment","b":"aag","p":21,"ok":"3cd0889dab","m":"ЕЧУТР"}
 {"k":"item:bit-and-bridle","b":"phb","p":157,"ok":"f8fc2aa58d","m":"ЕЧУТР"}
 {"k":"item:bizas-breath","b":"jttrc","p":70,"ok":"ad6aef8b05","m":"ЕЧУТР"}
-{"k":"item:black-ghost-orchid-seed","b":"jttrc","p":212,"ok":"5eff328393","m":"ЕЧУТР"}
-{"k":"item:black-sap","b":"egw","p":152,"s":["в книге концентрация"],"w":["кости 2d4 только словами","состояние poisoned только словами","спасбросок con не в данных"],"ok":"1ce8d81dbc","m":"ЕЧУТР"}
+{"k":"item:black-ghost-orchid-seed","b":"jttrc","p":212,"ok":"e38a166c6c","m":"ЕЧУТР"}
+{"k":"item:black-sap","b":"egw","p":152,"s":["в книге концентрация"],"w":["кости 2d4 только словами","состояние poisoned только словами","спасбросок con не в данных"],"ok":"e580937fbb","m":"ЕЧУТР"}
 {"k":"item:blasting-powder","b":"egw","p":225,"w":["кости 1d6 только словами","кости 10d6 только словами"],"ok":"374964f1f2","m":"ЕЧУТР"}
 {"k":"item:blight-ichor","b":"egw","p":152,"s":["нечувствительность к frightened из книги нет"],"w":["кости 1d6 только словами","состояние poisoned только словами","состояние frightened только словами","спасбросок con не в данных"],"ok":"43dcb6f4f0","m":"ЕЧУТР"}
 {"k":"item:blood-of-the-lycanthrope","b":"imr","p":93,"s":["состояние incapacitated из книги нет"],"ok":"e5cd66c089","m":"ЕЧУТР"}
@@ -245,7 +245,7 @@
 {"k":"item:dreamlily","b":"erlw","p":244,"ok":"7ee9a4b553","m":"ЕЧУТР"}
 {"k":"item:drow-poison","b":"dmg","p":258,"w":["состояние unconscious только словами"],"ok":"361a9a08ae","m":"ЕЧУТР"}
 {"k":"item:dust-of-the-mummy","b":"imr","p":93,"w":["кости 3d6 только словами"],"ok":"afbdb4c349","m":"ЕЧУТР"}
-{"k":"item:dynamite-stick","b":"dmg","p":268,"s":["кости 4d6 есть в описании, в книге нет","кости 5d6 есть в описании, в книге нет","кости 6d6 есть в описании, в книге нет","кости 7d6 есть в описании, в книге нет"],"w":["кости 1d6 только словами","кости 10d6 только словами"],"ok":"6f91f11513","m":"ЕЧУТР"}
+{"k":"item:dynamite-stick","b":"dmg","p":268,"s":["кости 4d6 есть в описании, в книге нет","кости 5d6 есть в описании, в книге нет","кости 6d6 есть в описании, в книге нет","кости 7d6 есть в описании, в книге нет"],"w":["кости 1d6 только словами","кости 10d6 только словами"],"ok":"5c607fc630","m":"ЕЧУТР"}
 {"k":"item:enchanted-three-dragon-ante-set","b":"llk","p":15,"ok":"9c66c0fa91","m":"ЕЧУТР"}
 {"k":"item:essence-of-ether","b":"dmg","p":258,"ok":"2511e8bf95","m":"ЕЧУТР"}
 {"k":"item:exotic-saddle","b":"phb","p":157,"ok":"96d01d1e03","m":"ЕЧУТР"}
@@ -557,10 +557,10 @@
 {"k":"item:trinket-98","b":"phb","p":160,"pair":0,"ok":"d4335eacf8","m":"ЕЧУТР"}
 {"k":"item:trinket-99","b":"phb","p":160,"pair":0,"ok":"e4b2e38e78","m":"ЕЧУТР"}
 {"k":"item:trinket-100","b":"phb","p":160,"pair":0,"ok":"1d6dbeb561","m":"ЕЧУТР"}
-{"k":"item:adamantine-ammunition","b":"xge","p":78,"ok":"f2c3abb932","m":"ЕЧУТР"}
+{"k":"item:adamantine-ammunition","b":"xge","p":78,"ok":"682d6a5d16","m":"ЕЧУТР"}
 {"k":"item:adamantine-weapon","b":"xge","p":78,"ok":"fcf8c2e73a","m":"ЕЧУТР"}
 {"k":"item:barding","b":"phb","p":157,"ok":"d53f4c2088","m":"ЕЧУТР"}
-{"k":"item:silvered-ammunition","b":"phb","p":148,"ok":"2c42271665","m":"ЕЧУТР"}
+{"k":"item:silvered-ammunition","b":"phb","p":148,"ok":"500d08f8a6","m":"ЕЧУТР"}
 {"k":"item:silvered-weapon","b":"phb","p":148,"ok":"a7beef5495","m":"ЕЧУТР"}
 {"k":"item:advg-gem-50","b":"adv-g","pair":0,"ok":"bd7797b8a6","m":"ЕЧУТР"}
 {"k":"item:advg-gem-100","b":"adv-g","pair":0,"ok":"f4df8b4cd0","m":"ЕЧУТР"}
@@ -754,7 +754,7 @@
 {"k":"item:advg-trinket-50","b":"adv-g","pair":0,"ok":"b52e901918","m":"ЕЧУТР"}
 {"k":"item:pistol","b":"dmg","p":268,"ok":"b7ff8094d0","m":"ЕЧУТР"}
 {"k":"item:musket","b":"dmg","p":268,"ok":"634137cb63","m":"ЕЧУТР"}
-{"k":"item:firearm-bullet","b":"dmg","p":268,"ok":"909bf4b30e","m":"ЕЧУТР"}
+{"k":"item:firearm-bullet","b":"dmg","p":268,"ok":"6a11fceb87","m":"ЕЧУТР"}
 {"k":"item:automatic-pistol","b":"dmg","p":268,"ok":"bb79155b24","m":"ЕЧУТР"}
 {"k":"item:revolver","b":"dmg","p":268,"ok":"31b4d0958c","m":"ЕЧУТР"}
 {"k":"item:hunting-rifle","b":"dmg","p":268,"ok":"c1762e21c0","m":"ЕЧУТР"}

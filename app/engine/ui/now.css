@@ -50,6 +50,8 @@ html:root body :is(.rs .part-h, .rp-cap) > .i-b { flex: none; display: inline-fl
 /* строка выбора на день: подпись, под ней слева плитка выбранного, справа что сделать; колонки те же, что у плиток отдыха */
 .rest-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 4px var(--nw-gap); margin-top: 10px; }
 .rest-pick > .nw-b { width: 100%; }
+/* заклинания на день у двух классов: плитка на класс */
+.rp-many { display: grid; gap: 5px; }
 .rp-cap { grid-column: 1 / -1; margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .rp-cap > :is(b, .rp-own) { font: 600 14.5px/1.3 var(--f-text); color: var(--c-ink); margin-right: 4px; }
 .rp-when { font: 400 12.5px/1.3 var(--f-text); color: var(--c-ink-soft); padding-left: 4px; }

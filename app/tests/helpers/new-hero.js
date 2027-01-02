@@ -82,3 +82,33 @@ export function grownHero(L, sub, n) {
   }
   return h;
 }
+
+/** Прошлые герои нескольких классов: следующий растёт из них. @type {Map<string, any>} */
+const mixed = new Map();
+
+/**
+ * Герой нескольких классов: уровни по порядку, каждый взят ответами на вопросы окна уровня, как у игрока.
+ * mixHero(L, [['champion', 2], ['school-of-evocation', 3]]) — воин 2, потом волшебник 3. Второй класс мастер разрешил,
+ * характеристики по умолчанию все 15: требования второго класса не мешают проверке.
+ * @param {any} L leveler(rules) @param {[string, number][]} plan подкласс и сколько уровней подряд
+ * @param {{opt?: Record<string, boolean>, base?: Record<string, number>}} [o] правила мастера и характеристики
+ * @returns {any}
+ */
+export function mixHero(L, plan, o = {}) {
+  const key = JSON.stringify([plan, o]);
+  if (!mixed.has(key)) {
+    const [id, n] = plan[plan.length - 1];
+    const sub = C.rules.subclasses.get(id);
+    if (plan.length === 1 && n === 1) {
+      const h = newHero(sub.cls, { sub: id, house: { opt: { multi: true, ...o.opt } } });
+      mixed.set(key, { ...h, build: { ...h.build, gen: 'manual', base: { str: 15, dex: 15, con: 15, int: 15, wis: 15, cha: 15, ...o.base } } });
+    } else {
+      const h = mixHero(L, n > 1 ? [...plan.slice(0, -1), [id, n - 1]] : plan.slice(0, -1), o);
+      const next = nextLevel(L, h, sub);
+      const r = next.entry ? apply(h, { t: 'level.up', entry: next.entry }, C.rules, {}) : { no: { n: next.no } };
+      if (r.no) throw new Error(`${key}, ${h.build.lv.length + 1} уровень: ${r.no.n}`);
+      mixed.set(key, /** @type {any} */ (r).hero);
+    }
+  }
+  return structuredClone(mixed.get(key));
+}

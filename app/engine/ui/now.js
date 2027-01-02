@@ -16,6 +16,7 @@ import { spellTexts } from '../../texts/ru/spells/index.js';
 import { actText } from '../../texts/ru/describe.js';
 import { markedBy } from '../core/foes.js';
 import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
+import { entryOf } from '../core/whose.js';
 import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
 import { el, say, sayMarked } from './tabs/parts.js';
 import { softBtn } from './kit.js';
@@ -34,6 +35,7 @@ import { partHead } from './heads.js';
 import { markPlace } from './place.js';
 import { hideRow } from './party-mates.js';
 import { actKey } from '../core/see.js';
+import { standCost } from '../core/life.js';
 
 /**
  * @typedef {{key: string, grp: 'hold'|'good'|'them'|'bad', n: string, ic: string, ref?: string, gist: string, left: string,
@@ -87,11 +89,25 @@ function giveWords(ctx, a, rec) {
   };
   const note = rec?.note || '';
   const more = effSays(eff, { way: a.opts?.way, val }).filter((w) => !saidIn(w, note)).join('; ');
-  return [note, more].filter(Boolean).map((t) => cap(t)).join('. ').replace(/([.!?…])\. /g, '$1 ');
+  // чужие прибавки, которые живут, пока это действует (if: act:rage): дар тотема у Ярости, у каждого своё имя (ОЩ-73)
+  /** @type {Map<string, {n: string, mods: any[], say: string[]}>} */
+  const kin = new Map();
+  for (const e of [...(ctx.sheet.changes?.all || []), ...(ctx.sheet.changes?.hints || [])]) {
+    if (!e.src?.n || e.src.id === a.id || !String(e.if || '').split(' & ').some((w) => w.startsWith('act:') && w.slice(4).split('|').includes(a.id))) continue;
+    /** @type {{n: string, mods: any[], say: string[]}} */
+    const x = kin.get(e.src.n) || { n: e.src.n, mods: [], say: [] };
+    if (e.k === 'say.now') x.say.push(e.v);
+    else if (!e.k.startsWith('say.')) x.mods.push({ k: e.k, v: typeof e.v === 'number' ? e.v : ctx.sheet.valueOf(e) ?? e.v, if: e.if });
+    kin.set(e.src.n, x);
+  }
+  const gifts = [...kin.values()].map((x) => ({ n: x.n, t: [...effSays({ mods: x.mods }), ...x.say].filter((w) => !saidIn(w, note)).join('; ') })).filter((x) => x.t).map((x) => `${x.n}: ${x.t}`);
+  return [note, more, ...gifts].filter(Boolean).map((t) => cap(t)).join('. ').replace(/([.!?…])\. /g, '$1 ');
 }
 
 /** Запись state.act → плитка и панель. @param {any} ctx @param {any} a @returns {NowItem} */
 function actItem(ctx, a) {
+  // одинаковых несколько (две «Лепки земли», карты колоды): у каждого своя плитка и своё «Закончить»
+  const same = (ctx.hero.state?.act || []).filter((/** @type {any} */ x) => x.id === a.id).length > 1, at = same ? ctx.hero.state.act.indexOf(a) : undefined;
   const st = ctx.hero.state || {};
   const other = a.src === 'other';
   const spell = other ? a.spell : a.src === 'spell' ? a.id : undefined;
@@ -107,7 +123,7 @@ function actItem(ctx, a) {
     ? Object.entries(ctx.sheet.defense?.src || {}).filter(([, l]) => l.some((/** @type {any} */ x) => x.id === a.id)).map(([k1]) => String(DAMAGE[/** @type {keyof typeof DAMAGE} */ (k1.split('.')[1])] || '').toLowerCase()).filter(Boolean).join(', ') : '';
   // эффект лежит на враге (Глухота/слепота): его конец решает спасбросок, Сл нужна мастеру каждый ход
   const them = !other && !!sp?.eff?.them && a.opts?.self !== true;
-  const dc = them && sp.save ? (ctx.sheet.spells || []).find((/** @type {any} */ x) => x.id === sp.id)?.dc : undefined;
+  const dc = them && sp.save ? entryOf(ctx.sheet, sp.id, a.opts?.cls)?.dc : undefined;
   const id = spell || a.gift || a.id;
   const k = sp ? onMeGroup(sp, false) : gift ? onMeGroup({ id: a.gift, ...gift }, true) : '';
   const words = effWords(rec?.eff);
@@ -118,24 +134,24 @@ function actItem(ctx, a) {
   const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
   const gist = give ? `${give}${GIVE_TO[id] ? ` ${GIVE_TO[id]}` : ''}` : other
     ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
-    : cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || words[0] || '';
+    : (rec?.eff?.many && way) || cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || (a.src === 'item' && rec?.n) || '';
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
-    : sp ? (spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
+    : sp ? (UP_WHAT[spell]?.(a.slot || sp.lvl) || spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
       : giveWords(ctx, a, rec) || (a.src === 'act' ? actText(a.id)?.s : '') || '';
   const bead = !other && (rec?.hook === 'bead' || rec?.hook === 'contingency') && a.opts?.spell ? beadNow(ctx, a.opts.spell) : null;
   /** @type {NowItem} */
   const it = {
-    key: `act:${a.id}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
+    key: `act:${a.id}${same ? `:${at}` : ''}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
-    facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+    facts: [leftShort(a.left) ? leftWords(a.left) : '', !other && sp?.lvl && a.slot > sp.lvl && !UP_WHAT[spell] && spellTexts[spell]?.up ? `наложено ячейкой ${roman(a.slot)} круга. ${spellTexts[spell].up.replace(/\.$/, '')}` : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
     acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',
       run: (tell) => {
         // закончить самому раньше срока в свой ход стоит хода (Крылья дракона, Мрачная форма): так говорит эффект (quit)
         const paid = rec?.eff?.quit && !other && st.turn?.me;
-        const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: paid ? 'act.leave' : 'act.end', id: a.id });
+        const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: paid ? 'act.leave' : 'act.end', id: a.id, ...(same ? { at } : {}) });
         tell(r.no ? r.no.n : `«${n}» закончилось.`);
       },
     }],
@@ -166,6 +182,20 @@ function concCheck(ctx, tell, due) {
   done(ctx.play({ t: 'conc.check', ...(due ? { due } : {}) }, done));
 }
 
+/**
+ * Заклинания, у которых круг ячейки меняет саму суть: число считаем, а не пересказываем (ОЩ-176).
+ * @type {Record<string, (slot: number) => string>}
+ */
+const UP_WHAT = {
+  'globe-of-invulnerability': (slot) => `Сфера не пускает внутрь заклинания ${roman(Math.min(9, slot - 1))} круга и ниже.`,
+};
+
+/** «Встать — половина скорости», а «Атлетичному» 5 футов. @param {any} sheet @param {string} t */
+export function proneWords(sheet, t) {
+  const why = sheet.changes?.get('stand.cost') || [];
+  return why.length ? t.replace(/встать[^;.]*половин[а-я]* скорости/i, `встать — ${standCost(sheet)} футов (${why.map((/** @type {any} */ e) => e.src?.n).join(', ')})`) : t;
+}
+
 /** Состояние на герое. @param {any} ctx @param {any} c @returns {NowItem} */
 function condItem(ctx, c) {
   // то же состояние от двух источников — две строки, снимаются по отдельности
@@ -173,13 +203,22 @@ function condItem(ctx, c) {
   /** @type {NowItem} */
   const it = {
     key: `cond:${c.id}${twin ? `:${c.by}` : ''}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, ref: `cond:${c.id}`,
-    ic: 'cond', gist: c.id === 'poisoned' && c.by ? c.by : condGist[c.id] || '', left: leftShort(c.left), what: conditionTexts[c.id]?.s || '',
-    facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : ''].filter(Boolean), acts: [],
+    ic: 'cond', gist: c.id === 'poisoned' && c.by ? c.by : condGist[c.id] || '', left: leftShort(c.left), what: c.id === 'prone' ? proneWords(ctx.sheet, conditionTexts[c.id]?.s || '') : conditionTexts[c.id]?.s || '',
+    // чем это кончается, говорит само заклинание: спасбросок в конце хода, урон будит
+    facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : '', c.sp ? ctx.rules.spells.get(c.sp)?.on?.note || '' : ''].filter(Boolean), acts: [],
   };
   if (c.id === 'prone') {
     it.acts.push({ n: 'Встать', run: (tell) => {
       const r = ctx.play({ t: 'stand' });
       tell(r.no ? r.no.n : `Вы встали: ушло ${r.out.move ?? 'полскорости'} футов передвижения.`);
+    } });
+  }
+  // «Испуганный» мешает, только пока источник страха виден: это знает игрок (ОЩ-103)
+  if (c.id === 'frightened') {
+    if (c.far) it.facts.push('источник страха не виден: помехи сейчас нет');
+    it.acts.push({ n: c.far ? 'Источник страха снова виден' : 'Источник страха не виден', run: (tell) => {
+      const r = ctx.play({ t: 'cond.on', id: c.id, ...(c.by ? { by: c.by } : {}), ...(c.src ? { src: c.src } : {}), ...(c.left ? { dur: c.left } : {}), ...(c.sp ? { sp: c.sp } : {}), ...(c.far ? {} : { far: true }) });
+      tell(r.no ? r.no.n : c.far ? 'Источник страха виден: атаки и проверки снова с помехой.' : 'Источник страха не виден: помехи нет, пока не увидите его снова.');
     } });
   }
   // «без сознания» при 0 хитов снимается лечением, не рукой

@@ -4,8 +4,8 @@
 const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /**
- * @param {{heroes?: string[], seed?: any, off?: boolean, ms?: number}} [o] ms — сколько идёт ответ; heroes — коды героев, которые «есть на сервере»;
- *   seed — готовая партия {code, name, money, stock, members:[{hero, card, at?, pic?}], log?}; off — нет сети
+ * @param {{heroes?: string[], seed?: any, off?: boolean, ms?: number, old?: boolean}} [o] ms — сколько идёт ответ; heroes — коды героев, которые «есть на сервере»;
+ *   seed — готовая партия {code, name, money, stock, members:[{hero, card, at?, pic?}], log?}; off — нет сети; old — сервер прежнего вида, вещь целиком хранить не умеет
  */
 export function fakePartyServer(o = {}) {
   const heroes = new Set(o.heroes || []);
@@ -54,7 +54,7 @@ export function fakePartyServer(o = {}) {
       const gone = id === h ? null : offOf(m.seen);
       return { me: id === h, seat: m.seat, card: m.card, ...(gone ? { off: gone } : {}), ...(m.mark ? { pic: m.mark } : {}), ...(id === h ? { ver: m.ver } : {}) };
     });
-    return structuredClone({ ...p, members: ms });
+    return structuredClone({ ...p, ...(o.old ? {} : { whole: true }), members: ms });
   };
   const note = (/** @type {string} */ code, /** @type {string} */ h, /** @type {string} */ what) => {
     if (!what) return;
@@ -184,7 +184,7 @@ export function fakePartyServer(o = {}) {
       const s = p_ch.stock;
       const x = stock.find((/** @type {any} */ y) => y.k === s.k);
       if (x) x.n += s.d;
-      else stock.push({ k: s.k, name: s.name || s.k, n: s.d, ...(s.id !== undefined ? { id: s.id } : {}) });
+      else stock.push({ k: s.k, name: s.name || s.k, n: s.d, ...(s.id !== undefined ? { id: s.id } : {}), ...(s.it && !o.old ? { it: s.it } : {}) });
       if (stock.some((/** @type {any} */ y) => y.n < 0)) return { no: 'stock', state: state(m.code, p_hero) };
       stock = stock.filter((/** @type {any} */ y) => y.n > 0);
     }

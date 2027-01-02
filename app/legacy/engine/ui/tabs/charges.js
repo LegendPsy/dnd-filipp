@@ -1,7 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/charges.js
 import { evaluate } from '../../format/formula.js';
-import { plural, roman } from '../words.js';
+import { shownBy } from '../../core/says.js';
+import { triggerText } from '../../core/offers.js';
+import { plural, roman, span, spellFacts } from '../words.js';
+import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { tellOf } from '../tell.js';
 import { el, btn, useBtn } from './parts.js';
 import { costPips, resPipsEl, leftOf } from '../res.js';
@@ -12,9 +15,33 @@ import { softBtn } from '../kit.js';
 import { throwOrUse } from '../throw-card.js';
 const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 'после короткого отдыха', long: 'после продолжительного отдыха', never: 'не возвращается' };
 const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
+export const whenLine = (raw) => `Когда: ${[...new Set(([]).concat(raw.when).map((w) => triggerText(w).replace(/\s*\(.*\)$/, '')))].join(' или ')}.`;
 export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
 export function itemSpells(ctx, uid) {
     return (ctx.sheet.acts || []).filter((a) => a.item === uid && a.spell && a.ok !== false);
+}
+const CONC_END = /(?:; нужна концентрация|(?:,| или)(?: при потере(?: вашей)? концентрации| когда вы (?:теряете|потеряете) концентрацию)| по истечении минуты или при потере вашей концентрации)/g;
+export function itemSpellFacts(ctx, a) {
+    var _a, _b, _c, _d;
+    const rec = ctx.rules.spells.get(a.spell), raw = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a, t = spellTexts[rec.id];
+    const f = spellFacts(rec, (_c = (_b = ctx.sheet.attacks) === null || _b === void 0 ? void 0 : _b.find((x) => x.with === rec.id)) === null || _c === void 0 ? void 0 : _c.far, ctx.sheet);
+    const me = ((_d = raw.tgt) === null || _d === void 0 ? void 0 : _d.self) === 'only';
+    let text = String((t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || '');
+    if (raw.spellDur)
+        text = text.replace(/\{e\|Когда кончается:([^};]*)(;[^}]*)?\}/, (_, __, tail) => `{e|Когда кончается: ${raw.noConc || !rec.conc ? '' : 'при потере концентрации или '}когда выйдет срок, ${span(raw.spellDur)}${tail && !/концентрац/.test(tail) ? tail : '.'}}`);
+    else if (raw.noConc)
+        text = text.replace(/\{e\|[^}]*\}/g, (x) => x.replace(CONC_END, ''));
+    if (raw.noConc) {
+        const till = (was) => (raw.spellDur ? ` (${span(`upto ${raw.spellDur}`)})` : was || '');
+        text = text.replace(/(П|п)ока(?: вы)? держите концентрацию( \([^)]*\))?/g, (_, c, was) => `${c}ока заклинание действует${till(was)}`).replace(/, концентрация\)/g, ')');
+    }
+    const note = raw.note ? raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.') : '';
+    return {
+        time: COST_WORDS[raw.cost] || (/^\d+ /.test(raw.cost || '') ? span(raw.cost) : f.time),
+        range: me ? 'на себя' : f.range, dur: raw.spellDur ? span(raw.spellDur) : f.dur,
+        dc: a.dc !== undefined && (rec.save || /спасброс/i.test(text)) ? `Сл ${a.dc}` : '',
+        text, notes: [note, rec.conc && raw.noConc ? 'Вещь держит заклинание сама: концентрация не нужна.' : ''].filter(Boolean),
+    };
 }
 const nPay = (a) => (a.pay || []).find((p) => p.charges === 'n');
 export function spellCost(ctx, a) {
@@ -24,13 +51,29 @@ export function spellCost(ctx, a) {
         return `${p.min}–${p.max} ${plural(p.max, 'заряд', 'заряда', 'зарядов')}, круг растёт`;
     if ((p === null || p === void 0 ? void 0 : p.charges) !== undefined)
         return chargesWord(Number(p.charges));
+    if ((p === null || p === void 0 ? void 0 : p.item) !== undefined && a.res === undefined)
+        return 'одна штука, вещь уходит';
     const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[(_b = a.res) !== null && _b !== void 0 ? _b : p === null || p === void 0 ? void 0 : p.res];
     if (r) {
         const on = [].concat(r.on || []);
-        const when = on.includes('never') ? 'всего' : on.includes('dawn') ? 'до рассвета' : on.includes('short') ? 'до отдыха' : '';
+        const when = on.includes('never') ? 'всего' : on.includes('days') ? 'за срок из описания' : on.includes('dawn') ? 'до рассвета' : on.includes('short') ? 'до отдыха' : '';
         return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${(p === null || p === void 0 ? void 0 : p.res) ? ' на всё вместе' : ''} · ${leftOf(r.left)}`;
     }
     return 'сколько угодно';
+}
+export function daysBack(ctx, a, again) {
+    var _a;
+    const r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[a.res];
+    if (!r || r.left >= r.max || ![].concat(r.on || []).includes(('days')))
+        return null;
+    const b = softBtn('Срок прошёл: снова готово', () => {
+        if (ctx.play({ t: 'res.set', res: a.res, used: 0 }).no)
+            return;
+        ctx.redraw();
+        again();
+    });
+    b.dataset.days = a.id;
+    return b;
 }
 export function spendMarkOf(ctx, a) {
     var _a;
@@ -166,7 +209,7 @@ export function takeNote(uid, except = []) {
     return t;
 }
 export function chargeBlock(ctx, it, again) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[it.uid];
     const spells = itemSpells(ctx, it.uid);
     const rec = ctx.rules.items.get(it.id);
@@ -200,6 +243,8 @@ export function chargeBlock(ctx, it, again) {
         const on = ch.on ? `Возвращаются ${BACK[ch.on] || ''}${ch.back ? `: ${String(ch.back).replace(/d/g, 'к')}` : ', все'}.` : 'Сами не возвращаются.';
         const lastRule = lastRule0(ctx, (_d = (_c = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _c === void 0 ? void 0 : _c.charges) === null || _d === void 0 ? void 0 : _d.last);
         box.append(el('p', 'drawer-text', on + lastRule));
+        if (ch.ever)
+            box.append(el('p', 'drawer-text', ch.sum >= ch.ever ? `За всё время накоплено ${ch.sum} из ${ch.ever}: новых зарядов больше не будет, остались только эти.` : `За всё время накоплено ${ch.sum || 0} из ${ch.ever}.`));
         const row = el('div', 'gr-acts');
         const spend = softBtn('Потратить заряд', () => {
             var _a;
@@ -238,8 +283,11 @@ export function chargeBlock(ctx, it, again) {
                 nm.append(el('i', 'tk-lvl', roman(typeof a.slot === 'number' ? a.slot : sp.lvl)));
             nm.append(` ${a.n}`);
             h.append(nm);
-            const facts = [spellCost(ctx, a), a.dc !== undefined ? `Сл ${a.dc}` : (sp === null || sp === void 0 ? void 0 : sp.save) ? 'Сл ваша' : '', a.hit !== undefined ? `атака +${a.hit}` : ''].filter(Boolean).join(' · ');
+            const known = itemSpellFacts(ctx, a);
+            const facts = [spellCost(ctx, a), known.time, known.dc || ((sp === null || sp === void 0 ? void 0 : sp.save) ? 'Сл ваша' : ''), a.hit !== undefined ? `атака +${a.hit}` : ''].filter(Boolean).join(' · ');
             card.append(h, el('p', 'drawer-text ch-spell-f', facts));
+            for (const n of known.notes)
+                card.append(el('p', 'drawer-text', n));
             const flow = el('div', 'ch-flow');
             const blow = ({ end: () => { } });
             castFlow(ctx, a, flow, (r) => {
@@ -263,10 +311,13 @@ export function chargeBlock(ctx, it, again) {
                 (_b = ctx.useFlow) === null || _b === void 0 ? void 0 : _b.call(ctx, flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + a.spell), steps: blowSteps(ctx, a), undone: again });
             });
             card.append(flow);
+            const due = daysBack(ctx, a, again);
+            if (due)
+                card.append(due);
             box.append(card);
         }
     }
-    const props = (ctx.sheet.acts || []).filter((a) => { var _a, _b; return a.item === it.uid && !a.spell && !(((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).when && (((_b = ctx.rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) || a).cost !== 'auto' && (a.pay || []).some((p) => p.charges !== undefined); });
+    const props = (ctx.sheet.acts || []).filter((a) => { var _a; return a.item === it.uid && !a.spell && !shownBy(((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a); });
     if (props.length) {
         box.append(el('h3', 'gr-ptitle', 'Свойства вещи'));
         for (const a of props) {
@@ -276,6 +327,8 @@ export function chargeBlock(ctx, it, again) {
             card.dataset.act = a.id;
             card.append(el('div', 'ch-spell-h', a.n));
             card.append(el('p', 'drawer-text ch-spell-f', [spellCost(ctx, a), COST_WORDS[raw.cost] || ''].filter(Boolean).join(' · ')));
+            if (raw.when)
+                card.append(el('p', 'drawer-text', whenLine(raw)));
             if (raw.note)
                 card.append(el('p', 'drawer-text', raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.')));
             const sv = saveWords(ctx, a);
@@ -326,12 +379,17 @@ export function chargeBlock(ctx, it, again) {
             };
             const o = { label: goLabel(ctx, a, raw), spent: !spellReady(ctx, a), say: spellCost(ctx, a) };
             card.append(...(props.length > 1 || raw.check || raw.grant ? [useBtn(() => act(), { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, { t: 'use', act: a.id }), () => act(), { ...o, mark: () => spendMarkOf(ctx, a) })));
+            const due = daysBack(ctx, a, again);
+            if (due)
+                card.append(due);
             box.append(card);
         }
     }
     if (!spells.length && !props.length && ((_f = rec === null || rec === void 0 ? void 0 : rec.acts) === null || _f === void 0 ? void 0 : _f.length)) {
         box.append(el('p', 'drawer-text', ((_g = rec.magic) === null || _g === void 0 ? void 0 : _g.attune) && !it.att ? 'Заклинания и свойства вещи работают, когда вы настроены на неё: нажмите «Настроиться».' : rec.when === 'held' ? 'Заклинания и свойства вещи работают, когда она в руке: возьмите её в руку.' : 'Заклинания и свойства вещи работают, когда она надета: наденьте её.'));
     }
+    else if (((_h = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _h === void 0 ? void 0 : _h.attune) && !it.att && rec.magic.free)
+        box.append(el('p', 'drawer-text', 'Это работает и без настройки. Остальное откроется, когда вы настроитесь.'));
     box.append(out);
     return box;
 }

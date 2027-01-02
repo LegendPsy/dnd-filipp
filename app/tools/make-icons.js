@@ -1,6 +1,6 @@
 // Рисует значки приложения из skins/base/emblem.svg (запуск: node tools/make-icons.js).
 // Нужен только когда меняется эмблема или цвета значка.
-import { chromium } from 'playwright';
+import { launchClosed } from './closed-browser.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP_DIR } from './files.js';
@@ -16,7 +16,7 @@ const ICONS = [
   ['apple-touch-icon.png', 180, 0.6],
 ];
 
-const browser = await chromium.launch();
+const browser = await launchClosed();
 const page = await browser.newPage();
 for (const [name, size, share] of ICONS) {
   await page.setViewportSize({ width: size, height: size });

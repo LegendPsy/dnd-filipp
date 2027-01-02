@@ -18,6 +18,7 @@ const AB_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телослож
 /** Что бросали словами. @param {any} ctx @param {any} e */
 export function historyName(ctx, e) {
   if (e.skill && SKILLS[/** @type {keyof typeof SKILLS} */ (e.skill)]) return `Проверка: ${SKILLS[/** @type {keyof typeof SKILLS} */ (e.skill)].n}`;
+  if (e.kind === 'check' && e.tool) return `${ctx.rules.items.get(e.tool)?.n || 'Инструмент'}: ${/** @type {any} */ (ABILITY_NAMES)[e.ab] || ''}`;
   if (e.kind === 'save' && e.ab && !e.of) return `Спасбросок ${AB_OF[e.ab] || ''}`.trim();
   if (e.kind === 'check' && e.ab && !e.of) return `Проверка: ${/** @type {any} */ (ABILITY_NAMES)[e.ab] || ''}`;
   return rollName(ctx, e);

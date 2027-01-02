@@ -149,9 +149,12 @@ export function createDrawer(host) {
         acts.className = 'drawer-acts';
         const body = document.createElement('div');
         body.className = 'drawer-body';
-        sec.append(head, acts, body, more);
+        const pin = document.createElement('div');
+        pin.className = 'drawer-pin';
+        pin.hidden = true;
+        sec.append(head, pin, acts, body, more);
         body.addEventListener('scroll', () => edgeFade(body), { passive: true });
-        const page = { sec, title, sub, body, acts, close, parts: [sec, head, title, sub, close, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
+        const page = { sec, title, sub, body, pin, acts, close, parts: [sec, head, title, sub, close, pin, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
         close.addEventListener('click', hide);
         body.addEventListener('input', (e) => {
             const t = e.target;
@@ -258,8 +261,11 @@ export function createDrawer(host) {
         p.body.replaceChildren();
         p.body.className = 'drawer-body';
         p.acts.replaceChildren();
+        p.pin.replaceChildren();
         p.body.scrollTop = 0;
         spec.body(p.body);
+        p.pin.append(...p.body.querySelectorAll(':scope > [data-pin]'));
+        p.pin.hidden = !p.pin.firstChild;
         hoistActs(p.body, p.acts);
         if (extra) {
             p.extra = { title: spec.title, add: extra };
@@ -462,6 +468,13 @@ export function createDrawer(host) {
             goTo(i); },
         bind(ctx) { owner = ctx; },
         extra(add) { extra = add; },
+        marks(list) {
+            const p = open ? top() : null;
+            if (!(p === null || p === void 0 ? void 0 : p.spec))
+                return;
+            p.spec.marks = list;
+            dressMarks(p.marks, list);
+        },
         get owner() { return owner; },
         get pages() { return open ? [...pages] : []; },
         get sec() { var _a; return open ? (_a = top()) === null || _a === void 0 ? void 0 : _a.sec : undefined; },

@@ -107,7 +107,9 @@ export const featureText = (f) => {
 export const actText = (a) => {
   const src = a.src || {};
   const cls = src.cls;
-  const own = (cls && featText(a.id, cls)) || featText(a.id, src.id) || optionTexts[a.id] || charFeatTexts[a.id];
+  // у расы, черты и вещи свой текст раньше классовых: одинаковый id у расы и у класса значит разное («Перевёртыш» расы и волшебника)
+  const home = a.spell ? undefined : src.kind === 'race' ? raceFeatText(String(src.id || '').split('/')[0], a.id) : src.kind === 'feat' ? charFeatTexts[a.id] || charFeatTexts[src.id || ''] : undefined;
+  const own = home || (cls && featText(a.id, cls)) || featText(a.id, src.id) || optionTexts[a.id] || charFeatTexts[a.id];
   if (own) return own;
   if (a.spell && spellTexts[a.spell]) return spellTexts[a.spell];
   switch (src.kind) {

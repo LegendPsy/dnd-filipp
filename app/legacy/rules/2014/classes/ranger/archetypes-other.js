@@ -11,12 +11,12 @@ export const gloomStalker = {
         { id: 'gloom-stalker-magic', n: 'Магия сумрачного охотника', en: 'Gloom Stalker Magic', spells: archetypeSpells(['disguise-self', 'rope-trick', 'fear', 'greater-invisibility', 'seeming']) },
         {
             id: 'dread-ambusher', n: 'Угроза из засады', en: 'Dread Ambusher',
-            mods: [{ k: 'init', v: 'mod.wis' }],
-            acts: [{ id: 'dread-ambusher', n: 'Угроза из засады', cost: 'free', when: 'turn-start', if: 'turn:first', use: { n: 1, on: 'init' }, range: 'self', eff: { id: 'dread-ambusher', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, grant: { n: 1, only: 'weapon', dmg: [{ d: '1d8', t: 'weapon' }] }, note: 'только первый ход боя; в действии Атака — ещё одна атака оружием, при попадании ей +1к8 урона вида оружия; скорость — до конца хода' }],
+            mods: [{ k: 'init', v: 'mod.wis' }, { k: 'speed.walk.add', v: 10, if: 'turn:first' }],
+            acts: [{ id: 'dread-ambusher', n: 'Угроза из засады', cost: 'free', afterAct: 'attack', if: 'turn:first', use: { n: 1, on: 'init' }, grant: { n: 1, part: true, only: 'weapon', dmg: [{ d: '1d8', t: 'weapon' }] }, note: 'только первый ход боя, когда вы уже атаковали действием «Атака»: ещё одна атака оружием в нём же, при попадании ей +1к8 урона вида оружия; скорость +10 футов в этот ход лист прибавляет сам' }],
         },
         {
             id: 'umbral-sight', n: 'Теневой взор', en: 'Umbral Sight',
-            mods: [{ k: 'sense.darkvision.or', v: 30 }, { k: 'sense.darkvision.else', v: 30 }],
+            mods: [{ k: 'sense.darkvision.or', v: 30 }, { k: 'sense.darkvision.else', v: 30 }, { k: 'say.attacked', v: 'в темноте вы невидимы для тех, кто смотрит тёмным зрением: их атаки по вам с помехой' }],
             note: 'тёмное зрение 60 футов, а если оно уже есть, на 30 футов дальше; в темноте вы невидимы для существ, которые видят вас тёмным зрением',
         },
         { id: 'iron-mind', n: 'Железный разум', en: 'Iron Mind', mods: [{ k: 'save.prof.wis' }], choose: [otherSave('iron-mind-save')], note: 'если владение спасбросками Мудрости уже было (первый класс), вместо него — Интеллекта или Харизмы' },

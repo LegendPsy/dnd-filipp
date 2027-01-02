@@ -92,7 +92,7 @@ const APPLIES = {
     windvane: { mods: [extra('windvane', '1d6', 'elec')] },
     'crystal-blade': { mods: [extra('crystal-blade', '1d8', 'rad')] },
     'frost-brand': { mods: [extra('frost-brand', '1d6', 'cold')] },
-    'glimmering-moonbow': { mods: [extra('glimmering-moonbow', '1d6', 'rad')] },
+    'glimmering-moonbow': { mods: [extra('glimmering-moonbow', '1d6', 'rad'), { k: 'ammo.none', if: 'with:glimmering-moonbow' }] },
     'ruidium-weapon': { mods: [extra('ruidium-weapon', '2d6', 'psy')] },
     'stygian-spear': { mods: [extra('stygian-spear', '2d6', 'poi')] },
     hazirawn: { drop: ['atk.weapon', 'dmg.weapon'], mods: [{ k: 'atk.weapon', v: 2 }, { k: 'dmg.weapon', v: 2 }, extra('hazirawn', '2d6', 'necro')] },

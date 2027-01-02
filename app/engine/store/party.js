@@ -13,6 +13,7 @@ import { normCode, showCode } from './party-code.js';
 import { CONDITIONS, LANGS } from '../format/dict.js';
 import { derive } from '../core/derive.js';
 import { seeOf, thingOf, actKey, itemKey, isHidden } from '../core/see.js';
+import { thingName } from '../core/spend.js';
 
 export { normCode, showCode };
 
@@ -66,8 +67,7 @@ function fightOn(card, hero, sheet, rules, things) {
   const name = (/** @type {any} */ a) => {
     const id = a.spell || (a.src === 'spell' ? a.id : '');
     // у вещи умение зовётся «Выпить», а действует зелье
-    const thing = a.src === 'item' ? rules.items?.get?.(thingOf(a, rules))?.n : '';
-    return thing || a.n || (id ? rules.spells?.get?.(id)?.n : a.src === 'basic' ? '' : rules.acts?.get?.(a.id)?.a?.n) || '';
+    return thingName(rules, a) || a.n || (id ? rules.spells?.get?.(id)?.n : a.src === 'basic' ? '' : rules.acts?.get?.(a.id)?.a?.n) || '';
   };
   card.hp = [sheet.hp?.cur ?? 0, sheet.hp?.max ?? 0, sheet.hp?.temp || 0];
   if (st.death?.dead) card.down = 'dead';
@@ -125,12 +125,44 @@ function thingsOn(card, hero, sheet, rules) {
   card.money = Object.fromEntries(Object.entries(hero.bag?.money || {}).filter(([, v]) => v));
 }
 
+/** Ключ вещи в запасах на сервере не длиннее этого (app_party, поле k). */
+const KEY_MAX = 80;
+
+/**
+ * Вещь героя в общих запасах: ключ и имя. Сервер хранит у вещи только ключ, id, имя и число, а свиток без своего заклинания
+ * и палочка без своих потраченных зарядов уже другие вещи (ОЩ-49). Поэтому всё это дописано к ключу («spell-scroll-3~sp=fireball»):
+ * такие вещи и лежат отдельно от обычных, а разбирает ключ stockIn, когда вещь берут обратно.
+ * @param {any} it вещь сумки @param {any} rules @returns {{k: string, name: string}}
+ */
+export function stockOf(it, rules) {
+  if (it.id === undefined) return { k: 'n:' + String(it.name).toLowerCase(), name: it.name };
+  const n = rules.items?.get?.(it.id)?.n || it.id;
+  const sp = it.sp !== undefined ? rules.spells?.get?.(it.sp)?.n : undefined;
+  const own = /** @type {[string, any][]} */ ([['sp', sp && it.sp], ['ch', it.ch || undefined], ['base', it.base]]).filter(([, v]) => v !== undefined && v !== false).map(([x, v]) => `~${x}=${v}`);
+  let k = it.id;
+  for (const x of own) if (k.length + x.length <= KEY_MAX) k += x;
+  return { k, name: short(`${n}${sp ? `: ${sp}` : ''}${it.ch ? `, зарядов потрачено ${it.ch}` : ''}`, 60) };
+}
+
+/** Вещь из запасов обратно в сумку: поля команды item.add. @param {{k: string, id?: string}} x @param {any} rules @returns {any} */
+export function stockIn(x, rules) {
+  /** @type {any} */
+  const out = { id: x.id };
+  for (const part of String(x.k ?? '').split('~').slice(1)) {
+    const [f, v] = part.split('=');
+    if (f === 'ch' && /^\d+$/.test(v)) out.ch = Number(v);
+    else if (f === 'sp' && rules.spells?.has?.(v)) out.sp = v;
+    else if (f === 'base' && rules.items?.has?.(v)) out.base = v;
+  }
+  return out;
+}
+
 /**
  * @typedef {{me: boolean, card: any, seat?: string, off?: string | null, pic?: string, ver?: number}} Member  seat — место в партии (прежний сервер
  *   его не знает); off — с каких пор нет связи; pic — отпечаток маленького портрета; ver — версия своей карточки (только у себя)
- * @typedef {{code: string, name: string, money: Record<string, number>, stock: Array<{k: string, id?: string, name: string, n: number}>,
- *            log: Array<{who: string, what: string, at: string}>, rev: number, ch?: string, members: Member[]}} Party  rev — версия всего видимого; ch — канал звонков (live.js)
- * @typedef {{money?: Record<string, number>, stock?: {k: string, id?: string, name?: string, d: number}, name?: string, note?: string, party?: string}} Change
+ * @typedef {{code: string, name: string, money: Record<string, number>, stock: Array<{k: string, id?: string, name: string, n: number, it?: any}>, whole?: boolean,
+ *            log: Array<{who: string, what: string, at: string}>, rev: number, ch?: string, members: Member[]}} Party  rev — версия всего видимого; ch — канал звонков (live.js); stock[].it — вещь целиком, если она не такая, как новая (whole.js); whole — сервер умеет хранить такие
+ * @typedef {{money?: Record<string, number>, stock?: {k: string, id?: string, name?: string, d: number, it?: any}, name?: string, note?: string, party?: string}} Change
  * @typedef {{ok: true, party: Party | null, no?: string, dup?: boolean, same?: boolean, off?: (string | null)[]} | import('./cloud.js').Fail} PartyAnswer
  *   dup — действие с этим номером уже было; same — нового нет (party пуст), off — с каких пор каждый без связи (null — на связи)
  */

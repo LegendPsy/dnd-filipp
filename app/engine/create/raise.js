@@ -28,6 +28,27 @@ function mark(hero, change) {
   return Object.keys(prefs).length ? { ...rest, prefs } : rest;
 }
 
+/**
+ * Правила мастера, включённые уже на уровнях (второй класс, черты, замены): создание о них не знает, и герой, собранный
+ * заново после смены ответа, терял бы их вместе с уровнями, которые на них держатся. Что в самом создании поменяли, то и
+ * верно; чего там не трогали, берётся с уровней. @param {any} base @param {Raised} was @returns {any}
+ */
+function ruled(base, was) {
+  /** @type {any} */
+  const house = { ...(base.house || {}) };
+  const from = JSON.parse(was.key).house || {}, now = was.hero.house || {};
+  for (const kind of ['opt', 'rules']) {
+    const part = { ...(house[kind] || {}) };
+    for (const k of new Set([...Object.keys(from[kind] || {}), ...Object.keys(now[kind] || {})])) {
+      if (part[k] !== from[kind]?.[k]) continue;
+      if (now[kind]?.[k] === undefined) delete part[k]; else part[k] = now[kind][k];
+    }
+    if (Object.keys(part).length) house[kind] = part; else delete house[kind];
+  }
+  const { house: _was, ...rest } = base;
+  return Object.keys(house).length ? { ...rest, house } : rest;
+}
+
 /** @param {any} base @param {any} hero @returns {Raised} */
 export const pack = (base, hero) => ({ key: JSON.stringify(bare(base)), hero: bare(hero) });
 
@@ -38,7 +59,8 @@ export const pack = (base, hero) => ({ key: JSON.stringify(bare(base)), hero: ba
  */
 export function raised(base, was, rules, aim) {
   const lv = was?.hero?.build?.lv || [];
-  if (!was || lv[0]?.cls !== base.build.lv[0].cls) return base;
+  if (!was) return base;
+  if (lv[0]?.cls !== base.build.lv[0].cls) return ruled(base, was);
   if (lv.length < aim && was.key === JSON.stringify(bare(base))) {
     return base.who?.portrait === undefined ? was.hero : { ...was.hero, who: { ...was.hero.who, portrait: base.who.portrait } };
   }
@@ -47,7 +69,7 @@ export function raised(base, was, rules, aim) {
     ...lv.slice(1).map((/** @type {any} */ entry, /** @type {number} */ i) => ({ lvl: i + 2, entry })),
     ...(was.hero.prefs?.back || []).filter((/** @type {any} */ x) => x.entry && x.lvl > lv.length).map((/** @type {any} */ x) => ({ lvl: x.lvl, entry: x.entry })),
   ];
-  let hero = base;
+  let hero = ruled(base, was);
   for (const { entry } of all.slice(0, Math.max(0, Math.min(aim - 1, lv.length) - 1))) {
     const r = apply(hero, { t: 'level.up', entry }, rules);
     if (r.no) break;

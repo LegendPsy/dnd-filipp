@@ -38,7 +38,7 @@ function bestial(v) {
 // ——— Призыв духа феи (3 круг) ———
 /** @param {'fuming'|'mirthful'|'tricksy'} v */
 function fey(v) {
-  const name = { fuming: 'Сердитый', mirthful: 'Довольный', tricksy: 'Игривый' }[v];
+  const name = { fuming: 'Яростный', mirthful: 'Весёлый', tricksy: 'Хитрый' }[v];
   const step = {
     fuming: { note: 'телепорт до 30 футов в видимое свободное место, затем преимущество на следующую атаку до конца этого хода' },
     mirthful: { save: { ab: 'wis', dc: 'spell' }, cond: [{ id: 'charmed', dur: '1 min' }], note: 'телепорт до 30 футов, затем одно видимое существо в 10 футах спасается Мудростью или очаровано вами и духом на минуту (или пока не получит урон)' },

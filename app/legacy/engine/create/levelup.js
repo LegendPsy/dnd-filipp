@@ -8,7 +8,7 @@ import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
 import { campaignOf, campAllows } from './campaign.js';
 import { grown } from './grown.js';
-import { uselessOf } from './useless.js';
+import { uselessOf, wantsProf } from './useless.js';
 class Sink {
     constructor() {
         this.errs = [];
@@ -90,7 +90,23 @@ export function leveler(rules) {
             delete t.picks[id.replace(/^plus:/, '')];
         return t;
     };
+    const lackOf = (scores, need) => {
+        const out = [];
+        const name = (a) => D.ABILITY_NAMES[(a)];
+        for (const [ab, v] of Object.entries((need === null || need === void 0 ? void 0 : need.score) || {}))
+            if (scores[ab] < v)
+                out.push({ n: name(ab), v, has: [scores[ab]] });
+        const any = ((need === null || need === void 0 ? void 0 : need.any) || []);
+        if (any.length && !any.some((x) => Object.entries(x).every(([ab, v]) => scores[ab] >= v))) {
+            const abs = [...new Set(any.flatMap((x) => Object.keys(x)))];
+            out.push({ n: abs.map(name).join(' или '), v: Math.min(...any.flatMap((x) => Object.values(x))), has: abs.map((a) => scores[a]) });
+        }
+        return out;
+    };
+    const lackWords = (list) => list.map((x) => `${x.n} ${x.v} (у вас ${x.has.join(' и ')})`).join(', ');
+    const lackShort = (list) => (list.length === 1 && list[0].has.length === 1 ? `${list[0].n} ${list[0].v}, у вас ${list[0].has[0]}` : list.map((x) => `${x.n} ${x.v}`).join(' и '));
     const classes = (hero) => {
+        var _a;
         const own = [...new Set(hero.build.lv.map((e) => e.cls))];
         const out = [];
         for (const id of own) {
@@ -98,40 +114,35 @@ export function leveler(rules) {
             if (c)
                 out.push({ id, n: c.n, ok: true, v: nextK(hero, id) });
         }
+        const { scores } = scoresNow(hero);
+        const short = own.map((id) => { var _a, _b; return ({ c: R.classes.get(id), lack: lackOf(scores, (_b = (_a = R.classes.get(id)) === null || _a === void 0 ? void 0 : _a.multi) === null || _b === void 0 ? void 0 : _b.need) }); }).filter((x) => x.lack.length);
+        const ownNeed = short.map((x) => `«${x.c.n}»: ${lackWords(x.lack)}`).join('; ');
+        if (ownNeed)
+            out.ownWhy = `Второй класс пока нельзя: требование есть и у своего класса. ${ownNeed}.`;
+        if (hero.build.lv.length >= 20)
+            out.off = 'max';
+        else if (!opt(hero, 'multi'))
+            out.off = 'rule';
+        else if (short.length)
+            out.off = 'own';
         for (const c of R.classes.values()) {
             if (own.includes(c.id) || !allowed(hero, c))
                 continue;
-            const o = { id: c.id, n: c.n, ok: true, v: 1 };
-            if (!opt(hero, 'multi')) {
-                o.ok = false;
-                o.why = 'Второй класс берут, только если мастер разрешил мультикласс.';
+            const lack = lackOf(scores, (_a = c.multi) === null || _a === void 0 ? void 0 : _a.need);
+            const o = { id: c.id, n: c.n, ok: !out.off && !lack.length, v: 1 };
+            if (out.off === 'max')
+                o.why = 'Уже 20 уровень: выше герой не растёт.';
+            else if (out.off === 'rule')
+                o.why = 'Второй класс берут, только если мастер разрешил.';
+            else if (lack.length) {
+                o.why = `Нужно: ${lackWords(lack)}${ownNeed ? `, а ещё требование своего класса. ${ownNeed}` : ''}.`;
+                o.lack = lackShort(lack);
             }
-            else {
-                const { errs, path } = walk(hero, { v: 1, cls: c.id, hp: 'avg', roll: null, sub: null, picks: {}, swap: {} });
-                const bad = errs.find((e) => e.startsWith(path + ':') && e.includes('мультикласс'));
-                if (bad) {
-                    o.ok = false;
-                    o.why = multiWhy(hero, c.id, own);
-                }
-            }
+            else if (out.off)
+                o.why = out.ownWhy;
             out.push(o);
         }
         return out;
-    };
-    const multiWhy = (hero, id, own) => {
-        var _a, _b;
-        const { scores } = scoresNow(hero);
-        const need = [];
-        for (const cid of [...own, id]) {
-            const req = (_b = (_a = R.classes.get(cid)) === null || _a === void 0 ? void 0 : _a.multi) === null || _b === void 0 ? void 0 : _b.need;
-            for (const [ab, v] of Object.entries((req === null || req === void 0 ? void 0 : req.score) || {}))
-                if (scores[ab] < (v))
-                    need.push(`${D.ABILITY_NAMES[ab]} ${v}`);
-            if ((req === null || req === void 0 ? void 0 : req.any) && !req.any.some((x) => Object.entries(x).every(([ab, v]) => scores[ab] >= (v)))) {
-                need.push(req.any.map((x) => Object.entries(x).map(([ab, v]) => `${D.ABILITY_NAMES[ab]} ${v}`).join(' и ')).join(' или '));
-            }
-        }
-        return need.length ? `Не хватает характеристик: нужно ${[...new Set(need)].join(', ')}.` : 'Не хватает характеристик для второго класса.';
     };
     const rolled = (hero, cls) => { var _a, _b, _c; return (((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.hp_avg) ? null : grownRoll(hero, hero.build.lv.length + 1, cls, (_c = R.classes.get(cls)) === null || _c === void 0 ? void 0 : _c.hd)); };
     const start = (hero, cls, seed) => {
@@ -271,8 +282,14 @@ export function leveler(rules) {
         });
     };
     const inBook = (hero, dr, d) => { var _a, _b, _c; return new Set(((_a = R.choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.c.how) === 'book' ? ((_c = (_b = hero.state) === null || _b === void 0 ? void 0 : _b.book) === null || _c === void 0 ? void 0 : _c[d.cls || dr.cls]) || [] : []); };
+    const twiceIn = (spells, d) => {
+        var _a, _b;
+        const ch = R.choices.get(d.id), cls = (_a = ch === null || ch === void 0 ? void 0 : ch.owner) === null || _a === void 0 ? void 0 : _a.cls;
+        if (!cls || !((_b = d.from) === null || _b === void 0 ? void 0 : _b.spells) || (ch === null || ch === void 0 ? void 0 : ch.c.use) || ['innate', 'book'].includes(String(ch === null || ch === void 0 ? void 0 : ch.c.how)))
+            return new Set();
+        return new Set(spells.filter((x) => x.cls === cls && x.by && x.how !== 'innate' && !x.res && x.ritual !== 'only').map((x) => x.id));
+    };
     const optionsOf = (hero, dr, d) => {
-        var _a;
         const cands = candidates(hero, dr, d);
         const f = d.from;
         const bad = f.feats
@@ -283,13 +300,17 @@ export function leveler(rules) {
             : rejected(hero, dr, d, cands);
         const no = useless(hero, dr, d, cands);
         const had = (id) => { var _a; return !f.spells && !!((_a = bad.get(id)) === null || _a === void 0 ? void 0 : _a.includes('уже выбрано')); };
-        let good = cands.filter((c) => !bad.has(c.id) || had(c.id));
+        const own = (id) => { var _a; return !!d.what && !!((_a = bad.get(id)) === null || _a === void 0 ? void 0 : _a.includes('уже есть')); };
+        let good = cands.filter((c) => !bad.has(c.id) || had(c.id) || own(c.id));
         const book = inBook(hero, dr, d);
         const fresh = good.filter((c) => !book.has(c.id));
         if (fresh.length >= d.n)
             good = fresh;
+        const spells = f.spells ? (after(hero, without(dr, d.id)) || before(hero)).spells || [] : [];
+        const know = new Set(spells.map((x) => x.id));
+        for (const id of twiceIn(spells, d))
+            no.set(id, 'у вас уже есть');
         const lack = good.filter((c) => !no.has(c.id) && !had(c.id)).length < d.n;
-        const know = f.spells ? new Set((_a = (after(hero, without(dr, d.id)) || before(hero)).spells) === null || _a === void 0 ? void 0 : _a.map((x) => x.id)) : null;
         return good.map((c) => {
             const o = { ...c, ok: true };
             const why = had(c.id) ? 'уже взято' : book.has(c.id) ? 'уже в книге' : no.get(c.id);
@@ -298,7 +319,7 @@ export function leveler(rules) {
                 if (!(lack || book.has(c.id)) || had(c.id))
                     o.ok = false;
             }
-            else if (know === null || know === void 0 ? void 0 : know.has(c.id))
+            else if (know.has(c.id))
                 o.why = 'у вас уже есть';
             if (o.ok && deadEnd(hero, dr, d, c.id)) {
                 o.ok = false;
@@ -347,6 +368,19 @@ export function leveler(rules) {
             } return v; } });
         return q;
     };
+    const inOrder = (q) => {
+        const dup = q.filter((d) => d.what);
+        if (!dup.length)
+            return q;
+        const rest = q.filter((d) => !d.what), at = rest.findIndex((d) => wantsProf(d.from));
+        return [...rest.slice(0, at < 0 ? rest.length : at), ...dup, ...(at < 0 ? [] : rest.slice(at))];
+    };
+    const twiceWords = (d) => {
+        const names = [...new Set(d.what)].map((id) => `«${nameOf(d.from, (id))}»`).join(', ');
+        const [one, many, other] = d.from.skills ? ['Навык', 'Эти навыки', 'навык'] : ['Владение', 'Эти владения', 'инструмент'];
+        return d.what.length > 1 ? `${many} у вас уже есть: ${names}. По правилам вместо каждого повтора берут любой другой ${other}.`
+            : `${one} ${names} у вас уже есть. По правилам вместо повтора берут любой другой ${other}.`;
+    };
     const dueQuestion = (hero, dr, d, wk) => {
         var _a;
         const f = d.from;
@@ -359,6 +393,7 @@ export function leveler(rules) {
             todo: bad || (have === d.n ? undefined : d.n - have === 1 ? (d.n === 1 ? 'Выберите вариант.' : 'Выберите ещё один вариант.') : `Выберите ещё ${d.n - have}.`),
             src: srcOf(d.id), data: d,
             ...(bad ? { bad } : {}),
+            ...(d.what ? { about: twiceWords(d) } : {}),
             ...(!bad && onlyWay(hero, d) ? { auto: true } : {}),
             ...(((_a = f.spells) === null || _a === void 0 ? void 0 : _a.book) ? { ofBook: Array.isArray(f.spells.lvl) ? f.spells.lvl : [] } : {}),
         };
@@ -479,6 +514,8 @@ export function leveler(rules) {
                 const no = d.from.spells ? new Map() : rejectedOne(hero, dr, 'swap', cands, (t, c) => { t.swap[key] = { out: outId, in: c.id }; });
                 const know = d.from.spells ? new Set(before(hero).spells.map((s) => s.id)) : null;
                 const dull = useless(hero, { ...dr, swap: { ...dr.swap, [key]: { out: outId, in: '' } } }, d, cands);
+                for (const id of twiceIn(before(hero).spells, d))
+                    dull.set(id, 'у вас уже есть');
                 return cands.filter((c) => !no.has(c.id)).map((c) => ({ ...c, ok: !dull.has(c.id) && !deadEnd(hero, dr, d, c.id), ...(dull.has(c.id) ? { why: dull.get(c.id) } : (know === null || know === void 0 ? void 0 : know.has(c.id)) ? { why: 'у вас уже есть' } : {}) }));
             };
         }
@@ -533,7 +570,13 @@ export function leveler(rules) {
         const then = { ...hero, build: { ...hero.build, lv: hero.build.lv.slice(0, n - 1) } };
         const end = was(hero);
         const later = (c, sw) => (end.picked.get(c) || []).filter((x) => x !== (sw === null || sw === void 0 ? void 0 : sw.in));
-        const list = (dr) => questions(then, dr).filter((q) => { var _a; return (q.kind === 'swap' ? true : q.id !== 'hp' && q.kind !== 'sub' && q.kind !== 'asi' && q.kind !== 'plus' && !q.auto && ((_a = e.picks) === null || _a === void 0 ? void 0 : _a[q.id]) === undefined); }).map((q) => {
+        const list = (dr) => questions(then, dr).filter((q) => { var _a; return (q.kind === 'swap' ? true : q.id !== 'hp' && q.kind !== 'sub' && q.kind !== 'asi' && q.kind !== 'plus' && !q.auto && (((_a = e.picks) === null || _a === void 0 ? void 0 : _a[q.id]) === undefined || ((q).about && !q.done))); }).map((q) => {
+            var _a;
+            if (q.kind !== 'swap' && (q).about) {
+                const now = before(hero), own = asList((_a = e.picks) === null || _a === void 0 ? void 0 : _a[q.id]), skills = !!((q).data.from.skills);
+                const has = (id) => { var _a, _b, _c, _d, _e; return !own.includes(id) && (skills ? ((_c = (_b = (_a = now.skills) === null || _a === void 0 ? void 0 : _a[id]) === null || _b === void 0 ? void 0 : _b.prof) !== null && _c !== void 0 ? _c : 0) >= 1 : !!((_e = (_d = now.prof) === null || _d === void 0 ? void 0 : _d.tools) === null || _e === void 0 ? void 0 : _e.includes(id))); };
+                return lazy({ ...q }, 'options', () => q.options.map((o) => (o.ok && has(o.id) ? { ...o, ok: false, why: 'уже владеете' } : o)));
+            }
             if (q.kind !== 'swap' || !q.from)
                 return q;
             const c = q.id.slice(5).split('@')[0];
@@ -613,7 +656,7 @@ export function leveler(rules) {
                 return qs;
         }
         const wk = walk(hero, dr);
-        const q = wk.w.plan[hero.build.lv.length + 1] || [];
+        const q = inOrder(wk.w.plan[hero.build.lv.length + 1] || []);
         for (const d of q) {
             if ((_d = d.from) === null || _d === void 0 ? void 0 : _d.asi)
                 qs.push(asiQuestion(hero, dr, d, wk));

@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, copyFileSyn
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEVICES, pickDevices } from './devices.js';
+import { nextMove } from './queue.js';
 import { wait } from './sys.js';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -21,6 +22,7 @@ function bus(args, o) {
     mkdirSync(HOME, { recursive: true });
     execFileSync('git', ['init', '-q', '--bare', dir]);
     execFileSync('git', ['-C', dir, 'remote', 'add', 'origin', git(['remote', 'get-url', 'origin']).trim()]);
+    execFileSync('git', ['-C', dir, 'config', 'core.quotepath', 'false']); // снимки с русскими именами
   }
   for (let i = 0; ; i++) {
     try { return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'], ...o }); } catch (e) {
@@ -30,8 +32,8 @@ function bus(args, o) {
   }
 }
 const cur = () => join(HOME, 'now.json');
-/** @returns {{id: string, devices: string[], n: number, last: string}} */
-const load = () => { if (!existsSync(cur())) throw new Error('Телефон не включён: node tools/phones/phone.js start iphone'); return JSON.parse(readFileSync(cur(), 'utf8')); };
+/** `instead`: вместо кого работает запасной, `asked`: когда и сколько раз просили машину. @returns {{id: string, devices: string[], n: number, last: string, opts: any, instead: Record<string, string>, asked: Record<string, {at: number, times: number}>}} */
+const load = () => { if (!existsSync(cur())) throw new Error('Телефон не включён: node tools/phones/phone.js start iphone'); return { instead: {}, asked: {}, ...JSON.parse(readFileSync(cur(), 'utf8')) }; };
 const save = (/** @type {any} */ s) => { mkdirSync(HOME, { recursive: true }); writeFileSync(cur(), JSON.stringify(s)); };
 
 /** Коммит из нынешней папки, не трогая ветку и индекс. @param {string} message */
@@ -80,6 +82,7 @@ async function answers(s, n, devs, ms) {
       if (r.n === -2) { for (const x of r.notes) console.log(`${d}: ${x}`); continue; } // ещё включается
       if (r.n !== n && r.n !== -1) continue;
       if (!r.part) left.delete(d);
+      if (r.n === 0 && r.ok) for (const x of settle(s, d)) left.delete(x);
       console.log(`\n== ${d} (${DEVICES[d].what})${r.part ? ', продолжение следует' : ''}`);
       if (!r.ok) { bad++; console.log('СЛОМАЛСЯ: ' + r.why); for (const [f, t] of Object.entries(r.tails ?? {})) console.log(`-- ${f}\n${String(t).slice(-2500)}`); }
       if (r.version) console.log(`${r.version}; адрес ${r.base}`);
@@ -88,11 +91,20 @@ async function answers(s, n, devs, ms) {
       for (const f of r.files) console.log('файл: ' + f);
     }
     if (left.size && Date.now() > look) { // машина умерла или не нашлась: сказать сразу, а не ждать до конца
-      look = Date.now() + 60000;
-      for (const j of jobsOf(s)) if (left.has(j.name) && j.status === 'completed') {
-        if (!gone.has(j.name)) { gone.add(j.name); look = Date.now() + 5000; continue; } // последний ответ мог прийти только что
-        left.delete(j.name); bad++;
-        console.log(`\n== ${j.name}: ${j.runner_name ? 'машина выключилась' : 'GitHub не нашёл свободную машину'}. Забыть и включить заново: stop, потом start`);
+      look = Date.now() + 45000;
+      const jobs = newest(jobsOf(s));
+      for (const d of [...left]) {
+        const move = nextMove(d, jobs[d], s, Date.now());
+        if (move === 'again') { console.log(`${d}: GitHub не дал машину, прошу ещё раз (${s.asked[d].times + 1}-й)`); order(s, d); }
+        if (move === 'spare') {
+          const x = /** @type {string} */ (DEVICES[d].spare);
+          console.log(`${d}: машину пока не дают, рядом включаю запасной ${x} (${DEVICES[x].what}). Работать будет тот, кто встанет первым`);
+          s.instead[d] = x; s.devices.push(x); left.add(x); order(s, x);
+        }
+        if (move !== 'dead') continue;
+        if (!gone.has(d)) { gone.add(d); look = Date.now() + 5000; continue; } // последний ответ мог прийти только что
+        left.delete(d); bad++;
+        console.log(`\n== ${d}: ${jobs[d].runner_name ? 'машина выключилась' : 'GitHub так и не дал машину'}. Забыть и включить заново: stop, потом start`);
       }
     }
     if (left.size) await wait(1500);
@@ -102,7 +114,7 @@ async function answers(s, n, devs, ms) {
 }
 
 const [verb, ...rest] = process.argv.slice(2);
-const opts = Object.fromEntries(rest.filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k, v ?? 'yes']; }));
+const opts = Object.fromEntries(rest.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.length ? v.join('=') : 'yes']; }));
 const args = rest.filter((a) => !a.startsWith('--'));
 
 /** @param {any} s @param {any} body */
@@ -123,6 +135,31 @@ const runsOf = (s) => JSON.parse(execFileSync('gh', ['api', `repos/{owner}/{repo
 /** Машины этих запусков, по одной на телефон. @param {any} s @returns {any[]} */
 const jobsOf = (s) => runsOf(s).flatMap((r) => JSON.parse(execFileSync('gh', ['api', `repos/{owner}/{repo}/actions/runs/${r.id}/jobs`], { cwd: ROOT, encoding: 'utf8' })).jobs);
 
+/** Последняя работа каждого телефона: одного и того же могли просить несколько раз. @param {any[]} jobs @returns {Record<string, any>} */
+const newest = (jobs) => Object.fromEntries(jobs.sort((a, b) => a.id - b.id).map((j) => [j.name, j]));
+/** Попросить у GitHub машину для одного телефона: у каждого свой запуск, чтобы лишний снимался, не трогая соседей. @param {any} s @param {string} d */
+function order(s, d) {
+  const c = snapshot(JSON.stringify({ include: [{ device: d, machine: DEVICES[d].machine, ...s.opts }] }));
+  git(['push', '-q', '-f', 'origin', `${c}:refs/heads/phones/${s.id}`]);
+  s.asked[d] = { at: Date.now(), times: (s.asked[d]?.times ?? 0) + 1 };
+  save(s);
+}
+/** Встал один из пары «главный и запасной»: второго снять, команды главному отдавать тому, кто работает. @param {any} s @param {string} up @returns {string[]} кого больше не ждать */
+function settle(s, up) {
+  const main = Object.keys(s.instead).find((d) => d === up || s.instead[d] === up);
+  if (!main || !s.devices.includes(s.instead[main]) || !s.devices.includes(main)) return [];
+  const off = up === main ? s.instead[main] : main;
+  const j = newest(jobsOf(s))[off];
+  if (j && j.status !== 'completed') cancel(j.run_id);
+  s.devices = s.devices.filter((/** @type {string} */ d) => d !== off);
+  if (up === main) delete s.instead[main]; else console.log(`Вместо ${main} работает ${up}: ${DEVICES[up].what}`);
+  save(s);
+  return [off];
+}
+const cancel = (/** @type {number} */ run) => { try { execFileSync('gh', ['api', '-X', 'POST', `repos/{owner}/{repo}/actions/runs/${run}/cancel`], { cwd: ROOT, stdio: 'ignore' }); } catch { /* уже кончился сам */ } };
+/** Кому команда: имя главного понимаем и тогда, когда работает запасной. @param {any} s */
+const toWhom = (s) => (opts.on ? pickDevices(opts.on).map((d) => (s.devices.includes(d) ? d : s.instead?.[d] ?? d)) : s.devices);
+
 const verbs = {
   async start() {
     const devices = pickDevices(args[0] ?? 'main');
@@ -132,21 +169,19 @@ const verbs = {
       return 1;
     }
     const id = `${Math.floor(Date.now() / 1000).toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    const include = devices.map((d) => ({ device: d, machine: DEVICES[d].machine, site: opts.site ?? 'code', server: opts.server ?? 'off', idle: opts.idle ?? '10' }));
-    const c = snapshot(JSON.stringify({ include }));
-    git(['push', '-q', 'origin', `${c}:refs/heads/phones/${id}`]);
-    const s = { id, devices, n: 0, last: '' };
+    const s = { id, devices, n: 0, last: '', instead: {}, asked: {}, opts: { site: opts.site ?? 'code', server: opts.server ?? 'off', idle: opts.idle ?? '10', draw: opts.draw ?? '' } };
     save(s);
+    for (const d of devices) order(s, d);
     console.log(`Включаю: ${devices.join(', ')} (${id}). Андроид готов минуты через 3, айфон минут через 8–12.`);
-    return opts.nowait ? 0 : answers(s, 0, devices, Number(opts.wait ?? 1500) * 1000);
+    return opts.nowait ? 0 : answers(s, 0, devices, Number(opts.wait ?? 2700) * 1000);
   },
-  async wait() { const s = load(); return answers(s, s.n, args[0] ? pickDevices(args[0]) : s.devices, Number(opts.wait ?? 570) * 1000); },
+  async wait() { const s = load(); return answers(s, s.n, args[0] ? pickDevices(args[0]) : toWhom(s), Number(opts.wait ?? 570) * 1000); },
   async do() {
-    const s = load(), to = opts.on ? pickDevices(opts.on) : s.devices;
+    const s = load(), to = toWhom(s);
     return answers(s, send(s, { to, steps: args }), to, Number(opts.wait ?? 300) * 1000);
   },
   async run() {
-    const s = load(), to = opts.on ? pickDevices(opts.on) : s.devices;
+    const s = load(), to = toWhom(s);
     const steps = args.flatMap((f) => readFileSync(f, 'utf8').split('\n')).map((l) => l.trim()).filter((l) => l && !l.startsWith('//'));
     return answers(s, send(s, { to, steps }), to, Number(opts.wait ?? 570) * 1000);
   },
@@ -160,7 +195,7 @@ const verbs = {
     const s = load();
     send(s, { stop: true }); rmSync(cur(), { force: true });
     await wait(12000); // включённый телефон успевает убрать ветки, остальных (ещё включаются, стоят в очереди) снимает GitHub
-    for (const r of runsOf(s)) if (r.status !== 'completed') execFileSync('gh', ['api', '-X', 'POST', `repos/{owner}/{repo}/actions/runs/${r.id}/cancel`], { cwd: ROOT, stdio: 'ignore' });
+    for (const r of runsOf(s)) if (r.status !== 'completed') cancel(r.id);
     console.log('Телефоны выключены.'); return 0;
   },
   /** Сложить снимки туда, где их увидит владелец. */

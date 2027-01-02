@@ -19,3 +19,6 @@ export const poolLeft = (s, p) => (p.end ? Math.ceil : Math.floor)(Math.max(0, p
  * короткого отдыха. Один ответ для призванного и для героя в этом облике (life.js). @param {any} p свойства @param {number} n урон @param {any} used
  */
 export const hardy = (p, n, used) => !!p.hardy && !used && n > 0 && n <= p.hardy;
+
+/** Состояния, при которых скорость 0 (PHB, приложение A). */
+export const NO_MOVE = ['grappled', 'restrained', 'paralyzed', 'petrified', 'stunned', 'unconscious'];

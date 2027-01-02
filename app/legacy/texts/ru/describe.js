@@ -82,7 +82,8 @@ export const featureText = (f) => {
 export const actText = (a) => {
     const src = a.src || {};
     const cls = src.cls;
-    const own = (cls && featText(a.id, cls)) || featText(a.id, src.id) || optionTexts[a.id] || charFeatTexts[a.id];
+    const home = a.spell ? undefined : src.kind === 'race' ? raceFeatText(String(src.id || '').split('/')[0], a.id) : src.kind === 'feat' ? charFeatTexts[a.id] || charFeatTexts[src.id || ''] : undefined;
+    const own = home || (cls && featText(a.id, cls)) || featText(a.id, src.id) || optionTexts[a.id] || charFeatTexts[a.id];
     if (own)
         return own;
     if (a.spell && spellTexts[a.spell])

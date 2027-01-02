@@ -24,7 +24,7 @@ export function atkName(ctx, a) {
     var _a;
     if (a.kind !== 'unarmed')
         return a.n || ((_a = ctx.rules.spells.get(a.with)) === null || _a === void 0 ? void 0 : _a.n) || a.with;
-    return hasAstral(ctx) && astralNow(ctx).arms ? 'Астральные руки' : 'Удар без оружия';
+    return hasAstral(ctx) && astralNow(ctx).arms ? 'Астральные руки' : a.nat || 'Удар без оружия';
 }
 export function figure(p) {
     const c = (x) => (p[x] === 'go' ? ' is-go' : p[x] ? ' is-on' : '');

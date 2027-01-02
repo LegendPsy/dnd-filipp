@@ -53,20 +53,22 @@ sw.addEventListener('activate', (event) => {
       const names = await caches.keys();
       await Promise.all(names.filter((n) => n.startsWith(PREFIX) && n !== CACHE).map((n) => caches.delete(n)));
       await sw.clients.claim();
-      // главная со старой копией перезагружается и показывает новую
-      if (calmSwitch) {
-        const tabs = await sw.clients.matchAll({ type: 'window' });
-        // новая страница перезагружается сама по сообщению (engine/shell/update.js); старая копия его не знает —
-        // её через полторы секунды перезагружает сам воркер
-        await Promise.all(tabs.filter((c) => !busy(c.url)).map(async (c) => {
-          c.postMessage('reload');
-          await new Promise((r) => setTimeout(r, 1500));
-          if (await sw.clients.get(c.id)) await c.navigate(c.url).catch(() => null);
-        }));
-      }
+      // Не ждём: пока включение не кончилось, айфон не отдаёт ни одной страницы. Ждали здесь перезагрузку главной,
+      // а она ждала конца включения: оба стояли вечно, «Новая версия…» висела (Алексей 2027-01-01).
+      if (calmSwitch) showNew();
     })()
   );
 });
+
+/** Главная со старой копией перезагружается и показывает новую. */
+async function showNew() {
+  const tabs = (await sw.clients.matchAll({ type: 'window' })).filter((c) => !busy(c.url));
+  // страница перезагружается сама по сообщению (engine/shell/update.js)
+  for (const c of tabs) c.postMessage('reload');
+  // не услышала (совсем старая копия) — её перезагружает воркер
+  await new Promise((r) => setTimeout(r, 3000));
+  for (const c of tabs) if (await sw.clients.get(c.id)) await c.navigate(c.url).catch(() => null);
+}
 
 sw.addEventListener('message', (event) => {
   if (event.data === 'activate') sw.skipWaiting();
@@ -120,8 +122,9 @@ async function precache() {
   }));
   if (!bad) return;
   // кончилось место: недокачанное только мешает
-  if (bad.name === 'QuotaExceededError') await caches.delete(CACHE);
-  await say(bad.net ? 'net' : 'bad');
+  const full = bad.name === 'QuotaExceededError';
+  if (full) await caches.delete(CACHE);
+  await say(full ? 'full' : bad.net ? 'net' : 'bad');
   throw bad;
 }
 

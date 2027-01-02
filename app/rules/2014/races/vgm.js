@@ -3,7 +3,7 @@
 // Варианты тех же рас из «Мультивселенной Морденкайнена» (2022) в эту часть не входят: у них другие прибавки и особенности.
 
 import { weaponPick } from '../feats/parts.js';
-import { dark, resist, skills, sp, once } from './parts.js';
+import { dark, resist, skills, sp, once, saying } from './parts.js';
 
 const M = { size: 'medium', type: 'humanoid' };
 
@@ -278,7 +278,7 @@ export const yuanTiPureblood = {
     dark('yuan-ti'),
     {
       id: 'innate-spellcasting', n: 'Врождённая магия', en: 'Innate Spellcasting',
-      spells: [sp('poison-spray', 'cha'), sp('animal-friendship', 'cha'), once('suggestion', 'cha', 3)],
+      spells: [sp('poison-spray', 'cha'), saying(sp('animal-friendship', 'cha'), 'только на змей'), once('suggestion', 'cha', 3)],
       note: '«Дружба с животными» без ограничения, но только на змей',
     },
     { id: 'magic-resistance', n: 'Сопротивление магии', en: 'Magic Resistance', mods: [{ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' }] },

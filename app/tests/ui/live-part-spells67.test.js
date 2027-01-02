@@ -51,8 +51,8 @@ testPart({
 const INNER = [
   ...DRAWER.map(([id, who, more]) => /** @type {[string, () => any, any[], any, string]} */ ([id, who, [], cast(id, more), `[data-spell="${id}"]`])),
   ['create-homunculus-share', mage('create-homunculus'), [cast('create-homunculus', gm)], { t: 'use', act: 'create-homunculus-share', opts: { n: 3 } }, '[data-act="create-homunculus-share"]'],
-  // концентрацию отдают сами, за неуязвимость: играет она, а не общее «сорвалась»
-  ...['acid', 'cold', 'fire', 'elec', 'snd'].map((x) => /** @type {[string, () => any, any[], any, string]} */ ([`primordial-ward-${x}`, druid('primordial-ward'), [cast('primordial-ward')], { t: 'use', act: `primordial-ward-${x}` }, `[data-act="primordial-ward-${x}"]`])),
+  // неуязвимость отмечают вместе с уроном (ОЩ-187), концентрацию отдают сами: играет она, а не общее «сорвалась»
+  ...['acid', 'cold', 'fire', 'elec', 'snd'].map((x) => /** @type {[string, () => any, any[], any, string]} */ ([`primordial-ward-${x}`, druid('primordial-ward'), [cast('primordial-ward')], { t: 'hp.damage', n: 5, type: x, dodge: true, by: `primordial-ward-${x}` }, `[data-act="primordial-ward-${x}"]`])),
 ];
 /** @type {[string, any, string][]} */
 const PLACES = [['телефон', {}, 'fight'], ['компьютер', { viewport: { width: 1440, height: 900 }, isMobile: false }, 'gear']];

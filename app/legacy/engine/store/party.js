@@ -5,6 +5,7 @@ import { normCode, showCode } from './party-code.js';
 import { CONDITIONS, LANGS } from '../format/dict.js';
 import { derive } from '../core/derive.js';
 import { seeOf, thingOf, actKey, itemKey, isHidden } from '../core/see.js';
+import { thingName } from '../core/spend.js';
 export { normCode, showCode };
 export const PARTY_MAX = 8;
 export const CARD_MAX = 3000;
@@ -46,10 +47,9 @@ function fightOn(card, hero, sheet, rules, things) {
     const st = hero.state || {};
     const open = (a) => (things || !thingOf(a, rules)) && !isHidden(hero, actKey(a, rules));
     const name = (a) => {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+        var _a, _b, _c, _d, _e, _f, _g;
         const id = a.spell || (a.src === 'spell' ? a.id : '');
-        const thing = a.src === 'item' ? (_c = (_b = (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, thingOf(a, rules))) === null || _c === void 0 ? void 0 : _c.n : '';
-        return thing || a.n || (id ? (_f = (_e = (_d = rules.spells) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, id)) === null || _f === void 0 ? void 0 : _f.n : a.src === 'basic' ? '' : (_k = (_j = (_h = (_g = rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, a.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.n) || '';
+        return thingName(rules, a) || a.n || (id ? (_c = (_b = (_a = rules.spells) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.n : a.src === 'basic' ? '' : (_g = (_f = (_e = (_d = rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, a.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.n) || '';
     };
     card.hp = [(_b = (_a = sheet.hp) === null || _a === void 0 ? void 0 : _a.cur) !== null && _b !== void 0 ? _b : 0, (_d = (_c = sheet.hp) === null || _c === void 0 ? void 0 : _c.max) !== null && _d !== void 0 ? _d : 0, ((_e = sheet.hp) === null || _e === void 0 ? void 0 : _e.temp) || 0];
     if ((_f = st.death) === null || _f === void 0 ? void 0 : _f.dead)
@@ -105,6 +105,34 @@ function thingsOn(card, hero, sheet, rules) {
     if (worn.length)
         card.worn = worn;
     card.money = Object.fromEntries(Object.entries(((_c = hero.bag) === null || _c === void 0 ? void 0 : _c.money) || {}).filter(([, v]) => v));
+}
+const KEY_MAX = 80;
+export function stockOf(it, rules) {
+    var _a, _b, _c, _d, _e, _f;
+    if (it.id === undefined)
+        return { k: 'n:' + String(it.name).toLowerCase(), name: it.name };
+    const n = ((_c = (_b = (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, it.id)) === null || _c === void 0 ? void 0 : _c.n) || it.id;
+    const sp = it.sp !== undefined ? (_f = (_e = (_d = rules.spells) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, it.sp)) === null || _f === void 0 ? void 0 : _f.n : undefined;
+    const own = ([['sp', sp && it.sp], ['ch', it.ch || undefined], ['base', it.base]]).filter(([, v]) => v !== undefined && v !== false).map(([x, v]) => `~${x}=${v}`);
+    let k = it.id;
+    for (const x of own)
+        if (k.length + x.length <= KEY_MAX)
+            k += x;
+    return { k, name: short(`${n}${sp ? `: ${sp}` : ''}${it.ch ? `, зарядов потрачено ${it.ch}` : ''}`, 60) };
+}
+export function stockIn(x, rules) {
+    var _a, _b, _c, _d, _e;
+    const out = { id: x.id };
+    for (const part of String((_a = x.k) !== null && _a !== void 0 ? _a : '').split('~').slice(1)) {
+        const [f, v] = part.split('=');
+        if (f === 'ch' && /^\d+$/.test(v))
+            out.ch = Number(v);
+        else if (f === 'sp' && ((_c = (_b = rules.spells) === null || _b === void 0 ? void 0 : _b.has) === null || _c === void 0 ? void 0 : _c.call(_b, v)))
+            out.sp = v;
+        else if (f === 'base' && ((_e = (_d = rules.items) === null || _d === void 0 ? void 0 : _d.has) === null || _e === void 0 ? void 0 : _e.call(_d, v)))
+            out.base = v;
+    }
+    return out;
 }
 const isParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string' && Array.isArray(p.members);
 export function makeParty(o = {}) {

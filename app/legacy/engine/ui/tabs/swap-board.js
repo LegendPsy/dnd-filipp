@@ -4,6 +4,7 @@ import { roman, plural } from '../words.js';
 import { POINTS_FOR_SLOT } from '../tile.js';
 import { el, btn, svg, pip, softBtn } from './own-kit.js';
 import { noLine } from './fight.js';
+import { slotGems, slotWords } from '../res.js';
 import { stage, can, clamp, mix, inn, out as ease, both, rnd, RAMP, press, shove } from '../live/kit.js';
 const SP = 'sorcery-points', SLOP = 7;
 const units = (n) => `${n} ${plural(n, 'единицу', 'единицы', 'единиц')}`;
@@ -38,7 +39,8 @@ export function swapBoard(ctx, out) {
             const have = pays.find((x) => x.lvl === l) || slots.find((x) => x.lvl === l) || { left: 0, max: 0 }, cost = POINTS_FOR_SLOT[l] || 0;
             if (!have.max && !have.left && !(cost && cost <= r.max))
                 continue;
-            const n = Math.max(have.max, have.left), ns = Array.from({ length: n }, (_, i) => nest(el('i', 'pip pip-gem rs rs-slot'), i < have.left));
+            const ns = slotGems(have, { cls: 'pip-gem' }).map((p) => { const full = !p.classList.contains('is-spent'); p.classList.remove('is-spent'); return nest(p, full); });
+            const own = ns.filter((n) => !n.querySelector('.rs-pact')).length, lit = ns.map((n) => !n.classList.contains('is-off'));
             const b = btn('sb-row', () => tap(l)), ps = el('span', 'sb-gems'), pr = el('span', 'sb-pr');
             b.dataset.lvl = String(l);
             if (cost)
@@ -46,8 +48,8 @@ export function swapBoard(ctx, out) {
             ps.append(...ns);
             b.append(pr, el('b', roman(l).length > 3 ? 'is-long' : '', roman(l)), ps);
             b.classList.toggle('is-dear', !cost || cost > r.left);
-            b.setAttribute('aria-label', `${roman(l)} круг, ячеек ${have.left} из ${have.max}${cost ? `, создать стоит ${units(cost)}` : ''}, отдать даст ${units(l)}`);
-            rows.set(l, { b, nests: ns, cost, left: have.left, max: n });
+            b.setAttribute('aria-label', `${roman(l)} круг, ${slotWords(have)}${cost ? `, создать стоит ${units(cost)}` : ''}, отдать даст ${units(l)}`);
+            rows.set(l, { b, nests: ns, cost, left: have.left, give: lit.lastIndexOf(true), hole: lit.slice(0, own).filter(Boolean).length, own });
         }
         list.replaceChildren(...[...rows.values()].map((x) => x.b));
         low.replaceChildren(say, ...(mine ? [softBtn('Отменить', () => { mine = false; ctx.stay('обмены делают подряд', () => ctx.play({ t: 'undo' })); ctx.redraw(); picked = null; draw(); }, 'sb-undo')] : []));
@@ -87,18 +89,20 @@ export function swapBoard(ctx, out) {
                 spare(x);
             else
                 x.nests.forEach((n) => n.classList.remove('is-wait'));
-            if (aim !== l && x.nests.length > x.max)
-                (_b = x.nests.pop()) === null || _b === void 0 ? void 0 : _b.remove();
+            if (aim !== l) {
+                (_b = x.more) === null || _b === void 0 ? void 0 : _b.remove();
+                x.more = undefined;
+            }
         }
         say.textContent = words();
         say.classList.remove('is-no');
     }
     function spare(x) {
-        let n = x.nests[x.left];
+        let n = x.hole < x.own ? x.nests[x.hole] : x.more;
         if (!n) {
-            n = nest(el('i', 'pip pip-gem rs rs-slot'), false);
-            x.nests.push(n);
-            (x.b.querySelector('.sb-gems')).append(n);
+            n = x.more = nest(slotGems({ left: 1, max: 1 }, { cls: 'pip-gem' })[0], false);
+            const row = (x.b.querySelector('.sb-gems'));
+            row.insertBefore(n, x.nests[x.own] || null);
         }
         n.classList.add('is-wait');
         return n;
@@ -381,7 +385,7 @@ export function swapBoard(ctx, out) {
         else {
             const x = (rows.get(held.what));
             hand = 1;
-            take(x.nests[x.left - 1]);
+            take(x.nests[x.give]);
         }
         aimAt();
         job(follow);
@@ -438,7 +442,7 @@ export function swapBoard(ctx, out) {
             }
             const g = (rows.get(picked));
             lift();
-            take(g.nests[g.left - 1]);
+            take(g.nests[g.give]);
             void trade(picked, 'pt');
             return;
         }

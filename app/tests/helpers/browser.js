@@ -1,7 +1,7 @@
 // Запуск браузера для проверок. Здесь и в CI один и тот же Chromium от Playwright.
-import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { launchClosed } from '../../tools/closed-browser.js';
 
 /** Папка для снимков проверок (в git не попадает). */
 export const OUT_DIR = fileURLToPath(new URL('../out/', import.meta.url));
@@ -27,8 +27,8 @@ const OPEN_MS = 30_000;
  * @param {{tray?: boolean, leave?: boolean, hold?: boolean, whole?: boolean, must?: boolean}} [o]
  */
 export async function launch(o = {}) {
-  // настоящий сервер для проверок не существует: ни запросов, ни канала звонков (WebSocket не ловится через route)
-  const b = await chromium.launch({ args: ['--host-resolver-rules=MAP *.supabase.co ~NOTFOUND'] });
+  // настоящий сервер для проверок не существует: ни запросов, ни канала звонков (WebSocket)
+  const b = await launchClosed();
   if (o.tray && o.hold && o.whole && o.must) return b;
   const off = o.tray
     ? () => {

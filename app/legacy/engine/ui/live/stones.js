@@ -5,7 +5,7 @@ import { bolt } from './bolt.js';
 import { sword } from './sword.js';
 import { runePic } from '../tabs/runes.js';
 import { runeMap, runesOf } from '../../core/runes.js';
-import { itemName } from '../words.js';
+import { itemName } from '../../core/item-name.js';
 import { OWN, arc, barOf, dusk, inside, over, spot, spotIn, tileOfItem, trace, used } from './pen.js';
 const WAKE = /^(stone|hill|cloud|storm|frost)-rune$/;
 const DUST = ([[.4, '#c9bda9'], [1, '#6f665b']]);
