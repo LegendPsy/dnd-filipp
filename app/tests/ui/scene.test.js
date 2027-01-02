@@ -44,7 +44,7 @@ async function open(skin, tab, viewport = { width: 430, height: 1020 }) {
   return page;
 }
 
-test('рисунок на пустом месте есть хотя бы у двух скинов', () => assert.ok(SKINS.length >= 2, SKINS.join()));
+test('рисунок на пустом месте есть хотя бы у трёх скинов', () => assert.ok(SKINS.length >= 3, SKINS.join()));
 
 for (const skin of SKINS) {
   test(`${skin}: под плитками рисунка нет, на пустом месте он в полную силу`, async () => {
