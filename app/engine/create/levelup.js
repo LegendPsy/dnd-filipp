@@ -418,7 +418,7 @@ export function leveler(rules) {
   });
   /** Первая прибавка полуторной черты, которая не упирается в 20 (проба «годится ли черта»). @param {any} hero @param {any} rec */
   const plusFirst = (hero, rec) => {
-    const { scores, cap } = scoresNow(hero);
+    const { scores, cap } = scoresNow(hero, rec.asi.max);
     const free = rec.asi.from.filter((/** @type {string} */ a) => scores[a] < cap[a]);
     return Object.fromEntries((free.length >= rec.asi.n ? free : rec.asi.from).slice(0, rec.asi.n).map((/** @type {string} */ a) => [a, 1]));
   };
@@ -497,8 +497,8 @@ export function leveler(rules) {
     return hero.house?.mix && !d.what ? lazy(q, 'about', () => (q.options.some((/** @type {Option} */ o) => recOf(f, o.id)?.off) ? EVEN : undefined)) : q;
   };
 
-  /** Характеристики записи до нового уровня (без вещей и эффектов: увеличение считается от них) и предел 20. @param {any} hero */
-  const scoresNow = (hero) => ({ scores: /** @type {Record<string, number>} */ (was(hero).scores), cap: Object.fromEntries(D.ABILITIES.map((a) => [a, 20])) });
+  /** Характеристики записи до нового уровня (без вещей и эффектов: увеличение считается от них) и предел: 20, у эпического дара 30. @param {any} hero @param {number} [max] */
+  const scoresNow = (hero, max = 20) => ({ scores: /** @type {Record<string, number>} */ (was(hero).scores), cap: Object.fromEntries(D.ABILITIES.map((a) => [a, max])) });
 
   /** Вопрос «увеличение характеристик или черта». @param {any} hero @param {LevelDraft} dr @param {any} d @param {any} wk @returns {Question} */
   const asiQuestion = (hero, dr, d, wk) => {
@@ -535,7 +535,7 @@ export function leveler(rules) {
     const raw = dr.picks[d.id];
     const f = R.feats.get(featOf(raw) || '');
     if (!f?.asi) return null;
-    const { scores, cap } = scoresNow(hero);
+    const { scores, cap } = scoresNow(hero, f.asi.max);
     const v = raw && typeof raw === 'object' ? raw.ab : undefined;
     const done = !!v && Object.keys(v).length === f.asi.n;
     return {

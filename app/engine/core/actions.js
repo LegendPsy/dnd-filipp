@@ -12,7 +12,7 @@ import { average } from '../format/formula.js';
 import { alwaysPrepared, castOf, maxSpellLvl, walkHero } from '../format/hero.js';
 import { offered, onList } from '../format/allow.js';
 import { Report } from '../format/check.js';
-import { slotOwn, ritualsOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
+import { slotOwn, ritualsOf, quickRitual, longCast } from './ritual.js';
 import { defaultWay, hdWays, slotsBack, BACK_WORDS } from './slots.js';
 import { attackCls, bestCast, ownersOf, spellRow } from './whose.js';
 import { Refuse, actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
@@ -1548,6 +1548,8 @@ export function cast(c, cmd) {
   let entry = null;
   let slot = rec.lvl;
   let via = cmd.via;
+  /** Чьим запасом оплачен «Быстрый ритуал». */
+  let quickRes = '';
   if (c.viaAct) {
     via = c.viaAct.surge ? 'surge' : 'act';
     entry = lentEntry(c, rec, all);
@@ -1555,7 +1557,7 @@ export function cast(c, cmd) {
   } else {
     // чем накладывается ритуалом; у волшебника — и прямо из книги, без подготовки (ritual.js)
     const rites = ritualsOf(sh, rules, rec, cmd.cls);
-    const rit = (cmd.quick && rites.find((x) => quickRitual(sh, x))) || rites[0];
+    const rit = (cmd.quick && (rites.find((x) => quickRitual(sh, x)?.left > 0) || rites.find((x) => quickRitual(sh, x)))) || rites[0];
     const bookCls = rec.lvl > 0 ? sh.spellcasting.find((/** @type {any} */ x) => sh.book?.[x.cls]?.includes(rec.id)) : null;
     if (!mine.length && !(via === 'ritual' && rit?.book)) {
       // у этого класса его уже нет, а у другого есть (подготовку поменяли, пока окно было открыто)
@@ -1618,8 +1620,9 @@ export function cast(c, cmd) {
         entry = rit?.entry;
         if (!entry) c.no('no-ritual', 'Класс героя не накладывает заклинания ритуалом');
         if (cmd.quick) {
-          const q = quickRitual(sh, { entry });
+          const q = quickRitual(sh, rit);
           if (!q) c.no('no-ritual', 'Быстрого ритуала у героя нет: ритуал займёт на 10 минут дольше');
+          quickRes = q.id;
           if (q.left <= 0) c.no('used', `«Быстрый ритуал» уже потрачен${backText(q.on)}`, { go: onGo(q.on) });
         } else if (c.fight) c.no('fight', 'Ритуал идёт на 10 минут дольше: в бою не успеть. Закончите бой', { go: 'fight.end' });
         break;
@@ -1852,8 +1855,8 @@ export function cast(c, cmd) {
     c.emit('res.spend', { res: entry.res, n: 1 });
   }
   if (via === 'ritual' && cmd.quick) {
-    st.res = { ...(st.res || {}), [QUICK_RITUAL]: (st.res?.[QUICK_RITUAL] || 0) + 1 };
-    c.emit('res.spend', { res: QUICK_RITUAL, n: 1 });
+    st.res = { ...(st.res || {}), [quickRes]: (st.res?.[quickRes] || 0) + 1 };
+    c.emit('res.spend', { res: quickRes, n: 1 });
   }
   if (via === 'alt') pay(c, entry.payAlt, { owner, opts: { slot }, name: rec.id });
 

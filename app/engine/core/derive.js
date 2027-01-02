@@ -32,7 +32,8 @@ import { inFlow, paidBy } from './flow.js';
 import { asHitOf } from './when.js';
 import { bestCast, bestFirst } from './whose.js';
 import { gmLens, bookScores, GM_SRC } from './gm.js';
-import { ModBag, chargesOf, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
+import { gmTook } from '../format/gm.js';
+import { ModBag, chargesOf, toEntries, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
 /** Изменения, которые и так видны в числах листа: владения, языки, прибавки к характеристикам. */
 const IN_NUMS = /^(prof|exp|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic|say\.)/;
@@ -400,9 +401,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const addMods = (list, src, lv, self) => {
     for (const m of list || []) {
       if (m.at && (lv ?? lvl) < m.at) continue;
-      const e = toEntry(m, src, sctx, subst);
       // владение, которое мастер забрал у этого умения; с условием (пока носите камень) своим не считается
-      if (e && !(gm && self && m.if === undefined && gm.tookMod(e.k, `${src.kind}:${src.id}`))) bag.push(e);
+      for (const e of toEntries(m, src, sctx, subst)) if (!(gm && self && m.if === undefined && gm.tookMod(e.k, `${src.kind}:${src.id}`))) bag.push(e);
     }
   };
   // «Мастер разрешил»: решения об этом герое (build.gm). Нет решений — ничего ниже не меняется
@@ -723,6 +723,17 @@ export function derive(hero, rulesIn, opt = {}) {
     if (skillProf.has(s)) skillOr.add(s);
     else skillProf.add(s);
   }
+  // «владение навыком, а если оно уже есть — компетентность» (Отличная память, Внимательный)
+  /** @type {Set<string>} */
+  const skillUp = new Set();
+  for (const k of bag.keys('skill.up.')) {
+    if (!flag(k)) continue;
+    const s = k.slice('skill.up.'.length);
+    // две такие черты на один навык: первая дала владение, вторая застала его
+    const up = bag.get(k, undefined, hpOk).filter((e) => !gm || !gmTook(gm.now.get(`skill.${s}`), `${e.src.kind}:${e.src.id}`, true));
+    if (up.length && (skillProf.has(s) || up.length > 1)) skillUp.add(s);
+    skillProf.add(s);
+  }
   for (const k of bag.keys('lang.')) if (flag(k)) langs.add(k.slice('lang.'.length));
   /** @type {Set<string>} */
   const saveProf = new Set(own('save', first?.saves, `cls:${firstCls}`));
@@ -742,6 +753,8 @@ export function derive(hero, rulesIn, opt = {}) {
   };
 
   if (heldWeapons.some((/** @type {any} */ x) => (x.weapon.props || []).includes('finesse') && weaponProf(x))) wield.add('finesse');
+  // держать мало, владеть не обязательно: так написана черта 2024 года (Оборонительный дуэлянт)
+  if (heldWeapons.some((/** @type {any} */ x) => (x.weapon.props || []).includes('finesse'))) wield.add('finesse-held');
 
   // ——— доспех: без владения и тяжёлый без Силы ———
   /** @type {string[]} */
@@ -796,7 +809,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const skills = {};
   for (const [s, { ab }] of Object.entries(D.SKILLS)) {
     const has = skillProf.has(s);
-    const exp = has && (gm?.expert(s) || flag(`skill.exp.${s}`) || flag(`check.exp.${ab}`));
+    const exp = has && (gm?.expert(s) || flag(`skill.exp.${s}`) || skillUp.has(s) || flag(`check.exp.${ab}`));
     const profLvl = exp ? 2 : has ? 1 : 0;
     const v = has ? mod[ab] + pb * profLvl + sum(`check.${ab}`) + sum('check.all') : checkBase(ab);
     skills[s] = { v: v + sum(`skill.${s}`) + (skillOr.has(s) ? 1 : 0), prof: profLvl || (half || flag(`check.half.up.${ab}`) ? 0.5 : 0), ab };
@@ -1088,7 +1101,7 @@ export function derive(hero, rulesIn, opt = {}) {
       for (const id of w.picked.get(ch.id) || []) {
         const lvl0 = rules.spells.get(id)?.lvl === 0;
         // всегда подготовлено, а с use ещё и без ячейки («Фирменные заклинания»)
-        if (ch.how === 'prepared') addSpell(id, { cls: o.cls, how: 'prepared', by: ch.id, ab });
+        if (ch.how === 'prepared') addSpell(id, { cls: o.cls, how: 'prepared', by: ch.id, ab, ...(ch.ritual ? { ritual: ch.ritual, from: o.kind } : {}) });
         if (ch.how === 'prepared' && !ch.use) continue;
         // innate без use: без ячейки на своём круге сколько угодно («Мастерство заклинаний»)
         const innate = !lvl0 && (ch.use || ch.how === 'innate');
@@ -1269,12 +1282,12 @@ export function derive(hero, rulesIn, opt = {}) {
   // во второй руке, к урону без модификатора характеристики (кроме отрицательного). Черта «Использование двух оружий»
   // снимает требование «лёгкое» (одноручное рукопашное). Ничего в основной руке — оружие второй руки бьёт как обычное.
   const off = rules.play.offhand;
-  const twfHeavy = flag('twf.heavy');
+  const twfHeavy = flag('twf.heavy'), twfOff = flag('twf.off');
   /** Годится для боя двумя оружиями (main — в основной руке). @param {any} x @param {boolean} [main] */
   const twfFits = (x, main = false) => {
     const pr = x.weapon.props || [];
     const needLight = main ? off.mainLight : off.light;
-    return (!off.melee || x.weapon.range === 'melee') && !pr.includes('two-handed') && (!needLight || pr.includes('light') || twfHeavy || flag('weapon.light', { uid: x.it.uid }));
+    return (!off.melee || x.weapon.range === 'melee') && !pr.includes('two-handed') && (!needLight || pr.includes('light') || twfHeavy || (twfOff && !main && x.weapon.range === 'melee') || flag('weapon.light', { uid: x.it.uid }));
   };
   // рука вещи: где держат, а брошенное (away) — откуда бросили: урон второй руки без модификатора и после броска
   const eqOf = (/** @type {any} */ x) => x.it.eq ?? (x.it.away && x.it.away !== 'bag' ? x.it.away : undefined);
@@ -1289,6 +1302,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const m = mainHeld[0];
       if (m.it.eq === 'both') return `«${nm(m)}» держат двумя руками: второго удара нет. Возьмите его одной рукой на «Экипировке».`;
       return off.melee && m.weapon.range !== 'melee' ? `Второй удар бонусным действием бывает после атаки рукопашным оружием, а «${nm(m)}» дальнобойное. Сейчас оружием второй руки бьют действием «Атака».`
+        : twfOff ? `Не лёгким может быть только оружие второй руки. Возьмите лёгкое оружие в основную руку, а «${nm(m)}» во вторую.`
         : `Для второго удара бонусным действием и в основной руке нужно лёгкое оружие: кинжал, короткий меч, ручной топор. Не лёгкое можно с чертой «Использование двух оружий». Сейчас оружием второй руки бьют действием «Атака».`;
     }
     return '';
@@ -1496,7 +1510,9 @@ export function derive(hero, rulesIn, opt = {}) {
     const m = bag.get('spell.range', ctx, hpOk).reduce((/** @type {number} */ a, /** @type {any} */ e) => Math.max(a, val(e)), 0);
     const had = typeof base === 'number' ? base : 0;
     // «Меткие заклинания»: дальность (и уже увеличенная) вдвое; касание и «на себя» не меняются
-    const far = Math.max(had, m) * bag.get('spell.range.mul', ctx, hpOk).reduce((/** @type {number} */ a, /** @type {any} */ e) => a * val(e), 1);
+    // прибавка («Меткие заклинания» 2024 года) не трогает касание, «на себя» и всё ближе 10 футов
+    const add = had >= 10 ? bag.get('spell.range.add', ctx, hpOk).reduce((/** @type {number} */ a, /** @type {any} */ e) => a + val(e), 0) : 0;
+    const far = (Math.max(had, m) + add) * bag.get('spell.range.mul', ctx, hpOk).reduce((/** @type {number} */ a, /** @type {any} */ e) => a * val(e), 1);
     return far > had ? far : undefined;
   };
   /** @param {any} s @param {any} rec @returns {RollCtx} */

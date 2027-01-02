@@ -504,7 +504,7 @@ function walkRaw(hero, rules, r) {
     const mod = (/** @type {string} */ k) => others.some((o) => (o.f.mods || []).some((/** @type {any} */ m) => m.k === k && !m.if) && !took(have, `${o.kind}:${o.f.id}`));
     const chose = (/** @type {string} */ from) => [...picked].some(([id, l]) => l.includes(what) && (rules.choices.get(id)?.c.from?.[from] || (from === 'skills' && id.endsWith('-skills'))) && !took(have, `pick:${id}`));
     const bgSrc = `bg:${b.bg}`;
-    if (kind === 'skill') return skillSrc.some(([x, src]) => x === what && !took(have, src)) || mod(`skill.prof.${what}`);
+    if (kind === 'skill') return skillSrc.some(([x, src]) => x === what && !took(have, src)) || mod(`skill.prof.${what}`) || mod(`skill.up.${what}`);
     if (kind === 'tool') return mod(`prof.tool.${what}`) || chose('tools') || (!!rules.backgrounds.get(b.bg)?.tools?.includes(what) && !took(have, bgSrc)) || classTools().some(([x, src]) => x === what && !took(have, src));
     if (kind === 'lang') return mod(`lang.${what}`) || chose('langs') || (raceLangs(race, sub).includes(what) && !took(have, `race:${b.race}`)) || (!!rules.backgrounds.get(b.bg)?.langs?.includes?.(what) && !took(have, bgSrc));
     if (kind === 'save') {
@@ -800,8 +800,8 @@ function walkRaw(hero, rules, r) {
       const keys = Object.keys(ab || {});
       if (keys.length !== f.asi.n || !keys.every((k) => f.asi.from.includes(k) && ab[k] === 1)) r.add(path, `черта «${f.id}»: +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
       else {
-        // «на 1, но не выше 20»: черту берут и с характеристикой 20, просто прибавка пропадает
-        addScores(path, ab, 20, true);
+        // «на 1, но не выше 20» (у эпического дара — 30): черту берут и с характеристикой 20, просто прибавка пропадает
+        addScores(path, ab, f.asi.max ?? 20, true);
         // подстановка $черта: какую характеристику подняли (Устойчивый — спасбросок, Касание фей — заклинания)
         picked.set(f.id, keys);
       }
@@ -919,7 +919,7 @@ function walkRaw(hero, rules, r) {
     // flex: вместо n по +1 можно одну характеристику на +2 и другую на +1 («Котёл Таши» и книги после него)
     const flex = !!o.f.asi.flex && keys.length === 2 && keys.map((k) => a[k]).sort().join() === '1,2';
     if (!fromOk || !(plain || flex)) r.add(`build.picks.${o.f.id}`, o.f.asi.flex ? `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')} или +2 к одной и +1 к другой` : `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')}`);
-    else addScores(`build.picks.${o.f.id}`, a, 20, true);
+    else addScores(`build.picks.${o.f.id}`, a, o.f.asi.max ?? 20, true);
   }
   preLater = [];
   for (const id of resolve('build.picks', q0, picks0, { k: 1, kind: 'build' })) used0.add(id);
@@ -1188,7 +1188,7 @@ function walkRaw(hero, rules, r) {
           const keys = Object.keys(g.ab);
           if (keys.length !== f.asi.n || !keys.every((k) => f.asi.from.includes(k) && g.ab[k] === 1)) r.add(p, `черта «${f.id}»: +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
           else {
-            addScores(p, g.ab, 20, true);
+            addScores(p, g.ab, f.asi.max ?? 20, true);
             picked.set(f.id, keys);
           }
         } else if (g.ab !== undefined) r.add(p, `черта «${f.id}» не увеличивает характеристики`);

@@ -1144,7 +1144,9 @@ function act(r, path, a, ctx) {
   }
   if (a.swap && !a.next) r.add(path + '.swap', 'swap — только у заряда next');
   // upTo — прибавку к броску называет игрок, от 1 до n (roll: 'n'); ask — вопрос словами
-  if (a.upTo !== undefined && shape(r, path + '.upTo', a.upTo, ['n', 'ask'], [])) {
+  // of — из каких чисел выбирать, когда годятся не все подряд (размер чужой кости хитов: 6, 8, 10, 12)
+  if (a.upTo !== undefined && shape(r, path + '.upTo', a.upTo, ['n', 'ask'], ['of'])) {
+    if (a.upTo.of !== undefined && !(Array.isArray(a.upTo.of) && a.upTo.of.length > 1 && a.upTo.of.every((/** @type {any} */ x) => isInt(x) && x > 0) && Math.max(...a.upTo.of) === a.upTo.n)) r.add(path + '.upTo.of', 'числа списком, наибольшее равно n');
     num(r, path + '.upTo.n', a.upTo.n, ctx);
     if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String(a.thp ?? a.heal ?? a.dmg?.[0]?.d ?? a.hurts?.d ?? '')))) r.add(path + '.upTo', "n — сколько можно назвать, ask — вопрос, и roll: 'n' или thp, heal, dmg, hurts от n");
   }
@@ -1231,7 +1233,8 @@ function choice(r, path, c, ctx) {
   if ((c.ab !== undefined && c.from?.grp === undefined || c.use !== undefined) && c.from?.spells === undefined) r.add(path, 'ab и use — только у выбора заклинаний');
   if (c.use !== undefined) uses(r, path + '.use', c.use, ctx);
   // ritual 'only' — выбранные заклинания накладываются только ритуалом (черта «Ритуальный заклинатель»)
-  if (c.ritual !== undefined && (c.ritual !== 'only' || !c.from?.spells?.ritual)) r.add(path + '.ritual', "только 'only' и только у выбора ритуалов");
+  // true — подготовленное выбором накладывается и ритуалом (та же черта 2024 года)
+  if (c.ritual !== undefined && !((c.ritual === 'only' || (c.ritual === true && c.how === 'prepared')) && c.from?.spells?.ritual)) r.add(path + '.ritual', "'only' или true (вместе с how 'prepared') и только у выбора ритуалов");
   // how — что станет с выбранными заклинаниями: book — в книгу заклинаний класса (волшебник); prepared — всегда подготовлены
   // и не в лимите (с use — ещё и накладываются без ячейки: «Фирменные заклинания»); innate — накладываются без ячейки
   // на своём круге сколько угодно («Мастерство заклинаний»)
@@ -1379,7 +1382,7 @@ function base(r, path, o, want = {}) {
   if (o.fx !== undefined && !ID.test(o.fx)) r.add(path + '.fx', 'id эффекта');
 }
 
-const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'say', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies', 'lifts'];
+const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'say', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies', 'lifts', 'cat'];
 
 /**
  * Умение, черта, вариант, состояние.
@@ -1420,7 +1423,11 @@ function feature(r, path, f, ctx, want = {}) {
       if (m.change !== undefined) act(r, p + '.change', m.change, ctx);
     });
   }
-  if (f.asi !== undefined && shape(r, path + '.asi', f.asi, ['from', 'n'], ['flex'])) {
+  // cat — откуда черту берут (происхождение, общая, эпический дар): dict.FEAT_CATS
+  if (f.cat !== undefined) oneOf(r, path + '.cat', f.cat, D.FEAT_CATS, 'вид черты');
+  // max — до скольких растёт характеристика: 30 у эпических даров, у остальных 20
+  if (f.asi !== undefined && shape(r, path + '.asi', f.asi, ['from', 'n'], ['flex', 'max'])) {
+    if (f.asi.max !== undefined && f.asi.max !== 30) r.add(path + '.asi.max', 'только 30: эпический дар');
     for (const a of f.asi.from) oneOf(r, path + '.asi.from', a, D.ABILITY_NAMES, 'характеристика');
   }
   if (f.steps !== undefined) f.steps.forEach((/** @type {any} */ s, /** @type {number} */ i) => mods(r, `${path}.steps[${i}]`, s, ctx));

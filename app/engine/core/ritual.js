@@ -40,11 +40,15 @@ export function ritualsOf(sh, rules, rec, cls) {
 /** Ритуал по умолчанию: первый из способов. @param {any} sh @param {any} rules @param {any} rec @param {string} [cls] */
 export const ritualOf = (sh, rules, rec, cls) => ritualsOf(sh, rules, rec, cls)[0] || null;
 
-/** Умение «Быстрый ритуал» (Орден писцов): ритуал волшебника за обычное время, раз до продолжительного отдыха. */
-export const QUICK_RITUAL = 'awakened-ritual';
-
-/** Запас «Быстрого ритуала», если он подходит к этому ритуалу. @param {any} sh @param {{entry: any} | null} rit */
-export const quickRitual = (sh, rit) => (rit?.entry.cls === 'wizard' ? sh.res?.[QUICK_RITUAL] ?? null : null);
+/**
+ * «Быстрый ритуал»: за обычное время, раз до продолжительного отдыха. Их два, у каждого свой запас: awakened-ritual (Орден писцов) —
+ * ритуал волшебника, и прямо из книги; quick-ritual (Ритуальный заклинатель 2024 года) — любой подготовленный.
+ * @param {any} sh @param {{entry: any, book?: boolean} | null} rit @returns {any} запас, который подходит к этому ритуалу: сначала тот, где ещё есть
+ */
+export function quickRitual(sh, rit) {
+  const mine = [rit?.entry.cls === 'wizard' ? sh.res?.['awakened-ritual'] : null, rit && !rit.book ? sh.res?.['quick-ritual'] : null].filter(Boolean);
+  return mine.find((r) => r.left > 0) ?? mine[0] ?? null;
+}
 
 /**
  * Накладывается дольше действия: ритуал и заклинания в минутах и часах. Всё это время нужна концентрация, поэтому

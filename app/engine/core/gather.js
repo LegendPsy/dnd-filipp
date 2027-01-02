@@ -8,7 +8,7 @@
 // Проверка tests/core/gather.test.js сверяет это с самим ядром (cast принимает каждый способ, и других нет)
 // на всех тестовых героях: если ядро научится новому, а здесь его нет, проверка краснеет.
 
-import { slotOwn, ritualsOf, quickRitual, QUICK_RITUAL } from './ritual.js';
+import { slotOwn, ritualsOf, quickRitual } from './ritual.js';
 import { ownersOf } from './whose.js';
 import { rollKeys } from './rolls.js';
 import { PACT_RES } from './derive.js';
@@ -112,8 +112,8 @@ export function castWays(sh, rules, id, cls) {
   if (rites.length) {
     out.push({ via: 'ritual', n: rites[0].book ? 'ритуалом из книги' : 'ритуалом', cmd: { t: 'cast', spell: id, via: 'ritual', ...who }, ok: true });
     // «Быстрый ритуал» (Орден писцов): за обычное время, раз до продолжительного отдыха
-    const q = rites.map((x) => quickRitual(sh, x)).find(Boolean);
-    if (q) out.push({ via: 'ritual', quick: true, n: 'быстрым ритуалом', from: q.src?.n, res: QUICK_RITUAL, left: q.left, max: q.max, cmd: { t: 'cast', spell: id, via: 'ritual', quick: true, ...who }, ok: q.left > 0 });
+    const qs = rites.map((x) => quickRitual(sh, x)).filter(Boolean), q = qs.find((x) => x.left > 0) ?? qs[0];
+    if (q) out.push({ via: 'ritual', quick: true, n: 'быстрым ритуалом', from: q.src?.n, res: q.id, left: q.left, max: q.max, cmd: { t: 'cast', spell: id, via: 'ritual', quick: true, ...who }, ok: q.left > 0 });
   }
   // вещью: посох, палочка, кольцо (кнопка вещи с этим заклинанием); заряды — у вещи
   for (const a of sh.acts || []) {

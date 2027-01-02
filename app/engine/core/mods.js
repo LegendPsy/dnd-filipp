@@ -27,6 +27,8 @@ export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 
 
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
 
+/** Подстановка: сама — первый ответ; any — любой из ответов (условия); each — все варианты строки (ключи). @typedef {((v: any) => any) & {any?: (v: any) => any, each?: (v: any) => any[]}} Subst */
+
 /**
  * Подстановки «$выбор.поле» по ответам героя.
  * @param {any} rules собранные правила (makeRules)
@@ -67,7 +69,28 @@ export function makeSubst(rules, picked) {
     });
     return miss ? null : out;
   };
-  return { ref, sub };
+  /** Все ответы на выбор, а не только первый: выбрали два вида урона или взяли черту второй раз. @param {string} ch @param {string} [field] */
+  const all = (ch, field) => {
+    const opts = rules.choices.get(ch)?.c?.from?.opts;
+    return (picked.get(ch) || []).map((id) => (field ? opts?.find((/** @type {any} */ o) => o.id === id)?.data?.[field] : id)).filter((x) => x !== undefined && typeof x !== 'object');
+  };
+  /** Условие: годится любой из ответов («Стихийный адепт», взятый дважды: 'type:fire|cold'). @param {any} v */
+  const any = (v) => {
+    if (typeof v !== 'string' || !v.includes('$')) return v;
+    let miss = false;
+    const out = v.replace(PLACE, (_m, ch, field) => {
+      const list = all(ch, field);
+      if (!list.length) miss = true;
+      return list.join('|');
+    });
+    return miss ? null : out;
+  };
+  /** Ключ изменения: по одному на каждый ответ ('res.$вид' с двумя видами — два сопротивления). @param {any} v @returns {any[]} */
+  const each = (v) => {
+    const m = typeof v === 'string' ? /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/.exec(v) : null;
+    return m ? all(m[1], m[2]).flatMap((x) => each(v.replace(m[0], x))) : [v];
+  };
+  return { ref, sub: Object.assign(sub, { any, each }) };
 }
 
 /**
@@ -250,14 +273,14 @@ export function fitsRoll(e, c = {}) {
 
 /**
  * Разложить условие изменения. null — изменение сейчас не действует (слово «состояние» ложно или ссылка не раскрылась).
- * @param {string|undefined} cond @param {StateCtx} s @param {(v:any) => any} sub
+ * @param {string|undefined} cond @param {StateCtx} s @param {Subst} sub
  * @returns {{roll:string[], ask:string[], hp:string[]}|null}
  */
 export function splitIf(cond, s, sub) {
   /** @type {{roll:string[], ask:string[], hp:string[]}} */
   const out = { roll: [], ask: [], hp: [] };
   if (cond === undefined) return out;
-  const full = sub(cond);
+  const full = (sub.any ?? sub)(cond);
   if (full === null || typeof full !== 'string') return null;
   for (const raw of full.split(' & ')) {
     const t = parseToken(raw);
@@ -339,7 +362,7 @@ export function valueOf(e, vars) {
 /**
  * Превратить изменение правил в запись сборщика (подстановки, способ сложения, условие).
  * null — не действует.
- * @param {any} m @param {Owner} src @param {StateCtx} s @param {(v:any) => any} sub
+ * @param {any} m @param {Owner} src @param {StateCtx} s @param {Subst} sub
  * @returns {Entry|null}
  */
 export function toEntry(m, src, s, sub) {
@@ -352,4 +375,10 @@ export function toEntry(m, src, s, sub) {
   const v = sub(m.v);
   if (v === null) return null;
   return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if, ...(m.t !== undefined ? { t: m.t } : {}), ...(src?.onUid !== undefined ? { uid: src.onUid } : {}) };
+}
+
+/** То же, но ответов на выбор в ключе может быть несколько: по записи на каждый. @param {any} m @param {Owner} src @param {StateCtx} s @param {Subst} sub @returns {Entry[]} */
+export function toEntries(m, src, s, sub) {
+  const keys = (sub.each ?? ((/** @type {any} */ v) => [v]))(m.k);
+  return /** @type {Entry[]} */ (keys.map((/** @type {any} */ k) => toEntry(k === m.k ? m : { ...m, k }, src, s, sub)).filter(Boolean));
 }
