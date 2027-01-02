@@ -43,11 +43,7 @@ import { itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
-<<<<<<< HEAD
-import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
-=======
 import { ONME_GROUPS, ONME_ICON, onMeShort, onMeGroup, onMeLayout } from '../onme-groups.js';
->>>>>>> origin/claude/spells-24-low
 import { offers, selfCare, AFTER_ROLL, slotTo, zoneWhen } from '../../core/offers.js';
 import { thingName } from '../../core/spend.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
