@@ -107,8 +107,6 @@ test('«Искажённая метка» (с. 39): без +1, стойкост�
   const l = offered(b.hero, { t: 'fail-save', roll: b.out.roll });
   assert.ok(l.includes('greater-aberrant-fortitude') && !l.includes('aberrant-fortitude'));
   const x = run(big, [{ t: 'cast', spell: 'fire-bolt' }, { t: 'use', act: 'greater-aberrant-burst', opts: { n: 2 } }], [10, 4, 5]);
-  // в «Запасах» у запаса короткое имя: «Искажённая метка: вдохновение» в плитку не входит
-  assert.equal(sheet(big).res['greater-aberrant-burst'].n, 'Вдохновение метки');
   assert.equal(x.hero.state.hd?.d6 ?? 2, 2);
   assert.ok(x.hero.state.hp.temp >= 2 + 3);
 });

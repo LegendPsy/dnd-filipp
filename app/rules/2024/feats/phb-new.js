@@ -96,7 +96,7 @@ export const phbNew = Object.fromEntries([
   boon('boon-of-recovery', 'Дар восстановления', 'Boon of Recovery', P, 211, {
     res: [{ id: 'boon-of-recovery-dice', n: 'Кости восстановления', max: 10, on: 'long', die: 10 }],
     acts: [
-      { id: 'boon-of-recovery-stand', n: 'Дар восстановления: устоять', cost: 'auto', when: 'zero', use: { ...LONG, name: 'Дар восстановления' }, hook: 'relentless', heal: 'floor(hp.max / 2)', note: 'хиты упали бы до 0: остаётся 1, и сразу возвращается половина максимума' },
+      { id: 'boon-of-recovery-stand', n: 'Дар восстановления: устоять', cost: 'auto', when: 'zero', use: LONG, hook: 'relentless', heal: 'floor(hp.max / 2)', note: 'хиты упали бы до 0: остаётся 1, и сразу возвращается половина максимума' },
       { id: 'boon-of-recovery-heal', n: 'Дар восстановления: лечение', cost: 'bonus', tgt: { self: 'only' }, pay: [{ res: 'boon-of-recovery-dice', n: 'n', min: 1 }], heal: '(n)d10', note: 'тратите сколько угодно оставшихся к10 и восстанавливаете выпавшее' },
     ],
     s: 'Вместо падения встаёте с половиной хитов, и у вас запас из десяти к10 на лечение.',

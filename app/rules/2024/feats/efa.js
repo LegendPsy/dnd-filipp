@@ -168,7 +168,7 @@ export const efa = {
       { ...spellPick('aberrant-dragonmark-spell', 'Заклинание чародея 1 круга', { lists: ['sorcerer'], lvl: [1] }, { ab: 'con', use: 'short', slots: true }), payAlt: SLOT },
     ],
     acts: [
-      { id: 'aberrant-fortitude', n: 'Искажённая метка: стойкость', cost: 'reaction', when: 'fail-save', if: 'ab:con & !own:greater-aberrant-mark', use: { n: 1, on: 'long', name: 'Стойкость метки' }, roll: '1d4', hook: 'add-to-roll', note: 'провалили спасбросок Телосложения: прибавьте 1к4, провал может стать успехом' },
+      { id: 'aberrant-fortitude', n: 'Искажённая метка: стойкость', cost: 'reaction', when: 'fail-save', if: 'ab:con & !own:greater-aberrant-mark', use: { n: 1, on: 'long' }, roll: '1d4', hook: 'add-to-roll', note: 'провалили спасбросок Телосложения: прибавьте 1к4, провал может стать успехом' },
       { id: 'aberrant-surge', n: 'Искажённая метка: всплеск', cost: 'free', when: 'cast', if: 'spell:$aberrant-dragonmark-spell', pay: [{ hd: 1 }], tgt: { self: 'only' }, roll: '1d(die)', hook: 'aberrant-surge', note: 'накладываете заклинание этой черты: чётное даёт вам столько временных хитов, нечётное — столько урона силовым полем одному существу в 30 футах' },
       r.acts.find((/** @type {any} */ a) => a.id === 'aberrant-surge-back'),
     ],
@@ -184,8 +184,8 @@ export const efa = {
     fresh('greater-aberrant-mark', 'Большая искажённая метка', 'Greater Aberrant Mark', EFA, 43, { has: ['aberrant-dragonmark'] }, {
       asi: half('con'),
       acts: [
-        { id: 'greater-aberrant-fortitude', n: 'Искажённая метка: стойкость', cost: 'reaction', when: 'fail-save', if: 'ab:con', use: { n: 1, on: 'short', name: 'Стойкость метки' }, roll: '1d6', hook: 'add-to-roll', note: 'провалили спасбросок Телосложения: прибавьте 1к6, провал может стать успехом' },
-        { id: 'greater-aberrant-burst', n: 'Искажённая метка: вдохновение', cost: 'free', when: 'cast', if: 'cantrip', use: { ...PB_LONG, name: 'Вдохновение метки' }, pay: [{ hd: 'n', min: 1, max: 2 }], tgt: { self: 'only' }, roll: '(n)d(die)', hook: 'roll-temp', thpPlus: 'mod.con', note: 'накладываете заговор: вам столько временных хитов, сколько выпало, и ещё модификатор Телосложения, а одному существу в 30 футах столько урона силовым полем, сколько выпало' },
+        { id: 'greater-aberrant-fortitude', n: 'Искажённая метка: стойкость', cost: 'reaction', when: 'fail-save', if: 'ab:con', use: { n: 1, on: 'short' }, roll: '1d6', hook: 'add-to-roll', note: 'провалили спасбросок Телосложения: прибавьте 1к6, провал может стать успехом' },
+        { id: 'greater-aberrant-burst', n: 'Искажённая метка: вдохновение', cost: 'free', when: 'cast', if: 'cantrip', use: PB_LONG, pay: [{ hd: 'n', min: 1, max: 2 }], tgt: { self: 'only' }, roll: '(n)d(die)', hook: 'roll-temp', thpPlus: 'mod.con', note: 'накладываете заговор: вам столько временных хитов, сколько выпало, и ещё модификатор Телосложения, а одному существу в 30 футах столько урона силовым полем, сколько выпало' },
       ],
       s: 'Стойкость метки крепче и чаще, а заговоры выпускают кости хитов наружу.',
       need: '«Искажённая метка дракона»',

@@ -1258,7 +1258,7 @@ export function derive(hero, rulesIn, opt = {}) {
     /** @param {any[]|undefined} list */
     const actsRes = (list) => {
       for (const a of list || []) {
-        if (a.use && !(a.at && ownerLvl(ow) < a.at) && !(a.till && ownerLvl(ow) > a.till)) addRes(a.id, a.use.n, a.use.on, ow, undefined, a.use.name ?? a.n);
+        if (a.use && !(a.at && ownerLvl(ow) < a.at) && !(a.till && ownerLvl(ow) > a.till)) addRes(a.id, a.use.n, a.use.on, ow, undefined, a.n);
         actsRes(a.eff?.acts);
       }
     };
