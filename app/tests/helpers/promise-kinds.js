@@ -35,6 +35,7 @@ export const KINDS = [
   [['atk.<atk>', 'dmg.<atk>', 'dmg.dice.<atk>', 'weapon.ab', 'weapon.ab.ranged', 'weapon.finesse.<weapon>', 'weapon.prof', 'monk.weapon.<weapon>', 'improvised.prof', 'dmg.offhand.mod',
     'weapon.type.<dmg>', 'weapon.storm', 'weapon.die', 'weapon.dice', 'weapon.dice.mul', 'martial.die', 'unarmed.die', 'unarmed.type.<dmg>', 'unarmed.ab', 'unarmed.ab.<ab>'], 'плитка и окно атаки: попадание и урон', 'ui/tabs/fight.js', '.dmg'],
   [['attacks', 'twf.heavy', 'twf.off', 'weapon.light'], 'бой: сколько атак и можно ли второй рукой', 'core/actions.js', '.attacks'],
+  [['mastery.<weapon>'], 'окно атаки: «Мастерство», и что свойство делает после попадания или промаха', 'ui/tabs/fight.js', 'masteryWord'],
   [['atk.magic'], 'удар магический: сопротивление обычному оружию его не держит', 'core/actions.js', '.magic'],
   [['crit.range'], 'бросок атаки: с какого числа крит', 'core/rolls.js', '.crit'],
   [['crit.dice'], 'урон при критическом попадании: лишние кости', 'core/actions.js', 'critDice'],
@@ -78,7 +79,6 @@ export const KINDS = [
 
   // хиты, отдых, смерть
   [['heal.spell', 'heal.back', 'heal.max', 'heal.mine.max', 'heal.reroll', 'heal.die.min', 'heal.more'], 'лечение: сколько хитов', 'core/actions.js', 'heal.back'],
-  [['mastery.<weapon>'], 'после удара освоенным оружием: «Ослабляющее», «Опрокидывающее» и другие свойства', 'core/derive.js', 'mastery.'],
   [['rest.short.dc'], 'окно «Отдых»: строка о спасброске перед коротким отдыхом', 'ui/rest.js', 'restSave'],
   [['hd.heal.min', 'hd.reroll', 'hd.max', 'hd.heal.add', 'hd.heal.mul', 'exh.short'], 'отдых: кости хитов и истощение', 'core/time.js', 'hdHealAdd'],
   [['rest.long.h'], 'окно «Отдых»: сколько часов', 'ui/rest.js', 'rest.long.h'],

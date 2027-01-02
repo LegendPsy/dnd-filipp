@@ -26,6 +26,7 @@ import { optOn } from './dict.js';
  * @property {(hero: any, k: string) => string} now  что действует: год, 'yes', 'no', у книги ещё 'part'
  * @property {() => {years: string[], fresh: string[], next: {n: string, books: string[]}, books: Record<string, Record<string, number>>}} list  у чего две версии; что появилось только во второй; вторая: её год и новые книги; все книги и сколько в них чего
  * @property {(hero: any) => string} base  основа стола: её год
+ * @property {string[]} ready  годы, внесённые целиком: по ним создают героя
  * @property {(k: string) => string[]} years  годы, между которыми выбирают; версия одна — пусто
  * @property {(hero: any) => Record<string, string>} said  все решения стола, и те, что записаны по-старому (house.opt.tce, house.rules.insp_any)
  * @property {(o?: {book?: string, kind?: string}) => TableItem[]} items  вещи, о которых решают: для списков экрана

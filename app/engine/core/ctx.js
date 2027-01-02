@@ -28,7 +28,7 @@ export class Refuse extends Error {
   /**
    * @param {string} code
    * @param {string} n
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, spell?: string, rest?: any[]}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, pick?: string, spell?: string, rest?: any[]}}} [more]
    */
   constructor(code, n, more = {}) {
     super(n);
@@ -155,7 +155,7 @@ export class Ctx {
 
   /**
    * Отказ. @param {string} code @param {string} n что сделать
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, spell?: string, rest?: any[]}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, pick?: string, spell?: string, rest?: any[]}}} [more]
    * @returns {never}
    */
   no(code, n, more) {

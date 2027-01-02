@@ -986,11 +986,11 @@ export function leveler(rules) {
 
   /**
    * Вопросы уже взятых уровней, на которые ответа ещё нет: правила стола поменялись, и умение с прежнего уровня теперь просит
-   * выбрать («Первобытное знание»: навык). Ответы отдают вместе с решением: table.set {…, picks: {уровень: {выбор: ответ}}}.
+   * выбрать («Первобытное знание»: навык; «Освоенное оружие»: умение уже первого уровня). Ответы отдают вместе с решением:
+   * table.set {…, picks: {уровень: {выбор: ответ}}}.
    * @param {any} hero герой, каким он станет @returns {Array<{lvl: number, qs: Question[]}>}
    */
   const late = (hero) => hero.build.lv.flatMap((/** @type {any} */ e, /** @type {number} */ i) => {
-    if (!i) return [];
     const then = { ...hero, build: { ...hero.build, lv: hero.build.lv.slice(0, i) } };
     const qs = questions(then, start(then, e.cls, e)).filter((q) => q.need && !q.done && q.kind === 'pick');
     return qs.length ? [{ lvl: i + 1, qs }] : [];

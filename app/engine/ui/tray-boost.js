@@ -30,7 +30,7 @@ import { markPlace, wholeWords } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
-import { condsText, kindFits } from '../core/when.js';
+import { condsText, kindFits, nextBlow } from '../core/when.js';
 import { attackCls, spellRow } from '../core/whose.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
@@ -609,7 +609,7 @@ function dmgModel(rules, spec, q, sh0) {
   const sh1 = r0.no ? sh0 : derive(r0.journal.hero, rules);
   const done = new Set(adds0.map((/** @type {any} */ c) => JSON.stringify(c)));
   for (const x of o.list.flatMap((/** @type {any} */ v) => byType(v, rules))) {
-    if (x.auto || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd))) continue;
+    if (x.auto || nextBlow(rules, x.id) || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd))) continue;
     if (!x.can) { if (x.no?.n) nope.push({ n: x.n, no: x.no.n }); continue; }
     const r1 = play(spec.base, { ...cur, add: [...adds0, x.cmd] }, rules, {});
     if (r1.no) { nope.push({ n: x.n, no: r1.no.n }); continue; }

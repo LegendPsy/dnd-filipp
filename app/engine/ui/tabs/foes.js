@@ -6,7 +6,7 @@ import { rollTile } from '../kit.js';
 import { moreBtn } from '../buttons.js';
 import { partHead } from '../heads.js';
 import { signed } from '../words.js';
-import { beingGlyph } from '../being-signs.js';
+import { enemyGlyph } from '../being-signs.js';
 import { rollInfo } from '../../core/rolls.js';
 import { SKILLS } from '../../format/dict.js';
 import { textsOf } from '../texts.js';
@@ -22,7 +22,7 @@ const pic = (html) => { const s = el('span'); s.innerHTML = html; return /** @ty
 export function foeStock(ctx) {
   const x = foesOf(ctx.sheet);
   if (!x) return null;
-  const signs = [...x.e.map((y) => pic(beingGlyph('', y.k))), ...(x.e.length && x.t.length ? [el('i')] : []), ...x.t.map((y) => pic(landGlyph(y.k)))];
+  const signs = [...x.e.map((y) => pic(enemyGlyph(y.k))), ...(x.e.length && x.t.length ? [el('i')] : []), ...x.t.map((y) => pic(landGlyph(y.k)))];
   return { id: 'foes', n: foesName(x), left: 1, max: 1, signs, say: `${foesName(x)}: ${[...x.e, ...x.t].map((y) => y.n).join(', ')}. Открыть`, open: (c = ctx) => foeSheet(c) };
 }
 
@@ -60,7 +60,7 @@ export function foeSheet(ctx) {
         for (const [id, b] of cells) { const on = id === en?.id || id === ln?.id; b.classList.toggle('is-pick', on); b.setAttribute('aria-pressed', String(on)); }
         out.replaceChildren(...result(ctx, en, ln, x));
       };
-      if (x.e.length) root.append(partHead('Кого ищете', { s: true, cls: 'ps-h' }), grid(x.e, (k) => beingGlyph('', k), (y) => { en = en === y ? null : y; }));
+      if (x.e.length) root.append(partHead('Кого ищете', { s: true, cls: 'ps-h' }), grid(x.e, enemyGlyph, (y) => { en = en === y ? null : y; }));
       if (x.t.length) root.append(partHead('Где вы сейчас', { s: true, cls: 'ps-h' }), grid(x.t, landGlyph, (y) => { ln = ln === y ? null : y; }));
       root.append(out);
       if (x.e.length && (ctx.sheet.feats || []).some((/** @type {any} */ f) => f.id === 'foe-slayer')) {
