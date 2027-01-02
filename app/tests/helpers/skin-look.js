@@ -231,3 +231,46 @@ export async function readBar(page) {
     return { сверху: at(0, side((i, j) => [j, i], 30 * k, W)), снизу: at(1, side((i, j) => [j, H - 1 - i], 30 * k, W)), слева: at(2, side((i, j) => [i, j], 15 * k, H - 15 * k)) };
   }, { png, room: box.room });
 }
+
+/**
+ * Легко ли глазу (Алексей 2027-01-02: «глаз взрывается… всем одинаковым», «взаимодействие фона и интерфейса тяжёлое»).
+ * Смотрит «Бой» без слов: из чего сделаны плитка, кнопка и полоса «Действует», насколько они отличаются друг от друга и от страницы,
+ * и насколько пёстрая сама страница под плитками. Всё в сотых OKLab.
+ * @param {import('playwright').Page} page лист открыт на «Бое», движение выключено
+ */
+export async function readCalm(page) {
+  const box = await page.evaluate(() => {
+    /** @param {string} s */
+    const at = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+    return { tile: at('.ft-field .ft-card:not(.is-lv, .is-free, .is-on, .is-bad)'), button: at('.foot-b.foot-cond'), now: at('.ft-now'), pane: at('.sheet-pane') };
+  });
+  const shot = async (/** @type {string} */ css) => { const t = await page.addStyleTag({ content: css }), s = (await page.screenshot({ scale: 'css' })).toString('base64'); await t.evaluate((e) => /** @type {Element} */ (e).remove()); return s; };
+  const full = await shot('*, *::before, *::after { -webkit-text-fill-color: transparent !important; transition: none !important; animation: none !important } .sheet svg, .sheet i, .sheet img { visibility: hidden !important }');
+  const bare = await shot('.sheet-pane *, .hero-top, .hero-top *, .tabbar, .tabbar * { visibility: hidden !important }');
+  return page.evaluate(async ({ full, bare, box }) => {
+    const load = async (/** @type {string} */ b) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b}`;
+      await img.decode();
+      const g = /** @type {CanvasRenderingContext2D} */ (Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d'));
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, img.width, img.height).data, lin = (/** @type {number} */ v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+      return (/** @type {number} */ x, /** @type {number} */ y) => {
+        const i = (Math.round(y) * img.width + Math.round(x)) * 4, r = lin(d[i]), gr = lin(d[i + 1]), u = lin(d[i + 2]), l = Math.cbrt(.4122 * r + .5363 * gr + .0815 * u), m = Math.cbrt(.2119 * r + .6807 * gr + .1074 * u), s = Math.cbrt(.0883 * r + .2817 * gr + .63 * u);
+        return [.2105 * l + .7936 * m - .0041 * s, 1.978 * l - 2.4286 * m + .4506 * s, .0259 * l + .7828 * m - .8087 * s].map((v) => v * 100);
+      };
+    };
+    const A = await load(full), B = await load(bare);
+    /** Средняя краска и пестрота (разброс светлоты) прямоугольника. @param {typeof A} q @param {number[]} r @param {number} ix @param {number} iy */
+    const look = (q, [x, y, w, h], ix, iy) => {
+      const all = []; for (let j = y + h * iy; j < y + h * (1 - iy); j += 1) for (let i = x + w * ix; i < x + w * (1 - ix); i += 2) all.push(q(i, j));
+      const mid = [0, 1, 2].map((k) => all.reduce((s, c) => s + c[k], 0) / all.length);
+      return { mid, mix: Math.sqrt(all.reduce((s, c) => s + (c[0] - mid[0]) ** 2, 0) / all.length) };
+    };
+    const far = (/** @type {number[]} */ a, /** @type {number[]} */ b) => +Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]).toFixed(1);
+    const tile = look(A, box.tile[0], .3, .3), button = look(A, box.button[0], .25, .3), now = look(A, box.now[0], .3, .3), page = look(B, box.pane[0], .05, .02);
+    // край плиток: самая светлая десятая часть точек рамы, средняя по всем плиткам
+    const rims = box.tile.map(([x, y, w, h]) => { const v = []; for (let i = x; i < x + w; i += 2) for (const j of [0, 1, 2, 3, 4, 5]) { v.push(A(i, y + j)[0]); v.push(A(i, y + h - 1 - j)[0]); } v.sort((a, b) => b - a); return v.slice(0, v.length / 10).reduce((s, c) => s + c, 0) / Math.floor(v.length / 10); });
+    return { tileButton: far(tile.mid, button.mid), tilePage: far(tile.mid, page.mid), tileNow: far(tile.mid, now.mid), pageMix: +page.mix.toFixed(1), tileMix: +tile.mix.toFixed(1), glare: +(rims.reduce((s, c) => s + c, 0) / rims.length - tile.mid[0]).toFixed(1) };
+  }, { full, bare, box });
+}

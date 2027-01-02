@@ -6,6 +6,8 @@
 //  4. Живая плитка: вещество внутри материала, а не наклейка: камень просвечивает, край сходит плавно.
 //  5. Каждое состояние видно, и два сразу тоже («вкладка «Бой» открыта, и непонятно, в бою ты или нет»).
 //  6. Полоска здоровья сидит в окантовке со всех сторон («сверху окантовочка красивая, а снизу почему-то её нету»).
+//  7. Глазу легко («глаз взрывается… всем одинаковым», «взаимодействие фона и интерфейса тяжёлое»): плитка, кнопка и страница из разного,
+//     страница под ними ровная, края плиток не слепят.
 // Упало: чинить рисунок или имя скина, порог не снижать. Нашёл Алексей новое, чего здесь нет, — дописать сюда замер, который
 // бракует его снимок и принимает исправленное. Чего числом не взять, стоит в рецепте скина, «Обязательный просмотр».
 import { test, before, after } from 'node:test';
@@ -13,7 +15,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
 import { DRAWN, SCREENS, read } from '../helpers/skin-screens.js';
-import { STATES, readBar, readStates, readTiles, readWords } from '../helpers/skin-look.js';
+import { STATES, readBar, readCalm, readStates, readTiles, readWords } from '../helpers/skin-look.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -107,6 +109,23 @@ for (const skin of DRAWN) {
       const { ctx, page } = await open(skin, tab, '', { reducedMotion: 'reduce' });
       for (const [name, v] of Object.entries(await readStates(page, tab))) if (v < 7) bad.push(v < 0 ? `${name}: детали нет на экране` : `${name}: не отличить (${v}, нужно 7)`);
       await ctx.close();
+    }
+    assert.deepEqual(bad, []);
+  });
+}
+
+// У волшебника плитка нарочно без тела: дым прямо на странице. С ним сверяются только кнопка и ровность страницы.
+const AIR = ['wizard'];
+for (const skin of DRAWN) {
+  test(`${skin}: глазу легко: материалы разные, страница ровная, края не слепят`, async () => {
+    const { ctx, page } = await open(skin, 'fight', '', { reducedMotion: 'reduce' }), v = await readCalm(page);
+    await ctx.close();
+    /** @type {string[]} */ const bad = [];
+    if (v.tileButton < 5) bad.push(`плитка и кнопка из одного и того же (${v.tileButton}, нужно 5)`);
+    if (v.pageMix > 5) bad.push(`страница под плитками пёстрая (${v.pageMix}, можно 5)`);
+    if (!AIR.includes(skin)) {
+      if (v.tilePage < 6) bad.push(`плитка сливается со страницей (${v.tilePage}, нужно 6)`);
+      if (v.glare > 45) bad.push(`края плиток слепят (${v.glare}, можно 45)`);
     }
     assert.deepEqual(bad, []);
   });
