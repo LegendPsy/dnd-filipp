@@ -29,9 +29,13 @@ export function rowNow({ a, b, cmds, rules }) {
   if (b.hero.state?.surge) return null;
   const was = new Set((a.hero.log || []).map((/** @type {any} */ x) => x.id)), fresh = (b.hero.log || []).filter((/** @type {any} */ x) => !was.has(x.id));
   const cmd = cmds.find((c) => c.t === 'surge.pick'), roll = cmd?.roll ?? fresh.find((/** @type {any} */ x) => x.kind === 'surge-table')?.total;
-  if (roll === undefined) return null;
-  const row = rules.tables?.get('wild-surge')?.t.rows.find((/** @type {any} */ r) => roll >= r.lo && roll <= r.hi);
-  if (!row || (row.lo === 1 && (a.hero.state?.act || []).some((/** @type {any} */ x) => x.id === row.id))) return null;
+  const named = cmds.find((c) => c.t === 'use' && rules.acts?.get(c.act)?.a?.hook === 'tamed-surge')?.opts?.row; // «Укрощённая волна»: исход назвал игрок
+  if (roll === undefined && !named) return null;
+  const at = (/** @type {any[]} */ l, /** @type {number} */ v) => l.find((r) => v >= r.lo && v <= r.hi), all = rules.tables?.get('wild-surge')?.t.rows || [];
+  const top = named ? all.find((/** @type {any} */ r) => r.id === named) : at(all, roll);
+  // второй бросок («бросьте к8, какая причуда»): рисунок у его исхода
+  const row = top?.sub ? at(top.sub.rows, fresh.find((/** @type {any} */ x) => x.kind === 'die' && x.of === top.id)?.total) : top;
+  if (!row || (!named && row.lo === 1 && row === top && (a.hero.state?.act || []).some((/** @type {any} */ x) => x.id === row.id))) return null;
   return { id: row.id, die: fresh.find((/** @type {any} */ x) => x.kind === 'die' && x.of === row.id)?.total ?? 1, spent: a.hero.state?.res?.['sorcery-points'] || 0 };
 }
 

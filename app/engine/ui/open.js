@@ -127,7 +127,7 @@ export async function openSheet(root, id, party) {
   const s = await openHero(id, env);
   if (!s) return refused;
   const rules = tables.of(s.journal.hero);
-  learn = makeLearn(root, { rules, show: (tab) => show(tab) });
+  learn = makeLearn(root, { get rules() { return tables.of(s.journal.hero); }, show: (tab) => show(tab) }); // стол могли сменить, пока лист открыт: урок учит по нынешнему
   await lighten(s);
   // удалённые без связи: сервер узнаёт о них и отсюда, на главную заходят редко
   const tellGone = () => { void sendGone(env); };

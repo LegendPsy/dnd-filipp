@@ -14,7 +14,7 @@
 import { ammoRow } from './ammo.js';
 import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
-import { makeRules, Report } from '../format/check.js';
+import { makeRules, Report, rowsOf } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { itemName } from './item-name.js';
@@ -253,7 +253,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const ownerLvl = (ow) => (ow.cls ? w.levels[ow.cls] ?? 0 : lvl);
   for (const o of owned) {
     scanActs(o.f.acts, ownerOf(o));
-    scanActs(o.f.table?.rows, ownerOf(o)); // строки таблицы на кости (волна): их эффекты на герое ищутся здесь
+    scanActs(rowsOf(o.f.table), ownerOf(o)); // строки таблицы на кости (волна): их эффекты на герое ищутся здесь
   }
   for (const x of items) scanActs(itemActs(x), { kind: 'item', id: x.rec?.id, uid: x.it.uid, n: itemName(rules, x.it) });
   // действия внутри эффекта наложенного заклинания (Рывок «Поспешного отступления»): их свой эффект ищется здесь

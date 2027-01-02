@@ -118,7 +118,7 @@
   --m-prof: radial-gradient(circle at 34% 28%, rgb(255, 250, 226), rgb(240, 208, 146) 45%, rgb(176, 124, 58)); /* владение: точка и щиток */
   --m-dp-ok: var(--m-cost-act); --m-dp-fail: conic-gradient(rgb(238, 142, 98) 25%, rgb(142, 48, 32) 0 50%, rgb(196, 84, 58) 0 75%, rgb(255, 198, 168) 0); /* спасбросок от смерти: успех, провал */
   --m-slot: linear-gradient(135deg, rgb(232, 253, 255), rgb(112, 224, 244)) center / 46% 46% no-repeat, conic-gradient(from -45deg, rgb(170, 242, 255) 25%, rgb(52, 176, 206) 0 50%, rgb(20, 112, 146) 0 75%, rgb(98, 214, 236) 0); /* ячейка заклинаний */
-  --m-res-relief: url('../../skins/cut/img/res-relief-872d54d6.webp'); /* объём всех знаков запасов: свет и тень поверх их цвета (делает tools/relief.js) */
+  --m-res-relief: url('../../skins/cut/img/res-relief-cc26f3ee.webp'); /* объём всех знаков запасов: свет и тень поверх их цвета (делает tools/relief.js) */
   /* кости псионики: горит, потрачена, уйдёт сейчас */
   --i-psi-d6-on: url('../../skins/cut/img/psi-d6-on.svg'); --i-psi-d6-off: url('../../skins/cut/img/psi-d6-off.svg'); --i-psi-d6-go: url('../../skins/cut/img/psi-d6-go.svg');
   --i-psi-d8-on: url('../../skins/cut/img/psi-d8-on.svg'); --i-psi-d8-off: url('../../skins/cut/img/psi-d8-off.svg'); --i-psi-d8-go: url('../../skins/cut/img/psi-d8-go.svg');

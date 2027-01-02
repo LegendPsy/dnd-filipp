@@ -10,6 +10,7 @@
 import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
 import { textsOf } from './texts.js';
 import { surgeWay } from './surge-way.js';
+import { surgeTable } from './surge-result.js';
 import { kinOf } from './live/kin-way.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
@@ -345,7 +346,7 @@ export function actGist(ctx, a) {
   // одноимённые умения одного источника (три кнопки «Везунчика»): чем они различаются
   if (ACT_WHEN[a.id]) return ACT_WHEN[a.id];
   // волну просит мастер; случилась и не доиграна — плитка помнит, что осталось
-  if (a.id === 'wild-magic-surge') { const w = ctx.hero.state?.surge; return w ? (w.due ? 'ждёт броска к100' : 'ждёт выбора') : { self: 'когда просит мастер', ask: 'спросит сама', auto: 'к20 летит сам' }[surgeWay()]; }
+  if (a.id === 'wild-magic-surge') { const w = ctx.hero.state?.surge; return w ? (w.due ? 'ждёт броска к100' : 'ждёт выбора') : { self: surgeTable(ctx)?.slot ? 'после заклинания' : 'когда просит мастер', ask: 'спросит сама', auto: 'к20 летит сам' }[surgeWay()]; }
   const verb = itemVerb(a);
   // вещь с кнопкой-глаголом: «выпить · лечение 2к4 + 2», «выпить · +к4 к спасброскам»
   if (verb) {

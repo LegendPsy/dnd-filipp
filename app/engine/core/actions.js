@@ -38,6 +38,7 @@ import { actPick } from './repick.js';
 import { wardCheck, wardOnCast, wardTakes } from './ward.js';
 import { drakeStrike } from './drake.js';
 import { inAttack } from './flow.js';
+import { surgeAfter, tame, tameCheck } from './surge.js';
 import { shadeTake } from './shades.js';
 import { SOULS, soulCheck, soulDrop, soulTake } from './souls.js';
 
@@ -974,6 +975,7 @@ export const HOOK_RUN = {
     },
   },
   'tides-of-chaos': {},
+  'tamed-surge': { check: (c, _a, opts) => tameCheck(c, opts), run: (c, _a, opts) => tame(c, opts) },
   // кость умения к уже сделанному броску к20 (opts.roll — номер в журнале): «Любимчик богов» к проваленному спасброску
   // или промаху; «Подчинение удачи» — к чужому броску (его нет в журнале: кость просто бросается), opts.sign −1 — вычесть
   'add-to-roll': {
@@ -2155,8 +2157,8 @@ export function cast(c, cmd) {
   if (durMul !== 1) out.dur = dur;
   if (time !== rec.time) out.time = time;
   if (maxDmg) out.max = true;
-  // волна дикой магии: мастер может попросить к20 (заклинание чародея 1 круга и выше, раз в ход)
-  if (!surge && rec.lvl >= 1 && entry?.cls === 'sorcerer' && sh.hooks?.['wild-surge'] && !(c.fight && st.turn?.used?.surge)) out.surgeAsk = true;
+  // волна дикой магии: после заклинания чародея бросают к20, или она приходит сама (surge.js)
+  if (!surge && entry?.cls === 'sorcerer' && surgeAfter(c, rec, via === 'slot' || via === 'pact' || !!entry.pact)) out.surgeAsk = true;
   // подготовленное своё уже дало при накладывании: выпустить — не наложить снова
   if (!c.viaAct?.held) wardOnCast(c, rec, slot);
   c.out.cast = out;
