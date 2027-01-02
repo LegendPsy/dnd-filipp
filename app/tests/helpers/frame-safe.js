@@ -54,8 +54,9 @@ export function scanFrames(slack) {
  *   dy > 0: слова ниже середины; dx > 0: правее
  */
 export async function scanSeats() {
-  const vis = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) return false; for (let q = e; q; q = q.parentElement) { const s = getComputedStyle(q); if (s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return true; };
-  const layers = [...document.querySelectorAll('.r2-layer.is-open, .drawer-layer.is-open, .side-layer.is-open, .mg-layer.is-open, .party-layer.is-open, .lv-layer.is-open')].filter(vis);
+  // far — слово за краем окна тоже считать: иначе у плитки на самом краю пропадала вторая строка и середина уезжала
+  const vis = (e, far = false) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || (!far && (r.bottom < 0 || r.top > innerHeight))) return false; for (let q = e; q; q = q.parentElement) { const s = getComputedStyle(q); if (s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return true; };
+  const layers = [...document.querySelectorAll('.r2-layer.is-open, .drawer-layer.is-open, .side-layer.is-open, .mg-layer.is-open, .party-layer.is-open, .lv-layer.is-open')].filter((e) => vis(e));
   const roots = layers.length ? layers : [document.querySelector('.sheet') || document.body];
   const framed = (e) => getComputedStyle(e).borderImageSource.startsWith('url');
   const pens = (globalThis.__seatPens ||= { img: new Map(), shape: new Map() });
@@ -120,7 +121,7 @@ export async function scanSeats() {
       const p = n.parentElement;
       let inner = false;
       for (let q = p; q && q !== e; q = q.parentElement) if (framed(q)) inner = true;
-      if (inner || !n.data.trim() || !vis(p) || getComputedStyle(p).position === 'absolute') continue;
+      if (inner || !n.data.trim() || !vis(p, true) || getComputedStyle(p).position === 'absolute') continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       const i = ink(p, n.data);
@@ -128,7 +129,7 @@ export async function scanSeats() {
         if (c.width < 1) continue;
         const q = c.height / i.all, base = c.top + i.asc * q;
         box.l = Math.min(box.l, c.left); box.r = Math.max(box.r, c.right); box.t = Math.min(box.t, base - i.up * q); box.b = Math.max(box.b, base + i.down * q);
-        if (/^\s*[+−-]?\d+\s*$/.test(n.data)) { p.dataset.seat = '1'; digits.push({ text: n.data.trim(), ink: [c.left, base - i.up * q, c.right, base + i.down * q] }); }
+        if (c.top >= 0 && c.bottom <= innerHeight && /^\s*[+−-]?\d+\s*$/.test(n.data)) { p.dataset.seat = '1'; digits.push({ text: n.data.trim(), ink: [c.left, base - i.up * q, c.right, base + i.down * q] }); }
       }
       word += (word ? ' ' : '') + n.data.trim(); size = Math.max(size, parseFloat(getComputedStyle(p).fontSize));
     }
