@@ -70,7 +70,7 @@
    сколько бы хитов ни было. Металл кромки `--hp-rim`; у нарисованного скина вместо него рама `--p-hp` (в шапке) и `--p-hp-s`
    (мелкие полоски; обычно та же `--p-tube`). `--hp-deep`: тень кромки, падающая на красное. Ширину кромки `--hp-w` даёт сама деталь. */
 .skin-on :is(.hp-bar, .fd-hp, .party-hp, .sm2-bar, .bar-p.is-hp .bar-b) { border: var(--hp-w, 2px) solid transparent; background: var(--hp-track) padding-box, var(--hp-rim) border-box; box-shadow: var(--hp-edge); }
-.skin-on .hp-bar::before { content: ''; position: absolute; z-index: 1; inset: calc(0px - var(--hp-w, 2px)); border: var(--hp-w, 2px) solid transparent; border-image: var(--p-hp); border-radius: inherit; box-shadow: var(--hp-deep); pointer-events: none; }
+.skin-on .hp-rim { position: absolute; box-sizing: border-box; inset: calc(0px - var(--hp-w, 2px)); border: var(--hp-w, 2px) solid transparent; border-image: var(--p-hp); border-radius: inherit; box-shadow: var(--hp-deep); pointer-events: none; }
 .skin-on .hp-fill, .skin-on .fd-hp-fill { background: var(--c-hp); }
 .skin-on .vit-hp .tile-v, .skin-on .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(var(--g-word), .7); }
 .skin-on .vit-hp .tile-v b { color: rgb(var(--t-sand-97c)); font-family: var(--f-num); }

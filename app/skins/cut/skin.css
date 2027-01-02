@@ -133,7 +133,7 @@
   --hp-rim: linear-gradient(180deg, rgb(250, 226, 170), rgb(206, 160, 92) 22%, rgb(132, 90, 42) 60%, rgb(96, 62, 28) 84%, rgb(206, 160, 92));
   --p-hp: none; --p-hp-s: var(--p-tube);
   --hp-edge: 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 0 1px rgba(255, 255, 255, .1), 0 2px 4px rgba(0, 0, 0, .4);
-  --hp-deep: inset 0 2px 3px rgba(0, 0, 0, .62), inset 0 0 0 1px rgba(0, 0, 0, .42), inset 0 -1px 1px rgba(255, 220, 200, .12);
+  --hp-deep: inset 0 2px 3px rgba(0, 0, 0, .62), inset 0 0 2px rgba(0, 0, 0, .7);
   --panel-ring: inset 0 1px 0 rgba(255, 240, 206, .16), inset 0 0 0 1px rgba(var(--l-gold), .17); /* кромка полосы хитов и листа */
   --pic-edge: rgb(20, 14, 22); --pic-rim: rgb(196, 154, 92); --pic-lit: rgba(255, 246, 222, .14);
   --pic-ring: 0 0 0 1px var(--pic-edge), 0 0 0 2.5px var(--pic-rim), 0 0 0 3.2px var(--pic-edge), inset 0 1px 0 var(--pic-lit); /* рамка портрета */

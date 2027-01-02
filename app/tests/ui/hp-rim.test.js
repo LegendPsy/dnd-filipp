@@ -23,7 +23,7 @@ test('красное лежит внутри окантовки со всех с
     for (const s of skins) {
       await wearLook(s);
       const bar = /** @type {HTMLElement} */ (document.querySelector('.hero-top .hp-bar')), fill = /** @type {HTMLElement} */ (bar.querySelector('.hp-fill'));
-      const st = getComputedStyle(bar), w = parseFloat(st.borderTopWidth), drawn = getComputedStyle(bar, '::before').borderImageSource !== 'none';
+      const st = getComputedStyle(bar), w = parseFloat(st.borderTopWidth), drawn = getComputedStyle(/** @type {HTMLElement} */ (bar.querySelector('.hp-rim'))).borderImageSource !== 'none';
       if (!(w >= 2)) out.push(`${s}: кромки нет`);
       if (!drawn && !/rgb\(/.test(st.getPropertyValue('--hp-rim'))) out.push(`${s}: кромка ничем не нарисована`);
       for (const q of ['4%', '60%', '100%']) {

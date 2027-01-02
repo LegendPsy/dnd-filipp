@@ -186,7 +186,7 @@ function hpPlate(hp) {
   fill.style.width = `${Math.max(0, Math.min(1, hp.cur / hp.max)) * 100}%`;
   const hv = el('span', 'tile-v');
   hv.append(el('span', 'tile-l', word), el('b', '', `${hp.cur}`), el('small', '', `/ ${hp.max}${hp.temp ? ` +${hp.temp}` : ''}`));
-  bar.append(fill, hv);
+  bar.append(fill, el('i', 'hp-rim'), hv); // hp-rim: окантовка поверх красного (cover.css); деталью, а не ::before, чтобы её видел снимок листа для эффектов
   if (hp.zero) b.classList.add('is-zero');
   // сердце справа, полоса уходит под его середину (Алексей 2026-12-13: сердце справа и выше, рядом с именем)
   const line = el('div', 'hp-line');
