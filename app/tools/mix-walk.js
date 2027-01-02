@@ -31,6 +31,7 @@ import { KINDS, makeTables, tableRules } from '../rules/table.js';
 import { rule as RULE24 } from '../rules/2024/rule.js';
 import { creator } from '../engine/create/create.js';
 import { lateAnswer, tableAsks, tableLeveler } from '../engine/create/levelup.js';
+import { COMMANDS } from '../engine/format/dict.js';
 import { checkHero } from '../engine/format/hero.js';
 import { apply } from '../engine/core/apply.js';
 import { derive } from '../engine/core/derive.js';
@@ -364,8 +365,10 @@ function press(h, cmd, d) {
     const now = J([need.field, v]);
     if (v === undefined || now === last) return r;
     last = now;
-    if (need.field === 'slot' && c.t === 'cast') c.slot = v;
-    c.opts = { ...c.opts, [need.field]: v };
+    // ответ кладут туда, куда его кладёт окно: в своё поле команды (ярость в конце хода) или в общие ответы
+    const own = /** @type {Record<string, {f?: object}>} */ (COMMANDS)[c.t]?.f || {};
+    if (Object.hasOwn(own, need.field)) c[need.field] = v;
+    if (Object.hasOwn(own, 'opts')) c.opts = { ...c.opts, [need.field]: v };
   }
   return { no: { code: 'loop', n: 'вопросы не кончаются' } };
 }
