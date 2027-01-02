@@ -5,7 +5,7 @@
 
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
-import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use, didNote } from './actions.js';
+import { addAct, cast, wayOf, wayByHp, spellFormPick, spellFormEnter, advFrom, use, didNote } from './actions.js';
 import { hpMaxOf, propsOf, revived, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
@@ -16,7 +16,9 @@ import { fitIf } from './when.js';
 import { fitsRoll } from './mods.js';
 import { concPlus, rollCtx } from './rolls.js';
 import { rageSaw } from './rage.js';
+import { hpIn } from './forms.js';
 import { wardTakes } from './ward.js';
+import { payWith } from './slots.js';
 import { itemDrop } from './things.js';
 import { basicAct } from '../format/basic.js';
 
@@ -76,6 +78,12 @@ function formGone(c, ids) {
  */
 export function formOff(c, over = 0) {
   const st = c.st;
+  // временные хиты от заклинания облика уходят вместе с ним
+  if (!st.form.hp && st.hp?.temp && st.hp.from === st.form.via) {
+    st.hp.temp = 0;
+    delete st.hp.from;
+    c.emit('hp.temp', { n: 0 });
+  }
   bodyResOff(c, st.form.id);
   if (st.cond) st.cond = st.cond.filter((/** @type {any} */ x) => x.src !== 'look');
   st.form = null;
@@ -349,7 +357,7 @@ export function damage(c, cmd) {
 
   // облик зверя: урон сначала зверю; на 0 — свой облик, лишнее переходит герою
   let rest = n;
-  if (st.form) {
+  if (st.form?.hp) {
     const f = st.form;
     const t = Math.min(f.hp.temp, rest);
     f.hp.temp -= t;
@@ -456,14 +464,20 @@ function halved(c, sh, cmd) {
   if (!cmd.dodge) return n;
   const by = /** @type {(string|undefined)[]} */ ([cmd.by, ...(cmd.also || [])]);
   const picked = by.map((id) => {
+    const sp = id !== undefined && !c.rules.acts.get(id) && c.rules.spells.get(id);
+    if (sp && sp.less !== undefined) return { id, spell: sp };
     const a = acts((raw) => (id === undefined ? HALVES.has(raw.hook) : withDamage(raw) && raw.id === id))[0];
     if (!a) c.no('none', 'У героя нет умения, которое уменьшает этот урон');
     return a;
   });
-  const isLess = (/** @type {any} */ a) => c.rules.acts.get(a.id)?.a?.less !== undefined;
+  const isLess = (/** @type {any} */ a) => !!a.spell || c.rules.acts.get(a.id)?.a?.less !== undefined;
   // сначала вычеты, потом «вдвое»: сопротивление и половина считаются от уже уменьшенного урона (PHB гл. 9)
   picked.sort((a, b) => Number(isLess(b)) - Number(isLess(a)));
   for (const a of picked) {
+    if (a.spell) {
+      n -= lessSpell(c, a.spell, n, cmd.opts || {});
+      continue;
+    }
     const raw = c.rules.acts.get(a.id)?.a || a;
     // только к урону своего вида («Дар цветного дракона»: стихии и яд)
     if (raw.if && cmd.type && !fitIf(String(c.subst().any(raw.if)), { type: [cmd.type] }).ok) c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
@@ -481,6 +495,21 @@ function halved(c, sh, cmd) {
         c.inDmg = false;
       }
       c.voidHit = raw.back || 'none';
+      continue;
+    }
+    // сопротивление остаётся и после этого удара (Сияющие сферы: до начала вашего следующего хода): цена, запас и эффект — командой use
+    if (raw.hook === 'res-dmg' && raw.eff) {
+      if (!cmd.type) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: Object.keys(D.DAMAGE) } });
+      c.inDmg = true;
+      try {
+        use(c, { t: 'use', act: raw.id });
+      } finally {
+        c.inDmg = false;
+      }
+      const held = (c.st.act || []).find((/** @type {any} */ x) => x.id === (raw.eff.id || raw.id));
+      if (held) held.opts = { ...held.opts, res: [cmd.type] };
+      c.dirty();
+      c.resHit = true;
       continue;
     }
     if (raw.hook === 'soak-dmg') {
@@ -537,6 +566,28 @@ function lessen(c, raw, n, o) {
   c.out.less = [...(c.out.less || []), { act: raw.id, v, cut, from: n }];
   // урона не осталось: снаряд пойман, и его можно бросить обратно (Отражение снарядов)
   if (raw.eff?.onZero && n > 0 && cut === n) addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur });
+  return cut;
+}
+
+/**
+ * То же у заклинания-реакции (less у заклинания: Ответный удар): ячейку, реакцию и бросок ведёт обычное накладывание.
+ * @param {Ctx} c @param {any} rec @param {number} n сколько урона пришло @param {any} o ответы: slot
+ * @returns {number} сколько урона снято
+ */
+function lessSpell(c, rec, n, o) {
+  const pay = payWith(c.sheet(), c.rules, rec);
+  if (o.slot === undefined && (pay.slots?.length ?? 0) > 1) c.no('need', 'Какой ячейкой?', { need: { field: 'slot', n: 'Круг ячейки', from: pay.slots } });
+  const was = c.out.cast;
+  c.inDmg = true;
+  try {
+    cast(c, { t: 'cast', spell: rec.id, ...pay.cmd, ...(o.slot ? { slot: o.slot } : {}) });
+  } finally {
+    c.inDmg = false;
+  }
+  if (was) c.out.cast = was; else delete c.out.cast;
+  const v = (c.h.log || []).filter((/** @type {any} */ e) => e.of === rec.id && e.kind === 'die').at(-1)?.total ?? 0;
+  const cut = Math.min(n, Math.max(0, v));
+  c.out.less = [...(c.out.less || []), { act: rec.id, n: rec.n, v, cut, from: n }];
   return cut;
 }
 
@@ -615,6 +666,12 @@ function hurt(c, n, crit, hit = {}) {
   if (t && !hp.temp) {
     delete hp.from;
     endOn(c, 'temp-out');
+    // облик, который держат его временные хиты (Превращение 2024): кончились они — кончилось заклинание
+    if (st.form && !st.form.hp && formRule(c)?.thp === 'out') {
+      const via = st.form.via;
+      formOff(c);
+      if (st.conc?.id === via) breakConc(c, 'form');
+    }
   }
   const max = c.sheet().hp.max;
   const before = hp.cur ?? max;
@@ -910,8 +967,10 @@ export function heal(c, cmd) {
   healBy(c, cmd.n);
 }
 
-/** Хиты облика — временные хиты (form.thp: Множественное превращение): лечат своё тело, чужие временные их не заменяют. @param {Ctx} c */
-export const formThp = (c) => !!(c.st.form && (c.rules.spells.get(c.st.form.via)?.form ?? c.rules.acts.get(c.st.form.via)?.a?.form)?.thp);
+/** Запись облика: у заклинания, которое его держит, или у умения, которым он принят. @param {Ctx} c */
+const formRule = (c) => c.st.form && (c.rules.spells.get(c.st.form.via)?.form ?? c.rules.acts.get(c.st.form.via)?.a?.form);
+/** Хиты облика — временные хиты (form.thp: true, Множественное превращение): лечат своё тело, чужие временные их не заменяют. @param {Ctx} c */
+export const formThp = (c) => !!c.st.form?.hp && formRule(c)?.thp === true;
 
 /**
  * «Восстанавливая хиты, восстанавливаете ещё» (heal.more: Дар крепости). Раз до начала своего следующего хода: в бою — запас
@@ -935,7 +994,7 @@ export function healBy(c, n) {
   if (n < 0) c.no('bad', 'Лечение — число не меньше 0');
   const sh = c.sheet();
   n += moreHeal(c, n, sh);
-  if (st.form && sh.form && !sh.form.missing && !formThp(c)) {
+  if (st.form?.hp && sh.form && !sh.form.missing && !formThp(c)) {
     const before = st.form.hp.cur;
     st.form.hp.cur = Math.min(sh.form.hp.max, before + n);
     c.emit('hp.heal', { n: st.form.hp.cur - before });
@@ -970,7 +1029,7 @@ export function temp(c, cmd) {
  * @param {Ctx} c @param {boolean|undefined} fresh ответ
  */
 export function askSwap(c, fresh) {
-  if (fresh !== undefined || c.st.form || !(c.st.hp.temp > 0)) return;
+  if (fresh !== undefined || c.st.form?.hp || !(c.st.hp.temp > 0)) return;
   const on = (c.st.act || []).find((/** @type {any} */ a) => a.opts?.self !== false && [].concat(actRec(c.rules, a)?.eff?.end ?? []).includes(/** @type {never} */ ('temp-out')));
   if (!on) return;
   const n = c.rules.spells.get(on.id)?.n || c.rules.acts.get(on.id)?.a?.n || on.id;
@@ -996,12 +1055,12 @@ export function tempBy(c, n, from, keep, force) {
     n += more;
     c.out.say = [...(c.out.say || []), { n: x.src.n, v: `временных хитов на ${more} больше` }];
   }
-  const hp = st.form ? st.form.hp : st.hp;
+  const hp = hpIn(st), own = hp === st.hp;
   if (n > hp.temp || (force && n > 0)) {
     // прежние временные хиты заменены новыми: то, что держалось на них (Доспех Агатиса), кончается (Советы мудреца)
-    if (hp.temp > 0 && !st.form) endOn(c, 'temp-out', keep);
+    if (hp.temp > 0 && own) endOn(c, 'temp-out', keep);
     hp.temp = n;
-    if (from && !st.form) hp.from = from;
+    if (from && own) hp.from = from;
     else delete hp.from;
     c.emit('hp.temp', { n });
   } else c.out.kept = hp.temp;
@@ -1044,7 +1103,7 @@ export function condAfter(c, before) {
   // максимум хитов меньше (истощение 4): текущие хиты не выше максимума
   const hp = st.hp;
   if (hp && hp.cur > sh.hp.max) hp.cur = sh.hp.max;
-  const fm = st.form ? c.sheet().form : null;
+  const fm = st.form?.hp ? c.sheet().form : null;
   if (fm && !fm.missing && st.form.hp.cur > fm.hp.max) st.form.hp.cur = fm.hp.max;
   // что изменилось в листе целиком (с подразумеваемыми): экрану
   const after = new Set(c.sheet().cond);
@@ -1264,7 +1323,7 @@ function effOver(c, a) {
   // временные хиты, которые живут только вместе с эффектом (Полное безрассудство: до конца Ярости). Эффект, который без них
   // продолжается (Героизм), снимает только свои: hp.from
   const ef = actRec(c.rules, a)?.eff;
-  if (ef?.temp && !st.form && st.hp?.temp && (st.hp.from === a.id || (!st.hp.from && [].concat(ef.end ?? []).includes(/** @type {never} */ ('temp-out'))))) {
+  if (ef?.temp && !st.form?.hp && st.hp?.temp && (st.hp.from === a.id || (!st.hp.from && [].concat(ef.end ?? []).includes(/** @type {never} */ ('temp-out'))))) {
     out.temp = st.hp.temp;
     st.hp.temp = 0;
     delete st.hp.from;
@@ -1322,7 +1381,7 @@ export function endAct(c, a) {
   const exh = actRec(c.rules, a)?.eff?.exh;
   if (exh && !st.death?.dead) exhTo(c, (st.exh || 0) + exh);
   // в сознании при 0 хитов держал этот эффект (Ярость превыше смерти): теперь беспамятство или смерть
-  if (st.hp?.cur === 0 && !st.form && !st.death?.dead && !(st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
+  if (st.hp?.cur === 0 && !st.form?.hp && !st.death?.dead && !(st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
     if ((st.death?.fail ?? 0) >= 3) die(c, 'fails');
     else faint(c);
   }
@@ -1559,7 +1618,7 @@ export function effAdd(c, cmd) {
     id = same ? same.id : `o${k}`;
   }
   // вариант на выбор (Улучшение характеристики: какая характеристика; Проклятие: какая)
-  const way = sp?.eff?.pick ? wayOf(c, sp, cmd.way, 'way', true) : undefined;
+  const way = sp?.eff?.pick ? wayOf(c, sp, cmd.way ?? wayByHp(sp, c.st.hp.cur), 'way', true) : undefined;
   // у варианта бывает свой срок (Божественное слово: глухота на минуту, слепота на 10 минут)
   const wayDur = way ? sp?.eff?.pick?.find((/** @type {any} */ w) => w.id === way)?.dur : undefined;
   const dur = sp ? (wayDur ?? sp.eff?.dur ?? sp.dur) : undefined;

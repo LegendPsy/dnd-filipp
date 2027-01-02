@@ -15,7 +15,8 @@ before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); await server?.close(); });
 
 const rules = standRules();
-const SPELLS = [...rules.spells.values()].map((x) => x.n);
+// кара 2024 года в миг попадания: на каждый вариант своя кнопка «имя: вариант» (core/offers.js, blowOffers)
+const SPELLS = [...rules.spells.values()].flatMap((/** @type {any} */ x) => [x.n, ...([x.when].flat().includes('my-hit') ? (x.eff?.pick || []).slice(1).map((/** @type {any} */ w) => `${x.n}: ${w.n.toLowerCase()}`) : [])]);
 const ACTS = [...new Set([...rules.acts.values()].map((v) => v.a).filter((a) => a?.n && a.cost && a.cost !== 'auto').map((a) => a.n))];
 
 // особенности без кнопки: их плитки стоят в правой шторке версии 2.0

@@ -191,10 +191,10 @@ test('«Дар дивного сияния» (с. 42), «владения яда
   assert.ok(p.defense.imm.includes('poi') && p.defense.cimm.includes('poisoned'));
   const l = epic('boon-of-fortunes-favor');
   const f = run(l, [...FIGHT, { t: 'roll.save', ab: 'dex', dc: 30 }], [2]);
-  assert.ok(offered(f.hero, { t: 'fail-save', roll: f.out.roll }).includes('fortunes-favor'));
-  const again = run(f.hero, [{ t: 'reroll', via: 'fortunes-favor', roll: f.out.roll }], [5]);
-  assert.ok(no(again.hero, { t: 'reroll', via: 'fortunes-favor', roll: f.out.roll }));
-  assert.equal(sheet(run(again.hero, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero).res['fortunes-favor'].left, 1);
+  assert.ok(offered(f.hero, { t: 'fail-save', roll: f.out.roll }).includes('good-fortune'));
+  const again = run(f.hero, [{ t: 'reroll', via: 'good-fortune', roll: f.out.roll }], [5]);
+  assert.ok(no(again.hero, { t: 'reroll', via: 'good-fortune', roll: f.out.roll }));
+  assert.equal(sheet(run(again.hero, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero).res['good-fortune'].left, 1);
   const s = epic('boon-of-the-furious-storm', 'int', { cls: 'wizard' });
   assert.ok(['elec', 'snd'].every((t) => sheet(s).defense.res.includes(t) && !sheet(s).defense.imm.includes(t)));
   assert.ok(['elec', 'snd'].every((t) => sheet(half(s)).defense.imm.includes(t)));
@@ -217,8 +217,7 @@ test('«Дар текучих обликов» (с. 42): облик до 10, в�
   const r = run(h, [{ t: 'form.enter', via: 'fluid-form', creature: 'giant-ape' }]);
   const s = sheet(r.hero);
   const ape = T.of(h).creatures.get('giant-ape');
-  assert.equal(s.form.hp.cur, ape.hpAvg + 20);
-  assert.equal(s.form.hp.max, ape.hpAvg + 20);
+  assert.deepEqual([s.form.hp.cur, s.form.hp.temp, s.form.hp.own], [40, ape.hpAvg + 20, true], 'хиты свои, хиты облика пришли временными');
   assert.equal(s.mod.int, 2, 'ум свой: Интеллект 15');
   assert.equal(s.mod.str, Math.floor((ape.scores?.str ?? 23) / 2) - 5, 'сила обезьяны');
   const hurt = run(r.hero, [{ t: 'hp.damage', n: ape.hpAvg + 25, type: 'slash' }]);
@@ -226,9 +225,10 @@ test('«Дар текучих обликов» (с. 42): облик до 10, в�
   assert.equal(hurt.hero.state.hp.cur, 35);
   assert.equal(run(r.hero, [{ t: 'hp.heal', n: 10 }]).hero.state.hp.cur, 50, 'лечатся свои хиты');
   run(r.hero, [{ t: 'cast', spell: 'fire-bolt' }], [10, 5]);
-  assert.equal(run(r.hero, [{ t: 'hp.temp', n: 99 }]).hero.state.form.hp.cur, ape.hpAvg + 20, 'другие временные хиты не складываются');
+  assert.equal(run(r.hero, [{ t: 'hp.temp', n: 99 }]).hero.state.hp.temp, ape.hpAvg + 20, 'другие временные хиты не складываются');
   const f = run(r.hero, [...FIGHT, { t: 'form.leave' }]);
   assert.equal(f.hero.state.turn.used.action, 1);
+  assert.equal(f.hero.state.hp.temp, ape.hpAvg + 20, 'снял облик сам: временные хиты остаются до продолжительного отдыха');
 });
 
 test('«Дар веселья», «ужаса», «яркого солнца» (с. 43)', () => {

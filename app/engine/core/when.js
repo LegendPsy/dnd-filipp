@@ -77,6 +77,9 @@ export function whenFits(raw, trig) {
   return whenOf(raw).some((w) => trig.has(w));
 }
 
+/** Заклинание, которое накладывают сразу после своего удара (кары 2024 года: 'my-hit'; Стрела-молния: и после промаха). @param {any} rec */
+export const onBlow = (rec) => whenOf(rec).includes('my-hit');
+
 /** «выпало 20», «выпало 19 или 20». @param {number} face */
 export const faceWords = (face) => (face === 20 ? 'выпало 20' : face === 19 ? 'выпало 19 или 20' : `выпало ${face} или больше`);
 

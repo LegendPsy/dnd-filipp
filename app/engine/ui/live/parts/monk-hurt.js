@@ -14,7 +14,7 @@ import { at, BONE, bony, hand, over, poly } from './monk-draw.js';
 /** @typedef {import('../live.js').Shot} Shot */
 const ACT = 'mastery-of-death';
 /** @param {Shot} s */
-const hp = (s) => (s.hero.state?.form ? 0 : s.hero.state?.hp?.cur || 0);
+const hp = (s) => (s.hero.state?.form?.hp ? 0 : s.hero.state?.hp?.cur || 0);
 /** @param {Shot} s */
 const ki = (s) => s.hero.state?.res?.ki || 0;
 const HIT = 130, RISE = [260, 470], GRIP = [450, 540], PULL = [540, 800], CATCH = 850, TWIST = [930, 1060], CRUMB = [1130, 1420], END = 1640;

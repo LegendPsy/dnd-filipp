@@ -243,7 +243,7 @@ export function turnStart(c, cmd = {}) {
     healBy(c, c.dice(a.heal, { kind: 'heal', of: a.id, owner: { cls: v.src?.cls }, ...(sh.healMax ? { max: true } : {}) }).total);
   }
   // медальон затягивающихся ран: умирая, в начале хода герой стабилизируется сам
-  if ((st.hp.cur ?? 1) <= 0 && !st.form && !st.death?.dead && !st.death?.stable && c.sheet().flags.autoStable) {
+  if ((st.hp.cur ?? 1) <= 0 && !st.form?.hp && !st.death?.dead && !st.death?.stable && c.sheet().flags.autoStable) {
     steady(c);
   }
 }

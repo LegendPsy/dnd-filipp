@@ -105,6 +105,7 @@ export {};
  * @property {boolean} [healFull] лечение целей этого заклинания идёт по максимуму (Маяк надежды), вместе с heal.mine.max
  * @property {boolean} [caster]   эффект всегда на наложившем, хотя цель другая (Воскрешение)
  * @property {Id} [tail]        дар из gifts.js, который остаётся, когда эффект кончился (вялость после Ускорения)
+ * @property {number} [pickAt]  вариант pick спрашивают только с этого круга ячейки (Голод Хадара: какой урон вырос); ниже действует первый
  * @property {true|number|'foe'} [many]  разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга; число — сколько длящихся разом, одинаковые тоже (Лепка земли: 2);
  *                              'foe' — на каждой цели свой (Отвлекающее)
  * @property {number} [d20]      что «выпало» на к20 ближайшего броска вместо самого броска (вместе с mods fate.<бросок>)
@@ -205,9 +206,12 @@ export {};
  * @property {Formula} [fly]     1 — можно с полётом
  * @property {Formula} [swim]
  * @property {Formula} [hours]
- * @property {true} [thp]  хиты облика — временные хиты: лечение идёт своим хитам, чужие временные их не заменяют (Множественное превращение)
- * @property {number} [more]  вместе с thp: на сколько хитов облик крепче самого существа (Дар изменчивых форм: 20)
- * @property {'action'} [leave]  чем возвращаются в своё тело; без него — бонусным действием
+ * @property {true|'own'|'out'} [thp]  true — хиты облика временные: лечение идёт своим хитам, чужие временные их не заменяют (Множественное превращение 2014);
+ *   own — хиты остаются свои, а хиты облика приходят обычными временными и только при первом превращении (Изменение формы 2024);
+ *   out — то же, но когда временные кончились, кончается и заклинание (Превращение 2024)
+ * @property {{self?:boolean, mind?:boolean, voice?:'yes'|'no'|'creature', cast?:'yes'|'no'}} [body]  чем это тело отличается от своего вида (rules.forms.kinds)
+ * @property {'action'|'bonus'} [leave]  заклинание без концентрации: какой ценой хода снимают облик
+ * @property {number} [more]  вместе с thp own или out: на сколько временных хитов больше, чем хитов у самого существа (Дар текучих обликов: 20)
  */
 
 /**
@@ -248,11 +252,13 @@ export {};
  * @property {{n:string, ask:string, from:Record<string,string>}} [kins]  при hook 'kin': вопрос игроку и виды вещи
  * @property {true} [noCrit]  при hook relentless: не спасает от критического попадания (Сила могилы)
  * @property {string} [kin]  кнопка вещи только этого вида (вид назван кнопкой с hook 'kin', лежит у вещи в сумке)
- * @property {{from:Id[], n?:number, ask?:string, onto?:true|'two-handed'}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку; onto — новая вещь с основой делается из обычной вещи сумки (two-handed: оружие только двуручное рукопашное)
+ * @property {{from:Id[], n?:number, ask?:string, same?:true, onto?:true|'two-handed'}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку; same — пока эффект держится, вещь всегда та, что выбрана первой; onto — новая вещь с основой делается из обычной вещи сумки (two-handed: оружие только двуручное рукопашное)
  * @property {Id} [pick]          при hook 'pick-spell': какой выбор (swap 'act') делает умение
  * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
  * @property {true} [nock]  боеприпас на тетиву: цену взяла кнопка, следующая атака своего уже не тратит (core/ammo.js)
  * @property {{from:Id, full?:true}} [reload]  при hook 'reload': чем заряжают; full — одна штука наполняет весь магазин (энергоячейка)
+ * @property {'next-turn'} [from]  кнопка эффекта появляется со следующего хода
+ * @property {{n:number, top:Num}} [slotBack]  при hook 'recover-slots': вернуть до n ячеек не выше круга top (Ночные раздумья)
  * @property {{cls:Id, school?:string}} [swapPrep]  при hook 'swap-prep': чьё подготовленное заклинание меняют и какой школы новое
  * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
  */
@@ -488,14 +494,18 @@ export {};
  *   dur: Dur, conc?: boolean,
  *   lists: Id[], listsOpt?: Id[], listsWas?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>,
- *   zone?: true|'cast', zoneAt?: 'end',
- *   grant?: {n:number, only:string},
+ *   zone?: true|'cast', zoneAt?: 'end', less?: 'roll',
+ *   grant?: {n:number, only:string}, advReroll?: true,
  *   on?: {note?: string, eff?: Effect, cond?: Array<{id: Id, dur?: Dur}>, go?: 'heal'|'cure'|'revive', keep?: true, skip?: true, unconc?: true}
  * }} Spell
  *   zone — область с уроном каждый ход (Лунный луч, Духовные стражи): урон бросается командой zone.hit, когда существо входит
  *          или начинает ход внутри; true — при накладывании не бросается, 'cast' — бросается и при накладывании (Огненная стена)
+ *   less — реакция уменьшает урон по вам на итог roll; отмечают в «Меня ранили» (Ответный удар)
  *   zoneAt — когда бьёт область: 'end' — существо оказалось в ней (вошло или область его накрыла) или закончило в ней ход; нет — вошло или начало ход
  *   grant — заклинание-удар (Громовой клинок, Клинок зелёного пламени): накладывание оплачивает атаку оружием, она идёт без своей цены хода
+ *   hook у заклинания-реакции — меняет уже сделанный бросок (offers.fixOf): 'reroll-fail' — перебросить провал (advReroll — с преимуществом),
+ *          'roll-twenty' — считать выпавшим число to
+ *   eff.pick[].upto — «хитов у цели не больше стольких»: хиты известны — вариант выбирает ядро (Слова силы)
  */
 
 /**
@@ -657,7 +667,7 @@ export {};
  *   left — сколько ещё: '7 round', '9 min', '8 h'; 'disp' — пока не развеют; 'roll' — до следующего броска к20
  * @property {{ok:number, fail:number, stable?:boolean, dead?:boolean}} [death]
  * @property {number} [insp]
- * @property {{id:Id, via:Id, hp:{cur:number, temp:number}, left?:string}|null} [form]
+ * @property {{id:Id, via:Id, hp?:{cur:number, temp:number}, left?:string}|null} [form]  hp нет — тратятся хиты героя (Form.thp: 'own' | 'out')
  * @property {Array<{uid:string, id:Id, via:Id, hp:{cur:number, temp:number}, opts?:Record<string,any>}>} [sum]
  * @property {{round:number, init?:number, me?:boolean, used?:Record<string, any>}|null} [turn]
  *   бой: round — сколько своих ходов начато (0 — свой ход ещё не пришёл), me — сейчас свой ход, used — что потрачено в ходу
