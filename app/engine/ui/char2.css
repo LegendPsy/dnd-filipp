@@ -40,15 +40,17 @@
   border: 1px solid var(--st-line); border-radius: 10px; background: var(--under, var(--st-bg)); box-shadow: var(--num-light); color: var(--c-ink); text-align: center;
 }
 .p2-st > .p2-l { width: 100%; font: 500 11px/1.05 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); text-wrap: balance; }
-.p2-st .rs-left { display: inline-flex; align-items: center; justify-content: center; margin: 0; gap: 3px; flex-wrap: nowrap; vertical-align: 0; }
+.p2-st .rs-left { display: inline-flex; align-items: center; justify-content: center; width: 100%; margin: 0; gap: 3px; flex-wrap: nowrap; vertical-align: 0; }
 .p2-st .rs-left .pip { flex: none; width: 10px; height: 10px; margin: 0; }
-.p2-st .rs-left .pip.rs.rs-ic { width: 13px; height: 13px; }
+/* узкий телефон: шесть знаков ряда вместе становятся мельче, но из плитки не вылезают */
+.p2-st .rs-left .pip.rs { flex: 0 1 12px; min-width: 0; height: auto; aspect-ratio: 1; }
+.p2-st .rs-left .pip.rs.rs-ic { flex-basis: 15px; width: 15px; height: auto; }
 .p2-st .rs-left b { margin-left: 2px; font: 600 13px/1 var(--f-win-num, var(--f-num)); color: var(--c-ink); }
-.p2-st-s { display: flex; align-items: center; gap: 3px; }
-.p2-st-s svg { width: 14px; height: 14px; color: rgb(var(--t-gold-82)); }
+.p2-st-s { max-width: 100%; min-width: 0; display: flex; align-items: center; gap: 3px; }
+.p2-st-s svg { flex: 0 1 16px; min-width: 0; width: 16px; height: auto; aspect-ratio: 1; color: rgb(var(--t-gold-82)); }
 .p2-st-s svg.ln { color: rgb(var(--t-green-81)); }
-.p2-st-s i { width: 1px; height: 12px; margin: 0 1px; background: rgba(var(--s-ink), .3); }
+.p2-st-s i { flex: none; width: 1px; height: 12px; margin: 0 1px; background: rgba(var(--s-ink), .3); }
 .p2-st-s.is-many { gap: 2px; }
-.p2-st-s.is-many svg { width: 12px; height: 12px; }
+.p2-st-s.is-many svg { flex-basis: 13px; }
 .p2-st-s.is-many i { margin: 0; }
 

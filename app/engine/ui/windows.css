@@ -729,7 +729,8 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
 .ft-new .ft-card[data-tile] .ft-res, .ft-new .ft-card[data-tile] .ft-res > :is(.rs-left, .rs-cost) { display: contents; }
 .ft-new .ft-card[data-tile] .ft-res :is(.pip, .tk-mk) { position: absolute; right: max(10.5px, var(--cx, 0px) + 6.5px); top: 50%; margin: 0; translate: 50% -50%; }
 .ft-new .ft-card[data-tile] .ft-res .pip { width: 9px; height: 9px; }
-.ft-new .ft-card[data-tile] .ft-res .pip.rs.rs-ic { width: 13px; height: 13px; }
+.ft-new .ft-card[data-tile] .ft-res .pip.rs:is(.rs-ic, .rs-hd, .rs-charge) { width: 15px; height: 15px; }
+.ft-new .ft-card[data-tile] .ft-res .pip.rs.rs-pool:not(.rs-ic) { width: 13px; height: 13px; }
 .ft-new .ft-card[data-tile] .ft-res [data-at="1"] { top: calc(50% - min(15px, 17px - var(--cy, 0px))); }
 .ft-new .ft-card[data-tile] .ft-res [data-at="2"] { top: calc(50% + min(15px, 17px - var(--cy, 0px))); }
 .ft-new .ft-card[data-tile] .ft-res :is([data-at="no"], b) { display: none; }

@@ -37,7 +37,6 @@
   --t-sand-91: 255, 219, 174;
   --t-sand-92: 241, 228, 196;
   --t-sand-93: 255, 227, 190;
-  --t-sand-93b: 239, 230, 210;
   --t-sand-96: 251, 241, 216;
   --t-sand-97: 255, 243, 212;
   --t-sand-97b: 255, 244, 208;
@@ -64,7 +63,6 @@
   --t-violet-76: 163, 176, 204;
   --t-violet-81: 220, 173, 235;
   --t-violet-86: 238, 193, 252;
-  --t-violet-96: 251, 239, 254;
   --t-violet-98: 253, 247, 255;
   --t-night-18: 9, 17, 33;
   --t-night-21: 13, 24, 47;
@@ -371,7 +369,7 @@
   --art-tab-bag: url('../../skins/wizard/img/tab-bag.webp');
   --art-tab-party: url('../../skins/wizard/img/tab-party.webp');
   --die-mat: 1;
-  --art-roll: none;
+  --art-roll: url('../../skins/wizard/img/limb.webp');
   --p-total: url('../../skins/wizard/img/total.webp') 0 fill / 0 / 22px 46px 4px;
   --c-total: rgb(250, 246, 234);
   --c-total-crit: rgb(255, 214, 130);
@@ -395,6 +393,7 @@
   --art-ic-die: url('../../skins/wizard/img/ic-die.webp');
   --art-ic-page: url('../../skins/wizard/img/ic-page.webp');
   --art-ic-search: url('../../skins/wizard/img/ic-search.webp');
+  --art-ic-rules: url('../../skins/wizard/img/ic-rules.webp');
   --vec-ic: 0;
   --cls-fan: 30px;
   --art-tab-talk: url('../../skins/wizard/img/tab-talk.webp');
@@ -447,6 +446,7 @@
   --m-tick: url('../../skins/wizard/img/k-done.webp') center / 100% no-repeat;
   --under: none;
   --on-ring: none;
+  --step-edge: 0 0 2px rgb(3, 10, 30), 0 0 3px rgb(3, 10, 30), 0 1px 1px rgb(3, 10, 30);
   --m-card-on: none;
   --m-tile-rolled: none;
   --groove-bg: linear-gradient(180deg, transparent, rgba(0, 4, 16, .34));
@@ -482,18 +482,7 @@
   --art-pt1: url('../../skins/wizard/img/k-pt1.webp');
   --art-pt2: url('../../skins/wizard/img/k-pt2.webp');
   --art-done: url('../../skins/wizard/img/k-done.webp');
-  --i-psi-d6-on: url('../../skins/wizard/img/psi-d6.webp');
-  --i-psi-d6-go: url('../../skins/wizard/img/psi-d6.webp');
-  --i-psi-d6-off: url('../../skins/wizard/img/psi-d6-0.webp');
-  --i-psi-d8-on: url('../../skins/wizard/img/psi-d8.webp');
-  --i-psi-d8-go: url('../../skins/wizard/img/psi-d8.webp');
-  --i-psi-d8-off: url('../../skins/wizard/img/psi-d8-0.webp');
-  --i-psi-d10-on: url('../../skins/wizard/img/psi-d10.webp');
-  --i-psi-d10-go: url('../../skins/wizard/img/psi-d10.webp');
-  --i-psi-d10-off: url('../../skins/wizard/img/psi-d10-0.webp');
-  --i-psi-d12-on: url('../../skins/wizard/img/psi-d12.webp');
-  --i-psi-d12-go: url('../../skins/wizard/img/psi-d12.webp');
-  --i-psi-d12-off: url('../../skins/wizard/img/psi-d12-0.webp');
+  --p-tube: url('../../skins/wizard/img/tube.webp') 20 fill / 5px / 3px 3px;
   --art-gun-fire: url('../../skins/wizard/img/gun-fire.webp');
   --art-gun-force: url('../../skins/wizard/img/gun-force.webp');
   --art-gun-ward: url('../../skins/wizard/img/gun-ward.webp');

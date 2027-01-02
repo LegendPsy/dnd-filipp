@@ -228,8 +228,8 @@
 .skin-on .sg-star { background: var(--art-star) center / contain no-repeat; }
 .skin-on .sg-nest { background: var(--art-nest) center / contain no-repeat; }
 .skin-on .sg-moon { background: var(--art-moon) center / contain no-repeat; }
-.skin-on :is(.hero-top .lv-plus, .lv-go) .lv-m { background: var(--art-level) center / contain no-repeat; }
-.skin-on :is(.sg-star, .sg-nest, .sg-moon, .lv-plus .lv-m, .lv-go .lv-m) > :not(.lv-m-g) { opacity: var(--vec-sign); }
+.skin-on :is(.hero-top .lv-plus, .lv-go, .lv-layer) > .lv-m { background: var(--art-level) center / contain no-repeat; }
+.skin-on :is(.sg-star, .sg-nest, .sg-moon, .lv-plus .lv-m, .lv-go .lv-m, .lv-layer > .lv-m) > :not(.lv-m-g) { opacity: var(--vec-sign); }
 /* рисунок вкладки идёт за разделом, который сейчас наверху монетки, а не за кнопкой: иначе перевёрнутая показывает прежний */
 .skin-on .tabbar [data-icon='tab-char'] { --art-tab: var(--art-tab-char); }
 .skin-on .tabbar [data-icon='tab-talk'] { --art-tab: var(--art-tab-talk); }
@@ -251,19 +251,14 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on svg[data-art='signs'], .skin-on .bg-ic[data-art='signs'] { background-image: var(--art-signs); background-size: 1600% 1600%; }
 .skin-on svg[data-art='figures'] { background-image: var(--art-figures); background-size: 1000% 1000%; }
 .skin-on svg[data-art] > * { opacity: var(--vec-art); }
-/* бесплатный раз от расы: рисунок не красится словом, поэтому «есть» и «потрачен» различает свет */
-.skin-on .tk-mk-race > svg[data-art] { opacity: var(--mk-out); }
-.skin-on .tk-mk-race.is-on > svg[data-art] { opacity: 1; filter: var(--mk-lit); }
 /* знак вещи красится маской: у нарисованного маски нет, иначе она обрежет рисунок по линиям кода */
 :where(.skin-on) .bg-ic[data-art] { background-color: var(--art-tint, var(--c-icon)); }
 .skin-on .bg-ic[data-art] { -webkit-mask-image: var(--art-mask, var(--ic-m)); mask-image: var(--art-mask, var(--ic-m)); }
-/* знаки запасов: та же клетка вместо маски и двух цветов */
-.skin-on .pip.rs.rs-ic.rs-art { background: var(--art-res) var(--sg-x) var(--sg-y) / 2300% 2200% no-repeat, var(--art-rest, var(--rs-fill, var(--rs-3d, none), radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%)));
-  -webkit-mask: var(--res-mask, var(--rs-m) center / contain no-repeat); mask: var(--res-mask, var(--rs-m) center / contain no-repeat); }
 /* ── Знаки рисунком: один знак — один рисунок везде, где стоит (двери окон, поле поиска, нижний ряд) ── */
 .skin-on svg[data-ic='by-dm'] { --art-ic: var(--art-ic-dm); }
 .skin-on svg[data-ic='rolls'] { --art-ic: var(--art-ic-die); }
 .skin-on svg[data-ic='about'] { --art-ic: var(--art-ic-page); }
+.skin-on svg[data-ic='rules'] { --art-ic: var(--art-ic-rules); }
 .skin-on svg[data-ic='act-search'] { --art-ic: var(--art-ic-search); }
 .skin-on .lr-door-ic > svg[data-ic='tab-fight'] { --art-ic: var(--art-tab-fight); }
 .skin-on .lr-door-ic > svg[data-ic='tab-magic'] { --art-ic: var(--art-tab-magic); }
@@ -281,8 +276,8 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on svg[data-cls='warlock'] { --art-ic: var(--art-cls-warlock); }
 .skin-on svg[data-cls='wizard'] { --art-ic: var(--art-cls-wizard); }
 .skin-on svg[data-cls='artificer'] { --art-ic: var(--art-cls-artificer); }
-.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search'], [data-ic='rest-long']), .skin-on .lr-door-ic > svg[data-ic] { background: var(--art-ic) center / contain no-repeat; }
-.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search'], [data-ic='rest-long']) > *, .skin-on .lr-door-ic > svg[data-ic] > * { opacity: var(--vec-ic); }
+.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='rules'], [data-ic='act-search'], [data-ic='rest-long']), .skin-on .lr-door-ic > svg[data-ic] { background: var(--art-ic) center / contain no-repeat; }
+.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='rules'], [data-ic='act-search'], [data-ic='rest-long']) > *, .skin-on .lr-door-ic > svg[data-ic] > * { opacity: var(--vec-ic); }
 .skin-on .ft-fan svg { width: var(--cls-fan); height: var(--cls-fan); }
 .skin-on .tabbar .tab:not(.is-on) .tab-ic { filter: var(--tab-rest); }
 
@@ -397,9 +392,9 @@ html:root .skin-on :is(.mk-dis, .num-t.is-under > .num-v, .tag.is-under b)::befo
 .skin-on .ow-flask { background: var(--art-flask) center / contain no-repeat, radial-gradient(var(--flask-in, 0% 0% at 50% 50%), var(--w) 92%, transparent); }
 .skin-on .ow-flask > * { opacity: var(--vec-x); }
 /* ромб уровня: пройденный и нынешний */
-.skin-on :is(.pt-m, .lv-to) > svg.lv-m { background: var(--art-pt1) center / contain no-repeat; }
-.skin-on :is(.is-now > .pt-m, .lv-to.is-won) > svg.lv-m { background-image: var(--art-pt2); }
-.skin-on :is(.pt-m, .lv-to) > svg.lv-m > :is(.lv-m-b, .lv-m-g) { fill-opacity: var(--vec-x); stroke-opacity: var(--vec-x); }
+.skin-on :is(.pt-m, .lv-to, .lv-fly) > svg.lv-m { background: var(--art-pt1) center / contain no-repeat; }
+.skin-on :is(.is-now > .pt-m, .lv-to.is-won, .lv-fly) > svg.lv-m { background-image: var(--art-pt2); } /* и пока летит: взятый ромб из окна в шапку */
+.skin-on :is(.pt-m, .lv-to, .lv-fly) > svg.lv-m > :is(.lv-m-b, .lv-m-g) { fill-opacity: var(--vec-x); stroke-opacity: var(--vec-x); }
 /* место настройки: фонарик погасший и горящий */
 .skin-on .tk-mk-att { border: 0 solid transparent; border-image: var(--p-lamp0); }
 .skin-on .tk-mk-att.is-on { border-image: var(--p-lamp1); }
