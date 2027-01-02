@@ -21,7 +21,7 @@ import { modRule } from '../format/check.js';
 export const chargesOf = (rec) => rec?.magic?.charges ?? rec?.charges;
 
 /** Слова условий, которые зависят от конкретного броска. */
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill']);
+export const ROLL_WORDS = new Set(['weapon', 'mastery', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill', 'tool']);
 /** Слова условий, которые ядро знает о герое прямо сейчас. */
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see', 'paid']);
 
@@ -203,6 +203,8 @@ export function stateToken(t, s) {
  * @property {boolean} [alt]          оплачено другим способом
  * @property {string} [uid]           какое оружие из сумки: эффект на одном оружии (eff.weapon)
  * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
+ * @property {string} [tool]          проверка инструментом (id вещи), которым герой владеет
+ * @property {string} [mastery]       свойство мастерства этого оружия, если герой его освоил (mastery:topple)
  * @property {string} [base]          основа волшебного оружия (with:longbow подходит и к «Оружию +1: длинный лук»)
  * @property {string} [foe]           по какой цели боя (state.foes): для слова foe:<эффект>
  * @property {Record<string, string[]>} [marks]  отметки героя: id эффекта → цели (foes.marksOf)
@@ -219,8 +221,10 @@ export function rollToken(t, c) {
   switch (t.key) {
     case 'atk': ok = !!c.atk && t.vals.some((v) => c.atk?.has(v)); break;
     case 'weapon': ok = !!c.weapon && t.vals.some((v) => c.weapon?.has(v)); break;
+    case 'mastery': ok = !!c.mastery && t.vals.includes(c.mastery); break;
     case 'ab': ok = !!c.ab && t.vals.includes(c.ab); break;
     case 'skill': ok = !!c.skill && t.vals.includes(c.skill); break;
+    case 'tool': ok = !!c.tool; break;
     case 'spell': ok = t.val === undefined ? !!c.spell : !!c.spellId && t.vals.includes(c.spellId); break;
     case 'cls': ok = !!c.cls && t.vals.includes(c.cls); break;
     case 'lvl': ok = c.lvl !== undefined && c.lvl >= Number(t.val); break;

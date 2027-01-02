@@ -115,7 +115,7 @@ export class Ctx {
     this.moment = false;
     /** Вещь, у которой сейчас потрачен последний заряд: бросок к20 после действия (И4б). @type {string|undefined} */
     this.lastOf = undefined;
-    /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, die?: number|string, foe?: string}|null} */
+    /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, die?: number|string, mod?: number, uid?: string, foe?: string}|null} */
     this.hit = null;
   }
 

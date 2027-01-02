@@ -86,6 +86,9 @@ export const PROP_TEXT = {
   burst: 'может вместо обычной атаки накрыть очередью куб 10 футов: 10 патронов, спасбросок Ловкости Сл 15 или обычный урон',
 };
 
+/** Слова свойства, которые зависят от правил стола: что говорит rules.play, то и пишем. @param {any} rules @param {string} p */
+const propSay = (rules, p) => (p === 'heavy' && rules.play.heavy === 'score-13' ? 'если Сила (у дальнобойного Ловкость) меньше 13, атакуют им с помехой' : PROP_TEXT[p]);
+
 /** Вид вещи словами. @type {Record<string,string>} */
 export const CAT_WORDS = {
   weapon: 'оружие', armor: 'доспех', shield: 'щит', ammo: 'боеприпасы', gear: 'снаряжение', tool: 'инструмент',
@@ -707,7 +710,7 @@ function meanOf(ctx, it, rec) {
   const wp = rec?.weapon || (it?.base !== undefined ? ctx.rules.items.get(it.base)?.weapon : undefined);
   if (!wp) return [];
   const out = (wp.props || []).filter((/** @type {string} */ p) => PROP_TEXT[p])
-    .map((/** @type {string} */ p) => `${PROPS[p][0].toUpperCase()}${PROPS[p].slice(1)}: ${PROP_TEXT[p]}.`);
+    .map((/** @type {string} */ p) => `${PROPS[p][0].toUpperCase()}${PROPS[p].slice(1)}: ${propSay(ctx.rules, p)}.`);
   if (wp.rng) out.unshift(`Дальность: до ${wp.rng[0]} футов обычная атака, от ${wp.rng[0]} до ${wp.rng[1]} футов атака с помехой, дальше не достать.`);
   return out;
 }

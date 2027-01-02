@@ -146,7 +146,7 @@ function mineSay(ctx, k) {
   if (!has) return '';
   if (!taken(ctx, k)) return 'У вашего героя это уже есть и останется.';
   if (k === 'feat:lucky') return `У вашего героя сейчас очков удачи: ${s.res['luck-points']?.max ?? 0}.`;
-  if (T(ctx).years(k).length && k.endsWith('-armored')) return s.prof.armor.includes('shield') ? 'Ваш герой владеет щитом.' : 'Ваш герой щитом не владеет: пока щит в руке, колдовать нельзя.';
+  if (T(ctx).years(k).length && k.endsWith('-armored')) return s.prof.armor.includes('shield') ? 'Ваш герой владеет щитом.' : `Ваш герой щитом не владеет: пока щит в руке, ${ctx.rules.play.shieldNoProf === 'no-ac' ? 'класс доспеха от него не растёт' : 'колдовать нельзя'}.`;
   const t = ctx.rules.features.get(s.hooks?.['wild-surge'])?.f.table;
   if (k === 'sub:wild-magic' && t) return `У вашего героя волна случается, когда на к20 выпало ${t.at ?? 1}.`;
   return '';

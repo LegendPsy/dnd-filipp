@@ -323,11 +323,13 @@ export function profList(ctx) {
  * бонус мастерства, компетентность и «Надёжный талант» прибавляет ядро (ОЩ-63). @param {any} ctx @param {string} id
  */
 export function toolSheet(ctx, id) {
-  const s = ctx.sheet, n = ctx.rules.items.get(id)?.n || 'Инструмент';
+  const s = ctx.sheet, rec = ctx.rules.items.get(id), n = rec?.n || 'Инструмент';
+  // у инструмента бывает своя характеристика: она первой, но последнее слово за мастером
+  const abs = Object.entries(ABILITY_NAMES).sort(([a], [b]) => (b === rec?.ab ? 1 : 0) - (a === rec?.ab ? 1 : 0));
   rollSheet(ctx, {
     title: n, sub: 'проверка инструментом', mode: true,
-    text: `Какую характеристику бросать, скажет мастер. ${s.prof.toolsExp?.includes(id) ? 'Бонус мастерства прибавлен дважды.' : 'Бонус мастерства уже прибавлен.'}`,
-    rows: Object.entries(ABILITY_NAMES).map(([ab, name]) => ({ n: name, v: rollInfo(s, { kind: 'check', ab, tool: id }).mod, prof: 1, cmd: { t: 'roll.check', ab, tool: id } })),
+    text: `${rec?.ab ? `Обычно это ${ABILITY_NAMES[rec.ab]}, но последнее слово за мастером.` : 'Какую характеристику бросать, скажет мастер.'} ${s.prof.toolsExp?.includes(id) ? 'Бонус мастерства прибавлен дважды.' : 'Бонус мастерства уже прибавлен.'}`,
+    rows: abs.map(([ab, name]) => ({ n: name, v: rollInfo(s, { kind: 'check', ab, tool: id }).mod, prof: 1, cmd: { t: 'roll.check', ab, tool: id } })),
   });
 }
 
@@ -338,7 +340,7 @@ export function profsSheet(ctx, kind) {
     title: n, sub: 'чем герой владеет',
     body: (x) => {
       if (v.length) x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
-      else say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
+      else say(x, n === 'Доспехи' ? `Доспехам и щитам герой не обучен. ${ctx.rules.play.shieldNoProf === 'no-ac' ? 'Наденете доспех: помеха на броски Силы и Ловкости, и колдовать нельзя. Щит просто не прибавит к классу доспеха.' : 'Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.'}` : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
       if (n === 'Инструменты') for (const id of ctx.sheet.prof?.tools || []) if (ctx.rules.items.get(id)) x.append(softBtn(`Бросить: ${ctx.rules.items.get(id).n}`, () => toolSheet(ctx, id)));
       const gm = gmFoot(ctx, n === 'Доспехи' ? 'armor' : n === 'Оружие' ? 'weapon' : 'tool');
       if (gm) x.append(gm);

@@ -69,7 +69,7 @@ export function rollCtx(q, sheet) {
   if (q.kind === 'skill') return { ab: D.SKILLS[q.skill || '']?.ab, skill: q.skill, ...(sheet ? { prof: profOf(sheet, q) } : {}), ...(q.ctx || {}) };
   if (q.kind === 'init') return { ab: 'dex', ...(q.ctx || {}) };
   if (q.kind === 'conc') return { ab: 'con', ...(q.ctx || {}) };
-  return { ab: q.ab, ...(q.ctx || {}) };
+  return { ab: q.ab, ...(sheet && q.tool && toolPb(sheet, q) ? { tool: q.tool } : {}), ...(q.ctx || {}) };
 }
 
 /** Помеха оттого, что герой ослеплён. @param {{src: any}} x */

@@ -164,7 +164,7 @@ export function handsFor(items, rules, cls, prof = cls?.prof) {
   const weapons = items.map((it) => ({ it, rec: recOf(it) })).filter((x) => x.rec?.cat === 'weapon' && x.rec.weapon && x.it.eq === undefined);
   /** @param {any} x */
   const score = (x) => (can(x.rec) ? 1000 : 0) + (x.rec.weapon.range === 'melee' ? 100 : 0) + avgDice(x.rec.weapon.d);
-  const two = (/** @type {any} */ x) => (x.rec.weapon.props || []).includes('two-handed');
+  const two = (/** @type {any} */ x) => (x.rec.weapon.props || []).includes('two-handed') && !(shield && x.rec.weapon.mount);
   const pool = weapons.filter((x) => !(shield && two(x))).sort((a, b) => score(b) - score(a));
   const main = pool[0];
   if (!main) return items;

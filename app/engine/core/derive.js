@@ -524,6 +524,8 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const [cid, k] of Object.entries(w.levels)) {
     if (castOf(rules, cid, w.subs[cid])?.slots === 'pact') pactLvl = rules.classes.get(cid)?.cols?.slot_lvl?.[k - 1] ?? 0;
   }
+  /** Модификатор, которым бьют освоенным оружием, по свойству мастерства (hit.mod): считают строки атак ниже. */
+  let hitMod = 0;
   /** @param {Owner} ow @param {Record<string, number>} [more] */
   const varsFor = (ow, more = {}) => (/** @type {string} */ name) => {
     if (name in more) return more[name];
@@ -534,6 +536,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (name === 'pact') return pactLvl;
     if (name === 'slot') return ow.slot;
     if (name === 'die') return ow.die;
+    // чем бьют: модификатор характеристики этой атаки; вне удара — того освоенного оружия, что наготове
+    if (name === 'hit.mod') return hitMod;
     if (name === 'n' && ow.paid !== undefined) return ow.paid;
     // сколько зарядов осталось у вещи, которой принадлежит кнопка (взрыв посоха силы: 8 × заряды)
     if (name === 'charges' && ow.uid) {
@@ -747,6 +751,8 @@ export function derive(hero, rulesIn, opt = {}) {
   /** @type {string[]} */
   const warn = [];
   let walkPenalty = 0;
+  /** щит в руке есть, а КД не даёт: герой им не владеет */
+  let idleShield = false;
   /** @param {string} k @param {string} [cond] @param {Owner} src */
   const synth = (k, src, cond) => {
     const e = toEntry({ k, if: cond }, src, sctx, subst);
@@ -757,6 +763,11 @@ export function derive(hero, rulesIn, opt = {}) {
     const src = { kind: 'armor', id: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: itemName(rules, x.it) };
     if (!profArmor.has(x.armor.cat) && !(itemOn(x) && x.rec?.mods?.some((/** @type {any} */ m) => m.k === 'prof.worn'))) {
       warn.push(`no-prof-armor:${x.it.uid}`);
+      // щит без владения: мешает, как чужой доспех, или просто не защищает (rules.play.shieldNoProf)
+      if (x === shieldIt && rules.play.shieldNoProf === 'no-ac') {
+        idleShield = true;
+        continue;
+      }
       for (const k of ['dis.check-str', 'dis.check-dex', 'dis.save-str', 'dis.save-dex']) synth(k, src);
       synth('dis.attack', src, 'ab:str|dex');
       synth('no.cast', src);
@@ -774,8 +785,15 @@ export function derive(hero, rulesIn, opt = {}) {
   // «если вы меньше Большого, становитесь Большим» (size.min): не ступень вверх, а нижняя граница
   const sizeAt = Math.max(most('size.min') ?? 0, SIZES.indexOf(body0?.c.size ?? sub?.size ?? race?.size ?? 'medium') + bag.get('size', undefined, hpOk).reduce((s, e) => s + val(e), 0));
   if (rules.play.heavy === 'small-dis' && sizeAt < SIZES.indexOf('medium')) synth('dis.attack', { kind: 'over', id: 'heavy-small', n: 'тяжёлое оружие для Маленького' }, 'weapon:heavy');
-  // длинное копьё вплотную: помеха, расстояние знает игрок (PHB гл. 5, «Длинное копьё»)
-  if (heldWeapons.some((/** @type {any} */ x) => (x.it.base ?? x.it.id) === 'lance')) synth('dis.attack', { kind: 'over', id: 'lance-near', n: 'длинное копьё вплотную' }, 'with:lance & near:5');
+  // тяжёлому оружию нужна сила: рукопашному — Сила 13, дальнобойному — Ловкость 13, иначе помеха
+  if (rules.play.heavy === 'score-13') {
+    if (scores.str < 13) synth('dis.attack', { kind: 'over', id: 'heavy-str', n: 'тяжёлое оружие: Сила меньше 13' }, 'weapon:heavy & atk:melee');
+    if (scores.dex < 13) synth('dis.attack', { kind: 'over', id: 'heavy-dex', n: 'тяжёлое оружие: Ловкость меньше 13' }, 'weapon:heavy & atk:ranged');
+  }
+  // владеете и инструментом, и навыком к месту: преимущество. Какой навык к месту, говорит мастер
+  if (rules.play.toolSkill === 'adv' && tools.size) synth('adv.check', { kind: 'over', id: 'tool-skill', n: 'и инструмент, и навык' }, 'tool & skilled');
+  // длинное копьё вплотную: помеха, расстояние знает игрок (PHB гл. 5, «Длинное копьё»: свойство «особое»)
+  if (heldWeapons.some((/** @type {any} */ x) => (x.it.base ?? x.it.id) === 'lance' && (x.weapon.props || []).includes('special'))) synth('dis.attack', { kind: 'over', id: 'lance-near', n: 'длинное копьё вплотную' }, 'with:lance & near:5');
 
   // ——— проверки, навыки, спасброски ———
   const half = flag('check.half');
@@ -954,7 +972,7 @@ export function derive(hero, rulesIn, opt = {}) {
       parts.push(best ? { what: 'calc', v: base, src: best.src } : { what: hide === undefined ? 'unarmored' : 'hide', v: base });
     }
     let v = base;
-    if (shieldIt) {
+    if (shieldIt && !idleShield) {
       v += shieldIt.armor.ac;
       parts.push({ what: 'shield', v: shieldIt.armor.ac, src: { uid: shieldIt.it.uid, id: shieldIt.it.id } });
     }
@@ -1294,6 +1312,15 @@ export function derive(hero, rulesIn, opt = {}) {
     return '';
   };
   // герой из времени до списка подготовленного (ни у одного оружия нет rdy): наготове всё оружие, как «Бой» и показывал
+  /**
+   * Свойство мастерства оружия, если герой это оружие освоил. Вид оружия — оно само или его основа; посох бьёт как боевой посох,
+   * волшебное оружие своего облика называет вид само (weapon.like). @param {any} x @returns {string|undefined}
+   */
+  const masteryOf = (x) => {
+    const kinds = [x.it.id, x.it.base, baseOf(x), x.weapon.like, ...(x.cat === 'staff' ? ['quarterstaff'] : [])];
+    const id = kinds.find((k) => k !== undefined && flag(`mastery.${k}`));
+    return id === undefined ? undefined : x.weapon.mastery ?? rules.items.get(id)?.weapon?.mastery;
+  };
   /** Какое оружие отмечено эффектом (eff.weapon.as): слово условия item: → uid («оружие договора» — это). @type {Map<string, string>} */
   const marked = new Map(selfEff.filter((e) => e.eff.weapon?.as).map((e) => [e.eff.weapon.as, e.a.opts?.uid ?? heldUid ?? '']));
   const oldReady = !items.some((/** @type {any} */ x) => x.weapon && x.it.rdy !== undefined);
@@ -1382,8 +1409,14 @@ export function derive(hero, rulesIn, opt = {}) {
     // оружие выросло вместе с героем (Зелье размеров великана): костей втрое больше
     const diceMul = bag.get('weapon.dice.mul', mine, hpOk).reduce((s, e) => s * val(e), 1);
     if (diceMul > 1) die = { dice: die.dice.map((x1) => ({ ...x1, n: x1.n * diceMul })), k: die.k };
-    const offNoMod = hand === 'off' && !off.dmgMod && !flag('dmg.offhand.mod');
+    // урон без модификатора (кроме отрицательного): вторая рука и добавочный удар другим оружием
+    const offDry = !off.dmgMod && !flag('dmg.offhand.mod');
+    const offNoMod = hand === 'off' && offDry;
     const abDmg = offNoMod ? Math.min(0, abv) : abv;
+    // свойство мастерства: у вида оружия оно есть всегда, действует у того, кто это оружие освоил (mastery.<вид>)
+    const mast = masteryOf(x);
+    // тот же удар без модификатора к урону: вторая цель Рассекающего; второе лёгкое оружие той же рукой, когда в другой щит
+    const needDry = !offNoMod && (mast === 'cleave' || (off.swap && !!shieldIt && offDry && twfFits(x)));
     // ——— бросок этим оружием (PHB 2014, гл. 5 «Оружие»: «Метательное», «Импровизированное оружие») ———
     // метательное рукопашное: дальнобойная атака той же характеристикой, что вблизи (ручной топор — Сила, кинжал —
     // Сила или Ловкость), дистанция оружия, кость оружия одной рукой. Рукопашное без «метательного» (секира) — как
@@ -1419,6 +1452,8 @@ export function derive(hero, rulesIn, opt = {}) {
         crit: Math.min(critOf(tctx), ...(impro ? [] : loc.filter((e) => e.k === 'crit.range').map(val))), critDice: sum('crit.dice', tctx) + (impro ? 0 : locSum('crit.dice')),
         ...withExtra([...extraDice(tKeys, tctx), ...tLocExtra]),
         ...(flag('power.attack', tctx) ? { power: true } : {}),
+        ...(mast ? { mod: tAbv } : {}),
+        ...(needDry ? { dry: diceText({ dice: tDie.dice, k: tDie.k + Math.min(0, tAbv) + tKeys.reduce((s, t) => s + sum(`dmg.${t}`, tctx), 0) + tLoc('dmg') }) } : {}),
       };
     }
     attacks.push({
@@ -1427,6 +1462,8 @@ export function derive(hero, rulesIn, opt = {}) {
       // оружие без урона (сеть) не бьёт и прибавкой
       dmg: wp.d === '0' ? '0' : diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
       t: wt, ab, ...(ab === 'spell' && abBy ? { abBy } : {}), prof, eq: x.it.eq, hand, props: [...props],
+      ...(mast ? { mastery: mast, mod: abv } : {}),
+      ...(needDry ? { dry: diceText({ dice: die.dice, k: die.k + Math.min(0, abv) + dmgBonus }) } : {}),
       // подготовлено к бою (в руках или отмечено на «Экипировке»): такое оружие «Бой» показывает и берёт в руку само
       ...(x.it.eq || x.it.rdy || (oldReady && x.it.rdy === undefined) ? { ready: true } : {}),
       // брошено и лежит (откуда: main, off, both или bag): поднять кнопкой
@@ -1461,6 +1498,9 @@ export function derive(hero, rulesIn, opt = {}) {
       ...itemWords(marked, x),
     });
   }
+  // чем бьют сейчас: в руке главнее, чем просто наготове (Сл Опрокидывающего на карточке умения)
+  const inUse = attacks.filter((a) => a.mastery && a.ready && !a.away).sort((p, q) => Number(!p.eq) - Number(!q.eq));
+  hitMod = (inUse.find((a) => a.mastery === 'topple' || a.mastery === 'graze') ?? inUse[0])?.mod ?? Math.max(mod.str, mod.dex);
   // в чужом теле бьют его зубами и когтями; удар без оружия остаётся монаху (Боевые искусства) и тому, кому бить нечем
   if (!body || (body.atk && (!bc || (body.self && martialDie) || !(bc.actions || []).some((/** @type {any} */ a) => a.atk)))) {
     // безоружный удар: 1 + Сила, владение есть всегда
@@ -1940,6 +1980,7 @@ export function derive(hero, rulesIn, opt = {}) {
       critTakenNear: flag('crit.taken.near'),
       handFree: flag('hand.free'),
       handLight: flag('hand.light'),
+      twfOff: flag('twf.off'),
       autoStable: flag('death.stable.auto'),
       zeroAwake: flag('zero.awake'),
       zeroHold: flag('zero.hold'),

@@ -1228,6 +1228,12 @@ function walkRaw(hero, rules, r) {
   // тут же выбрать другое. Запись от этого не портится: правило проверяют, когда вариант берут
   const unfit = owned.filter((o) => o.kind === 'option' && o.ch && o.f.pre && !meets(o.f.pre)).map((o) => ({ ch: String(o.ch), id: o.id }));
 
+  // вместе с выбранным приходит и это (освоенный длинный меч — «Ослабляющее»): одно на героя, от кого бы ни пришло
+  for (const o of [...owned]) for (const id of o.f.brings || []) {
+    const f = rules.options.get(id);
+    if (f && !owned.some((x) => x.f === f)) owned.push({ f, kind: 'option', id, k0: o.k0, ...(o.cls ? { cls: o.cls } : {}), ...(o.by ? { by: o.by } : {}) });
+  }
+
   return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups, lost, unfit };
 }
 
