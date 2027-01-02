@@ -1,0 +1,14 @@
+{
+ "n": 3,
+ "device": "iphone",
+ "notes": [],
+ "ok": true,
+ "part": true,
+ "res": [
+  {
+   "cmd": "hero sorc5",
+   "out": "открыл http://127.0.0.1:8080/dnd-filipp/app/?sample=sorc5: 1|, экран 402×646, чёткость 3, вырезы 0/0/0/0",
+   "ms": 261877
+  }
+ ]
+}
