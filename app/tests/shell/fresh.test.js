@@ -110,7 +110,14 @@ test('герой открыт: новая версия приходит при �
   await page.waitForTimeout(1500);
   assert.equal(await page.evaluate(() => /** @type {any} */ (window).__old), 1, 'посреди дела страница не должна перезагружаться');
 
-  // 3. Свернул приложение: новая включается, пока он не смотрит.
+  // 3. Свернул посреди вопроса или броска: окно дожидается его, новая версия ждёт (СД-15).
+  await page.evaluate(() => { const x = document.createElement('div'); x.className = 'app-notice'; x.id = 'ask'; document.body.append(x); });
+  await setVisible(page, 'hidden');
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window).__old), 1, 'под открытым вопросом страница не перезагружается');
+  await page.evaluate(() => document.getElementById('ask')?.remove());
+
+  // 4. Свернул приложение: новая включается, пока он не смотрит.
   await setVisible(page, 'hidden');
   await reloaded();
   assert.equal(await running(), v3);

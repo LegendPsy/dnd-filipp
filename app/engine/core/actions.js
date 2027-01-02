@@ -1013,7 +1013,10 @@ export const HOOK_RUN = {
       const die = [...log].reverse().find((/** @type {any} */ x) => x.of === a.id);
       if (opts.roll === undefined || !die) return;
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
-      e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
+      const add = (opts.sign === -1 ? -1 : 1) * die.total;
+      e.mod += add;
+      // разбор броска называет прибавку именем умения, а не «другое» (ПВ-12)
+      e.parts = [...(e.parts || []), { n: a.n || a.id, v: add }];
       e.re = (e.re || 0) + 1;
       // на эту атаку приём уже взят (hitOne): к попаданию второй не добавить
       if (a.hitOne || a.check) e.one = [...(e.one || []), a.id];
@@ -2546,7 +2549,7 @@ function madeKinds(c, make) {
 function makeIn(c, rec, id) {
   copyOut(c, rec.id);
   const said = c.out.uid;
-  itemAdd(c, { id });
+  itemAdd(c, { id }, true); // созданное уйдёт вместе с эффектом: в стопку к своим не ложится
   const { uid } = c.out;
   c.out.uid = said;
   c.h.bag.items.find((/** @type {any} */ x) => x.uid === uid).via = rec.id;
@@ -2567,7 +2570,7 @@ function copyIn(c, rec, base) {
     c.no('need', `«${item.n}»: из чего она?`, { need: { field: 'base', n: /** @type {Record<string, string>} */ ({ armor: 'Какой доспех', ammo: 'Какие боеприпасы' })[item.base.cat] || 'Какое оружие', from, words: Object.fromEntries(from.map((id) => [id, c.rules.items.get(id).n])) } });
   }
   copyOut(c, rec.id);
-  itemAdd(c, { id: item.id, ...(base !== undefined ? { base } : {}) });
+  itemAdd(c, { id: item.id, ...(base !== undefined ? { base } : {}) }, true);
   const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === c.out.uid);
   it.via = rec.id;
   if (c.rules.items.get(it.id)?.magic?.attune && attunedCount(c.h, c.rules) < Math.max(3, c.sheet().x?.attune ?? 0)) it.att = true;
@@ -3940,7 +3943,7 @@ export function use(c, cmd, redo = false) {
   if (!view && !basic) c.no('none', 'Такого умения у героя нет');
   if (view?.told) c.no('once', `«${view.n}» — один раз, и это уже было`);
   // при скорости 0 «Уклонение» ничего не даёт (PHB гл. 9): действие не пропадёт зря
-  if (basic?.id === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated')) c.no('speed', 'Скорость 0: Уклонение сейчас ничего не даст. Сначала верните себе скорость', { go: 'cond' });
+  if (basic?.id === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated') && !sh.no.action) c.no('speed', 'Скорость 0: Уклонение сейчас ничего не даст. Сначала верните себе скорость', { go: 'cond' });
   if (view?.recharge && !view.recharge.ready) c.no('recharge', `«${view.n}» ещё не готово: в начале вашего хода бросается к6, на ${view.recharge.at}–6 оно вернётся. Короткий отдых возвращает его сразу`);
   if (basic?.id === 'ready') c.no('bad', 'Подготовка: назовите условие и что сделаете, в «Общих действиях» → «Подготовка»');
   if (basic?.id === 'opportunity') c.no('bad', 'Провоцированная атака — бросок атаки: выберите рукопашную атаку в «Общих действиях» → «Провоцированная атака»');

@@ -414,7 +414,8 @@ test('приложение свёрнуто: сервер не дёргаем; �
   doc.visibilityState = 'visible';
   on.visibilitychange();
   await settle();
-  assert.equal(cloud.st.calls, n + 1);
+  // отправка срывалась: сначала «не ушёл ли ты вперёд», потом запись (СД-6)
+  assert.equal(cloud.st.calls, n + 2);
   assert.equal(s.status().server, 'same');
   cloud.st.online = false;
   hit(s, 1);

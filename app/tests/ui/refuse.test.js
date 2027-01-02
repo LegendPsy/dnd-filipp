@@ -1,6 +1,6 @@
 // Ни одного молчаливого отказа (Алексей 2026-12-19: «хочу сделать долгий отдых, а у меня включён режим боя: он просто
 // не срабатывает, не объясняя почему… ничего не подсказывает»). Закон в БИБЛИЯ.md («Отказ всегда виден»), код engine/ui/refuse.js.
-//  1. Отдых в бою: вместо кнопок записка «что сделать» с кнопкой «Бой закончился»; нажал — бой окончен, кнопки отдыха вернулись.
+//  1. Отдых в бою: вместо кнопок записка «что сделать» с кнопкой «Закончить бой»; нажал — бой окончен, кнопки отдыха вернулись.
 //  2. Экран отказ не показал — его показывает общая записка «Сначала вот что», а то, что мешает, загорается рамкой.
 //  3. Экран написал отказ простыми словами — под ними сама встаёт кнопка туда, где это решается.
 //  4. Обход: в состояниях «мой ход», «чужой ход», «0 хитов», «запасы пусты» нажимается всё нажимаемое на вкладках и в
@@ -45,7 +45,7 @@ async function standHero(name) {
   return h;
 }
 
-test('отдых в бою: записка «что сделать» вместо кнопок, «Бой закончился» возвращает отдых', async () => {
+test('отдых в бою: записка «что сделать» вместо кнопок, «Закончить бой» возвращает отдых', async () => {
   const h = play(await standHero(''), [{ t: 'turn.start' }]);
   const page = await sheet('tab=char', h);
   await page.tap('.rest-moon');
@@ -54,7 +54,7 @@ test('отдых в бою: записка «что сделать» вмест�
   await long.locator('.fix').waitFor();
   assert.match(await long.innerText(), /В бою не отдохнуть/);
   assert.equal(await long.locator('.go:not(.fix-go)').count(), 0, 'кнопки «Отдохнуть ночь» нет, пока идёт бой');
-  assert.equal(await page.locator('.drawer .fix-go:visible').count(), 1, 'выход один: «Бой закончился»');
+  assert.equal(await page.locator('.drawer .fix-go:visible').count(), 1, 'выход один: «Закончить бой»');
   await long.locator('.fix-go').tap();
   await page.locator('.rest-kind[data-rest="long"] .go:not(.fix-go)').waitFor();
   assert.equal(await page.evaluate(() => !!/** @type {any} */ (globalThis).APP_SHEET.journal.hero.state?.turn), false, 'бой окончен');
@@ -96,7 +96,7 @@ test('отказ простыми словами получает кнопку �
   // записка внизу длинного окна: окно само докручивается, кнопка видна целиком
   const cut = await fix.locator('.fix-go').evaluate((b) => b.getBoundingClientRect().bottom - /** @type {Element} */ (b.closest('.drawer-body')).getBoundingClientRect().bottom);
   assert.ok(cut <= 0, `кнопка записки ниже края окна на ${cut}`);
-  assert.match(await fix.locator('.fix-go').innerText(), /Бой закончился/);
+  assert.match(await fix.locator('.fix-go').innerText(), /Закончить бой/);
   await page.context().close();
 });
 

@@ -97,7 +97,7 @@ function wornBlock(ctx) {
     const open = () => wearSheet(ctx);
     const sec = block('worn', 'Надето', on.length && can.length ? more(good ? `надеть ещё ${num(good)}` : 'надеть', open) : null);
     if (!on.length)
-        picks.push({ el: can.length ? blank('Надеть', good ? `в сумке ${num(good)}` : '', open) : none('надеть нечего'), n: '' });
+        picks.push({ el: can.length ? blank('Надеть', good ? `в сумке ${num(good)}` : '', open) : none('Свободно'), n: '' });
     sec.append(pickList('gear.worn', picks, { find: false, groups: [{ key: '' }, { key: 'plain', title: 'Обычные вещи', fold: true }] }));
     return sec;
 }

@@ -19,7 +19,7 @@ import { deedBtn, setWords } from './buttons.js';
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
 import { tileEl, tileOf, allDmg, dmgTile } from './tile.js';
-import { num } from './words.js';
+import { num, roman } from './words.js';
 import { partHead } from './heads.js';
 import { findBox } from './fields.js';
 import { rowList, pickRow } from './rows.js';
@@ -285,7 +285,7 @@ export function pickList(id, picks, o = {}) {
 }
 
 /** Заголовок круга. @param {number} lvl */
-export const lvlTitle = (lvl) => (lvl ? `${lvl} круг` : 'Заговоры');
+export const lvlTitle = (lvl) => (lvl ? `${roman(lvl)} круг` : 'Заговоры');
 
 /**
  * Варианты вопроса (новый уровень, подготовка, книга, создание): заклинания — их общими плитками по кругам, короткие

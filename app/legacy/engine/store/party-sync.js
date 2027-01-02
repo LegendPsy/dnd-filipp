@@ -151,7 +151,8 @@ export function makePartySync(o) {
         return running.then(() => (must && !off && !running ? go() : undefined));
     }
     (_d = o.live) === null || _d === void 0 ? void 0 : _d.on('party', {
-        news(v) {
+        news(v, to) {
+            var _a, _b;
             if (v === null) {
                 const back = !awake;
                 if (back)
@@ -164,6 +165,12 @@ export function makePartySync(o) {
                 return;
             }
             heard = Math.max(heard, v);
+            if (to && to === ((_b = (_a = have()) === null || _a === void 0 ? void 0 : _a.members.find((m) => m.me)) === null || _b === void 0 ? void 0 : _b.seat)) {
+                must = true;
+                if (!running)
+                    plan(gap());
+                return;
+            }
             if (!running && news())
                 plan(gap());
         },

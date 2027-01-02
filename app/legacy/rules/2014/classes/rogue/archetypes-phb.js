@@ -11,7 +11,7 @@ export const thief = {
         },
         {
             id: 'second-story-work', n: 'Форточник', en: 'Second-Story Work',
-            mods: [{ k: 'speed.climb', v: 'speed.walk' }],
+            mods: [{ k: 'speed.climb', v: 'speed.walk' }, { k: 'jump.run', v: 'max(0, mod.dex)' }],
             note: 'прыжок в длину с разбега — дальше на столько футов, каков модификатор Ловкости',
         },
         { id: 'supreme-sneak', n: 'Высокая скрытность', en: 'Supreme Sneak', mods: [{ k: 'adv.skill-stealth', if: 'moved:half' }] },

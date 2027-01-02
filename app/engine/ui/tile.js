@@ -19,9 +19,9 @@ import { slotOwn } from '../core/ritual.js';
 import { cellKind } from '../core/slots.js';
 import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
-import { itemCast } from '../core/ready.js';
+import { costNow, itemCast } from '../core/ready.js';
 import { sumFree } from '../core/summons.js';
-import { roman, signed, spellFacts, spellTime, plural, costShort, num, leftSay, MOVE_WORDS } from './words.js';
+import { roman, signed, spellFacts, spellTime, plural, costWords, num, leftSay, MOVE_WORDS } from './words.js';
 import { pane } from './live/glass.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
@@ -143,12 +143,24 @@ export function gistDice(f, slot, lvl) {
 }
 
 /**
+ * Каким кругом герой наложит заклинание, если ничего не выбирать. Обычно это его собственный круг, но у колдуна
+ * ячейка одна, договора, и она старше: «Дребезги» у него всегда 5к8, и обещать 3к8 неверно (ПМ-8).
+ * @param {any} ctx @param {any} rec @returns {number}
+ */
+export function castLvl(ctx, rec) {
+  const own = rec.lvl || 0;
+  if (!own || !ctx.sheet.pact || !ctx.hero) return own;
+  const ways = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via !== 'ritual').map((w) => Number(w.lvl) || own);
+  return ways.length ? Math.max(own, Math.min(...ways)) : own;
+}
+
+/**
  * Смысл заклинания одной строкой для плитки «Боя» (Алексей 2026-12-14): урон — кости и вид; лечение; состояние;
  * призыв; перемещение; защита; иначе первая часть заметки. Длинное обрезает плитка многоточием.
- * @param {any} ctx @param {any} rec
+ * @param {any} ctx @param {any} rec @param {number} [at] круг ячейки; не назван — тот, которым этот герой её и наложит
  */
-export function spellGist(ctx, rec) {
-  const slot = rec.lvl || 0, lvl = ctx.sheet.lvl || 1;
+export function spellGist(ctx, rec, at) {
+  const slot = at ?? castLvl(ctx, rec), lvl = ctx.sheet.lvl || 1;
   if (rec.dmg) {
     // урон записан строкой ('8d8' + rec.t) или списком частей [{d, t}] (заговоры: '(tier)d10')
     const list = Array.isArray(rec.dmg) ? rec.dmg : [{ d: rec.dmg, t: rec.t }];
@@ -358,7 +370,7 @@ export function actGist(ctx, a) {
   // призыв: кто придёт (если это не само имя умения)
   if (def?.summon) { const who = whoComes(ctx, def.summon); if (who && who !== String(a.n || '').toLowerCase()) return who; }
   const sp = a.spell ? ctx.rules.spells.get(a.spell) : null;
-  const g = sp ? spellGist(ctx, sp) : '';
+  const g = sp ? spellGist(ctx, sp, Number(def?.slot) || sp.lvl || 0) : ''; // вещь накладывает своим кругом
   if (g) return g;
   if (itemCast(a)) return actHint(ctx, a);
   const own = tileRes(ctx, a);
@@ -476,7 +488,7 @@ function tileWhat(ctx, x) {
   if (x.kind === 'ware') {
     // вещь из правил, ещё не героя («Добавить вещь»): тот же значок вида, под именем что она даёт, цена последней
     const r = x.rec;
-    return { kind: 'ware', id: r.id, n: r.n, lvl: 0, cost: '', gist: [recGist(r), costShort(r.cost)].filter(Boolean).join(' · '), res: null, pay: [], spent: false, ic: iconOf({}, r) };
+    return { kind: 'ware', id: r.id, n: r.n, lvl: 0, cost: '', gist: [recGist(r), costWords(r.cost)].filter(Boolean).join(' · '), res: null, pay: [], spent: false, ic: iconOf({}, r) };
   }
   if (x.kind === 'being') {
     const c = x.c;
@@ -508,7 +520,7 @@ function tileWhat(ctx, x) {
     const rec = x.rec;
     // только ритуалом (черта «Ритуальный заклинатель», тотемный воин): действие хода не тратится, монеты цены нет
     const ways = rec.ritual ? castWays(ctx.sheet, ctx.rules, rec.id) : [];
-    const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : x.cost ?? spellTime(ctx.sheet, rec) ?? '';
+    const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : costNow(ctx.sheet, x.cost ?? spellTime(ctx.sheet, rec) ?? '');
     const far = ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far;
     const f = spellFacts(rec, far, ctx.sheet);
     const srcs = x.srcs?.length ? x.srcs : (ctx.sheet.spells || []).filter((/** @type {any} */ y) => y.id === rec.id);

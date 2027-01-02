@@ -106,7 +106,11 @@ function dayRow(ctx, o) {
     cap.append(el('b', '', o.n));
     if ((_a = o.src) === null || _a === void 0 ? void 0 : _a.n)
         cap.append(' ', descLink(ctx, o.src.n, srcRef(ctx, o.src), 'src-link'));
-    row.append(cap, o.value, o.act);
+    row.append(cap, o.value);
+    if (o.act)
+        row.append(o.act);
+    else
+        row.classList.add('is-told');
     return settle(row);
 }
 export function prepRow(ctx, rest, done) {
@@ -147,15 +151,18 @@ export function dayBlock(ctx, open, again, prep) {
         const day = !!prep || list.some((x) => x.kind === 'pick' && !x.none);
         wrap.append(el('p', 'rs-line rp-say', `Если не менять, всё останется как есть.${day ? ' Сменить можно до боя, первой ячейки и короткого отдыха.' : ''}`));
     }
+    const common = !open && list.length > 1 ? list.map((x) => x.when).sort((a, b) => list.filter((x) => x.when === b).length - list.filter((x) => x.when === a).length)[0] : '';
+    if (common)
+        wrap.append(el('p', 'rs-line rp-say', `Сменится ${common}.`));
     const rows = list.map((x) => {
         var _a;
         const out = el('div', 'ft-note');
-        let act;
+        let act = null;
         if (x.open) {
             act = softBtn(x.none ? 'Выбрать' : 'Сменить', () => change(ctx, x, out, again), 'nw-b');
             act.setAttribute('aria-label', `${act.textContent}: ${x.n}`);
         }
-        else
+        else if (x.when !== common)
             act = el('small', 'rp-when', `Сменится ${x.when}`);
         const row = dayRow(ctx, { n: x.n, src: x.src && x.src.n !== x.n ? x.src : null, value: valueEl(ctx, x), act, sign: x.none, data: { pick: x.id } });
         if (x.src && x.src.n === x.n)

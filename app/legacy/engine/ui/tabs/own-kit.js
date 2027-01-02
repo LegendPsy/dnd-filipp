@@ -31,8 +31,9 @@ export function svg(cls, box, html) {
     s.innerHTML = html;
     return s;
 }
-export const relabel = (b, t) => { const w = b.querySelector('.use-btn-t'); if (w)
-    w.textContent = t; };
+export const relabel = (b, t, wait) => { const w = b.querySelector('.use-btn-t'); if (w)
+    w.textContent = t; if (wait !== undefined)
+    b.disabled = wait; };
 export function softBtn(n, fn, cls) {
     const b = soft(n, fn, cls);
     if (cls)

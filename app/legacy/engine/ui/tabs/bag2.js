@@ -17,7 +17,7 @@ import { pickRow } from '../rows.js';
 import { withArt } from '../sign-art.js';
 const VIEW = { hero: '', q: '', top: 0 };
 const TAB = {
-    hand: { n: 'Рядом', ic: '' }, use: { n: 'Расход', ic: 'potion' }, magic: { n: 'Магия', ic: 'wondrous' }, arms: { n: 'Оружие', ic: 'sword' },
+    hand: { n: 'Под рукой', ic: '' }, use: { n: 'Расход', ic: 'potion' }, magic: { n: 'Магия', ic: 'wondrous' }, arms: { n: 'Оружие', ic: 'sword' },
     treasure: { n: 'Ценное', ic: 'gem' }, other: { n: 'Прочее', ic: 'pack' },
 };
 const MANY = 8;

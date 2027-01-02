@@ -4,7 +4,7 @@ import { ABILITY_NAMES, SKILLS, LANGS, DAMAGE, CONDITIONS } from '../format/dict
 import { moved } from '../create/grown.js';
 import { textsOf } from './texts.js';
 import { shortStock } from '../../texts/ru/short-names.js';
-import { signed, plural, ABILITY_OF } from './words.js';
+import { signed, plural, roman, ABILITY_OF } from './words.js';
 import { SPEED_N, SENSES, PROF_CAT, IMMUNE_N } from './tabs/character.js';
 export const dice = (d) => String(d !== null && d !== void 0 ? d : '').replace(/d(?=\d)/g, 'к').replace(/×/g, ' × ').replace(/\s+/g, ' ').trim();
 const cr = (v) => (v === 0.125 ? '1/8' : v === 0.25 ? '1/4' : v === 0.5 ? '1/2' : String(v));
@@ -40,7 +40,7 @@ export function gainCells(rules, g, o = {}) {
     put('init', 'Инициатива', g.init, signed, 'rule:init');
     put('crit', 'Крит при', g.crit, critW, 'rule:crit');
     for (const s of g.slots)
-        put('slot.' + s.lvl, `Ячейки ${s.lvl} круга`, s, String, 'rule:slots');
+        put('slot.' + s.lvl, `Ячейки ${roman(s.lvl)} круга`, s, String, 'rule:slots');
     if (g.pact) {
         put('pact.n', 'Ячейки договора', g.pact.n, String, 'rule:pact');
         put('pact.lvl', 'Круг ячеек', g.pact.lvl, (v) => (v ? String(v) : ''), 'rule:pact');
