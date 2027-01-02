@@ -60,7 +60,7 @@ function meaning(e, events) {
             return e.of === 'portent-roll' || e.of === 'portent' ? 'Запомнено: подставите вместо любого к20' : '';
         }
         case 'surge':
-            return e.total === ((_f = e.at) !== null && _f !== void 0 ? _f : 1) ? `${(_g = e.at) !== null && _g !== void 0 ? _g : 'Единица'}: волна дикой магии` : `Волны нет: она только на ${(_h = e.at) !== null && _h !== void 0 ? _h : 'единице'}`;
+            return e.total === ((_f = e.wave) !== null && _f !== void 0 ? _f : 1) ? `${(_g = e.wave) !== null && _g !== void 0 ? _g : 'Единица'}: волна дикой магии` : `Волны нет: она только на ${(_h = e.wave) !== null && _h !== void 0 ? _h : 'единице'}`;
     }
     if (e.fail)
         return 'Провал сам, без броска';

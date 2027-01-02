@@ -4,7 +4,7 @@ import * as D from './dict.js';
 import { evaluate } from './formula.js';
 import { Report, isObj, isInt, shape, checkModList, rowsOf } from './check.js';
 import { gmBad, gmKey, gmTook } from './gm.js';
-import { offered, stops, tableOf, wasOnList } from './allow.js';
+import { offered, stopsTaken, tableOf, wasOnList } from './allow.js';
 export function classSlots(kind, k) {
     if (kind === 'full')
         return D.FULL_SLOTS[k - 1] || [];
@@ -260,7 +260,7 @@ function walkRaw(hero, rules, r) {
     const b = hero.build || {};
     const opt = (o) => D.optOn(hero.house, o);
     const useRec = (path, rec, inherit) => {
-        const no = rec && stops(hero, rec, inherit);
+        const no = rec && stopsTaken(hero, rules, rec, inherit);
         if (!no)
             return;
         if ('book' in no)
@@ -1028,7 +1028,7 @@ function walkRaw(hero, rules, r) {
             const ok = (ways.includes('level') && own) ||
                 (ways.includes('learn') && own && q.some((d) => d.id === sw.c)) ||
                 (ways.includes('asi') && hasAsi) ||
-                (ways.includes('asi-tce') && hasAsi && opt('swaps'));
+                (ways.includes('asi-tce') && hasAsi && (opt('swaps') || !!rules.table));
             if (!ok) {
                 const when = ways.filter((x) => x !== 'long' && x !== 'never');
                 r.add(p, when.length ? `«${sw.c}» на этом уровне менять нельзя (можно: ${when.join(', ')})` : `«${sw.c}» при новом уровне не меняют`);
@@ -1071,7 +1071,7 @@ function walkRaw(hero, rules, r) {
                 if (!what.length)
                     continue;
                 const have = new Set(profAll(kind));
-                const left = kind === 'skill' ? Object.keys(D.SKILLS).filter((x) => !have.has(x)) : offered(rules.items).filter((x) => x.cat === 'tool' && !have.has(x.id));
+                const left = kind === 'skill' ? Object.keys(D.SKILLS).filter((x) => !have.has(x)) : offered(rules.items, true).filter((x) => x.cat === 'tool' && !have.has(x.id));
                 const n = Math.min(what.length, left.length);
                 if (!n)
                     continue;

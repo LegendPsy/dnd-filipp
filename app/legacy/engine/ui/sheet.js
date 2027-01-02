@@ -222,6 +222,7 @@ export function mountSheet(root, opts) {
         rollWin().alone(() => ctx.play({ t: 'surge', how: 'd20', step: true }), () => { var _a, _b; draw(); if ((_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge) === null || _b === void 0 ? void 0 : _b.due)
             surgeOpen(ctx, false); });
     };
+    const MOVES_ON = /^(turn|rest|time)\.|^fight\.(start|end)$/;
     const USE_CMDS = new Set(['cast', 'use', 'attack', 'summon.attack', 'summon.use', 'surge', 'surge.pick']);
     let usedCard = false;
     let diceN = 0;
@@ -458,6 +459,8 @@ export function mountSheet(root, opts) {
                 }
                 if (hasDice(r.events))
                     diceN++;
+                if (MOVES_ON.test(cmd.t))
+                    memo = null;
                 const leave = card ? leaveAfter(cmd, r, hasDice(r.events), card, holdWhy) : 'окна нет';
                 if (leave === LEAVE) {
                     if (hasDice(r.events))
