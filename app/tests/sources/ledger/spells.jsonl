@@ -69,7 +69,7 @@
 {"k":"spell:grease","b":"phb","p":246,"ok":"ffb423de7e","m":"ЕЧУТР"}
 {"k":"spell:ice-knife","b":"xge","p":157,"ok":"cb8132c1b0","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:inflict-wounds","b":"phb","p":253,"ok":"180545b8f5","m":"ЕЧУТР"}
-{"k":"spell:jump","b":"phb","p":254,"ok":"93304c6110","m":"ЕЧУТР"}
+{"k":"spell:jump","b":"phb","p":254,"ok":"82dae5a9dd","m":"ЕЧУТР"}
 {"k":"spell:mage-armor","b":"phb","p":256,"ok":"97650bd90a","m":"ЕЧУТР"}
 {"k":"spell:magic-missile","b":"phb","p":257,"ok":"98ff0bddbb","m":"ЕЧУТР"}
 {"k":"spell:protection-from-evil-and-good","b":"phb","p":270,"s":["компонент тратится в книге"],"ok":"4be0701a6f","m":"ЕЧУТР"}
@@ -246,7 +246,7 @@
 {"k":"spell:vampiric-touch","b":"phb","p":285,"ok":"594cd87bf2","m":"ЕЧУТР"}
 {"k":"spell:wall-of-water","b":"xge","p":170,"ok":"90061f76dd","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:water-breathing","b":"phb","p":287,"ok":"c964920f9c","m":"ЕЧУТР"}
-{"k":"spell:water-walk","b":"phb","p":287,"s":["60 фт из книги нет"],"ok":"9a28f6034c","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
+{"k":"spell:water-walk","b":"phb","p":287,"s":["60 фт из книги нет"],"ok":"0497bf07a9","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
 {"k":"spell:nondetection","b":"phb","p":263,"ok":"3b449704a8","m":"ЕЧУТР"}
 {"k":"spell:revivify","b":"phb","p":272,"ok":"94147b9983","m":"ЕЧУТР"}
 {"k":"spell:aura-of-vitality","b":"phb","p":216,"ok":"a97aed6fb6","m":"ЕЧУТР"}

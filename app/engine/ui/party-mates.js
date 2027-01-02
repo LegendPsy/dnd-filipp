@@ -256,7 +256,7 @@ export function mountMates(o) {
           if (top.childElementCount) box.append(top);
           thingsIn(box, c);
           meIn(box, c);
-          if (!c.hp && !c.money && !c.langs) say(box, 'Больше об этом герое партии ничего не видно.');
+          if (!c.hp && !c.money && !c.langs) say(box, 'Это всё, что герой показывает партии.');
           if (o.readonly || !m.seat) return;
           const { seat } = m;
           const out = riskBtn('Убрать из партии', () => sureAsk(out, {
@@ -314,7 +314,7 @@ export function mountMates(o) {
         }));
         paint();
         box.append(as);
-        say(box, 'Закрытое партии не отправляется вообще, и никто не узнает, что вы его закрыли.');
+        say(box, 'Закрытое партии не отправляется вообще: в вашей карточке друзья этих строк не увидят.');
         actsOf(box).append(doneBtn(ctx));
       },
     });

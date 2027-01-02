@@ -7,6 +7,7 @@ import { condsText } from '../../core/when.js';
 import { textsOf } from '../texts.js';
 import { surgeTable } from '../surge-result.js';
 import { signed, plural } from '../words.js';
+import { remind, sayLine } from '../remind.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
 import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
 import { illsSheet } from './ills.js';
@@ -88,6 +89,12 @@ export function vitList(ctx) {
           const v = k && SPEED_N[k] && where.length ? s.valueOf(h) : 0;
           if (v > 0) b.append(el('p', 'drawer-foot', `${SPEED_N[/** @type {string} */ (k)]} ${v} ${plural(v, 'фут', 'фута', 'футов')} ${where.join(', ')} (${h.src.n}).`));
         }
+        // прыжки, лазание без лишнего движения, ходьба по воде: числа скорости их не показывают (ОЩ-78)
+        for (const e of s.changes.get('jump.run')) {
+          const v = s.valueOf(e);
+          if (v > 0) b.append(sayLine(ctx, 'speed', e.src, `прыжок в длину с разбега длиннее на ${v} ${plural(v, 'фут', 'фута', 'футов')}`, e.src?.n));
+        }
+        remind(ctx, b, 'speed');
         more?.(b);
       },
     }) },
@@ -203,7 +210,7 @@ export function defGroups(ctx) {
 export const IMMUNE_N = {
   'sleep-magic': 'Магический сон', sleep: 'Магический сон', disease: 'Болезни', aging: 'Магическое старение', surprised: 'Внезапность',
   'magic-slow': 'Магическое замедление', falling: 'Урон от падения', airless: 'Дыхание не нужно', gas: 'Ядовитые газы', alcohol: 'Опьянение',
-  divination: 'Магия прорицания', 'mind-read': 'Чтение мыслей', 'magic-missile': 'Волшебная стрела', crit: 'Критические удары',
+  divination: 'Магия прорицания', 'mind-read': 'Чтение мыслей', sunlight: 'Чувствительность к солнцу', 'magic-missile': 'Волшебная стрела', crit: 'Критические удары',
   'turn-undead': 'Изгнание нежити', illusion: 'Иллюзии', form: 'Смена облика против воли',
 };
 

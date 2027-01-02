@@ -118,8 +118,9 @@ function doWords(rules, rec) {
   if (spells.length) return spells.length === 1 ? `заклинание «${spells[0]}»` : `${spells.length} ${plural(spells.length, 'заклинание', 'заклинания', 'заклинаний')}`;
   const own = acts.find((/** @type {any} */ a) => a.n && !/^(Использовать|Применить)$/.test(a.n));
   if (own?.heal) return `лечит ${dice(own.heal)}`;
-  // длинное название в строку под именем в две строки не войдёт: что вещь умеет, скажет карточка
-  return own ? (own.n.length > 16 ? 'своё умение' : own.n) : '';
+  if (!own) return '';
+  // длинное название в строку под именем в две строки не войдёт: говорим, что оно делает («удар 1 огонь»), а остальное скажет карточка
+  return own.n.length > 16 ? (own.atk && own.dmg ? 'удар ' : '') + useWords(own) || 'особое умение' : own.n;
 }
 
 /** Чем вещь на герое мешает, в два слова; что с этим делать — в её карточке. @param {any} ctx @param {any} it */

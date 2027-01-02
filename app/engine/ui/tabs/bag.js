@@ -319,7 +319,8 @@ export function loadSheet(ctx) {
     title: 'Груз', sub: `${pounds(have)} из ${pounds(max)}`,
     body: (/** @type {HTMLElement} */ box) => {
       box.append(barLine(max ? have / max : 0, 'is-top'));
-      say(box, `Нести можно до ${pounds(max)}: это Сила × 15. Больше нести нельзя.`);
+      const why = [...new Set(ctx.sheet.changes.get('carry.mul').map((/** @type {any} */ e) => e.src?.n).filter(Boolean))];
+      say(box, `Нести можно до ${pounds(max)}: это Сила × ${num(ctx.sheet.scores.str ? Math.round((max / ctx.sheet.scores.str) * 10) / 10 : 15)}${why.length ? ` (обычно × 15, меняет: ${why.join(', ')})` : ''}. Больше нести нельзя.`);
       say(box, `Толкать или тащить волоком можно вдвое больше, ${pounds(max * 2)}, но скорость падает до 5 футов.`);
       const more = moreBtn(() => {
         more.remove();

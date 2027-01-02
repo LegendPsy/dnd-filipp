@@ -27,6 +27,7 @@ export function whoEditSheet(ctx) {
       if (!f) return;
       const url = await shrink(f, 384);
       if (!url) { out.textContent = 'Эта картинка не открылась: выберите другую.'; return; }
+      out.textContent = '';
       face = url;
       drawFace();
     });

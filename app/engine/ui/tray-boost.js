@@ -1048,8 +1048,13 @@ export function zoneUp(onTap, from = 'К броску') {
  */
 export function read(zone, d, rules) {
   readLinks(zone, rules);
-  const prev = [...zone.childNodes];
   const from = zone.querySelector(':scope > .tb-desc-h > .tb-desc-n')?.textContent || undefined;
+  // это же объяснение уже открыто (второй раз нажали на сумму броска): второй такой же слой не кладём (ЛМ-3)
+  const same = `${d.title}|${d.sub || ''}|${d.text}`;
+  if (zone.classList.contains('is-desc') && from && OPEN_DESC.get(zone) === same) return;
+  const before = OPEN_DESC.get(zone);
+  OPEN_DESC.set(zone, same);
+  const prev = [...zone.childNodes];
   const wasDesc = zone.classList.contains('is-desc');
   zone.replaceChildren();
   zone.classList.add('is-desc');
@@ -1064,11 +1069,15 @@ export function read(zone, d, rules) {
   const back = zoneUp(() => {
     zone.replaceChildren(...prev);
     zone.classList.toggle('is-desc', wasDesc);
+    if (before) OPEN_DESC.set(zone, before); else OPEN_DESC.delete(zone);
   }, from);
   back.classList.add('tb-read-back');
   zone.append(back, head, body);
   zone.scrollTop = 0;
 }
+
+/** Какое объяснение сейчас открыто в зоне: название, подпись и слова. @type {WeakMap<HTMLElement, string>} */
+const OPEN_DESC = new WeakMap();
 
 /** Лист героя для справки в зоне лотка: источник «own:…» ищется среди умений героя. @type {WeakMap<HTMLElement, {rules: any, sheet: any}>} */
 const ZONE_CTX = new WeakMap();

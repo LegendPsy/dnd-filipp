@@ -1013,7 +1013,10 @@ export const HOOK_RUN = {
       const die = [...log].reverse().find((/** @type {any} */ x) => x.of === a.id);
       if (opts.roll === undefined || !die) return;
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
-      e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
+      const add = (opts.sign === -1 ? -1 : 1) * die.total;
+      e.mod += add;
+      // разбор броска называет прибавку именем умения, а не «другое» (ПВ-12)
+      e.parts = [...(e.parts || []), { n: a.n || a.id, v: add }];
       e.re = (e.re || 0) + 1;
       // на эту атаку приём уже взят (hitOne): к попаданию второй не добавить
       if (a.hitOne || a.check) e.one = [...(e.one || []), a.id];

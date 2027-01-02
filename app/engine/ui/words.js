@@ -2,6 +2,8 @@
 import { costNow } from '../core/ready.js';
 
 
+import { SIZES, CREATURE_TYPES } from '../format/dict.js';
+
 /** «+2», «−1», «+0» (настоящий минус, а не дефис). @param {number} n */
 export function signed(n) {
   return (n < 0 ? '−' : '+') + Math.abs(n);
@@ -77,6 +79,23 @@ export function span(t) {
         ? (up ? plural(n, 'дня', 'дней', 'дней') : plural(n, 'день', 'дня', 'дней'))
       : (up ? plural(n, 'раунда', 'раундов', 'раундов') : plural(n, 'раунд', 'раунда', 'раундов'));
   return `${up ? 'до ' : ''}${n} ${word}`;
+}
+
+/** Размеры женского и среднего рода: «Маленькая фея», «Большое растение». @type {Record<string, Record<string, string>>} */
+const SIZES_BY = {
+  f: { tiny: 'Крошечная', small: 'Маленькая', medium: 'Средняя', large: 'Большая', huge: 'Огромная', gargantuan: 'Громадная' },
+  n: { tiny: 'Крошечное', small: 'Маленькое', medium: 'Среднее', large: 'Большое', huge: 'Огромное', gargantuan: 'Громадное' },
+};
+/** Виды существ не мужского рода. @type {Record<string, 'f'|'n'>} */
+const KIND_SEX = { aberration: 'f', fey: 'f', ooze: 'f', undead: 'f', fiend: 'n', plant: 'n' };
+
+/**
+ * Размер и вид существа в согласии: «Большой зверь», «Маленькая фея» (ОЩ-105: было «Маленький фея»).
+ * @param {string|undefined} size @param {string|undefined} type вид из словаря @param {string} [it] своё слово среднего рода вместо вида («создание заклинания»)
+ */
+export function kindWords(size, type, it) {
+  const of = SIZES_BY[it ? 'n' : KIND_SEX[type || '']] || SIZES;
+  return [/** @type {Record<string, string>} */ (of)[size || ''], it || (/** @type {Record<string, string>} */ (CREATURE_TYPES)[type || ''] || '').toLowerCase()].filter(Boolean).join(' ');
 }
 
 /** Время накладывания у этого героя: умение может его менять (Круг смертности). @param {any} sheet @param {any} rec */
