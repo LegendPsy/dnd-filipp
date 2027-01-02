@@ -237,6 +237,7 @@
   --m-field: rgba(3, 11, 10, .42);
   --panel-art: none;
   --scene: url('../../skins/druid/img/scene.webp');
+  --scene-top: .43;
   --num-b-bg: none;
   --half-hi: rgb(96, 89, 80);
   --half-lo: rgb(49, 59, 56);
