@@ -20,7 +20,7 @@ import { afterTexts } from '../texts/ru/spells/after.js';
 
 const BOOKS = { XPHB: 'phb', FRHoF: 'frhof', EFA: 'efa', AU: 'au' };
 /** Имя в книге 2024 другое, чем у записи. @type {Record<string, string>} */
-const OTHER = { 'branding-smite': 'Shining Smite' };
+const OTHER = { 'branding-smite': 'Shining Smite', 'force-viper': 'Viper', 'healing-dweomer': 'dweomer' };
 const plain = (/** @type {any} */ x) => String(x || '').toLowerCase().replace(/[^a-z]/g, '');
 
 /** Заклинания книг 2024 года с их списками классов. @param {string} src @returns {any[]} */
@@ -53,7 +53,8 @@ function main(args) {
   let n = 0;
   for (const r of rows) {
     const en = plain(OTHER[r.id] || r.en || was.get(r.id)?.en || r.id);
-    const b = by.get(en) || list.find((x) => plain(x.name).endsWith(en));
+    // имя волшебника в названии мы не пишем: «… Hand», «Holy Star …»
+    const b = by.get(en) || by.get(plain(r.id)) || list.find((x) => plain(x.name).endsWith(en) || plain(x.name).startsWith(en) || plain(x.name).includes(en));
     if (!b) { console.log(`${r.id}: в книгах не нашлось`); continue; }
     if (lvl !== undefined && String(b.level) !== lvl) continue;
     const text = [say(b.entries), say(b.entriesHigherLevel)].filter(Boolean).join('\n');

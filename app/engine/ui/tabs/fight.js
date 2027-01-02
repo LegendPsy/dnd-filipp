@@ -3066,7 +3066,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         around = [...spellLines(ctx, r, base, true), ...addLines(ctx, r)];
         if (!r.out.sum?.total) note = 'Мимо, но урон вокруг цели всё равно есть.';
       } else if (!r.no) around = addLines(ctx, r);
-      if (!r.no && slip) note += ` «${ctx.rules.spells.get(base.with)?.n}» больше не держится.`;
+      if (!r.no && slip) note += ` «${ctx.rules.spells.get(slip.id)?.n}» больше не держится.`;
     }
     flow.replaceChildren(el('p', 'ft-note', note), ...around.map((t) => el('p', 'ft-note', t)));
     remind(ctx, flow, 'miss', ofAttack(a));

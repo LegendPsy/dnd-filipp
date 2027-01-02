@@ -2253,6 +2253,22 @@ function empower(c, ids, n, spell, redice) {
     c.emitRoll(e, true);
   }
   c.h.log = [...log];
+  // на переброшенной кости выпало то, за что бросают ещё одну (Чародейский всплеск)
+  const rec = c.rules.spells.get(spell);
+  if (rec?.dmg?.some((/** @type {any} */ x) => x.more)) {
+    const entry = c.sheet().spells.find((/** @type {any} */ s) => s.id === spell);
+    // у каждой цели («Удвоенное заклинание») свой бросок и свой счёт добавленных костей: они лежат сразу за ним
+    for (const [i, e] of entries.entries()) {
+      if (e.extra) continue;
+      const next = entries.findIndex((x, k) => k > i && !x.extra);
+      const own = entries.slice(i, next < 0 ? undefined : next);
+      for (const x of moreDice(c, rec, e, pool.filter((p) => own.includes(p.e)).map((p) => p.e.dice[p.i].v), own.slice(1), { entry })) {
+        ids.push(x.id);
+        (c.out.rays || []).find((/** @type {any} */ r) => r.rolls.includes(e.id))?.rolls.push(x.id);
+        add[x.id] = x.total;
+      }
+    }
+  }
   return { n: pool.length, max: n, ids: [...changed].map((e) => e.id), add };
 }
 
@@ -2805,6 +2821,7 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
       sink.push(ex.id);
     }
   }
+  if (d.more && !max) sink.push(...moreDice(c, rec, e, e.dice.map((/** @type {any} */ x) => x.v), [], { entry, slot }).map((x) => x.id));
   if (rec.hook === 'chaos-bolt') {
     // Снаряд хаоса: вид урона — по одной из двух к8 (на выбор), дубль — снаряд прыгает дальше
     const d8 = e.dice.filter((/** @type {any} */ x) => x.d === 8).slice(0, 2).map((/** @type {any} */ x) => x.v);
@@ -2818,6 +2835,28 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
     if (leap && c.st) c.st.rays = { spell: rec.id, left: 1, n: 2, ...(slot ? { slot } : {}), ...(ownersOf(sh, rec.id).length > 1 ? { cls: entry?.cls } : {}) };
   }
   return e;
+}
+
+/**
+ * Кость, за которую бросают ещё одну такую же (Damage.more: Чародейский всплеск 2024 — за каждую восьмёрку): каждая новая —
+ * свой бросок того же урона, выпало нужное число на ней — ещё одна, пока не кончится предел.
+ * @param {Ctx} c @param {any} rec @param {any} e основной бросок этой части @param {number[]} vals что выпало сейчас
+ * @param {any[]} was сколько таких костей уже добавлено этим же броском @param {{entry?: any, slot?: number}} [o] @returns {any[]} новые броски
+ */
+function moreDice(c, rec, e, vals, was, o = {}) {
+  const m = rec.dmg.find((/** @type {any} */ x) => x.more)?.more;
+  const d = e.dice[0]?.d;
+  const owner = o.entry ? { cls: o.entry.cls, ab: o.entry.cls ? undefined : o.entry.ab } : undefined;
+  let left = Math.max(0, c.num(m.max, owner) || 0) - was.length;
+  let due = vals.filter((v) => v === m.on).length;
+  const out = [];
+  while (due > 0 && left > 0) {
+    const x = c.dice(`1d${d}`, { kind: 'dmg', of: rec.id, tags: e.tags, owner, more: { slot: o.slot }, min: e.min, extra: true });
+    out.push(x);
+    due += (x.dice[0].v === m.on ? 1 : 0) - 1;
+    left--;
+  }
+  return out;
 }
 
 // ——— атака ———
@@ -3011,10 +3050,12 @@ export function attack(c, cmd) {
     c.out.rayRolls = ids;
     return;
   }
-  let sh = c.sheet();
   const st = c.st;
   const mode = cmd.mode || 'hit';
   if (!['hit', 'dmg', 'crit', 'miss'].includes(mode)) c.no('bad', 'Отметьте, чем кончилась атака: попал, крит или мимо');
+  // удар заклинания сначала назвали промахом, а потом он попал (Удача): заклинание снова при нём
+  if ((mode === 'dmg' || mode === 'crit') && st.slip && c.rules.spells.get(st.slip.act.id)?.grant && !c.rules.spells.has(cmd.with)) hitBack(c, st.slip.act.id);
+  let sh = c.sheet();
   if (mode !== 'hit') c.struck();
   const form = st.form && sh.form && !sh.form.missing ? sh.form : null;
   /** @type {any} */
@@ -3240,7 +3281,7 @@ export function attack(c, cmd) {
     if (last?.back) dieBack(c, last);
     const own = row.kind === 'spell' ? missDmg(c, row, cmd) : null;
     afterHit(c, row, false, own?.ids || [], cmd.add, foeId, 'miss', own?.parts);
-    if (row.kind === 'spell') missEnd(c, row.with);
+    missEnd(c, row.with);
     return;
   }
   // урон нескольких попавших лучей одним шагом: rays — по лучу на попадание, true — крит этого луча

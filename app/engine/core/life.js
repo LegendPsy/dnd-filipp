@@ -1360,8 +1360,15 @@ function effEnd(c, a, why) {
 /** Какие дела заклинателя обрывают его заклинание (eff.endBy). Наложил другой — это его дела, а не героя. @param {any} a @param {any} rec @returns {string[]} */
 const endByOf = (a, rec) => (a.src === 'other' ? [] : [].concat(rec?.eff?.endBy ?? []));
 
-/** Действующее заклинание id, которое кончится, если мастер скажет «Мимо»; его запись или undefined. @param {any} hero @param {any} rules @param {string} id */
-export const missEnds = (hero, rules, id) => (hero.state.act || []).find((/** @type {any} */ x) => x.id === id && x.src === 'spell' && endByOf(x, actRec(rules, x)).includes('miss'));
+/**
+ * Действующее заклинание, которое кончится, если мастер скажет «Мимо»: само брошенное или то, чей это удар оружием (Меткий удар 2024).
+ * Его запись или undefined. @param {any} hero @param {any} rules @param {string} id чем бросали
+ */
+export const missEnds = (hero, rules, id) => {
+  const u = hero.state.turn?.used;
+  const its = (/** @type {any} */ x) => x.id === id || (!!rules.spells.get(x.id)?.grant && !rules.spells.has(id) && (!hero.state.turn || u?.hitBy === x.id));
+  return (hero.state.act || []).find((/** @type {any} */ x) => x.src === 'spell' && its(x) && endByOf(x, actRec(rules, x)).includes('miss'));
+};
 
 /**
  * Заклинание само промахнулось (сказал мастер): держать нечего (Ведьмин снаряд, Луч слабости). Что ушло, помнится:
