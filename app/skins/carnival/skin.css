@@ -80,7 +80,6 @@
   --s-night-24d: 6, 31, 34;
   --s-night-25: 6, 31, 34;
   --s-night-26: 7, 35, 39;
-  --s-night-26c: 5, 34, 37;
   --s-night-26d: 7, 35, 38;
   --s-night-27: 7, 37, 40;
   --s-night-27c: 7, 38, 41;
@@ -159,6 +158,7 @@
   --rod-mid: rgb(112, 68, 18);
   --rod-hi: rgb(206, 164, 82);
   --p-win: url('../../skins/carnival/img/win.webp') 180 / 60px / 0 7px 7px;
+  --ask-bg: var(--drawer-bg); /* вопрос из того же бархата, что окна */
   --drawer-bg: linear-gradient(180deg, rgba(20, 5, 16, 0), rgba(16, 4, 14, .42)), url('../../skins/carnival/img/velvet.webp') 50% 0 / 186px;
   --card-bg: linear-gradient(180deg, rgba(255, 214, 226, .07), rgba(20, 2, 14, .22)), url('../../skins/carnival/img/tent.webp') 0 0 / 40px 80px;
   --num-bg: linear-gradient(180deg, rgba(200, 255, 244, .10), rgba(0, 10, 14, .20)), url('../../skins/carnival/img/lacquer.webp') 50% 50% / 156px;
@@ -326,6 +326,7 @@
   --pic-ring: 0 4px 12px rgba(0, 0, 0, .5);
   --art-signs: url('../../skins/carnival/img/signs.webp');
   --art-figures: url('../../skins/carnival/img/figures.webp');
+  --mk-lit: brightness(1.75); --mk-out: .28;
   --art-res: url('../../skins/carnival/img/res.webp');
   --vec-art: 0;
   --art-tint: transparent;
@@ -450,6 +451,7 @@
   --flask-in: 35% 25% at 45% 65%;
   --p-lvl: url('../../skins/carnival/img/lvl.webp') 17 17 fill / 5.6px 5.6px / 1px; --safe-x-lvl: 4px; --safe-y-lvl: 3px;
   --p-lvl-on: url('../../skins/carnival/img/lvl-on.webp') 17 17 fill / 5.6px 5.6px / 1px; --safe-x-lvl-on: 4px; --safe-y-lvl-on: 3px;
+  --c-step-done: rgb(255, 250, 232); --step-edge: 0 0 2px rgb(2, 20, 18), 0 0 3px rgb(2, 20, 18), 0 1px 1px rgb(2, 20, 18);
   --m-steps: url('../../skins/carnival/img/honey.webp') 0 50% / auto 100%;
   --m-tick: url('../../skins/carnival/img/k-done.webp') center / 100% no-repeat;
   --half-bg: none;

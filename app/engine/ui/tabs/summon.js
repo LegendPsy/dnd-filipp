@@ -24,7 +24,7 @@ import {
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
-import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
+import { rollTile, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
 import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { strikeInto, strikeWays } from './strike.js';
@@ -500,7 +500,6 @@ export function rollPart(ctx, box, x, st) {
     checks.append(b);
   }
   box.append(checks, out);
-  requestAnimationFrame(() => fitRolls(box));
 }
 
 /** «сопротивление: огонь; иммунитет: яд». @param {any} s */
