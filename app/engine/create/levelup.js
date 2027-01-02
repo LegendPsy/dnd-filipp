@@ -531,7 +531,7 @@ export function leveler(rules) {
     const q = {
       id: d.id, kind: 'asi', title: R.common.get(d.of)?.n || 'Увеличение характеристик', n: 2, value: v, rec: null, need: true, done,
       options: D.ABILITIES.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: scores[a] < cap[a], v: scores[a], why: scores[a] >= cap[a] ? `уже ${cap[a]}, выше нельзя` : undefined })),
-      cap, data: d, src: srcOf(d.id), ...(bad ? { bad } : {}), ...(d.of && d.of !== 'asi' ? { boon: true } : {}),
+      cap, data: d, src: d.of ? { ...srcOf(d.id), id: d.of, n: R.common.get(d.of)?.n } : srcOf(d.id), ...(bad ? { bad } : {}), ...(d.of && d.of !== 'asi' ? { boon: true } : {}),
       todo: done ? undefined : bad || (left === 1 ? 'Осталось ещё +1.' : `Раздайте +2: одной характеристике +2 или двум по +1${featsOn(hero, R) ? '. Или возьмите черту.' : '.'}`),
     };
     return lazy(q, 'feats', () => {

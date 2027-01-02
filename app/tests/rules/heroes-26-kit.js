@@ -6,22 +6,27 @@ import assert from 'node:assert/strict';
 import { heroPlan, checkHero } from '../../engine/format/hero.js';
 import { SKILLS } from '../../engine/format/dict.js';
 import { apply } from '../../engine/core/apply.js';
+import { derive } from '../../engine/core/derive.js';
 import { rules, D } from './final-kit.js';
+
+/** Лист по правилам стола: свой набор или прежний, 2014 года. @param {any} h @param {any} R */
+const sheetOf = (h, R) => (R === rules ? D(h) : /** @type {any} */ (derive(h, R)));
 
 /** @param {string} s '1d8 + 4' и '1d8+4' — одно и то же */
 export const tight = (s) => String(s).replace(/\s+/g, '');
 
 /**
  * @param {{n: string, race: string, sub?: string, bg: string, base: number[], lv: Array<[string, number]>, subs?: Record<string, string>,
- *   born?: Record<string, any>, at?: Record<number, any>, items?: any[], tce?: boolean, gain?: any[], prep?: any}} o
+ *   born?: Record<string, any>, at?: Record<number, any>, items?: any[], tce?: boolean, gain?: any[], prep?: any, mix?: any}} o
+ * @param {any} [R] правила стола (rules/table.js); нет — 2014 год. Год основы пишется герою сам
  *   base — Сил, Лов, Тел, Инт, Мдр, Хар до прибавок расы; at — выборы по уровню персонажа; items — [id, куда надето, 'att'?, base?]
  */
-export function build(o) {
+export function build(o, R = rules) {
   const [str, dex, con, int, wis, cha] = o.base;
   /** @type {any} */
   const h = {
-    fmt: 1, id: 'hand-count', edition: '2014', books: 'all', who: { name: o.n },
-    house: { opt: { feats: true, multi: true, ...(o.tce ? { tce: true } : {}) } },
+    fmt: 1, id: 'hand-count', edition: R.edition || '2014', books: 'all', who: { name: o.n },
+    house: { ...(o.mix ? { mix: o.mix } : {}), opt: { feats: true, multi: true, ...(o.tce ? { tce: true } : {}) } },
     build: { gen: 'manual', base: { str, dex, con, int, wis, cha }, race: o.race, ...(o.sub ? { sub: o.sub } : {}), bg: o.bg, picks: { ...o.born }, lv: [], ...(o.gain ? { gain: o.gain } : {}) },
     state: { hp: { cur: 1, temp: 0 }, res: {} }, bag: { items: [], money: { gp: 0 } },
   };
@@ -34,48 +39,48 @@ export function build(o) {
       /** @type {any} */
       const e = { cls, hp: k === 1 ? 'max' : 'avg', picks: { ...o.at?.[k] } };
       const sub = o.subs?.[cls];
-      if (sub && /** @type {any} */ (rules.classes.get(cls)).sub.at === seen[cls]) e.sub = sub;
+      if (sub && /** @type {any} */ (R.classes.get(cls)).sub.at === seen[cls]) e.sub = sub;
       h.build.lv.push(e);
     }
   }
-  fill(h);
+  fill(h, R);
   h.bag.items = (o.items || []).map(([id, eq, att, base], i) => ({ uid: `w${i}`, id, ...(eq ? { eq } : {}), ...(att ? { att: true } : {}), ...(base ? { base } : {}) }));
   // кто стреляет, у того есть чем: каждый выстрел тратит штуку
-  if ((o.items || []).some(([id, , , base]) => rules.items.get(base ?? id)?.weapon?.ammo)) h.bag.items.push({ uid: 'am1', id: 'arrow', n: 60 }, { uid: 'am2', id: 'bolt', n: 60 });
+  if ((o.items || []).some(([id, , , base]) => R.items.get(base ?? id)?.weapon?.ammo)) h.bag.items.push({ uid: 'am1', id: 'arrow', n: 60 }, { uid: 'am2', id: 'bolt', n: 60 });
   if (o.prep) h.state.prep = o.prep;
-  const bad = checkHero(h, rules);
+  const bad = checkHero(h, R);
   assert.deepEqual(bad, [], `${o.n}: запись героя годится`);
-  h.state.hp.cur = D(h).hp.max;
+  h.state.hp.cur = sheetOf(h, R).hp.max;
   return h;
 }
 
-/** Добрать несущественные выборы первым подходящим. @param {any} h */
-function fill(h) {
+/** Добрать несущественные выборы первым подходящим. @param {any} h @param {any} R */
+function fill(h, R) {
   for (let i = 0; i <= h.build.lv.length; i++) {
     const at = i ? h.build.lv[i - 1].picks : h.build.picks;
     for (let round = 0; round < 6; round++) {
       // взамен повторного владения (D.DUP_CHOICES) ничего не берём: на числа, которые сосчитаны рукой, это не влияет
-      const due = heroPlan(h, rules)[i].filter((/** @type {any} */ d) => at[d.id] === undefined && !d.what);
+      const due = heroPlan(h, R)[i].filter((/** @type {any} */ d) => at[d.id] === undefined && !d.what);
       if (!due.length) break;
-      for (const d of due) at[d.id] = first(h, d, i, at);
+      for (const d of due) at[d.id] = first(h, d, i, at, R);
     }
   }
 }
-/** @param {any} h @param {any} d @param {number} i @param {any} at */
-function first(h, d, i, at) {
+/** @param {any} h @param {any} d @param {number} i @param {any} at @param {any} R */
+function first(h, d, i, at, R) {
   const f = d.from;
   if (f.skills || f.asi || f.feats) throw new Error(`уровень ${i}: назовите выбор «${d.id}» (${d.n}): ${JSON.stringify(f).slice(0, 200)}`);
   /** @type {any[]} */
   let list = [];
   if (f.opts) list = f.opts.map((/** @type {any} */ x) => x.id);
-  else if (f.grp) list = [...rules.options.values()].filter((/** @type {any} */ x) => x.grp === f.grp && !x.archive).map((/** @type {any} */ x) => x.id);
-  else if (f.spells) list = (f.spells.ids || [...rules.spells.keys()]);
-  else if (f.tools) list = Array.isArray(f.tools) ? f.tools : [...rules.items.values()].filter((/** @type {any} */ x) => x.cat === 'tool').map((/** @type {any} */ x) => x.id);
+  else if (f.grp) list = [...R.options.values()].filter((/** @type {any} */ x) => x.grp === f.grp && !x.archive).map((/** @type {any} */ x) => x.id);
+  else if (f.spells) list = (f.spells.ids || [...R.spells.keys()]);
+  else if (f.tools) list = Array.isArray(f.tools) ? f.tools : [...R.items.values()].filter((/** @type {any} */ x) => x.cat === 'tool').map((/** @type {any} */ x) => x.id);
   else if (f.langs) list = Array.isArray(f.langs) ? f.langs : ['elvish', 'dwarvish', 'giant', 'gnomish', 'goblin', 'halfling', 'orc', 'draconic', 'sylvan', 'celestial'];
   else throw new Error(`уровень ${i}: выбор «${d.id}» назовите сами: ${JSON.stringify(f).slice(0, 200)}`);
   /** @type {any[]} */
   const got = [];
-  const errs = (/** @type {any} */ v) => { const was = at[d.id]; at[d.id] = v; const e = checkHero(h, rules).filter((x) => !/: не выбрано /.test(x) && !/нужно (выбрать )?\d/.test(x)); if (was === undefined) delete at[d.id]; else at[d.id] = was; return e.length; };
+  const errs = (/** @type {any} */ v) => { const was = at[d.id]; at[d.id] = v; const e = checkHero(h, R).filter((x) => !/: не выбрано /.test(x) && !/нужно (выбрать )?\d/.test(x)); if (was === undefined) delete at[d.id]; else at[d.id] = was; return e.length; };
   const clean = errs(undefined);
   const mine = new Set(h.build.lv.filter((/** @type {any} */ e) => e.cls === d.cls).flatMap((/** @type {any} */ e) => Object.values(e.picks).flat()));
   for (const id of list) {
@@ -95,10 +100,10 @@ export const SK = Object.keys(SKILLS);
 
 /**
  * Сверить лист с ручным счётом. Все расхождения разом: { 'ac': [ждали, получили] }.
- * @param {any} h @param {any} want
+ * @param {any} h @param {any} want @param {any} [R] правила стола, как у build
  */
-export function diffSheet(h, want) {
-  const s = D(h);
+export function diffSheet(h, want, R = rules) {
+  const s = sheetOf(h, R);
   /** @type {Record<string, any>} */
   const bad = {};
   const eq = (/** @type {string} */ k, /** @type {any} */ a, /** @type {any} */ b) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad[k] = { ждали: a, вышло: b }; };
@@ -121,8 +126,8 @@ export function diffSheet(h, want) {
   if (s.problems?.length) bad.problems = s.problems;
   return bad;
 }
-/** Лист совпал с ручным счётом. @param {any} h @param {any} want */
-export const sheet = (h, want) => assert.deepEqual(diffSheet(h, want), {});
+/** Лист совпал с ручным счётом. @param {any} h @param {any} want @param {any} [R] */
+export const sheet = (h, want, R = rules) => assert.deepEqual(diffSheet(h, want, R), {});
 
 /**
  * Одна команда с известными костями. Кости — список чисел или одно число на все. Отказ — ошибка.

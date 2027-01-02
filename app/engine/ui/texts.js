@@ -50,6 +50,7 @@ function ownTexts(b) {
     acts(f.acts);
     for (const x of rowsOf(f.table)) put(`row:${x.id}`, x.text);
     if (['class', 'subclass', 'race', 'bg'].includes(owner.kind)) { put(`cf:${top}:${f.id}`, f.text); put(`f:${f.id}`, f.text); }
+    if (owner.kind === 'common') put(`common:${f.id}`, f.text);
     for (const c of f.choose || []) for (const o of c.from?.opts || []) put(`ch:${c.id}/${o.id}`, o.text);
   });
   // ключ с видом («cond:concentration») — слова не о правиле
@@ -76,8 +77,8 @@ function wordsWith(own) {
       case 'bg': return of(`cf:${f.from}:${f.id}`) || of(`bg:${f.id}`);
       case 'option': return of(`opt:${f.id}`);
       case 'race': return of(`cf:${top(f.from)}:${f.id}`);
-      case 'common': return undefined;
-      default: return of(`cf:${f.from}:${f.id}`) || of(`cf:${f.cls}:${f.id}`) || of(`sub:${f.id}`) || (f.from || f.cls ? undefined : some(f.id));
+      case 'common': return of(`common:${f.id}`);
+      default: return of(`cf:${f.from}:${f.id}`) || of(`cf:${f.cls}:${f.id}`) || of(`sub:${f.id}`) || of(`common:${f.id}`) || (f.from || f.cls ? undefined : some(f.id));
     }
   };
   return {

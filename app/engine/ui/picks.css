@@ -77,9 +77,12 @@
 .pk-say-t { flex: 0 1 auto; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .pk-say-t > b { font-weight: 600; }
 .pk-say-f + .pk-say-t { -webkit-line-clamp: 2; line-clamp: 2; }
+.pk-say-f.is-two { flex: none; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.pk-say-f.is-two + .pk-say-t { flex: none; -webkit-line-clamp: 1; line-clamp: 1; }
 .pk-say-m { flex: none; display: flex; align-items: center; gap: 8px; color: var(--c-accent); font: 600 13px/1.2 var(--f-text); }
 @media (max-height: 639px) {
   .sheet .pk-say { height: 58px; }
   .pk-say-t { -webkit-line-clamp: 2; line-clamp: 2; }
   .pk-say-f + .pk-say-t { -webkit-line-clamp: 1; line-clamp: 1; }
+  .pk-say-f.is-two + .pk-say-t { display: none; }
 }

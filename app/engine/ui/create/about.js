@@ -88,6 +88,8 @@ export function aboutOf(rules, d, q, o) {
     const parts = [];
     if (g?.skills?.length) parts.push({ n: 'Навыки', s: g.skills.map((/** @type {string} */ k) => D.SKILLS[/** @type {keyof typeof D.SKILLS} */ (k)]?.n || k).join(', ') });
     for (const f of g?.feats || []) parts.push({ n: f.n, ...(W.bgFeat(o.id, f.id) || {}) });
+    const feat = bgFeatWords(rules, g), one = bgFeat(g)?.from.feats;
+    if (feat) parts.push({ n: 'Черта', s: [`${feat.replace(/^черта /, '').replace(/^на/, 'На')}.`, Array.isArray(one) && one.length === 1 ? W.feat(one[0])?.s : 'Её вы выберете следующим шагом.'].filter(Boolean).join(' ') });
     return { ...t, book: g?.book, page: g?.page, parts };
   }
   if (q.kind === 'pick') {
@@ -171,9 +173,11 @@ export function gistOf(rules, d, q, o) {
  * @param {string} id @returns {[string, string, string]}
  */
 export const lookOf = (id) => raceLooks[id] || raceLooks[id.replace(/-2022$/, '')] || [id.includes('-mark-') ? 'mark' : 'rare', '', ''];
+/** Выбор черты у предыстории. @param {any} g */
+const bgFeat = (g) => [g, ...(g?.feats || [])].flatMap((/** @type {any} */ x) => x?.choose || []).find((/** @type {any} */ x) => x.from?.feats);
 /** Черта, которую даёт предыстория: имя названной или «на выбор». @param {any} rules @param {any} g */
 function bgFeatWords(rules, g) {
-  const c = [g, ...(g?.feats || [])].flatMap((/** @type {any} */ x) => x?.choose || []).find((/** @type {any} */ x) => x.from?.feats);
+  const c = bgFeat(g);
   if (!c) return '';
   const own = Array.isArray(c.from.feats) ? c.from.feats : [];
   if (own.length !== 1) return 'черта на выбор';

@@ -2312,6 +2312,7 @@ export const PLAY_SHAPE = {
   profTwice: ['other', 'none'],
   origin: ['race', 'bg'],
   feats: ['ask', 'always'],
+  riches: 'steps',
 };
 
 /** Проверка play по PLAY_SHAPE. @param {Report} r @param {any} p */
@@ -2324,6 +2325,8 @@ function playRec(r, p) {
       if (!isInt(v) || v < 0) r.add(path, 'ждал целое число от 0');
     } else if (want === 'bool') {
       if (typeof v !== 'boolean') r.add(path, 'ждал true или false');
+    } else if (want === 'steps') {
+      if (v !== null && (!Array.isArray(v) || !v.length || v.some((x, i) => !isInt(x?.[0]) || typeof x[1] !== 'string' || (i && x[0] <= v[i - 1][0])))) r.add(path, 'ждал null или список [уровень, слова] по возрастанию');
     } else if (want === 'skills') {
       if (!Array.isArray(v) || !v.length || v.some((s) => !(s in D.SKILLS))) r.add(path, 'ждал список навыков');
     } else if (shape(r, path, v, Object.keys(want), [])) {

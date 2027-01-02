@@ -180,6 +180,17 @@ function declSteps(R, d, depth = 0) {
   return out;
 }
 
+/**
+ * Один и тот же выбор задают разные общие умения («Увеличение характеристик» и «Эпический дар»): то, что стоит на этом уровне класса.
+ * @param {any} R @param {Decl|undefined} d @param {any} cls @param {any} f запись sheet.feats @returns {Decl|undefined}
+ */
+function ownerAt(R, d, cls, f) {
+  const at = /** @type {string[]} */ (cls?.levels?.[f.k] || []);
+  if (d?.host.kind !== 'common' || at.includes(d.f?.id)) return d;
+  const own = at.map((id) => get(R.common, id)).find((x) => x?.choose?.some((/** @type {any} */ c) => c.id === f.ch));
+  return own ? { ...d, f: own } : d;
+}
+
 /** Вид выбора по тому, где он объявлен. @param {Host} h */
 const CHOICE_KIND = (/** @type {Host} */ h) => ({
   class: 'Выбор внутри умения класса', common: 'Выбор внутри умения класса', subclass: 'Выбор внутри подкласса',
@@ -221,8 +232,7 @@ export function originOfFeat(ctx, f) {
       };
     }
     case 'feat': {
-      const d = f.ch ? index(R).choice.get(f.ch) : undefined;
-      const by = get(R.classes, f.by);
+      const by = get(R.classes, f.by), d = ownerAt(R, f.ch ? index(R).choice.get(f.ch) : undefined, by, f);
       if (d && by) {
         const asi = d.host.kind === 'common' && d.f?.id === 'asi';
         return {

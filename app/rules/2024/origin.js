@@ -61,7 +61,7 @@ const list = (from) => (from.length === 6 ? 'любым характеристи
 /** Умение с прибавками. @param {string} id @param {string[]} from @param {string} who кто даёт */
 const plus = (id, from, who) => ({
   id, n: 'Прибавки к характеристикам', en: 'Ability Scores', asi: { from, n: 3, flex: true },
-  text: { s: `${HOW}: ${list(from)}.`, f: `${who} ${HOW}. Поднять можно ${from.length === 6 ? 'любые характеристики' : 'только то, что названо: к ' + list(from)}. Выше 20 так не поднять.` },
+  text: { s: `${HOW}: ${list(from)}.`, f: `${who} ${HOW}. Прибавлять можно ${from.length === 6 ? 'к любым характеристикам' : 'только к ' + list(from)}. Выше 20 так не поднять.` },
 });
 
 /**

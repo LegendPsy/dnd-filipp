@@ -26,6 +26,10 @@ import { uselessOf, wantsProf, NEED_PROF } from './useless.js';
 
 /** Вопрос, где вариант один. */
 const ONLY = 'Черта здесь одна, выбирать не нужно. Прочтите, что она даёт, и нажмите «Дальше».';
+/** Характеристика заклинаний черты или расы. */
+const HIGHEST = 'Берите ту, что у героя будет выше: от неё зависит, как часто эти заклинания срабатывают.';
+/** Выбирают характеристику заклинаний (rules/2014/feats/parts.js, abPick). @param {any} d */
+const abChoice = (d) => d.n === 1 && d.from?.opts?.length > 1 && d.from.opts.every((/** @type {any} */ o) => o.data?.ab && o.id === `${d.id}-${o.data.ab}`);
 
 /** Какое оружие советовать из «любого»: по пользе новичку, одноручное раньше. */
 const GEAR_PREF = ['longsword', 'warhammer', 'rapier', 'mace', 'spear', 'handaxe', 'shortsword', 'quarterstaff', 'light-crossbow'];
@@ -399,6 +403,13 @@ function creating(rules, opt) {
     }
     if (f.langs || f.tools) return ok.length >= d.n ? store(d, ok.slice(0, d.n).map((o) => o.id)) : null;
     if ((f.feats || f.opts?.length === 1) && ok.length === 1) return ok[0].id; // черта названа прямо — выбирать не из чего
+    if (abChoice(d)) {
+      // та, от которой колдует класс; иначе та, которую подняли предыстория или раса; иначе первая по важности для класса
+      const cast = rules.classes.get(dr.cls)?.cast?.ab, order = abOrder(dr), pluses = Object.values(dr.picks0).filter((v) => v && typeof v === 'object' && !Array.isArray(v));
+      const up = (/** @type {string} */ a) => pluses.reduce((n, v) => n + (Number(/** @type {any} */ (v)[a]) || 0), 0);
+      const rank = (/** @type {Option} */ o) => { const a = o.id.slice(d.id.length + 1); return (a === cast ? 0 : 100) + (3 - up(a)) * 10 + order.indexOf(a); };
+      return [...ok].sort((a, b) => rank(a) - rank(b))[0]?.id ?? null;
+    }
     return null; // кто ты (происхождение, стиль, вид урона) — решает игрок
   };
 
@@ -499,7 +510,7 @@ function creating(rules, opt) {
       rec: adviceFor(dr, d, opts), need: true, done: have === d.n,
       todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
       // предыстория даёт именно эту черту: выбора нет, но что она даёт, прочесть надо здесь
-      ...(cands.some((c) => recOf(d.from, c.id)?.off) ? { about: EVEN } : d.from?.feats && opts.length === 1 && !d.cls ? { about: ONLY } : {}),
+      ...(cands.some((c) => recOf(d.from, c.id)?.off) ? { about: EVEN } : d.from?.feats && opts.length === 1 && !d.cls ? { about: ONLY } : abChoice(d) ? { about: HIGHEST } : {}),
     };
   };
 

@@ -14,7 +14,9 @@ import { checkRules } from '../../engine/format/check.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { derive } from '../../engine/core/derive.js';
 import { aboutOf, factsOf } from '../../engine/ui/create/about.js';
-import { newHero, nextLevel } from '../helpers/new-hero.js';
+import { hasDesc } from '../../engine/ui/desc.js';
+import { originOfFeat } from '../../engine/ui/origin.js';
+import { newHero, nextLevel, reply } from '../helpers/new-hero.js';
 import { apply } from '../../engine/core/apply.js';
 
 const T = makeTables(), LATE = { edition: '2024' }, R = T.of(LATE), K = creator(R, { quick });
@@ -128,6 +130,27 @@ test('предыстория 2024 в игре 2014: черта и снаряже
   assert.ok(s.feats.some((/** @type {any} */ f) => f.id === 'magic-initiate'));
 });
 
+test('черта предыстории одна: экран говорит, что выбирать не нужно; характеристику её заклинаний советуем ту, что будет выше', () => {
+  const ab = (/** @type {string} */ cls, /** @type {any} */ plus) => {
+    let d = draft(LATE, [['class', cls], ['bg', 'acolyte'], ['plus:bg-asi', plus]]);
+    d = K.advise(d, 'acolyte-feat');
+    assert.match(ask(LATE, d, 'acolyte-feat').about, /выбирать не нужно/);
+    const q = ask(LATE, K.advise(d, 'magic-initiate-class'), 'magic-initiate-cleric-ab');
+    assert.match(q.about, /будет выше/);
+    return q.rec.slice(-3);
+  };
+  assert.equal(ab('wizard', { wis: 2, cha: 1 }), 'int', 'волшебник и так колдует от Интеллекта');
+  assert.equal(ab('fighter', { wis: 2, cha: 1 }), 'wis');
+  assert.equal(ab('fighter', { cha: 2, int: 1 }), 'cha');
+});
+
+test('начать не с 1 уровня: по таблице книги мастер даёт деньги и волшебные вещи, в 2014 году слов о числах нет', () => {
+  assert.equal(T.of({}).play.riches, null);
+  assert.deepEqual(R.play.riches.map((/** @type {any} */ [l, t]) => [l, t.split(',')[0]]), [
+    [2, 'одну обычную волшебную вещь'], [5, '500 золотых и ещё 1к10 × 25'], [11, '5000 золотых и ещё 1к10 × 250'], [17, '20 000 золотых и ещё 1к10 × 250'],
+  ]);
+});
+
 test('карточки говорят, откуда прибавки', () => {
   const say = (/** @type {any} */ desk, /** @type {string} */ kind, /** @type {string} */ id) => factsOf(T.of(desk), { id: kind, kind }, { id });
   assert.equal(say(LATE, 'bg', 'acolyte'), '+2 и +1: Интеллект, Мудрость, Харизма · черта «Посвящённый в магию» (жрец)');
@@ -174,6 +197,16 @@ test('19 уровень: сначала эпические дары, дар по
   assert.equal(cats[0], 'epic');
   assert.ok(cats.lastIndexOf('epic') < cats.findIndex((/** @type {string} */ c) => c !== 'epic'), 'дары стоят первыми');
   assert.ok(q.feats.every((/** @type {any} */ f) => (R.feats.get(f.id)?.cat === 'epic') === !!f.top));
+  // умение, которое спрашивает, — «Эпический дар», а не «Увеличение характеристик», хотя выбор у них один
+  assert.equal(q.src.n, 'Эпический дар');
+  let dr = L.answer(h, L.start(h, 'fighter'), 'asi', { feat: 'boon-of-fortitude' });
+  for (let x; (x = /** @type {any} */ (L.questions(h, dr).find((/** @type {any} */ y) => y.need && !y.done)));) dr = L.answer(h, dr, x.id, reply(x, 'champion'));
+  const top = /** @type {any} */ (apply(h, { t: 'level.up', entry: L.finish(h, dr).entry }, R, {})).hero, ctx = { rules: R, sheet: sheet(top), hero: top };
+  const got = ctx.sheet.feats.find((/** @type {any} */ f) => f.kind === 'feat' && R.feats.get(f.id)?.cat === 'epic');
+  const from = /** @type {any} */ (originOfFeat(ctx, got));
+  assert.equal(from.when, 'Выбрана на 19 уровне воина.');
+  assert.deepEqual(from.chain.map((/** @type {any} */ x) => x.n).slice(-1), ['Эпический дар']);
+  assert.ok(hasDesc(ctx, 'cf:fighter:epic-boon'));
   const four = up(newHero('fighter', { C: K, edition: '2024', bg: 'soldier' }), { id: 'champion', cls: 'fighter' }, 3);
   const q4 = /** @type {any} */ (L.questions(four, L.start(four, 'fighter')).find((/** @type {any} */ x) => x.kind === 'asi'));
   assert.equal(q4.title, 'Увеличение характеристик');

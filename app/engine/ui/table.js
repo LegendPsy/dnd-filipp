@@ -556,7 +556,7 @@ function baseBlock(ctx, tell) {
   }), { label: 'Основа', hide: true, key: 'base' });
   return [partHead('Основа', { s: true }), keep(sw, back), keep(words, () => {
     const mine = Object.entries(T(ctx).kept(ctx.hero)), year = mine[0]?.[1], own = mine.filter(([k]) => !k.startsWith('rule:')).map(([k]) => nameOf(ctx, k));
-    words.textContent = `Всё, что не отмечено ниже, работает по ней.${own.length ? ` Ваш герой создан раньше: ${own.slice(0, 4).join(', ')}${own.length > 4 ? ` и ещё ${own.length - 4}` : ''} остаются по правилам ${year} года.` : ''}`;
+    words.textContent = `Всё, что не отмечено ниже, работает по ней.${own.length ? ` Ваш герой создан раньше: ${own.slice(0, 4).join(', ')}${own.length > 4 ? ` и ещё ${own.length - 4}` : ''} ${own.length === 1 ? 'остаётся' : 'остаются'} по правилам ${year} года.` : ''}`;
   })];
 }
 

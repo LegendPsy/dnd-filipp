@@ -241,6 +241,8 @@ export const pickActs = () => el('div', 'pk-acts');
 /** Отмечают несколько: отметки уже записаны, кнопка закрывает окно. @param {any} ctx */
 export const doneBtn = (ctx) => deedBtn('Готово', () => ctx.drawer.hide(), 'pk-done');
 
+/** Столько букв чисел входит в одну строку телефона; длиннее — строк две, и слов под ними на одну меньше. */
+const FACTS_LINE = 48;
 /**
  * Слова о варианте под списком: что это, коротко; нажатие открывает целиком. Место занимает всегда одно и то же, лист не
  * прыгает. Один вид у нового уровня и у создания героя.
@@ -255,7 +257,7 @@ export function sayCard({ n, s, facts, more = 'Читать целиком', hin
     return p;
   }
   const b = onTap ? btn('pk-say', onTap) : el('div', 'pk-say');
-  if (facts) b.append(el('span', 'pk-say-f', facts));
+  if (facts) b.append(el('span', 'pk-say-f' + (facts.length > FACTS_LINE ? ' is-two' : ''), facts));
   const t = el('span', 'pk-say-t');
   // «Друид: жрец природы…» уже начинается с имени: второй раз его не пишем
   const own = n && s?.toLowerCase().startsWith(n.toLowerCase() + ':') ? n.length : 0;
