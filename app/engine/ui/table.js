@@ -501,7 +501,7 @@ export function tableSheet(ctx) {
         own.replaceChildren(...(list.length ? [partHead('Не как в основе', { count: list.length }), rowList(list.map((x) => { const r = pickRow(x.n, x.s, x.open, { go: true }); r.classList.add('is-on'); return r; }))] : []));
       }), partHead('Выбрать своё'), rowList([
         sectRow(ctx, 'books', 'Книги', () => { const n = Object.keys(T(ctx).list().books).filter((b) => !CORE.has(b) && bookSaid(ctx, b)); return n.length ? n.slice(0, 2).map((b) => `${BOOKS[b]?.n || b}: ${bookSay(ctx, b)}`).join(', ') : 'Взять всю, по частям или не брать'; }, () => booksPage(ctx)),
-        sectRow(ctx, 'rule', 'Общие правила', () => sectSay(ctx, ['rule'], 'Отдых, истощение, вдохновение'), () => rulesPage(ctx)),
+        sectRow(ctx, 'rule', 'Общие правила', () => sectSay(ctx, ['rule'], 'Бой, оружие, отдых, состояния'), () => rulesPage(ctx)),
         ...SECTS.map(([id, n, kinds]) => sectRow(ctx, id, n, () => sectSay(ctx, kinds, 'Всё как в основе'), () => sectPage(ctx, id, n, kinds))),
         sectRow(ctx, 'house', 'Домашние правила', () => { const on = houseOn(ctx); return on ? `Включено: ${on}` : 'Черты, второй класс, хиты'; }, () => housePage(ctx)),
       ]), keep(foot, () => {
