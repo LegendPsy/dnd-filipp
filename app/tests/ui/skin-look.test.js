@@ -59,8 +59,8 @@ for (const skin of DRAWN) {
         for (const step of steps) await step(page);
         let got = await readWords(page);
         const poor = (/** @type {typeof got[0]} */ w) => w.k < (w.off ? 2.2 : w.big ? 3 : 4.5);
-        // снимок мог застать лист на ходу: плохое слово должно остаться плохим и на спокойном экране
-        if (got.some(poor)) { await page.waitForTimeout(1500); got = await readWords(page); }
+        // снимок мог застать лист на ходу: плохое (или ненайденное) слово должно остаться таким и на спокойном экране
+        if (!got.length || got.some(poor)) { await page.waitForTimeout(1500); got = await readWords(page); }
         if (!got.length) bad.add(`${name}: не нашлось ни одного слова`);
         for (const w of got) {
           const at = `${name}: «${w.t}» ${w.at}`, need = w.off ? 2.2 : w.big ? 3 : 4.5;
