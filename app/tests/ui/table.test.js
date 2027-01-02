@@ -2,7 +2,7 @@
 //  — год вещи меняется на её странице и на обычной карточке, и об этом сразу говорят плитка, раздел, окно и дверь;
 //  — книгу берут всю, по частям или не берут; вещи и копии вещей поштучно не показываются (закон «Находка»);
 //  — начатый бросок или уровень сначала заканчивают; отказ написан рядом с выбором, а выбор возвращается на место;
-//  — новый герой берёт правила «как у героя …», свой набор собирают в том же окне;
+//  — при создании о смеси правил не спрашивают, начатый свой набор цел;
 //  — слова целые, вбок ничего не уезжает, нажимаемое не меньше 44; «Назад» не закрывает раскрытое.
 // Сам сборщик — tests/rules/table.test.js, команда ядра — tests/core/table.test.js.
 import { test, before, after } from 'node:test';
@@ -176,39 +176,27 @@ test('волна ждёт таблицы: правила не меняются, 
   await ctx.close();
 });
 
-test('создание: первый вопрос о правилах; «как у героя» берёт весь стол, «свой набор» собирают в окне', async () => {
+test('создание: пока целиком готов один год, о правилах не спрашивают, а сказано, где их менять; начатый свой набор цел', async () => {
   const ctx = await browser.newContext({ ...PHONES[0].options, serviceWorkers: 'block', reducedMotion: 'reduce' });
   ctx.setDefaultTimeout(8000);
   const page = await ctx.newPage(), errors = watchErrors(page);
   await page.goto(server.appUrl + '?make=1');
   await waitReady(page);
-  assert.match(await page.innerText('.mk-head'), /По каким правилам играет ваша компания\?/);
-  assert.match(await page.innerText('.mk-opt.is-on'), /Правила 2014 года/, 'героев ещё нет: ответ уже стоит');
-  const hero = { ...sorc({ opt: { feats: true }, mix: { 'sub:wild-magic': '2024', 'book:tce': 'no' } }), id: 'old' };
-  await page.evaluate(async (h) => {
-    localStorage.clear();
-    const m = await import(new URL('engine/store/local.js', location.href).href);
-    m.writeLocal(localStorage, h.id, { hero: h, past: [], rev: 0, dirty: false, at: 1 });
-  }, hero);
+  assert.match(await page.innerText('.mk-head'), /Где будет ваша история\?[\s\S]*Правила 2014 года\.[\s\S]*«Настройки», «Правила стола»/);
+  assert.doesNotMatch(await page.innerText('.make'), /Свой набор|Как у героя/);
+  await page.click('.mk-next');
+  assert.equal(await page.locator('.mk-about').count(), 0, 'сказано один раз, на первом вопросе');
+  // черновик прежней версии, где набор собирали прямо в создании
+  const mix = { 'sub:wild-magic': '2024', 'book:tce': 'no' };
+  await page.evaluate((m) => {
+    const s = JSON.parse(localStorage.getItem('app-create-draft') || '{}');
+    localStorage.setItem('app-create-draft', JSON.stringify({ ...s, cur: 'camp', d: { ...s.d, desk: 'own', cls: 'sorcerer', house: { mix: m } } }));
+  }, mix);
   await page.reload();
   await waitReady(page);
-  const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem('app-create-draft') || '{}').d);
-  assert.equal(await page.locator('.mk-opt.is-on').count(), 0);
-  assert.match(await page.innerText('.mk-opt[data-id="hero:old"]'), /Как у героя «Искра»[\s\S]*2 исключения\. Домашние правила: черты/);
-  await page.click('.mk-opt[data-id="hero:old"]');
-  assert.deepEqual((await draft()).house, hero.house);
-  await page.click('.mk-opt[data-id="own"]');
-  await stands(page, 'Правила стола');
-  await go(page, '.pk-row[data-sect="feat"]', 'Черты');
-  await go(page, '.ft-card[data-key="feat:lucky"]', 'Везунчик');
-  await page.click(`${top} [data-mode="2024"]`);
-  await back(page, 'Черты');
-  await back(page, 'Правила стола');
-  await page.click(`${top} .drawer-acts button:has-text("Готово")`);
-  assert.match(await page.innerText('.mk-opt.is-on'), /Свой набор[\s\S]*3 исключения/);
-  assert.equal((await draft()).house.mix['feat:lucky'], '2024');
-  await page.click('.mk-opt[data-id="book"]');
-  assert.deepEqual((await draft()).house, {});
+  assert.match(await page.innerText('.mk-about'), /уже собрали, останутся/);
+  await page.click('.mk-next');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('app-create-draft') || '{}').d.house.mix), mix);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

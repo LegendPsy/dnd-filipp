@@ -23,8 +23,7 @@ import { heroCard as cardOf } from './hero-card.js';
 import { mountRaise, plan } from './raise.js';
 import { shrink } from '../portrait.js';
 import { aboutOf, gistOf } from './about.js';
-import { OWN } from './desks.js';
-import { tableSheet, deskSay } from '../table.js';
+import { deskNote } from './desks.js';
 import { numTile } from '../nums.js';
 import { partHead, stepHead } from '../heads.js';
 import { lvlTitle, pickList, sayCard, setPicked } from '../picks.js';
@@ -76,8 +75,8 @@ export function mountCreate(root, opts) {
 
   /** @type {any} */
   let d = opts.saved?.d && opts.saved.d.v === 1 ? opts.saved.d : c.start();
-  // черновик начат до того, как о правилах стали спрашивать: он собран по книге
-  if (opts.desks && d.desk === undefined && d.cls) d = { ...d, desk: 'book' };
+  // черновик начат, когда о правилах не спрашивали или спрашивали иначе: его год уже известен
+  if (opts.desks && d.cls && !opts.desks.some((x) => x.id === d.desk)) d = { ...d, desk: known().table.base(d) };
   /** @type {string} id вопроса на экране или 'done' — итог */
   let cur = opts.saved?.cur || '';
   /** Уровни выше первого: какие взяты, что начато. */
@@ -111,19 +110,6 @@ export function mountCreate(root, opts) {
   };
   fit();
   const drawer = createDrawer(app);
-  /** «Свой набор»: окно «Правила стола» решает о черновике, как о готовом герое. */
-  const desk = {
-    drawer, draft: true,
-    get rules() { return known(); },
-    get hero() { return { edition: d.edition, house: d.house }; },
-    play: (/** @type {any} */ cmd) => {
-      d = cmd.t === 'table.set' ? c.table(d, cmd) : c.house(d, cmd.opt ? 'opt' : 'rules', cmd.opt || cmd.rule, cmd.on);
-      save();
-      return { events: [], out: {} };
-    },
-    redraw: () => { fresh = null; draw(); },
-  };
-  drawer.bind(desk);
 
   /** Вопросы, которые показываются по одному (портрет необязателен, но спрашивается). */
   const list = () => c.questions(d).filter((q) => q.need || q.kind === 'portrait');
@@ -230,7 +216,8 @@ export function mountCreate(root, opts) {
     }
     head.append(stepHead(q.ask || /** @type {string} */ (STEPS.find((s) => s.id === q.step)?.q),
       [`Шаг ${at + 1} из ${steps.length}`, subTitle(q), countText(q)].filter(Boolean).join(' · ')));
-    if (q.about) head.append(el('p', 'mk-about', q.about));
+    const about = q.about || (list()[0]?.id === q.id ? deskNote(known(), d, !!opts.desks) : '');
+    if (about) head.append(el('p', 'mk-about', about));
   }
 
   /** Подзаголовок вопроса. @param {any} q */
@@ -371,8 +358,6 @@ export function mountCreate(root, opts) {
     /** @param {any} x */
     const tap = (x) => {
       look = x.o.id;
-      // «Свой набор» собирают в окне «Правила стола»: нажал ещё раз — открыл снова
-      if (q.kind === 'table' && x.o.id === OWN) { if (d.desk !== OWN) put(q.id, OWN); tableSheet(desk); return; }
       const now = /** @type {any} */ (list().find((y) => y.id === q.id)) || q;
       const have = chosenOf(now);
       const on = have.includes(x.o.id);
@@ -384,8 +369,7 @@ export function mountCreate(root, opts) {
     /** @type {Array<{b: HTMLElement, x: any}>} */
     const tiles = items.map((/** @type {any} */ x) => {
       const n = nameOf(x.o);
-      // слова «своего набора» — то, что в нём уже решено
-      const gist = q.kind === 'table' ? (x.o.id === OWN && d.desk === OWN ? deskSay(desk) : x.o.s) : [gistOf(known(), d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
+      const gist = q.kind === 'table' ? x.o.s : [gistOf(known(), d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
       const sp = spells ? known().spells.get(x.o.id) : null;
       const ware = q.kind === 'gear-any' ? known().items?.get(x.o.id) : null;
       const b = rows ? pickRow(n, gist, () => tap(x), { cls: 'mk-opt' })
@@ -452,7 +436,9 @@ export function mountCreate(root, opts) {
     else {
       // выбранное раньше или по совету видно сразу, даже если оно в глубине списка
       const on = tiles.find(({ b }) => b.classList.contains('is-on'))?.b;
-      if (on && on.offsetTop + on.offsetHeight > listEl.clientHeight) requestAnimationFrame(() => { listEl.scrollTop = Math.max(0, on.offsetTop - listEl.clientHeight / 2); });
+      // место в самом списке: offsetTop считает от всей страницы и прокручивал то, что и так видно
+      const y = on ? on.getBoundingClientRect().top - listEl.getBoundingClientRect().top : 0;
+      if (on && y + on.offsetHeight > listEl.clientHeight) requestAnimationFrame(() => { listEl.scrollTop = Math.max(0, y - listEl.clientHeight / 2); });
     }
   }
 
