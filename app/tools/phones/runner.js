@@ -1,6 +1,6 @@
 // Работает на машине GitHub рядом с телефоном: включает телефон, раздаёт ему приложение,
 // ждёт команд из ветки phones-cmd/<имя> и кладёт ответы в ветку phones-out/<имя>/<телефон>.
-import { appendFileSync, mkdirSync, rmSync, writeFileSync, readdirSync, readFileSync, existsSync } from 'node:fs';
+import { appendFileSync, copyFileSync, mkdirSync, rmSync, writeFileSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEVICES } from './devices.js';
@@ -81,6 +81,8 @@ try {
   const stamp = () => run('node', [app('tools/stamp.js')], { ms: 400000 });
   // сначала адрес убираем из файлов и собираем заново, тогда приложение сохраняется на телефоне, как у игрока (lock.js); static-server вырезает ещё раз
   if (!realServer && site !== 'live') { const cut = cutServer(app(''), host); await stamp(); log(`адрес сервера убран из файлов: ${cut.length}`); }
+  // пробная страница зрения лежит рядом с приложением, а не в нём: сохранённое на телефоне приложение на незнакомый адрес внутри себя открывает главную
+  copyFileSync(app('tools/phones/eyes.html'), app('../phone-eyes.html'));
   const net = async (/** @type {boolean} */ on) => { if (on && !server) server = await startServer({ port: PORT, hide: realServer ? undefined : host }); if (!on && server) { const s = server; server = null; await Promise.race([s.close(), wait(500)]); } };
   await net(true);
   const make = dev.kind === 'ios' ? makeIos : makeAndroid;
@@ -91,7 +93,7 @@ try {
     appendFileSync(app('engine/ui/make.css'), `\n/* новая версия для проверки обновления ${Date.now()} */\n`);
     await stamp();
   };
-  const steps = makeSteps(phone, { base, dir, log, net, renew, realServer, eyes: `http://127.0.0.1:${PORT}/dnd-filipp/app/tools/phones/eyes.html` });
+  const steps = makeSteps(phone, { base, dir, log, net, renew, realServer, eyes: `http://127.0.0.1:${PORT}/dnd-filipp/phone-eyes.html` });
   /** Шаг включения: завис — рассказать и идти дальше, телефон всё равно нужен включённым. @param {string} cmd @param {number} min */
   const boot = async (cmd, min) => { log(`${cmd}: ${await Promise.race([steps.one(cmd), wait(min * 60000).then(() => `НЕ ВЫШЛО за ${min} мин`)])}`); };
   await boot('open', 4);

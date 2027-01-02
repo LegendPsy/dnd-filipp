@@ -306,11 +306,14 @@ export function makeSteps(phone, o) {
       await o.renew();
       const b = await inPage('find', '.fresh-b');
       const how = b.ok ? await press(b.x, b.y, 60) : await go('');
-      let now = was;
-      while (sec() < 180) { // запасная машина айфона медленная: за полторы минуты честное обновление может не успеть
+      let now = was, load = '', moved = Date.now();
+      // сколько качать, зависит от машины, поэтому судим не по часам, а по движению: проценты растут — ждём, стоят полторы минуты — зависло
+      while (Date.now() - moved < 90000 && sec() < 900) {
         await wait(1500);
         now = await ask().catch(() => was); // страница как раз перезагружается
         if (/^\w{6,}$/.test(now) && now !== was) { await ready(); return `обновилось за ${sec()} с: ${was} → ${now}`; }
+        const part = (/** @type {string[]} */ (await inPage('read').catch(() => []))).join(' ').match(/\d+\s*%/)?.[0] ?? '';
+        if (part !== load) { load = part; moved = Date.now(); }
       }
       const says = await inPage('read').catch(() => []);
       return `НЕ ОБНОВИЛОСЬ за ${sec()} с, всё ещё ${was} (${how}). На экране: ${says.filter((/** @type {string} */ x) => /верс|загруж|обнов/i.test(x)).join(' / ') || 'ни слова об этом'}`;
