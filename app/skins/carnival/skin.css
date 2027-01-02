@@ -445,6 +445,7 @@
   --dp-cut: none;
   --m-grain: url('../../skins/carnival/img/grain.webp') 0 0 / 192px;
   --panel-art: url('../../skins/carnival/img/bunting.webp') 50% calc(100% - 62px) / auto clamp(0px, (100% - 640px) * 99, 57px) no-repeat;
+  --scene: none;
   --demo-sign: none;
   --f-title: 'Скин Карнавал слово', Georgia, serif;
   --f-text: 'Скин текст', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

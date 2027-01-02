@@ -97,6 +97,16 @@
 .skin-on[data-tab-edit] > .sheet-pane { --tab-a: 50% + 14px !important; --tab-b: 50% - 14px !important; }
 .skin-on[data-tab-edge='l']:not([data-tab-edit]) > .sheet-pane { border-image: var(--p-pane-l); }
 .skin-on[data-tab-edge='r']:not([data-tab-edit]) > .sheet-pane { border-image: var(--p-pane-r); }
+/* РИСУНОК НА ПУСТОМ МЕСТЕ (scene.js): под плитками страница ровная, рисунок виден от низа последней плитки до низа экрана.
+   Место, силу и --room (сколько пусто), --under (сколько до низа под пустым местом) ставит scene.js, рисунок даёт скин: --scene */
+.skin-on.has-scene { isolation: isolate; }
+.scene { position: absolute; z-index: -1; opacity: 0; pointer-events: none; background: var(--scene) 50% 100% / 100% auto no-repeat; transition: opacity .35s ease;
+  -webkit-mask: linear-gradient(transparent, #000 min(96px, 60%)); mask: linear-gradient(transparent, #000 min(96px, 60%)); }
+.scene.is-col { border-radius: 0 0 18px 18px; -webkit-mask: linear-gradient(transparent, #000 min(96px, 60%)), linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 min(96px, 60%)) intersect, linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+/* рисунок с фигурой не режется, а ужимается под пустое место целиком (--scene-fit: whole) */
+.scene.is-whole { background-size: auto min(420px, 48vh, var(--room) + 60px); background-position: 50% calc(100% - var(--under) + 46px); }
+/* меньше движения: рисунок появляется сразу */
+@media (prefers-reduced-motion: reduce) { .scene { transition: none; } }
 /* рисунок скина на пустом месте «Персонажа»: ниже плиток, выше нижнего ряда знаков; под плотными рядами других вкладок его нет */
 .skin-on > .sheet-pane[data-tab='char'] { background: var(--pane-foot), var(--panel-art), var(--panel-bg); }
 
