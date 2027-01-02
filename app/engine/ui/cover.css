@@ -335,6 +335,7 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 /* метка, цена словом, поле «Боя», круг заклинания */
 .skin-on :is(.tag, .mk-ta, .mk-tb, .mk-tr) { --pf: var(--p-tag); --fx: var(--safe-x-tag); --fy: var(--safe-y-tag); }
 .skin-on :is(.ft-field, .ft-cls) { --pf: var(--p-box); --fx: var(--safe-x-box); --fy: var(--safe-y-box); }
+.skin-on .ft-field:not(.is-bonus, .is-reaction, .is-cls) { --pf: var(--p-box-act); }
 .skin-on .ft-field.is-bonus { --pf: var(--p-box-bon); --fx: var(--safe-x-box-bon); --fy: var(--safe-y-box-bon); }
 .skin-on .ft-field.is-reaction { --pf: var(--p-box-rea); --fx: var(--safe-x-box-rea); --fy: var(--safe-y-box-rea); }
 .skin-on :is(.tk-lvl, .tk-slot b, .sb-row > b) { --pf: var(--p-lvl); --fx: var(--safe-x-lvl); --fy: var(--safe-y-lvl); }

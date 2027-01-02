@@ -319,7 +319,7 @@
   --spot-line: transparent;
   --num-line: transparent;
   --p-card: url('../../skins/wizard/img/ruled.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
-  --p-card-act: url('../../skins/wizard/img/ruled.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
+  --p-card-act: url('../../skins/wizard/img/ruled-act.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
   --p-card-bon: url('../../skins/wizard/img/ruled-bon.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
   --p-card-rea: url('../../skins/wizard/img/ruled-rea.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
   --p-card-on: url('../../skins/wizard/img/ruled-on.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
@@ -331,7 +331,7 @@
   --p-fld: url('../../skins/wizard/img/ruled-low.webp') 54 90 fill / 14px 22px / 2px 0 5px;
   --p-groove: url('../../skins/wizard/img/ruled-low.webp') 54 90 fill / 14px 22px / 2px 0 5px;
   --p-start: url('../../skins/wizard/img/ruled.webp') 54 90 fill / 14px 22px / 2px 0 5px;
-  --p-box: url('../../skins/wizard/img/box.webp') 60 / 20px / 5px;
+  --p-box: url('../../skins/wizard/img/box.webp') 60 / 20px / 5px; --p-box-act: url('../../skins/wizard/img/box-act.webp') 60 / 20px / 5px;
   --p-box-bon: url('../../skins/wizard/img/box-bon.webp') 60 / 20px / 5px;
   --p-box-rea: url('../../skins/wizard/img/box-rea.webp') 60 / 20px / 5px;
   --p-foot-mid: url('../../skins/wizard/img/ruled.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
