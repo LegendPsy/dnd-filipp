@@ -10,6 +10,7 @@ import { classHints } from '../../texts/ru/create.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
+import { withArt } from './sign-art.js';
 import { classGlyph } from './class-signs.js';
 import { optionPicker, pickList, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile, allDmg } from './tile.js';
@@ -1065,7 +1066,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const con = (_e = (_d = L.hpParts(hero(), dr)) === null || _d === void 0 ? void 0 : _d.con) !== null && _e !== void 0 ? _e : 0;
         const maxOf = (v) => { var _a, _b; return (_b = (_a = L.after(hero(), L.answer(hero(), { ...dr, roll: null }, 'hp', v))) === null || _a === void 0 ? void 0 : _a.hp.max) !== null && _b !== void 0 ? _b : 0; };
         const line = el('div', 'lv-hp');
-        const heart = lineIcon('', 'lv-hp-i');
+        const heart = withArt(lineIcon('', 'lv-hp-i'), 'ic-on-g-hp');
         heart.innerHTML = HEART;
         line.append(heart, el('span', 'lv-hp-n', 'Хиты'));
         const v = stepNum(String(g.hp.from), dr.hp === null ? '?' : String(g.hp.to));
