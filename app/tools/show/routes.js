@@ -222,8 +222,6 @@ export async function gather(o = {}) {
       await tap(p, '.hm .ft-gear', 450); await snap(p, 'Настройки главной', ord, 'shelf');
       await p.goto(server.appUrl + '?sample=sorc5'); await waitReady(p).catch(() => {}); await p.waitForTimeout(900); await p.goto(server.appUrl); await waitReady(p);
       await tap(p, '.hm .ft-gear', 450); await snap(p, 'Мои герои', ord);
-      const del = p.locator('.home-row:not(.is-test) .home-del').first();
-      if (await del.count()) { await tap(p, del, 350); await snap(p, 'Удалить героя', ord); }
       await p.context().close();
     },
     async 'создание'(ord) {
@@ -252,6 +250,9 @@ export async function gather(o = {}) {
     async 'путь героя'(ord) {
       const p = await newPage(null);
       await stand(p, 'tab=char&hero=wiz20'); await tap(p, '.ch-who, .who', 350); await snap(p, 'Путь героя', ord);
+      // окошко-вопрос: общий обход доходит до него не всегда (см. «обучение»), поэтому у него свой путь
+      await tap(p, p.locator('.drawer:not(.is-out) button:visible', { hasText: /^Отменить 20/ }).first(), 350); await snap(p, 'Отменить уровень', ord);
+      await tap(p, p.locator('.app-notice-card button:visible', { hasText: /^Оставить/ }).first(), 350);
       await tap(p, '.pt-row', 300); await snap(p, 'Что дал этот уровень', ord);
       await p.context().close();
     },
