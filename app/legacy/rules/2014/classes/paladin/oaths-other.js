@@ -123,7 +123,7 @@ export const glory = {
         },
         {
             id: 'peerless-athlete', n: 'Божественный канал: Непревзойдённый атлет', en: 'Channel Divinity: Peerless Athlete',
-            acts: [{ id: 'peerless-athlete', n: 'Непревзойдённый атлет', cost: 'bonus', pay: CHANNEL, range: 'self', eff: { id: 'peerless-athlete', dur: '10 min', mods: [{ k: 'adv.skill-athletics' }, { k: 'adv.skill-acrobatics' }, { k: 'carry.mul', v: 2 }] }, note: 'прыжки в длину и в высоту на 10 футов дальше (тратят перемещение как обычно)' }],
+            acts: [{ id: 'peerless-athlete', n: 'Непревзойдённый атлет', cost: 'bonus', pay: CHANNEL, range: 'self', eff: { id: 'peerless-athlete', dur: '10 min', mods: [{ k: 'adv.skill-athletics' }, { k: 'adv.skill-acrobatics' }, { k: 'carry.mul', v: 2 }, { k: 'say.speed', v: 'прыжки в длину и в высоту на 10 футов дальше' }] }, note: 'прыжки в длину и в высоту на 10 футов дальше (тратят перемещение как обычно)' }],
         },
         {
             id: 'aura-of-alacrity', n: 'Аура быстроты', en: 'Aura of Alacrity',

@@ -22,7 +22,7 @@ const stepIcon = (n) => {
     return stepIc('chaos');
 };
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
-const KINDS = ({ hd: 'Кости хитов' });
+const KINDS = ({ hd: 'Кости хитов', charges: 'Заряды вещей' });
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 export const RAYS = new WeakMap();
 const WIDE = 0.56;
@@ -387,7 +387,7 @@ export function mountRoll2(app, opts = {}) {
             foot.append(b);
         }
         if (!(answers === null || answers === void 0 ? void 0 : answers.length))
-            foot.append(button(false, 'r2-btn r2-done', 'Готово', leave));
+            foot.append(button(true, 'r2-btn r2-done', 'Готово', leave));
         for (const a of answers || []) {
             foot.append(button(!!a.main, 'r2-btn r2-ans', a.n, () => {
                 var _a;
@@ -477,7 +477,7 @@ export function mountRoll2(app, opts = {}) {
         layer.classList.add('is-use');
         dock.hidden = false;
         dock.replaceChildren(spec.flow);
-        const t = ((_a = spec.tile) === null || _a === void 0 ? void 0 : _a.call(spec)) || null;
+        const t = ((_a = spec.tile) === null || _a === void 0 ? void 0 : _a.call(spec, spec.slot)) || null;
         tileBox.hidden = !t;
         title.hidden = !!t;
         if (t)
@@ -545,7 +545,7 @@ export function mountRoll2(app, opts = {}) {
                 u.disabled = wait;
                 foot.append(u);
             }
-            const b = button(false, 'r2-btn r2-done', 'Готово', () => { if (landed || foot.dataset.st !== 'wait')
+            const b = button(true, 'r2-btn r2-done', 'Готово', () => { if (landed || foot.dataset.st !== 'wait')
                 useEnd('done'); });
             b.disabled = wait;
             foot.append(b);
@@ -1049,7 +1049,13 @@ export function mountRoll2(app, opts = {}) {
                 list = [];
             if (curRolls.length === 1)
                 list = gather20(list, 0);
-            drawAfter(zone, [...late.map((x) => ({ ...x, cost: x.cost || [], late: true })), ...list], (it) => ((it).late ? applyNow({ add: it }) : playMore(it)), pickApi);
+            const twin = new Set(list.map((x) => x.key));
+            for (const x of late) {
+                const y = list.find((z) => z.key === x.key);
+                if (y && x.text)
+                    y.text = x.text;
+            }
+            drawAfter(zone, [...late.filter((x) => !twin.has(x.key) && !moreUsed.has(x.key)).map((x) => ({ ...x, cost: x.cost || [], late: true })), ...list], (it) => ((it).late ? applyNow({ add: it }) : playMore(it)), pickApi);
             const e0 = curRolls.length === 1 ? curRolls[0] : null;
             if (!moved && m && !crit && !said)
                 zone.prepend(forgotRow(m, done));
@@ -1781,16 +1787,22 @@ export function mountRoll2(app, opts = {}) {
     }
     const sums = (rolls) => ['dmg', 'heal', 'hd'].some((k) => rolls.every((e) => e.kind === k));
     function rowName(e, many) {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g;
         if (many && whomRow(e))
             return whomRow(e);
         const what = (many && ((_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) ? String((DAMAGE)[e.tags[0]] || '') : '') || KIND[e.kind] || 'Кость';
         const away = many && ((sumOf === null || sumOf === void 0 ? void 0 : sumOf.apart) || []).includes(String(e.id)) ? ', отдельно' : '';
         let own = nameOf[String(e.id)];
+        if (!own && curRolls.length > 1 && e.of && (e.kind === 'charges' || e.kind === 'die')) {
+            const t = ((_b = opts.name) === null || _b === void 0 ? void 0 : _b.call(opts, e)) || '', at = t.indexOf(': '), n = at > 0 ? t.slice(at + 2) : '';
+            const kin = curRolls.filter((x) => x.kind === e.kind && x.of === e.of);
+            if (n)
+                return kin.length > 1 ? `${n}, ${kin.findIndex((x) => x.id === e.id) + 1}` : n;
+        }
         if (!KIND[e.kind])
             return own || (curRolls.some((x) => x.kind === 'surge-table') ? 'Для исхода' : curRolls.length > 1 ? `Кубик ${curRolls.findIndex((x) => x.id === e.id) + 1}` : what);
         if (!own && many && curRolls.some((x) => { var _a, _b; return x !== e && ((_a = x.tags) === null || _a === void 0 ? void 0 : _a[0]) === ((_b = e.tags) === null || _b === void 0 ? void 0 : _b[0]); }))
-            own = ((_f = (_e = (_d = (_c = (_b = opts.rules) === null || _b === void 0 ? void 0 : _b.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, e.of)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || '';
+            own = ((_g = (_f = (_e = (_d = (_c = opts.rules) === null || _c === void 0 ? void 0 : _c.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, e.of)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.n) || '';
         return (own ? `${own}, ${what.charAt(0).toLowerCase()}${what.slice(1)}` : what) + away;
     }
     function total(o) {

@@ -376,6 +376,6 @@ text('свет, звук или вид без чисел', [
 text('бытовое свойство без броска: хранит, чинит, клеит, открывает только по слову мастера', [
     'bag-of-devouring', 'chest-of-preserving', 'lock-of-trickery', 'enduring-spellbook',
     'nolzurs-marvelous-pigments', 'pole-of-angling', 'keycharm', 'scribes-pen', 'wand-sheath', 'armblade', 'ersatz-eye',
-    'prosthetic-limb', 'cast-off-armor', 'ruby-of-the-war-mage', 'ring-of-water-walking', 'charlatans-die', 'adamantine-weapon', 'silvered-weapon',
+    'prosthetic-limb', 'cast-off-armor', 'ruby-of-the-war-mage', 'charlatans-die', 'adamantine-weapon', 'silvered-weapon',
     'ioun-stone-sustenance',
 ]);

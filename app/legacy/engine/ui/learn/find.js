@@ -32,7 +32,7 @@ export const COIN = '.ft-fcoin';
 export const around = (f, sel) => () => { var _a; return ((_a = f()) === null || _a === void 0 ? void 0 : _a.closest(sel)) || null; };
 const TOP = '.drawer-layer .drawer.is-in, .app-notice, .lv-layer, .r2-layer.is-open';
 export const btnOf = (words) => () => {
-    const all = ([...document.querySelectorAll('.go, .foot-b, .lnk, .edit-b, .more-b, .add-b')]).filter((e) => shown(e) && wordsOf(e).includes(words));
+    const all = ([...document.querySelectorAll('.go, .foot-b, .lnk, .edit-b, .more-b, .add-b, .app-notice .ft-card, .app-notice .pk-row')]).filter((e) => shown(e) && wordsOf(e).includes(words));
     return all.find((e) => e.closest('.r2-layer .r2-foot')) || all.find((e) => e.closest('.app-notice')) || all.find((e) => e.closest(TOP)) || all[0] || null;
 };
 export const half = (words) => has('.mode-sw-b', words);

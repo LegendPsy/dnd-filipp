@@ -6,6 +6,7 @@ export const KEY = {
     list: 'app-heroes',
     grow: (id) => 'app-grow:' + id,
     use: (id) => 'app-use:' + id,
+    fork: (id) => 'app-fork:' + id,
     gone: 'app-gone',
     mine: 'app-mine',
     goneHero: (id) => 'app-gone-hero:' + id,
@@ -133,6 +134,29 @@ export function readLocal(kv, id) {
         ...(Array.isArray(rec.nums) ? { nums: rec.nums } : {}),
     };
 }
+export function markLocal(kv, id) {
+    var _a, _b;
+    const text = safeGet(kv, KEY.hero(id));
+    return text == null ? null : (_b = (_a = /^\{"w":"([^"]*)"/.exec(text)) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : '';
+}
+export function readForks(kv, id) {
+    try {
+        const v = JSON.parse(safeGet(kv, KEY.fork(id)) || '[]');
+        return Array.isArray(v) ? v.filter((x) => x === null || x === void 0 ? void 0 : x.hero) : [];
+    }
+    catch (_a) {
+        return [];
+    }
+}
+export function writeForks(kv, id, list) {
+    if (list.length)
+        return putRoom(kv, KEY.fork(id), JSON.stringify(list), id);
+    try {
+        kv.removeItem(KEY.fork(id));
+    }
+    catch (_a) { }
+    return true;
+}
 function safeGet(kv, k) {
     try {
         return kv.getItem(k);
@@ -166,7 +190,7 @@ export function listLocal(kv) {
     }
 }
 export function removeLocal(kv, id) {
-    for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id)]) {
+    for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id), KEY.fork(id)]) {
         try {
             kv.removeItem(k);
         }

@@ -9,6 +9,14 @@ export const OLD_MS = 29 * 24 * 60 * 60 * 1000;
 const LED_KEEP = 50;
 const HOLD_MS = 400;
 const FULL = { n: 'На устройстве кончилось место, записать действие некуда. Удалите ненужных героев на главной' };
+export const MOVED_MAX = 30;
+const movedOf = (hero) => { var _a; return (Array.isArray((_a = hero === null || hero === void 0 ? void 0 : hero.prefs) === null || _a === void 0 ? void 0 : _a.moved) ? hero.prefs.moved : []); };
+const has = (hero, op) => op !== undefined && movedOf(hero).some((x) => x.op === op);
+const noted = (hero, x) => ({ ...hero, prefs: { ...hero.prefs, moved: [...movedOf(hero), x].slice(-MOVED_MAX) } });
+const lacks = (hero, other) => {
+    const mine = movedOf(hero), since = mine.length >= MOVED_MAX ? mine[0].at : -Infinity;
+    return movedOf(other).filter((x) => (x === null || x === void 0 ? void 0 : x.op) && x.move && x.at >= since && !has(hero, x.op));
+};
 const same = (a, b) => (a.id !== undefined || b.id !== undefined ? a.id === b.id : a.name === b.name);
 export function moveOn(hero, move, rules) {
     var _a;
@@ -50,14 +58,17 @@ export function moveOn(hero, move, rules) {
     }
     if ('got' in move) {
         const it = bare(move.got.it), { n } = move.got;
-        return raw((bag) => {
+        let uid = '';
+        const r = raw((bag) => {
             var _a;
             const pile = bag.items.find((x) => x.eq === undefined && faceOf(x) === faceOf(it));
             if (pile)
                 pile.n = ((_a = pile.n) !== null && _a !== void 0 ? _a : 1) + n;
             else
                 put(bag, { ...it, uid: 'i1', ...(n > 1 ? { n } : {}) });
+            uid = (pile || bag.items.at(-1)).uid;
         });
+        return { ...r, uid };
     }
     if ('back' in move) {
         return raw((bag) => {
@@ -77,13 +88,15 @@ export function moveOn(hero, move, rules) {
     return it ? by({ t: 'item.drop', uid: it.uid, n }) : { no: { n: 'Такой вещи в сумке нет' } };
 }
 export function catchUp(j, box, rules) {
+    var _a;
     const from = j.num || 0;
     if (!box || from >= box.num)
         return { journal: j };
     const no = { no: { code: 'party', n: 'Этот шаг пока не отменить: то, что вы тогда получили, лежит в общем у партии. Сначала заберите это назад' } };
-    const list = box.led.filter((x) => x.n > from);
-    if (list.length !== box.num - from)
+    const late = box.led.filter((x) => x.n > from);
+    if (late.length !== box.num - from)
         return no;
+    const list = late.filter((x) => !has(j.hero, x.op));
     const m = {};
     for (const { move } of list)
         if ('m' in move)
@@ -98,7 +111,32 @@ export function catchUp(j, box, rules) {
             return no;
         hero = r.hero;
     }
+    for (const x of list)
+        if (x.op)
+            hero = noted(hero, { op: x.op, move: x.move, at: (_a = x.at) !== null && _a !== void 0 ? _a : 0 });
     return { journal: { ...j, hero, num: box.num, nums: numsOf(j) } };
+}
+export function joinMoves(j, box, other, rules) {
+    const list = lacks(j.hero, other);
+    if (!list.length)
+        return { journal: j, box };
+    const up = catchUp(j, box, rules);
+    if (up.no)
+        return { journal: j, box };
+    let out = up.journal, b = box || emptyBox();
+    for (const x of list) {
+        if (has(out.hero, x.op))
+            continue;
+        const r = moveOn(out.hero, x.move, rules);
+        if (r.no) {
+            out = { ...out, hero: noted(out.hero, x) };
+            continue;
+        }
+        const num = b.num + 1;
+        out = { ...out, hero: noted(r.hero, x), num, nums: numsOf(out) };
+        b = { ...b, num, led: [...b.led, { n: num, move: x.move, op: x.op, at: x.at }] };
+    }
+    return { journal: out, box: b };
 }
 const newOp = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, '0')).join('');
 export function makePost(o) {
@@ -115,41 +153,49 @@ export function makePost(o) {
     const asks = new Map();
     const retry = makeRetry({ run: () => void flush(), setTimer, clearTimer });
     const box = () => store.box() || emptyBox();
+    const boxNow = () => {
+        store.journal();
+        return box();
+    };
     const tell = (op, r) => {
         var _a;
         (_a = asks.get(op)) === null || _a === void 0 ? void 0 : _a(r);
         asks.delete(op);
     };
-    function write(b, move) {
+    function write(b, move, mark, x) {
         const now0 = store.journal();
         const up = catchUp(now0, box(), host === null || host === void 0 ? void 0 : host.rules);
         let j = up.no ? now0 : up.journal;
         let cmds = [];
-        if (move) {
+        let deal;
+        if (move && !has(j.hero, mark)) {
             const r = moveOn(j.hero, move, host === null || host === void 0 ? void 0 : host.rules);
             if (r.no)
                 return r.no;
             cmds = r.cmds;
-            const num = b.num + 1;
-            j = { ...j, hero: r.hero, num, nums: numsOf(j) };
+            deal = { x, move, uid: r.uid };
+            const num = b.num + 1, at = now();
+            j = { ...j, hero: noted(r.hero, { op: mark, move, at }), num, nums: numsOf(j) };
             const need = Math.min(num, ...(j.nums));
-            b = { ...b, num, led: [...b.led, { n: num, move }].filter((x) => x.n > need || x.n > num - LED_KEEP) };
+            b = { ...b, num, led: [...b.led, { n: num, move, op: mark, at }].filter((x) => x.n > need || x.n > num - LED_KEEP) };
+            if (x.from && 'got' in move)
+                b = { ...b, got: [...(b.got || []), { by: x.from, it: move.got.it, n: move.got.n, uid: r.uid || '' }] };
         }
         if (!store.write(j, b))
             return FULL;
         if (j !== now0)
-            host === null || host === void 0 ? void 0 : host.adopt(j, cmds);
+            host === null || host === void 0 ? void 0 : host.adopt(j, cmds, deal);
         return null;
     }
     function begin(x, lose) {
         if (!host)
             return { no: { n: 'Лист ещё не открыт' } };
-        const b = box();
+        const b = boxNow();
         if (b.wait.some((w) => w.key === x.key))
             return { no: { n: 'Прошлое такое действие ещё ждёт связи. Оно дойдёт само' } };
         const op = newOp();
         const { said, ...rest } = b;
-        const no = write({ ...rest, wait: [...b.wait, { ...x, op, at: now() }] }, lose);
+        const no = write({ ...rest, wait: [...b.wait, { ...x, op, at: now() }] }, lose, op, { ...x, op });
         if (no)
             return { no };
         const done = new Promise((ok) => asks.set(op, ok));
@@ -161,9 +207,14 @@ export function makePost(o) {
         const move = x.own && (x.kind === 'take') === yes ? x.own : null;
         if (move && (host === null || host === void 0 ? void 0 : host.busy()))
             return false;
-        const b = box();
+        const b = boxNow();
+        if (!b.wait.some((w) => w.op === x.op)) {
+            tell(x.op, yes ? 'yes' : 'no');
+            host === null || host === void 0 ? void 0 : host.changed();
+            return true;
+        }
         const rest = { ...b, wait: b.wait.filter((w) => w.op !== x.op) };
-        if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move))
+        if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move, x.kind === 'take' ? x.op : x.op + '-', x))
             return false;
         tell(x.op, yes ? 'yes' : 'no');
         host === null || host === void 0 ? void 0 : host.changed();
@@ -204,7 +255,7 @@ export function makePost(o) {
                 host === null || host === void 0 ? void 0 : host.answer(r);
             if (finish(x, res))
                 continue;
-            const b = box();
+            const b = boxNow();
             if (store.write(store.journal(), { ...b, wait: b.wait.map((w) => (w.op === x.op ? { ...w, res } : w)) }))
                 land();
             else
@@ -247,8 +298,14 @@ export function makePost(o) {
         has: (key) => box().wait.some((w) => w.key === key),
         said: () => box().said,
         seen() {
-            const { said, ...b } = box();
+            const { said, ...b } = boxNow();
             if (said)
+                store.write(store.journal(), b);
+        },
+        got: () => box().got || [],
+        gotSeen() {
+            const { got, ...b } = boxNow();
+            if (got)
                 store.write(store.journal(), b);
         },
         catchUp: (j) => catchUp(j, store.box(), host === null || host === void 0 ? void 0 : host.rules),

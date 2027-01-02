@@ -1,7 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/party-mates.js
 import { el, say } from './tabs/parts.js';
-import { riskBtn } from './kit.js';
+import { riskBtn, deedBtn } from './kit.js';
+import { thingSheet } from './hand-over.js';
 import { num } from './words.js';
 import { descNames } from './desc.js';
 import { tagEl, factBox } from './nums.js';
@@ -231,6 +232,7 @@ export function mountMates(o) {
             ctx.drawer.show({
                 title: c.n || 'Герой', sub: who(c), mate: key,
                 body: (box) => {
+                    var _a;
                     if (m.off)
                         say(box, `Нет связи с ${since(m.off)}. Показано, что было тогда.`);
                     const top = el('div', 'party-m-t party-top');
@@ -244,10 +246,12 @@ export function mountMates(o) {
                     thingsIn(box, c);
                     meIn(box, c);
                     if (!c.hp && !c.money && !c.langs)
-                        say(box, 'Больше об этом герое партии ничего не видно.');
+                        say(box, 'Это всё, что герой показывает партии.');
                     if (o.readonly || !m.seat)
                         return;
-                    const { seat } = m;
+                    const { seat } = m, hand = (_a = ctx.partyHand) === null || _a === void 0 ? void 0 : _a.call(ctx);
+                    if (hand === null || hand === void 0 ? void 0 : hand.mates.length)
+                        actsOf(box).append(deedBtn('Передать вещь', () => thingSheet(ctx, m, hand), 'hand-pick'));
                     const out = riskBtn('Убрать из партии', () => {
                         var _a;
                         return sureAsk(out, {
@@ -315,7 +319,7 @@ export function mountMates(o) {
                 }));
                 paint();
                 box.append(as);
-                say(box, 'Закрытое партии не отправляется вообще, и никто не узнает, что вы его закрыли.');
+                say(box, 'Закрытое партии не отправляется вообще: в вашей карточке друзья этих строк не увидят.');
                 actsOf(box).append(doneBtn(ctx));
             },
         });

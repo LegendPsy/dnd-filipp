@@ -6,6 +6,7 @@ import { condsText } from '../../core/when.js';
 import { textsOf } from '../texts.js';
 import { surgeTable } from '../surge-result.js';
 import { signed, plural } from '../words.js';
+import { remind, sayLine } from '../remind.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
 import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
 import { illsSheet } from './ills.js';
@@ -58,7 +59,7 @@ export function vitList(ctx) {
                 from: `Откуда ${walk}: ${own.n}${more0 ? ` ${own.v}, ${more0 > 0 ? 'прибавки' : 'помехи'} ${signed(more0)}` : ''}`,
                 text: 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.',
                 more: (b) => {
-                    var _a;
+                    var _a, _b;
                     const why = [...new Set([...s.changes.get('size'), ...s.changes.get('size.min')].filter((e) => e.src.kind !== 'race').map((e) => e.src.n).filter(Boolean))];
                     b.append(el('p', 'drawer-foot', `Размер: ${SIZES[(s.size)]}${why.length ? ` (${why.join(', ')})` : ''}.`));
                     if ((s.warn || []).some((w) => w.startsWith('heavy-armor-str:'))) {
@@ -72,6 +73,12 @@ export function vitList(ctx) {
                         if (v > 0)
                             b.append(el('p', 'drawer-foot', `${SPEED_N[(k)]} ${v} ${plural(v, 'фут', 'фута', 'футов')} ${where.join(', ')} (${h.src.n}).`));
                     }
+                    for (const e of s.changes.get('jump.run')) {
+                        const v = s.valueOf(e);
+                        if (v > 0)
+                            b.append(sayLine(ctx, 'speed', e.src, `прыжок в длину с разбега длиннее на ${v} ${plural(v, 'фут', 'фута', 'футов')}`, (_b = e.src) === null || _b === void 0 ? void 0 : _b.n));
+                    }
+                    remind(ctx, b, 'speed');
                     more === null || more === void 0 ? void 0 : more(b);
                 },
             }) },
@@ -165,7 +172,7 @@ export function defGroups(ctx) {
 export const IMMUNE_N = {
     'sleep-magic': 'Магический сон', sleep: 'Магический сон', disease: 'Болезни', aging: 'Магическое старение', surprised: 'Внезапность',
     'magic-slow': 'Магическое замедление', falling: 'Урон от падения', airless: 'Дыхание не нужно', gas: 'Ядовитые газы', alcohol: 'Опьянение',
-    divination: 'Магия прорицания', 'mind-read': 'Чтение мыслей', 'magic-missile': 'Волшебная стрела', crit: 'Критические удары',
+    divination: 'Магия прорицания', 'mind-read': 'Чтение мыслей', sunlight: 'Чувствительность к солнцу', 'magic-missile': 'Волшебная стрела', crit: 'Критические удары',
     'turn-undead': 'Изгнание нежити', illusion: 'Иллюзии', form: 'Смена облика против воли',
 };
 export const defName = (x) => x.t || (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[(x.c)] || x.c || '');
@@ -387,7 +394,7 @@ export function condSheet(ctx) {
                 }
                 const ln = d.last && chk.notes[d.last];
                 hint.classList.toggle('is-no', !!(ln && ln.no && d.on.has(d.last)));
-                hint.textContent = !d.last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, золотой «i»: что учесть.'
+                hint.textContent = !d.last ? '«i»: правило целиком, золотой «i»: что учесть.'
                     : ln && d.on.has(d.last) ? `${CONDITIONS[d.last]}: ${ln.lines[0].t}${ln.lines.length > 1 ? ' Ещё под золотым «i».' : ''}`
                         : `${CONDITIONS[d.last]}: ${condWords(ctx, d.last)}`;
                 exh.replaceChildren(exhRow(ctx.rules, d, nowExh, draw));
@@ -403,8 +410,10 @@ export function condSheet(ctx) {
                     parts.push(`Истощение: ${nowExh} → ${d.exh}.`);
                 if (no.length)
                     parts.push(`Не включится: ${no.join(', ')}.`);
-                sum.textContent = parts.length ? parts.join(' ') : 'Отметьте состояния, затем «Применить».';
-                stick.classList.toggle('has-change', add.length + off.length > 0 || d.exh !== nowExh);
+                sum.textContent = parts.length ? parts.join(' ') : '';
+                const change = add.length + off.length > 0 || d.exh !== nowExh;
+                stick.classList.toggle('has-change', change);
+                go.disabled = !change;
             };
             const applyDraft = () => {
                 var _a;

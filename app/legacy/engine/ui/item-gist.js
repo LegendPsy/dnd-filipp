@@ -2,7 +2,7 @@
 // Исходник: engine/ui/item-gist.js
 import { ABILITY_NAMES, SKILLS, DAMAGE } from '../format/dict.js';
 import { loadOf } from '../core/load.js';
-import { num, plural, span } from './words.js';
+import { num, plural, span, roman } from './words.js';
 import { recOf, nameOf, dice, SLOT_WORDS, CAT_WORDS } from './tabs/bag.js';
 const plus = (v) => (typeof v === 'number' && v ? (v > 0 ? `+${v}` : `−${-v}`) : '');
 export function gainWords(rec) {
@@ -118,7 +118,9 @@ function doWords(rules, rec) {
     const own = acts.find((a) => a.n && !/^(Использовать|Применить)$/.test(a.n));
     if (own === null || own === void 0 ? void 0 : own.heal)
         return `лечит ${dice(own.heal)}`;
-    return own ? (own.n.length > 16 ? 'своё умение' : own.n) : '';
+    if (!own)
+        return '';
+    return own.n.length > 16 ? (own.atk && own.dmg ? 'удар ' : '') + useWords(own) || 'особое умение' : own.n;
 }
 export function itemBad(ctx, it) {
     const warn = ctx.sheet.warn || [];
@@ -165,7 +167,7 @@ function gistOf(ctx, it) {
         return rec.cat === 'mount' ? 'везёт поклажу' : 'вместилище';
     }
     if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'scroll' && it.sp !== undefined)
-        return ['свиток', ((_e = /\(([^)]+)\)/.exec(rec.n)) === null || _e === void 0 ? void 0 : _e[1]) || ''].filter(Boolean).join(' · ');
+        return ['свиток', (((_e = /\(([^)]+)\)/.exec(rec.n)) === null || _e === void 0 ? void 0 : _e[1]) || '').replace(/\d/, (d) => roman(Number(d)))].filter(Boolean).join(' · ');
     const given = [whatGives(ctx.rules, rec, it.base), doWords(ctx.rules, rec)].filter(Boolean).join(' · ');
     if (given)
         return given;

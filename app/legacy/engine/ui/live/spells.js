@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/spells.js
+import { roman } from '../words.js';
 import { PART_WAYS } from './parts/index.js';
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, tiles, oldParts, holdParts } from './kit.js';
 import { gem, pipsChanged } from './magic.js';
@@ -126,7 +127,7 @@ export const prepared = {
     when: ({ a, b, cmds }) => { if (!cmds.some((c) => c.t === 'prep.set'))
         return null; const x = ids(a), y = ids(b), off = x.filter((i) => !y.includes(i)), on = y.filter((i) => !x.includes(i)); return off.length || on.length ? { off, on } : null; },
     post: ({ app, rules }, { off, on }) => {
-        const word = (id) => { var _a, _b; const s = id && ((_b = (_a = rules.spells) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)); return s ? { n: s.n, sub: s.lvl ? `${s.lvl} круг` : 'заговор' } : null; };
+        const word = (id) => { var _a, _b; const s = id && ((_b = (_a = rules.spells) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)); return s ? { n: s.n, sub: s.lvl ? `${roman(s.lvl)} круг` : 'заговор' } : null; };
         const list = Array.from({ length: Math.min(4, Math.max(off.length, on.length)) }, (_, i) => ({ a: word(off[i]), b: word(on[i]) }));
         return { go: () => {
                 const S = stage(app), g = S.g, font = look(app), W = 164, H = 50, n = list.length, x0 = S.w - W / 2 - 24, mid = S.h * .46;
