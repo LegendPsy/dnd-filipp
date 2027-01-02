@@ -5,13 +5,8 @@
 //
 // Сервер прежнего вида (в ответе нет whole) лишнее поле молча выбросил бы. Туда такую вещь не отдаём вовсе: lossOf говорит, что пропало бы.
 
-/** Надетость, место в рюкзаке, «к бою», номер и счёт принадлежат прежнему хозяину. @param {any} it */
-export function bare(it) {
-  const { uid, n, eq, att, in: box, rdy, ...rest } = structuredClone(it);
-  return rest;
-}
-/** Вид вещи одной строкой: одинаковые вещи складываются в стопку. Порядок полей и пустые отметки роли не играют. @param {any} it */
-export const faceOf = (it) => JSON.stringify(bare(it), (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined && x !== false && x !== 0 && x !== '').sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+import { bare, faceOf } from '../core/pile.js';
+export { bare, faceOf };
 
 /** Короткий отпечаток строки: ключ вещи в запасах не длиннее 80 знаков. @param {string} s */
 function mark(s) {

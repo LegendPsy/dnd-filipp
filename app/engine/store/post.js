@@ -13,6 +13,9 @@
 //    прежним, с монетами, которых у него нет. Поэтому перекладывания пронумерованы (led), герой помнит, сколько из них
 //    в нём учтено (journal.num), и вернувшийся герой догоняет остальные (catchUp). Догнать нельзя (монеты из отменяемого
 //    шага уже в казне) — такой шаг не отменяется, и игрок видит почему.
+// 4. ДВА УСТРОЙСТВА (ПТ-8). Казна общая сразу, а сам герой уходит на сервер через пару секунд, и при расхождении остаётся одна его
+//    запись целиком. Поэтому каждое перекладывание записано и в самом герое (prefs.moved, с номером действия): на какой бы записи
+//    ни сошлись, недостающие к ней прибавляются (joinMoves), а уже учтённые второй раз не ложатся.
 //
 // Сервер прежнего вида номеров не знает (404): действие ждёт в очереди. Без номера не шлём никогда: потерянный ответ
 // снова раздвоил бы монеты.
@@ -41,11 +44,12 @@ import { bare, faceOf } from './whole.js';
  * @property {string} [from]          вещь от друга: чьё имя сказать, когда она ляжет в сумку
  * @property {string} [res]           ответ сервера, если герой его ещё не получил: 'yes' или причина отказа
  *
- * @typedef {{wait: Intent[], led: {n: number, move: Move}[], num: number, said?: {n: string, no: string, kind: string}, got?: Got[]}} Box
+ * @typedef {{wait: Intent[], led: {n: number, move: Move, op?: string, at?: number}[], num: number, said?: {n: string, no: string, kind: string}, got?: Got[]}} Box
  * @typedef {{x: Omit<Intent, 'at'>, move: Move, uid?: string}} Deal
  * @typedef {{by: string, it: any, n: number, uid: string}} Got  вещь пришла от друга, а игрок ещё не нажал «Понятно»
  *   wait — очередь; led — перекладывания для догоняющего героя; num — номер последнего; said — отказ, который игрок ещё не видел
  *
+ * @typedef {{op: string, move: Move, at: number}} Moved  перекладывание, учтённое в герое
  * @typedef {import('../core/journal.js').Journal} Journal
  */
 
@@ -59,6 +63,21 @@ const LED_KEEP = 50;
 /** Через сколько снова посмотреть, свободен ли лист (идёт бросок, игрок печатает). */
 const HOLD_MS = 400;
 const FULL = { n: 'На устройстве кончилось место, записать действие некуда. Удалите ненужных героев на главной' };
+
+/** Сколько последних перекладываний помнит сам герой: с запасом на вечер без связи на втором устройстве. */
+export const MOVED_MAX = 30;
+
+/** Перекладывания, учтённые в герое. @param {any} hero @returns {Moved[]} */
+const movedOf = (hero) => (Array.isArray(hero?.prefs?.moved) ? hero.prefs.moved : []);
+/** Учтено ли. @param {any} hero @param {string | undefined} op */
+const has = (hero, op) => op !== undefined && movedOf(hero).some((x) => x.op === op);
+/** Отметить учтённое. @param {any} hero @param {Moved} x */
+const noted = (hero, x) => ({ ...hero, prefs: { ...hero.prefs, moved: [...movedOf(hero), x].slice(-MOVED_MAX) } });
+/** Чего нет в одной записи героя, а в другой есть. Давнее, что из полного списка уже вытеснено, не в счёт. @param {any} hero @param {any} other */
+const lacks = (hero, other) => {
+  const mine = movedOf(hero), since = mine.length >= MOVED_MAX ? mine[0].at : -Infinity;
+  return movedOf(other).filter((x) => x?.op && x.move && x.at >= since && !has(hero, x.op));
+};
 
 /** @param {any} a @param {any} b одна и та же вещь по правилам или по своему названию */
 const same = (a, b) => (a.id !== undefined || b.id !== undefined ? a.id === b.id : a.name === b.name);
@@ -139,8 +158,9 @@ export function catchUp(j, box, rules) {
   const from = j.num || 0;
   if (!box || from >= box.num) return { journal: j };
   const no = { no: { code: 'party', n: 'Этот шаг пока не отменить: то, что вы тогда получили, лежит в общем у партии. Сначала заберите это назад' } };
-  const list = box.led.filter((x) => x.n > from);
-  if (list.length !== box.num - from) return no;
+  const late = box.led.filter((x) => x.n > from);
+  if (late.length !== box.num - from) return no;
+  const list = late.filter((x) => !has(j.hero, x.op)); // пришло вместе с героем с другого устройства
   // важен итог, а не порядок: положил 400 и забрал 100 — это минус 300; вещь сперва приходит, потом уходит
   /** @type {Record<string, number>} */
   const m = {};
@@ -153,14 +173,41 @@ export function catchUp(j, box, rules) {
     if (r.no) return no;
     hero = r.hero;
   }
+  for (const x of list) if (x.op) hero = noted(hero, { op: x.op, move: x.move, at: x.at ?? 0 });
   return { journal: { ...j, hero, num: box.num, nums: numsOf(j) } };
+}
+
+/**
+ * Герой догоняет перекладывания, которые учтены в другой его записи (второе устройство, соседняя закладка), а здесь их нет.
+ * Положить нечего (монеты здесь уже потрачены) — остаётся как есть: отнять того, чего нет, нельзя.
+ * @param {Journal} j @param {Box | undefined} box @param {any} other другая запись того же героя @param {any} rules
+ * @returns {{journal: Journal, box: Box | undefined}} нечего догонять — то же самое, что пришло
+ */
+export function joinMoves(j, box, other, rules) {
+  const list = lacks(j.hero, other);
+  if (!list.length) return { journal: j, box };
+  const up = catchUp(j, box, rules);
+  if (up.no) return { journal: j, box };
+  let out = up.journal, b = box || emptyBox();
+  for (const x of list) {
+    if (has(out.hero, x.op)) continue;
+    const r = moveOn(out.hero, x.move, rules);
+    if (r.no) {
+      out = { ...out, hero: noted(out.hero, x) };
+      continue;
+    }
+    const num = b.num + 1;
+    out = { ...out, hero: noted(r.hero, x), num, nums: numsOf(out) };
+    b = { ...b, num, led: [...b.led, { n: num, move: x.move, op: x.op, at: x.at }] };
+  }
+  return { journal: out, box: b };
 }
 
 const newOp = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, '0')).join('');
 
 /**
  * @typedef {Object} Store  где лежат герой и очередь (session.js или память)
- * @property {() => Journal} journal
+ * @property {() => Journal} journal   сверенный с записью телефона (session.js now)
  * @property {() => Box | undefined} box
  * @property {(j: Journal, box: Box) => boolean} write  одной записью; false — не записалось, всё осталось как было
  *
@@ -197,13 +244,18 @@ export function makePost(o) {
   const retry = makeRetry({ run: () => void flush(), setTimer, clearTimer });
 
   const box = () => store.box() || emptyBox();
+  /** Очередь, сверенная с соседней закладкой: перед тем, как её менять. */
+  const boxNow = () => {
+    store.journal();
+    return box();
+  };
   const tell = (/** @type {string} */ op, /** @type {'yes' | 'no' | 'wait'} */ r) => {
     asks.get(op)?.(r);
     asks.delete(op);
   };
 
-  /** Записать новую очередь, а с нею и героя, если к нему что-то перешло. @param {Box} b @param {Move | null} move @param {Omit<Intent, 'at'>} x само действие @returns {{n: string} | null} почему нельзя */
-  function write(b, move, x) {
+  /** Записать новую очередь, а с нею и героя, если к нему что-то перешло. @param {Box} b @param {Move | null} move @param {string} mark номер перекладывания @param {Omit<Intent, 'at'>} x само действие @returns {{n: string} | null} почему нельзя */
+  function write(b, move, mark, x) {
     const now0 = store.journal();
     const up = catchUp(now0, box(), host?.rules);
     let j = up.no ? now0 : up.journal;
@@ -211,16 +263,16 @@ export function makePost(o) {
     let cmds = [];
     /** @type {Deal | undefined} */
     let deal;
-    if (move) {
+    if (move && !has(j.hero, mark)) { // учтено — его уже принесла соседняя закладка
       const r = moveOn(j.hero, move, host?.rules);
       if (r.no) return r.no;
       cmds = r.cmds;
       deal = { x, move, uid: r.uid };
-      const num = b.num + 1;
-      j = { ...j, hero: r.hero, num, nums: numsOf(j) };
+      const num = b.num + 1, at = now();
+      j = { ...j, hero: noted(r.hero, { op: mark, move, at }), num, nums: numsOf(j) };
       // перекладывания, которые есть уже во всех прошлых шагах, помнить незачем
       const need = Math.min(num, .../** @type {number[]} */ (j.nums));
-      b = { ...b, num, led: [...b.led, { n: num, move }].filter((x) => x.n > need || x.n > num - LED_KEEP) };
+      b = { ...b, num, led: [...b.led, { n: num, move, op: mark, at }].filter((x) => x.n > need || x.n > num - LED_KEEP) };
       // окошко «вам передали» помнится вместе с вещью: закрыли приложение — оно придёт при следующем открытии
       if (x.from && 'got' in move) b = { ...b, got: [...(b.got || []), { by: x.from, it: move.got.it, n: move.got.n, uid: r.uid || '' }] };
     }
@@ -232,11 +284,11 @@ export function makePost(o) {
   /** @param {Omit<Intent, 'op' | 'at'>} x @param {Move | null} lose @returns {Began} */
   function begin(x, lose) {
     if (!host) return { no: { n: 'Лист ещё не открыт' } };
-    const b = box();
+    const b = boxNow();
     if (b.wait.some((w) => w.key === x.key)) return { no: { n: 'Прошлое такое действие ещё ждёт связи. Оно дойдёт само' } };
     const op = newOp();
     const { said, ...rest } = b;
-    const no = write({ ...rest, wait: [...b.wait, { ...x, op, at: now() }] }, lose, { ...x, op });
+    const no = write({ ...rest, wait: [...b.wait, { ...x, op, at: now() }] }, lose, op, { ...x, op });
     if (no) return { no };
     /** @type {Promise<'yes' | 'no' | 'wait'>} */
     const done = new Promise((ok) => asks.set(op, ok));
@@ -252,9 +304,14 @@ export function makePost(o) {
     const yes = res === 'yes';
     const move = x.own && (x.kind === 'take') === yes ? x.own : null;
     if (move && host?.busy()) return false;
-    const b = box();
+    const b = boxNow();
+    if (!b.wait.some((w) => w.op === x.op)) { // соседняя закладка довела его до конца сама
+      tell(x.op, yes ? 'yes' : 'no');
+      host?.changed();
+      return true;
+    }
     const rest = { ...b, wait: b.wait.filter((w) => w.op !== x.op) };
-    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move, x)) return false;
+    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move, x.kind === 'take' ? x.op : x.op + '-', x)) return false;
     tell(x.op, yes ? 'yes' : 'no');
     host?.changed();
     return true;
@@ -292,7 +349,7 @@ export function makePost(o) {
       if (r.ok && !old) host?.answer(r);
       if (finish(x, res)) continue;
       // лист занят: ответ записан рядом, спрашивать снова не придётся (а спросим — номер тот же)
-      const b = box();
+      const b = boxNow();
       if (store.write(store.journal(), { ...b, wait: b.wait.map((w) => (w.op === x.op ? { ...w, res } : w)) })) land();
       else retry.fail();
       tell(x.op, 'wait');
@@ -338,13 +395,13 @@ export function makePost(o) {
     /** Отказ, о котором игрок ещё не знает; seen — больше не показывать. */
     said: () => box().said,
     seen() {
-      const { said, ...b } = box();
+      const { said, ...b } = boxNow();
       if (said) store.write(store.journal(), b);
     },
     /** Вещи от друзей, о которых игрок ещё не нажал «Понятно»; gotSeen — нажал. */
     got: () => box().got || [],
     gotSeen() {
-      const { got, ...b } = box();
+      const { got, ...b } = boxNow();
       if (got) store.write(store.journal(), b);
     },
     /** Герой после отмены догоняет партию. @param {Journal} j */

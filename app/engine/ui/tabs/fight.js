@@ -1061,7 +1061,12 @@ function undoSheet(ctx, no) {
     title: 'Отменить',
     body: (box) => {
       if (no?.code === 'party') { say(box, `${no.n}.`); return; } // монеты этого шага уже в общей казне (store/post.js)
-      if (!ctx.canUndo) { say(box, 'Отменять нечего: с открытия листа шагов не было.'); return; }
+      if (no?.code === 'party-last') { // последним было перекладывание с партией: сам ход ещё не отменён
+        say(box, `${no.n}.`);
+        box.append(softBtn('Открыть «Партию»', () => { ctx.drawer.hide(); ctx.go('party'); }));
+        return;
+      }
+      if (!ctx.canUndo) { say(box, 'Отменять нечего: на этом устройстве шагов ещё не было.'); return; }
       say(box, `Вернуть: ${stepName(ctx, ctx.lastCmd)}. Лист станет таким, каким был до этого шага. Что выпало на кубиках, не отменяется: кубик честный.`);
       const b = deedBtn('Отменить', () => {
         const r = ctx.play({ t: 'undo' });

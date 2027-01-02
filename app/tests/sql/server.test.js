@@ -273,7 +273,11 @@ test('старое и новое приложение по очереди на �
   const h2 = hero('Филипп', { portrait: pic('B') });
   assert.deepEqual(plain(await was.save(A, h2, 2)), { rev: 3, conflict: false });
   // новое приложение ещё с прежним портретом: телефон главный, спор уходит в историю с картинкой
-  assert.deepEqual(plain(await cloud.save(A, h, 2)), { ok: true, rev: 4, conflict: true });
+  const { was: gone, ...clash } = plain(await cloud.save(A, h, 2));
+  assert.deepEqual(clash, { ok: true, rev: 4, conflict: true });
+  // вместе со спором сервер отдаёт запись, которую сменил, без картинки: из неё берутся обмены с партией (ЛМ-6)
+  assert.equal(gone.who.name, h2.who.name);
+  assert.equal(gone.who.portrait ?? null, null);
   assert.deepEqual(await was.load(A), h);
   assert.equal((await b.rows(`select app_hero_full(hero_id, data, pic)#>>'{who,portrait}' as p from app_hero_history where why = 'conflict'`))[0].p, h2.who.portrait);
 });

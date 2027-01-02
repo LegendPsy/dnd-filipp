@@ -17,6 +17,7 @@ import { gmClamp } from './gm.js';
 import { restShort } from './time.js';
 import { isArm, isUse } from './ready.js';
 import { SOULS, soulDrop } from './souls.js';
+import { pileOf } from './pile.js';
 import { boxOf, boxContents, isInside, isMount, ownWeight, RIFT } from './load.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -84,8 +85,8 @@ export function basesOf(rules, rec) {
     .sort((/** @type {string} */ a, /** @type {string} */ b) => rules.items.get(a).n.localeCompare(rules.items.get(b).n, 'ru'));
 }
 
-/** item.add {id?, n?, name?, note?, base?, hid?, price?, sp?, ch?}: hid — находка не изучена (что это и волшебная ли — неизвестно); note — описание словами игрока. @param {Ctx} c @param {any} cmd */
-export function itemAdd(c, cmd) {
+/** item.add {id?, n?, name?, note?, base?, hid?, price?, sp?, ch?}: hid — находка не изучена (что это и волшебная ли — неизвестно); note — описание словами игрока. @param {Ctx} c @param {any} cmd @param {boolean} [alone] не в стопку: вещь уйдёт вместе с эффектом */
+export function itemAdd(c, cmd, alone = false) {
   if (cmd.id === undefined && !cmd.name) c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
   if (cmd.id !== undefined && !c.rules.items.has(cmd.id)) c.no('unknown', 'Такой вещи нет в правилах. Добавьте её своей: с названием');
   const bag = (c.h.bag = c.h.bag || { items: [], money: {} });
@@ -126,6 +127,15 @@ export function itemAdd(c, cmd) {
   }
   // новая вещь к бою сама не встаёт: то, что было на «Бое», остаётся там отметками (ready.js)
   readyInit(c);
+  // такая же уже лежит: одна плитка «Зелье лечения · 3», и «Бой» считает все (ПТ-6)
+  const pile = alone ? undefined : pileOf(bag.items, it, c.rules);
+  if (pile) {
+    pile.n = (pile.n ?? 1) + (it.n ?? 1);
+    c.emit('item.add', { uid: pile.uid });
+    c.out.uid = pile.uid;
+    c.dirty();
+    return;
+  }
   bag.items.push(it);
   c.emit('item.add', { uid });
   // проклятие «при себе» (камень неудачи) действует сразу, как вещь у героя — если он уже знает, что это за вещь
