@@ -7,7 +7,7 @@ import * as D from './dict.js';
 import { evaluate } from './formula.js';
 import { Report, isObj, isInt, shape, checkModList, rowsOf } from './check.js';
 import { gmBad, gmKey, gmTook } from './gm.js';
-import { offered, stopsTaken, tableOf, wasOnList } from './allow.js';
+import { offered, onList, stopsTaken, tableOf, wasOnList } from './allow.js';
 
 /** @typedef {import('./check.js').Rules} Rules */
 
@@ -93,6 +93,24 @@ function topSlot(rules, levels, subs) {
 export function ownLists(rules, levels, subs, lists) {
   const own = Object.entries(levels).filter(([id, n]) => n >= (castOf(rules, id, subs[id])?.from || 1)).map(([id]) => castOf(rules, id, subs[id])?.list);
   return lists.filter((l) => own.includes(l));
+}
+
+/**
+ * Какие заклинания предлагают НОВЫМ на выбор d: списки выбора и то, что к ним добавили умения (другой список — Божественная магия берёт
+ * из жреца; отдельные заклинания — покровитель колдуна, предыстория из академии). Проверка записи (validPick) терпимее: взятое раньше,
+ * чего стол больше не берёт, остаётся (wasOnList). Поэтому спрашивать о новом надо здесь, а не пробным проходом.
+ * @param {any} hero @param {Rules} rules @param {{id: string, from: any}} d @param {{owned: any[], levels: any, subs: any}} w проход героя
+ * @returns {(s: any) => boolean}
+ */
+export function newOnList(hero, rules, d, { owned, levels, subs }) {
+  const sp = d.from.spells;
+  if (!sp.lists) return () => true;
+  const lists = new Set(sp.own ? ownLists(rules, levels, subs, sp.lists) : sp.lists), more = new Set();
+  for (const o of owned) {
+    for (const m of o.f.mods || []) if (m.k === `pool.${d.id}`) lists.add(m.v);
+    for (const g of o.f.spells || []) if (g.how === 'list' && (!g.cls || lists.has(g.cls))) more.add(g.id);
+  }
+  return (s) => sp.also?.includes(s.id) || onList(hero, s, lists, more);
 }
 
 /**

@@ -13,7 +13,7 @@
 
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
+import { newOnList, walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
@@ -301,8 +301,9 @@ function creating(rules, opt) {
         lvls = Array.from({ length: max }, (_, i) => i + 1);
         if (f.spells.lvl === 'slot+0') lvls.unshift(0);
       }
+      const h = heroOf(dr), listed = newOnList(h, rules, d, walkHero(h, rules, new Sink()));
       return [...rules.spells.values()]
-        .filter((s) => lvls.includes(s.lvl) && allowed(dr, s, undefined, even))
+        .filter((s) => lvls.includes(s.lvl) && allowed(dr, s, undefined, even) && listed(s))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
         .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
     }

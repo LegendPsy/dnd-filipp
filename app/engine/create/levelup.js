@@ -21,7 +21,7 @@ import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
 import { gmNow } from '../format/gm.js';
 import { withPicks } from '../core/table.js';
-import { walkHero, checkHero, slotTop, sharedSwap, grpFits, ownLists, asiFrom } from '../format/hero.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits, newOnList, asiFrom } from '../format/hero.js';
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
@@ -306,19 +306,11 @@ export function leveler(rules) {
         lvls = Array.from({ length: max }, (_, i) => i + 1);
         if (sp.lvl === 'slot+0') lvls.unshift(0);
       }
-      // список класса бывает шире написанного в выборе: умение добавляет к нему другой список (Божественная магия: список
-      // жреца) или отдельные заклинания (покровитель колдуна, предыстория из академии)
-      const { owned, levels, subs } = walk(hero, dr).w;
-      const lists = new Set(sp.own ? ownLists(R, levels, subs, sp.lists) : sp.lists || []);
-      const more = new Set();
-      if (sp.lists) for (const o of owned) {
-        for (const m of o.f.mods || []) if (m.k === `pool.${d.id}`) lists.add(m.v);
-        for (const g of o.f.spells || []) if (g.how === 'list' && (!g.cls || lists.has(g.cls))) more.add(g.id);
-      }
+      const listed = newOnList(hero, R, d, walk(hero, dr).w);
       return [...R.spells.values()]
         .filter((s) => allowed(hero, s, even) && (sp.also?.includes(s.id) || ((!lvls || lvls.includes(s.lvl))
           && (!sp.ids || sp.ids.includes(s.id))
-          && (!sp.lists || onList(hero, s, lists, more))
+          && listed(s)
           && (!sp.school || sp.school.includes(s.school))
           && (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time))))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))

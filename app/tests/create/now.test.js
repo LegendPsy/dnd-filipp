@@ -11,6 +11,7 @@ import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { quick } from '../../rules/2014/create/quick.js';
+import { makeTables } from '../../rules/table.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { newHero, nextLevel } from '../helpers/new-hero.js';
 import { nowDraft, NUMS } from '../helpers/now-hero.js';
@@ -211,4 +212,19 @@ test('черновик, где уровни уже брали по одному:
     const known = (/** @type {any} */ h) => derive(h, R).spells.filter((/** @type {any} */ x) => x.by !== 'prep' && !x.prep).map((/** @type {any} */ x) => x.id).sort();
     if (['bard', 'sorcerer', 'warlock', 'ranger'].includes(cls)) assert.deepEqual(known(now), known(hero), cls);
   }
+});
+
+test('предлагают только заклинания из списка класса: чужих рост потом не примет', () => {
+  // «Дар проворства» чародей берёт лишь с согласия стола; проверка записи такое терпит, а новому герою его не предлагают
+  const T = makeTables(), K = nowCreator(T.of({}), { quick });
+  let gone = 0;
+  for (const cls of ['bard', 'sorcerer', 'wizard']) for (const lvl of [1, 5]) {
+    const { d } = nowDraft(K, { cls, lvl });
+    for (const q of K.questions(d)) for (const o of q.options) {
+      const s = o.lvl === undefined ? null : K.rules.spells.get(o.id);
+      if (s?.lists) assert.ok(s.lists.includes(cls), `${cls} ${lvl}: ${q.id} — ${o.id}`);
+    }
+    gone += [...K.rules.spells.values()].filter((s) => s.lvl < 2 && [...(s.listsWas || []), ...(s.listsOpt || [])].includes(cls)).length;
+  }
+  assert.ok(gone > 5, 'есть что не предлагать');
 });
