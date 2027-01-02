@@ -63,12 +63,12 @@ export function mountLive(app, { free, rules, effects }) {
         requestAnimationFrame(tick);
     };
     return {
-        did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules)); dice || (dice = !!rolled); },
+        did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules())); dice || (dice = !!rolled); },
         play(e) {
             if (!shown || !can())
                 return;
             drop();
-            const n = { a: shown, b: shown, cmds: [], tap: '', app, rules };
+            const n = { a: shown, b: shown, cmds: [], tap: '', app, rules: rules() };
             wait = { e, n, d: true, was: undefined, act: e.post(n, true, undefined) };
             app.dataset.live = e.id;
             start(wait);
@@ -97,7 +97,7 @@ export function mountLive(app, { free, rules, effects }) {
             cmds = [];
             const prev = (wait);
             drop();
-            const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules }, back = list.some((c) => c.t === 'undo');
+            const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules: rules() }, back = list.some((c) => c.t === 'undo');
             const goes = !back && !!((_a = prev === null || prev === void 0 ? void 0 : prev.d) === null || _a === void 0 ? void 0 : _a.keep) && !!((_c = (_b = prev.e).own) === null || _c === void 0 ? void 0 : _c.call(_b, n, prev.d));
             if (!goes)
                 for (const e of effects) {

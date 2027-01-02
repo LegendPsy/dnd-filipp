@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/path.js
 import { ABILITY_NAMES, optOn } from '../format/dict.js';
-import { featureText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { el, btn } from './tabs/parts.js';
 import { setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
@@ -16,7 +16,7 @@ import { pickRow, rowList } from './rows.js';
 import { sureAsk } from './ask-box.js';
 const RULES = ([
     { kind: 'opt', k: 'feats', n: 'Черты', s: 'Там, где растут характеристики, вместо +2 можно взять черту.' },
-    { kind: 'opt', k: 'multi', n: 'Второй класс', s: 'Новый уровень можно взять в другом классе, если хватает характеристик.' },
+    { kind: 'opt', k: 'multi', n: 'Второй класс', s: 'Новый уровень можно взять в другом классе, если хватает характеристик или мастер разрешил и так.' },
     { kind: 'rule', k: 'hp_avg', n: 'Хиты только средние', s: 'Кость хитов не бросают: каждый уровень даёт среднее.' },
     { kind: 'opt', k: 'swaps', n: 'Замены при росте', s: 'На уровнях, где растут характеристики, можно сменить метамагию, заговор, боевой стиль, приём или дар договора. Волшебник меняет заговор после отдыха.' },
     { kind: 'opt', k: 'tce', n: 'Дополнительные умения классов', s: 'Умения, которые добавили к классам более поздние книги. Замены при росте входят сюда же.' },
@@ -171,7 +171,7 @@ function stairSheet(ctx, x) {
                 const rows = rowList();
                 for (const f of x.feats) {
                     const ref = featRef(f.kind === 'subclass' ? { ...f, from: ((_a = ctx.sheet.subs) === null || _a === void 0 ? void 0 : _a[x.cls]) || f.from } : f);
-                    rows.append(pickRow(f.n, ((_c = featureText((f.kind === 'subclass' ? { ...f, from: (_b = ctx.sheet.subs) === null || _b === void 0 ? void 0 : _b[x.cls] } : f))) === null || _c === void 0 ? void 0 : _c.s) || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
+                    rows.append(pickRow(f.n, ((_c = textsOf(ctx.rules).feature(f.kind === 'subclass' ? { ...f, from: (_b = ctx.sheet.subs) === null || _b === void 0 ? void 0 : _b[x.cls] } : f)) === null || _c === void 0 ? void 0 : _c.s) || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
                 }
                 box.append(partHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
             }

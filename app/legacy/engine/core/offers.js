@@ -29,7 +29,7 @@ const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss' || t 
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 export function offers(hero, ev, rulesIn) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
-    const rules = rulesOf(rulesIn);
+    const rules = rulesOf(rulesIn, hero);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
     const sub = base.subst();
@@ -279,7 +279,7 @@ export const AROUND = ['attacked', 'missed-me', 'ally-attacked', 'ally-hit', 'al
     'save', 'charm-try', 'magic-missile', 'ally-save', 'ally-fail', 'check-or-save', 'foe-attacks', 'echo-gone', 'enter-flame', 'i-spoke', 'move'];
 export function moments(hero, rulesIn) {
     var _a, _b, _c, _d, _e;
-    const rules = rulesOf(rulesIn);
+    const rules = rulesOf(rulesIn, hero);
     const sh = new Ctx(hero, rules, { src: () => 0 }).sheet();
     const by = new Map();
     const put = (t, n) => {
@@ -358,11 +358,11 @@ function castCtx(rec, sh, ev) {
     };
 }
 export function allyOffersOf(hero, ally, rulesIn) {
-    return allyOffers(hero, ally, rulesOf(rulesIn), cast, use);
+    return allyOffers(hero, ally, rulesOf(rulesIn, hero), cast, use);
 }
 export function hitPlan(hero, q, rulesIn) {
     var _a, _b, _c, _d;
-    const rules = rulesOf(rulesIn);
+    const rules = rulesOf(rulesIn, hero);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
     const row = attackRow(sh, base.st, q.with, q.cls);
@@ -429,7 +429,7 @@ export function nameOfSrc(rules, id) {
 }
 export function selfCare(hero, kind, rulesIn) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
-    const rules = rulesOf(rulesIn);
+    const rules = rulesOf(rulesIn, hero);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
     const field = kind === 'heal' ? 'heal' : 'thp';

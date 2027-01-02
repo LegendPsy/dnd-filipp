@@ -233,7 +233,9 @@ for (const s of ['lesser', 'greater'])
 fix('feather-of-diatryma-summoning', 'b1', { summon: { creature: ['axe-beak'], turn: 'my-turn', order: 'none', dmgT: 'pierce' } });
 fix('bobbing-lily-pad', 'l1', { plus: { mods: [{ k: 'speed.max', v: 20 }] } });
 put('sunstone-holy-symbol', { mods: [{ k: 'say.use', v: 'можно потратить 3 заряда («Сильное изгнание»): у нежити помеха на спасбросок', if: 'with:turn-undead|turn-the-unholy' }] });
-put('gavel-of-the-venn-rune', { dropActs: ['gavel-of-the-venn-rune-v1'], mods: [{ k: 'dis.attacked', if: 'turn:before' }] });
+put('gavel-of-the-venn-rune', { dropActs: ['gavel-of-the-venn-rune-v1'], mods: [{ k: 'dis.attacked', if: 'turn:before' },
+        { k: 'say.start', v: 'пока не пришёл ваш первый ход, атаки по вам с помехой' },
+        { k: 'say.attacked', v: 'пока не пришёл ваш первый ход в этом бою, атаки по вам с помехой', if: 'turn:round1' }] });
 for (const k of ['careful', 'distant', 'empowered', 'extended', 'heightened', 'quickened', 'subtle']) {
     const id = `mind-crystal-${k}`;
     const say = { k: 'say.cast', v: 'кристалл изменит это заклинание', if: `time:action${(_a = { careful: ' & has:save', distant: ' & has:range|touch', empowered: ' & has:dmg', extended: ' & has:dur', heightened: ' & has:save', subtle: ' & has:vs' }[k]) !== null && _a !== void 0 ? _a : ''}` };
@@ -267,3 +269,12 @@ put('orcsplitter', { mods: [{ k: 'say.start', v: 'орки не застанут
 put('pennant-of-the-vind-rune', { mods: [{ k: 'immune.airless' }] });
 add('hook-of-fishers-delight', 'Съесть золотую рыбу', 'free', 'выпало 19–20: рыба сытная и даёт временные хиты. Съесть её надо за 24 часа', { tgt: { self: true }, thp: '2d10' });
 fix('ring-of-collecting', 'cast-leomunds-tiny-hut', { note: 'за каждые 1000 зм собранного искусства хижина на 1 фут шире и стоит на час дольше' });
+fix('keystone-of-creation', 'cast-mighty-fortress', { note: 'без ячейки и материальных компонентов. Стены, полы, двери и пустоты можно менять: внутри не больше 150 кубов со стороной 10 футов. Можно поставить стражей-слуг: они как невидимый слуга, их пассивное Восприятие равно вашему, умеют звонить в колокола и поднимать тревогу. Новое сотворение камнем заменяет прежнее' });
+put('iggwilvs-cauldron', { mods: [{ k: 'say.cast', v: 'котёл с 90 галлонами воды и 10 галлонами вина годится как фокус: цель сама проваливает спасбросок, и заклинание достаёт до другого плана. Когда оно кончится, жидкость исчезнет', if: 'spell:scrying' }] });
+put('bracelet-of-rock-magic', { curse: { on: 'dm', mods: [{ k: 'say.cast', v: 'у дварфов, каменных великанов и других существ, связанных с камнем, преимущество на спасбросок. Выдержали: браслет рвёт настройку и накладывает заклинание на вас, спасбросок с помехой', if: 'spell:flesh-to-stone' }],
+        note: 'существа, связанные с камнем и землёй (каменный великан, дварф), бросают спасбросок от «Окаменения» из браслета с преимуществом. Если такое существо выдержит, браслет рвёт настройку и накладывает заклинание на вас: спасбросок с помехой, при провале вы сразу окаменели' } });
+fix('ghost-lantern', 'b2', { note: 'дух выходит из фонаря и вернётся, когда заклинание кончится' });
+put('ghost-lantern', { near: ['say.zero'], mods: [{ k: 'say.zero', v: 'если вы в 10 футах от фонаря, дух сам стабилизирует вас касанием: нажмите «Меня стабилизировали»' }] });
+fix('conch-of-teleportation', 'cast-teleport', { sure: true });
+fix('axe-of-the-dwarvish-lords', 'k1', { n: 'Пройти глубинами: на поверхность', note: 'коснитесь топором неподвижной каменной кладки дварфов: топор накладывает «Телепортацию». Снова не раньше чем через 3 дня' });
+put('axe-of-the-dwarvish-lords', { acts: [{ id: 'axe-of-the-dwarvish-lords-deep', n: 'Пройти глубинами: под землю', cost: 'action', spell: 'teleport', sure: true, pay: [{ res: 'axe-of-the-dwarvish-lords-k1', n: 1 }], note: 'коснитесь топором неподвижной каменной кладки дварфов: топор накладывает «Телепортацию». Место под землёй, поэтому без ошибок и промахов. Использование одно на оба способа' }] });

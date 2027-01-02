@@ -10,9 +10,13 @@ import { surgeTexts } from './surge.js';
 import { surgeResults, surgeSkip } from './surge-results.js';
 import { talkHints } from './talk.js';
 import { conditionTexts } from './conditions.js';
-import { classFeatTexts } from './classes/index.js';
+import { classFeatTexts, CLASH_IDS } from './classes/index.js';
 import { groupTexts } from './options/index.js';
 export const featTexts = Object.assign({ ...classTexts, ...originsPhbTexts, ...originsXgeTexts, ...originsTceTexts, ...originsDsotdqTexts }, ...Object.values(classFeatTexts));
 export const optionTexts = Object.assign({ ...metamagicTexts }, ...Object.values(groupTexts));
-export const featText = (id, from) => (from && featTexts[`${from}:${id}`]) || featTexts[id];
+export const featText = (id, from) => (from && featTexts[`${from}:${id}`]) || featTexts[id] || (from && CLASH_IDS.includes(id) ? ofClass(id, from) : undefined);
+function ofClass(id, cls) {
+    const t = classFeatTexts[cls] || {}, k = Object.keys(t).find((x) => x.endsWith(`:${id}`));
+    return k ? t[k] : undefined;
+}
 export { metamagicTexts, surgeTexts, surgeResults, surgeSkip, conditionTexts, talkHints };

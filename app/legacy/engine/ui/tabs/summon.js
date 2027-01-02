@@ -5,11 +5,9 @@ import { gunName, isCannon } from '../own.js';
 import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
-import { offered } from '../../format/hero.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { actText } from '../../../texts/ru/describe.js';
+import { offered } from '../../format/allow.js';
+import { textsOf } from '../texts.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
-import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { el, useBtn, say, sayMarked, vals, modeRow } from './parts.js';
 import { throwCard } from '../throw-card.js';
@@ -510,7 +508,7 @@ function condPart(ctx, box, x) {
         }, { on: on.has(id), changed: on.has(id) !== had.has(id), no: never(id), warn: never(id) })));
         hint.classList.toggle('is-no', !!last && never(last));
         hint.textContent = !last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, красный «i»: этого у него не бывает.'
-            : never(last) ? `${word(last)}: у него иммунитет, это состояние на него не действует.` : `${word(last)}: ${((_a = conditionTexts[last]) === null || _a === void 0 ? void 0 : _a.s) || ''}`;
+            : never(last) ? `${word(last)}: у него иммунитет, это состояние на него не действует.` : `${word(last)}: ${((_a = textsOf(ctx.rules).cond(last)) === null || _a === void 0 ? void 0 : _a.s) || ''}`;
         const add = ids.filter((id) => on.has(id) && !had.has(id)).map(word);
         const off = ids.filter((id) => !on.has(id) && had.has(id)).map(word);
         sum.textContent = [add.length ? `Включится: ${add.join(', ')}.` : '', off.length ? `Снимется: ${off.join(', ')}.` : ''].filter(Boolean).join(' ') || 'Отметьте состояния, затем «Применить».';
@@ -647,7 +645,7 @@ function callSpellSheet(ctx, x) {
         body: (box) => {
             var _a, _b, _c, _d;
             box.append(factBox([['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp], ['Спасбросок', saveLine(rec, sp)]]));
-            const t = spellTexts[rec.id];
+            const t = textsOf(ctx.rules).spell(rec.id);
             if (t === null || t === void 0 ? void 0 : t.f)
                 sayMarked(box, t.f);
             else if (t === null || t === void 0 ? void 0 : t.s)
@@ -674,7 +672,7 @@ function callSpellSheet(ctx, x) {
 function callActSheet(ctx, a) {
     if (drakeOpen(ctx, a))
         return;
-    const t = actText(a);
+    const t = textsOf(ctx.rules).act(a);
     ctx.drawer.push({
         title: a.n, sub: COST_WORDS[a.cost] || '',
         marks: marksOf(ctx, { kind: 'act', act: a }),

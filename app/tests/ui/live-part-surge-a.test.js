@@ -41,7 +41,7 @@ for (const i of [0, 1, 2, 3]) test(`волна: строки играют, пр�
 
 test('волна 2024 года: гость со второго броска приходит своим рисунком и не оставляет следов', async () => {
   const mix = { house: { mix: { 'sub:wild-magic': '2024' } } };
-  const rows = standRules(mix).tables.get('wild-surge').t.rows.find((/** @type {any} */ r) => r.id === 'surge-guest').sub.rows;
+  const rows = /** @type {any} */ (standRules(mix).tables.get('wild-surge')).t.rows.find((/** @type {any} */ r) => r.id === 'surge-guest').sub.rows;
   assert.deepEqual(ids.filter((id) => !/-\d+$/.test(id)).sort(), GUESTS.map(([id]) => id).sort());
   await Promise.all(GUESTS.map(async ([id, die]) => {
     assert.equal(rows.find((/** @type {any} */ r) => r.lo === die).id, id);

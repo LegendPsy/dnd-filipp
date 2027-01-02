@@ -19,6 +19,7 @@ import { slotOwn } from '../core/ritual.js';
 import { cellKind } from '../core/slots.js';
 import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
+import { itemCast } from '../core/ready.js';
 import { sumFree } from '../core/summons.js';
 import { roman, signed, spellFacts, spellTime, plural, costShort, num, leftSay, MOVE_WORDS } from './words.js';
 import { pane } from './live/glass.js';
@@ -198,7 +199,7 @@ export function itemVerb(a) {
 /** Подпись умения: ресурс и сколько осталось. @param {any} ctx @param {any} a */
 export function actHint(ctx, a) {
   // заклинание из вещи: чем платит и сколько осталось; имя вещи — первым
-  if (a.item && a.spell) {
+  if (itemCast(a)) {
     const ch = ctx.sheet.charges?.[a.item];
     return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? leftOf(ch.left) : ''].filter(Boolean).join(' · ');
   }
@@ -359,7 +360,7 @@ export function actGist(ctx, a) {
   const sp = a.spell ? ctx.rules.spells.get(a.spell) : null;
   const g = sp ? spellGist(ctx, sp) : '';
   if (g) return g;
-  if (a.item && a.spell) return actHint(ctx, a);
+  if (itemCast(a)) return actHint(ctx, a);
   const own = tileRes(ctx, a);
   if (own && own.price === undefined && !own.r.left) return spentWords(own.r);
   const w = effWords(def?.eff ?? a.eff)[0];
@@ -544,7 +545,7 @@ function tileWhat(ctx, x) {
   // бесплатный раз потрачен, но можно заплатить другим (кость псионики, ци): умение не кончилось
   const alt = !a.item && altOpen(ctx.sheet, ctx.rules.acts.get(a.id)?.a, a.src?.cls);
   const out = (!alt && !!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
-    || (!!a.item && !!a.spell && !spellReady(ctx, a));
+    || (itemCast(a) && !spellReady(ctx, a));
   // остаток запаса уже в шапке карточки запаса — на плитке только цена
   if (res && res.price === undefined && res.id === head) res = null;
   const auto = isAuto(ctx, a);
