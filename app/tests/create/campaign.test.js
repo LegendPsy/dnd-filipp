@@ -189,3 +189,82 @@ test('приключение мастера в списке под своим н
   assert.ok(ids(d, 'race').includes('elf'));
   assert.ok(!ids(d, 'race').includes('warforged'), 'народы книг одного мира скрыты');
 });
+
+// «Не из этого мира» (Алексей 2027-01-02): мир прячет, но не запрещает
+test('чего мир не предлагает, видно отдельно; взятое с согласия мастера остаётся, пока мир не сменили', () => {
+  let d = inCamp('greyhawk');
+  assert.ok(!ids(d, 'race').includes('grung'));
+  const out = C.outside(d, 'race').map((o) => o.id);
+  assert.ok(out.includes('grung') && out.includes('shifter') && !out.includes('elf'));
+  assert.ok(!out.some((id) => R.races.get(id)?.archive), 'архив не предлагается и здесь');
+  assert.deepEqual(C.outside(inCamp('any'), 'race'), [], 'во «Всём» чужого нет');
+  d = C.answer(d, 'race', 'grung');
+  d = C.answer(d, 'class', 'fighter');
+  d = C.answer(d, 'camp', 'greyhawk');
+  assert.equal(d.race, 'grung', 'тот же мир ещё раз ничего не снимает');
+  // раса, у которой и разновидности все чужие: вопрос не тупик
+  let s = C.answer(d, 'race', 'shifter');
+  assert.deepEqual(ids(s, 'race-sub'), []);
+  const sub = C.outside(s, 'race-sub')[0];
+  s = C.answer(s, 'race-sub', sub.id);
+  assert.equal(s.rsub, sub.id);
+  assert.equal(q(s, 'race-sub')?.done, true);
+  assert.equal(C.answer(d, 'camp', 'theros').race, null, 'другой мир: чужое снимается');
+});
+
+test('чужая черта, предыстория и заклинание дня держатся до готового героя', () => {
+  let d = inCamp('greyhawk');
+  for (const [k, v] of [['class', 'cleric'], ['race', 'human-variant']]) d = C.answer(d, k, v);
+  const feat = C.questions(d).find((x) => x.from?.feats);
+  assert.ok(feat);
+  const f = C.outside(d, feat.id).find((o) => o.ok);
+  assert.ok(f);
+  d = C.answer(d, feat.id, f.id);
+  const bg = C.outside(d, 'bg')[0];
+  d = C.answer(d, 'bg', bg.id);
+  assert.equal(q(d, feat.id)?.value, f.id);
+  assert.equal(d.bg, bg.id);
+  for (let i = 0; i < 80; i++) {
+    const x = C.questions(d).find((y) => y.need && !y.done);
+    if (!x) break;
+    const ok = x.options.filter((o) => o.ok);
+    /** @type {any} */
+    let v;
+    if (x.id === 'name') v = 'Проба';
+    else if (x.kind === 'sub') v = 'life-domain';
+    else if (x.rec !== null && x.rec !== undefined) v = x.rec;
+    else if (x.kind === 'plus') v = Object.fromEntries(ok.slice(0, x.n).map((o) => [o.id, 1]));
+    else v = x.n > 1 ? ok.slice(0, x.n).map((o) => o.id) : ok[0]?.id;
+    d = C.answer(d, x.id, v);
+  }
+  const sp = C.outside(d, 'prep:cleric')[0];
+  if (sp) {
+    const mine = q(d, 'prep:cleric')?.value;
+    d = C.answer(d, 'prep:cleric', [sp.id, ...mine.slice(1)]);
+    assert.ok(q(d, 'prep:cleric')?.value.includes(sp.id));
+  }
+  const { hero, problems } = C.finish(d);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(checkHero(hero, R), []);
+  if (sp) assert.ok(prepPlan(hero, R)[0].have.includes(sp.id), 'утром чужое заклинание отмечено');
+});
+
+test('новый уровень: подкласс не из этого мира берут так же', () => {
+  const L = leveler(R);
+  let d = inCamp('greyhawk');
+  for (const [k, v] of [['class', 'fighter'], ['race', 'half-orc'], ['bg', 'soldier']]) d = C.answer(d, k, v);
+  for (let i = 0; i < 60; i++) {
+    const x = C.questions(d).find((y) => y.need && !y.done);
+    if (!x) break;
+    const ok = x.options.filter((o) => o.ok);
+    d = C.answer(d, x.id, x.id === 'name' ? 'Проба' : x.rec ?? (x.n > 1 ? ok.slice(0, x.n).map((o) => o.id) : ok[0].id));
+  }
+  const { hero } = C.finish(d);
+  const h = { ...hero, build: { ...hero.build, lv: [...hero.build.lv, { cls: 'fighter', hp: 'avg' }] } };
+  const dr = L.start(h, 'fighter');
+  const out = L.outside(h, dr, 'sub').map((/** @type {any} */ o) => o.id);
+  assert.ok(out.includes('echo-knight') && !out.includes('champion'));
+  const t = L.answer(h, dr, 'sub', 'echo-knight');
+  assert.equal(t.sub, 'echo-knight');
+  assert.equal(L.start(h, 'fighter', t).sub, 'echo-knight', 'закрыли окно и вернулись: выбор на месте');
+});

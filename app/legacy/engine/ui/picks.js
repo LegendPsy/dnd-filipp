@@ -12,6 +12,67 @@ import { rowList, pickRow } from './rows.js';
 export const FIND_FROM = 14;
 const TILE_WORDS = 34;
 const plain = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
+const wordsOf = (s) => s.split(/[^а-яa-z0-9]+/).filter(Boolean);
+function slips(a, b) {
+    const max = a.length < 4 ? 0 : a.length < 6 ? 1 : 2;
+    if (!max || a[0] !== b[0])
+        return Infinity;
+    let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++)
+            next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        row = next;
+    }
+    const d = Math.min(...row.slice(Math.max(1, a.length - max)));
+    return d <= max ? d : Infinity;
+}
+export function findPicks(picks, v) {
+    const words = plain(v).split(/\s+/).filter(Boolean);
+    const out = new Map();
+    picks.forEach((x, i) => {
+        const n = plain(x.n);
+        let say = '';
+        const ok = words.every((w) => {
+            if (n.includes(w))
+                return true;
+            const m = (x.more || []).find((y) => wordsOf(plain(y.w)).some((z) => z.startsWith(w)));
+            if (m === null || m === void 0 ? void 0 : m.say)
+                say = m.say;
+            return !!m;
+        });
+        if (ok)
+            out.set(i, say);
+    });
+    if (out.size || !words.length)
+        return out;
+    let best = Infinity;
+    picks.forEach((x, i) => {
+        let sum = 0, say = '';
+        for (const w of words) {
+            let d = n0(plain(x.n), w);
+            for (const y of x.more || []) {
+                const e = n0(plain(y.w), w);
+                if (e < d) {
+                    d = e;
+                    say = y.say || '';
+                }
+            }
+            sum += d;
+        }
+        if (sum === Infinity || sum > best)
+            return;
+        if (sum < best) {
+            out.clear();
+            best = sum;
+        }
+        out.set(i, say);
+    });
+    return out;
+}
+const n0 = (s, w) => (s.includes(w) ? 0 : Math.min(Infinity, ...wordsOf(s).map((z) => slips(w, z))));
+export const OUT_GROUP = { key: 'out', title: 'Не из этого мира', fold: true };
+export const OUT_SAY = 'В вашем мире этого обычно нет: берите, если мастер разрешил.';
 export function tray(id, tiles = []) {
     const t = markPlace(el('div', 'pk-tray ft-new'), id);
     t.append(...tiles);
@@ -161,26 +222,33 @@ export function pickList(id, picks, o = {}) {
     const none = el('p', 'pk-none', o.none || 'С таким названием ничего нет.');
     none.hidden = true;
     const secs = [];
+    const hints = new Map();
     let seek = null;
     if (o.find !== false && picks.length >= (o.findFrom || FIND_FROM)) {
         const look = findBox(o.find || 'Найти по названию', (v) => {
-            const words = plain(v).split(/\s+/).filter(Boolean);
+            const on = !!plain(v);
+            const hit = findPicks(picks, v);
+            picks.forEach((x, k) => {
+                var _a, _b, _c, _d;
+                x.el.hidden = on && !hit.has(k);
+                if (((_a = x.more) === null || _a === void 0 ? void 0 : _a.some((m) => m.say)) && x.el.querySelector('.ft-card-h')) {
+                    if (!hints.has(x))
+                        hints.set(x, (_d = (_b = (x.el.querySelector('.ft-card-h')).dataset.all) !== null && _b !== void 0 ? _b : (_c = x.el.querySelector('.ft-card-h')) === null || _c === void 0 ? void 0 : _c.textContent) !== null && _d !== void 0 ? _d : '');
+                    setHint(x.el, (on && hit.get(k)) || hints.get(x) || '');
+                }
+            });
             let any = false;
             for (const s of secs) {
-                let here = 0;
-                for (const x of s.mine) {
-                    const ok = words.every((w) => plain(x.n).includes(w));
-                    x.el.hidden = !ok;
-                    if (ok)
-                        here += 1;
-                }
+                const here = s.mine.some((x) => !x.el.hidden);
                 s.sec.hidden = !here;
                 if (here)
                     any = true;
                 if (s.fold)
-                    s.open(words.length ? true : s.on);
+                    s.open(on || s.on || s.mine.some((x) => x.el.classList.contains('is-on')));
             }
             none.hidden = any;
+            if (!o.rows)
+                settle(wrap);
         }, { cls: o.findCls });
         wrap.append(look.el);
         if (!o.seek && groups.every((g) => g.fold)) {
@@ -232,6 +300,7 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}
     const spells = options.length > 0 && options.every((o) => spell(o));
     const rows = !spells && options.some((o) => words(o).length > TILE_WORDS);
     const split = !spells && options.length >= FIND_FROM && options.some((o) => o.ok !== false);
+    const only = options.every((o) => o.out) || (!top && options.some((o) => o.out && chosen.includes(o.id)));
     const all = new Map();
     const picks = options.map((o) => {
         const tap = () => {
@@ -249,9 +318,9 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}
         b.dataset.id = o.id;
         setPicked(b, chosen.includes(o.id));
         all.set(o.id, b);
-        return { el: b, n: o.n, g: top && chosen.includes(o.id) ? 'top' : spells ? String(o.lvl) : no && split ? 'no' : '' };
+        return { el: b, n: o.n, g: top && chosen.includes(o.id) ? 'top' : o.out ? 'out' : spells ? String(o.lvl) : no && split ? 'no' : '' };
     });
     const lvls = [...new Set(options.map((o) => { var _a; return (_a = o.lvl) !== null && _a !== void 0 ? _a : 0; }))].sort((a, b) => (high ? b - a : a - b));
     return pickList(id, picks, { rows, findCls: 'gr-find', groups: [...(top ? [{ key: 'top', title: top }] : []),
-            ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }])] });
+            ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }]), { ...OUT_GROUP, fold: !only }] });
 }

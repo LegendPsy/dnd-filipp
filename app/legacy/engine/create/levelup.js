@@ -7,7 +7,7 @@ import { walkHero, checkHero, slotTop, sharedSwap, grpFits } from '../format/her
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
-import { enough, EVEN, mayTake, offered, onList, tableOf } from '../format/allow.js';
+import { enough, EVEN, mayTake, offered, onList, tableOf, campaignOf } from '../format/allow.js';
 import { grown } from './grown.js';
 import { uselessOf, wantsProf } from './useless.js';
 class Sink {
@@ -37,6 +37,7 @@ export function leveler(rules) {
         return v;
     };
     const allowed = (hero, rec, even) => mayTake(hero, R, rec, { even });
+    const anywhere = (hero) => (hero.camp ? keep(hero, 'anywhere', () => ({ ...hero, camp: undefined })) : hero);
     const subsOf = (hero, cls) => enough((even) => [...R.subclasses.values()].filter((s) => s.cls === cls && allowed(hero, s, even)));
     const recOf = (f, id) => {
         var _a;
@@ -164,7 +165,7 @@ export function leveler(rules) {
             dr.hp = seed.hp;
         if (typeof dr.hp === 'number' && dr.hp !== roll)
             dr.own = true;
-        if (seed.sub && nextK(hero, cls) === ((_e = R.classes.get(cls)) === null || _e === void 0 ? void 0 : _e.sub.at) && subsOf(hero, cls).some((s) => s.id === seed.sub))
+        if (seed.sub && nextK(hero, cls) === ((_e = R.classes.get(cls)) === null || _e === void 0 ? void 0 : _e.sub.at) && subsOf(anywhere(hero), cls).some((s) => s.id === seed.sub))
             dr.sub = seed.sub;
         if (seed.picks && typeof seed.picks === 'object')
             dr.picks = structuredClone(seed.picks);
@@ -685,6 +686,13 @@ export function leveler(rules) {
         qs.push(...swapQuestions(hero, dr, q));
         return qs;
     });
+    const outside = (hero, dr, id, what = 'options') => {
+        if (!campaignOf(R, hero.camp))
+            return [];
+        const opts = (h) => { var _a; return ((_a = (questions(h, dr).find((q) => q.id === id))) === null || _a === void 0 ? void 0 : _a[what]) || []; };
+        const own = new Set(opts(hero).map((o) => o.id));
+        return opts(anywhere(hero)).filter((o) => !own.has(o.id));
+    };
     const answer = (hero, dr, id, v) => {
         var _a, _b, _c, _d, _e, _f, _g;
         const t = { ...dr, picks: { ...dr.picks }, swap: { ...dr.swap } };
@@ -857,7 +865,7 @@ export function leveler(rules) {
         const qs = questions(then, start(then, e.cls, e)).filter((q) => q.need && !q.done && q.kind === 'pick');
         return qs.length ? [{ lvl: i + 1, qs }] : [];
     });
-    const L = { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, late, nameOf, nextK };
+    const L = { rules: R, classes, start, questions, outside, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, late, nameOf, nextK };
     if (R.table)
         for (const [k, f] of Object.entries(L)) {
             if (typeof f !== 'function' || k === 'nameOf')
