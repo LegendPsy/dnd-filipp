@@ -21,6 +21,8 @@ import { glyph, list } from './summon.js';
 
 /** @typedef {import('./live.js').Effect} Effect */
 /** @typedef {import('./live.js').News} News */
+/** Доля ширины листа → место: на компьютере лист существа занимает одно окно из четырёх. @param {any} S @param {HTMLElement} pane @returns {(k: number) => number} */
+const across = (S, pane) => { const p = pane.closest('[data-wide]') ? S.at(pane) : { l: 0, w: S.w }; return (k) => p.l + p.w * k; };
 const by = (/** @type {import('./live.js').Shot} */ s) => new Map(list(s).map((x) => [x.uid, x]));
 /** Кто сейчас на листе «Призванных» (на старом листе, до перерисовки). @param {News} n */
 function shown({ a, b, app }) {
@@ -129,6 +131,7 @@ export const rideOn = {
   when: (n) => flag(n, 'ride', true),
   post: ({ app }) => ({ go: () => {
     const S = stage(app), pane = /** @type {HTMLElement} */ (app.querySelector('.sheet-pane')), face = seen(app, '.sm2-face'), SIT = 260, REAR = 760, RUN = 1010, BEAT = 235, N = 3, END = RUN + BEAT * N;
+    const X = across(S, pane);
     /** @type {Keyframe[]} */
     const kf = [{ transform: 'none', offset: 0 }, { transform: 'translateY(-26px)', offset: 130 / END, easing: 'ease-in' }, { transform: 'translateY(13px) scale(1.01, .985)', offset: SIT / END }, { transform: 'translateY(4px)', offset: 390 / END, easing: 'ease-in-out' }, { transform: 'translate(0, -20px) rotate(-5.5deg)', offset: 620 / END, easing: 'ease-in' }, { transform: 'translateY(9px) rotate(1.2deg)', offset: REAR / END }];
     for (let i = 0; i < N; i++) { const t = RUN + i * BEAT, k = 1 - i * .28; kf.push({ transform: `translateY(${-17 * k}px) rotate(${-1.5 * k}deg)`, offset: (t - BEAT * .5) / END, easing: 'ease-in' }, { transform: `translateY(${8 * k}px) rotate(${1.3 * k}deg)`, offset: t / END, easing: 'ease-out' }); }
@@ -139,8 +142,8 @@ export const rideOn = {
     S.move(face, [{ transform: 'none' }, { transform: 'none', offset: .13 }, { transform: 'translateY(8px) scale(1.08, .86)', offset: SIT / END }, { transform: 'none', offset: .28 }, { transform: 'translate(-3px, -9px) rotate(-24deg)', offset: 620 / END }, { transform: 'translateY(4px) rotate(8deg)', offset: REAR / END }, { transform: 'translateY(-6px) rotate(-8deg)', offset: .58 }, { transform: 'translateY(3px) rotate(6deg)', offset: RUN / END }, { transform: 'translateY(-4px) rotate(-6deg)', offset: .74 }, { transform: 'translateY(2px) rotate(4deg)', offset: .84 }, { transform: 'none' }], { duration: END });
     const bar = seen(app, '.sm2-foot'), y0 = bar ? S.at(bar).t + 40 : S.h * .88;
     const hoof = (/** @type {number} */ x, /** @type {number} */ k) => { for (let i = 0; i < 24 * k; i++) S.crumb(x + rnd(-26, 26), y0 + rnd(-6, 8), rnd(-210, 40), rnd(-330, -60) * k, { ramp: i % 3 ? [[.5, '#a88a66'], [1, '#5a4636']] : RAMP.paper, fall: 1000, r: rnd(.8, 2.8) * k, len: .003, life: rnd(.35, .75) }); };
-    S.when(REAR, () => { hoof(S.w * .34, 1.2); hoof(S.w * .5, 1.2); shove(S, { x: S.w * .42, y: y0 }, { push: 15, far: 260 }); });
-    for (let i = 0; i < N; i++) S.when(RUN + i * BEAT, () => { const k = 1 - i * .25; hoof(S.w * (.36 + (i % 2) * .22), k); });
+    S.when(REAR, () => { hoof(X(.34), 1.2); hoof(X(.5), 1.2); shove(S, { x: X(.42), y: y0 }, { push: 15, far: 260 }); });
+    for (let i = 0; i < N; i++) S.when(RUN + i * BEAT, () => { const k = 1 - i * .25; hoof(X(.36 + (i % 2) * .22), k); });
     S.run((t) => t < END + 200);
   } }),
 };
@@ -150,12 +153,13 @@ export const rideOff = {
   when: (n) => flag(n, 'ride', false),
   post: ({ app }) => ({ go: () => {
     const S = stage(app), pane = /** @type {HTMLElement} */ (app.querySelector('.sheet-pane')), face = seen(app, '.sm2-face'), LAND = 560, END = 940, bar = seen(app, '.sm2-foot'), y0 = bar ? S.at(bar).t + 40 : S.h * .88;
+    const X = across(S, pane);
     pane.style.transformOrigin = '12% 100%'; S.back(() => { pane.style.transformOrigin = ''; });
     // перекинул ногу, съехал набок, спрыгнул, присел
     S.move(pane, [{ transform: 'none' }, { transform: 'translateY(-14px) rotate(1.4deg)', offset: 180 / END, easing: 'ease-in-out' }, { transform: 'translate(-8px, -14px) rotate(-3.2deg)', offset: 400 / END, easing: 'ease-in' }, { transform: 'translate(-3px, 12px) scale(1.01, .98)', offset: LAND / END, easing: 'ease-out' }, { transform: 'translateY(-4px)', offset: 720 / END }, { transform: 'none' }], { duration: END });
     // скакуну легче: приподнялся, встряхнулся
     S.move(face, [{ transform: 'none' }, { transform: 'none', offset: .5 }, { transform: 'translateY(-6px) scale(.97, 1.07)', offset: .6 }, { transform: 'rotate(-7deg)', offset: .7 }, { transform: 'rotate(6deg)', offset: .79 }, { transform: 'rotate(-3deg)', offset: .88 }, { transform: 'none' }], { duration: END + 160 });
-    S.when(LAND, () => { shove(S, { x: S.w * .3, y: y0 }, { push: 13, far: 240 }); for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1; S.crumb(S.w * .32 + s * rnd(0, 60), y0 + rnd(-4, 8), s * rnd(30, 260), rnd(-190, -30), { ramp: i % 3 ? [[.5, '#a88a66'], [1, '#5a4636']] : RAMP.paper, fall: 700, r: rnd(.7, 2.5), len: .003, life: rnd(.35, .7) }); } });
+    S.when(LAND, () => { shove(S, { x: X(.3), y: y0 }, { push: 13, far: 240 }); for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1; S.crumb(X(.32) + s * rnd(0, 60), y0 + rnd(-4, 8), s * rnd(30, 260), rnd(-190, -30), { ramp: i % 3 ? [[.5, '#a88a66'], [1, '#5a4636']] : RAMP.paper, fall: 700, r: rnd(.7, 2.5), len: .003, life: rnd(.35, .7) }); } });
     S.run((t) => t < END + 180);
   } }),
 };

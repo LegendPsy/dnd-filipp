@@ -20,7 +20,8 @@ import { makePost, moveOn } from '../store/post.js';
 import { stockOf as wholeOf, lossOf } from '../store/whole.js';
 import { makePartySync } from '../store/party-sync.js';
 import { makePartyPics } from '../store/party-pics.js';
-import { numTile } from './nums.js';
+import { addFact, factBox, numTile } from './nums.js';
+import { LANGS } from '../format/dict.js';
 import { partHead, stepHead } from './heads.js';
 import { stepNode, stepMark } from './steps.js';
 import { stepRow, textField } from './fields.js';
@@ -102,6 +103,9 @@ export function mountParty(app, ctx, link, lay) {
   panel.append(el('i', 'party-spine'), ovBody);
   /** Куда рисуем: шторка (стенд, ?right=party) или вкладка «Партия» внизу листа (Алексей 2026-12-13). */
   let body = ovBody;
+  /** Второе окно «Партии» (компьютер) и где оно пролистано. @type {HTMLElement | null} */
+  let side = null;
+  let sideTop = 0;
   /** Тающий край вкладки, как у остальных листов: проверить заново. @type {(() => void) | null} */
   let melt = null;
   let inTab = false;
@@ -172,7 +176,7 @@ export function mountParty(app, ctx, link, lay) {
     layer.hidden = true; ovBody.replaceChildren();
   };
   /** Рисовать в шторку (а не во вкладку). */
-  const toPanel = () => { body = ovBody; inTab = false; };
+  const toPanel = () => { body = ovBody; side = null; inTab = false; };
   const show = () => {
     toPanel();
     if (peeked) {
@@ -299,15 +303,24 @@ export function mountParty(app, ctx, link, lay) {
   /**
    * Вкладка «Партия» внизу листа: то же содержимое, что в шторке, на весь экран вкладки.
    * Открыли вкладку — партия подтягивается с сервера (eyes, его зовёт лист, когда нарисовал всё).
-   * @param {HTMLElement} pane
+   * @param {HTMLElement} pane @param {HTMLElement} [next] компьютер: второе окно, в нём общее (казна, запасы, языки, что менялось)
    */
-  function mountTab(pane) {
+  function mountTab(pane, next) {
     const box = el('div', 'party-body party-tab'), y = eyed ? tabTop : 0; // лист перерисован после дела на самой «Партии»: остаёмся там, где были
     pane.append(box);
     box.addEventListener('scroll', () => { if (box.isConnected) tabTop = box.scrollTop; }, { passive: true });
     body = box;
     inTab = true;
     melt = edgeMelt(box);
+    side = null;
+    if (next) {
+      const two = side = el('div', 'party-body party-tab party-side'), at = eyed ? sideTop : 0;
+      next.append(two);
+      two.addEventListener('scroll', () => { if (two.isConnected) sideTop = two.scrollTop; }, { passive: true });
+      const a = melt, b = edgeMelt(two);
+      melt = () => { a(); b(); };
+      queueMicrotask(() => { two.scrollTop = sideTop = at; });
+    }
     note = '';
     if (!eyed) { mates.reset(); mailTop = false; }
     if (told && Date.now() - told > TOLD_MS) { told = 0; post.seen(); }
@@ -480,6 +493,7 @@ export function mountParty(app, ctx, link, lay) {
     drawn = onScreen = looks();
     follow();
     body.replaceChildren();
+    side?.replaceChildren();
     const head = el('header', 'party-head');
     const t = el('div', 'party-t');
     t.append(el('h2', 'party-title', 'Партия'));
@@ -502,7 +516,10 @@ export function mountParty(app, ctx, link, lay) {
 
     if (party === undefined) return;
     if (alone() && !link.readonly) drawWay();
-    if (!party) return;
+    if (!party) {
+      if (side) { side.append(partHead('Общее партии')); say(side, 'Соберёте партию, и здесь будут общая казна, общие запасы и кто на каком языке говорит.'); }
+      return;
+    }
     // пока вещь в пути, её можно вернуть: это видно сразу, выше соратников
     const mailed = sent();
     mailTop = !!mailed && (mailed.way || mailTop);
@@ -511,6 +528,7 @@ export function mountParty(app, ctx, link, lay) {
     if (mailed && !mailTop) body.append(mailed.sec);
     drawMoney();
     drawStock();
+    if (side) drawLangs(side);
     drawLog();
   }
 
@@ -624,7 +642,7 @@ export function mountParty(app, ctx, link, lay) {
     const p = /** @type {import('../store/party.js').Party} */ (party);
     const sec = el('section', 'party-sec');
     sec.append(partHead('Общая казна'), pursePlate(p.money, 'Общая казна', () => moneySheet(), 'party-money'));
-    body.append(sec);
+    (side || body).append(sec);
   }
 
   function drawStock() {
@@ -635,7 +653,7 @@ export function mountParty(app, ctx, link, lay) {
     // вещь в запасах — та же плитка, что в сумке; по нажатию карточка с «Взять себе» и счётом
     if (p.stock.length) sec.append(things(p.stock.map((x) => ({ it: x, k: x.k, tap: () => stockSheet(x.k) }))));
     if (!link?.readonly) sec.append(addBtn('В запасы партии', () => addSheet(), 'party-add'));
-    body.append(sec);
+    (side || body).append(sec);
   }
 
   /**
@@ -656,17 +674,34 @@ export function mountParty(app, ctx, link, lay) {
     return box;
   }
 
+  /** Кто на каком языке говорит: свои языки и то, что открыли соратники («О герое» в «Что обо мне видит партия»). @param {HTMLElement} to */
+  function drawLangs(to) {
+    const all = /** @type {import('../store/party.js').Party} */ (party).members, mates = all.filter((m) => !m.me);
+    /** @type {Map<string, string[]>} */
+    const who = new Map();
+    const add = (/** @type {string} */ lang, /** @type {string} */ n) => who.set(lang, [...(who.get(lang) || []), n]);
+    for (const l of ctx.sheet.langs || []) add(/** @type {any} */ (LANGS)[l] || l, 'вы');
+    for (const m of mates) for (const l of m.card?.langs || []) add(l, m.card.n);
+    if (!who.size) return;
+    const sec = el('section', 'party-sec party-langs'), box = factBox();
+    for (const [lang, l] of [...who].sort((a, b) => b[1].length - a[1].length)) addFact(box, lang, l.join(', '));
+    sec.append(partHead('Языки партии'), box);
+    const hid = mates.filter((m) => !m.card?.langs?.length).map((m) => m.card?.n).filter(Boolean);
+    if (hid.length) sec.append(el('p', 'party-empty', `Языки не открыты: ${hid.join(', ')}.`));
+    to.append(sec);
+  }
+
   function drawLog() {
     const p = /** @type {import('../store/party.js').Party} */ (party);
     if (!p.log?.length) return;
     const sec = el('section', 'party-sec party-log');
     sec.append(partHead('Что менялось'));
-    for (const l of p.log.slice(0, 6)) {
+    for (const l of p.log.slice(0, side ? 14 : 6)) {
       const r = el('p', 'party-log-r');
       r.append(el('b', '', l.who + ':'), ` ${l.what} `, el('small', '', ago(l.at)));
       sec.append(r);
     }
-    body.append(sec);
+    (side || body).append(sec);
   }
 
   // ── шаги ──
