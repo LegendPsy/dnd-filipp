@@ -202,7 +202,7 @@ export function mountSheet(root, opts) {
     const touched = () => finger || performance.now() - lifted < 80;
     const typing = () => { var _a; return /^(INPUT|TEXTAREA)$/.test(app.isConnected ? ((_a = document.activeElement) === null || _a === void 0 ? void 0 : _a.tagName) || '' : ''); };
     const surgeWatch = () => {
-        var _a;
+        var _a, _b;
         if (!surgeOf)
             return;
         const w = surgeOf;
@@ -216,7 +216,7 @@ export function mountSheet(root, opts) {
         }
         surgeOf = null;
         if (surgeWay() === 'ask' || ((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge)) {
-            surgeOpen(ctx, true);
+            surgeOpen(ctx, !((_b = j.hero.state) === null || _b === void 0 ? void 0 : _b.surge));
             return;
         }
         rollWin().alone(() => ctx.play({ t: 'surge', how: 'd20', step: true }), () => { var _a, _b; draw(); if ((_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge) === null || _b === void 0 ? void 0 : _b.due)
@@ -434,7 +434,7 @@ export function mountSheet(root, opts) {
         drawer,
         setAdv(v) { adv = v; draw(); },
         play(cmd, onRedo) {
-            var _a, _b, _c;
+            var _a, _b, _c, _d, _e;
             const before = j;
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
@@ -478,7 +478,7 @@ export function mountSheet(root, opts) {
                 glass.take(j.hero, cmd.t === 'undo');
                 panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
                 pipsLive(app, cmd);
-                if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && surgeWay() !== 'self') {
+                if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && (surgeWay() !== 'self' || ((_d = (_c = j.hero.state) === null || _c === void 0 ? void 0 : _c.surge) === null || _d === void 0 ? void 0 : _d.auto))) {
                     const k = castKey(cmd);
                     surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length };
                     setTimeout(surgeWatch, 420);
@@ -493,7 +493,7 @@ export function mountSheet(root, opts) {
                     const moved = resultMoved(pending === null || pending === void 0 ? void 0 : pending.r, r);
                     if (moved && pending)
                         pending.r = moved;
-                    (_c = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _c === void 0 ? void 0 : _c.call(pending, moved || { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
+                    (_e = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _e === void 0 ? void 0 : _e.call(pending, moved || { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
                     const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);

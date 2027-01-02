@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/texts.js
-import { eachFeature } from '../format/check.js';
-import { featText } from '../../texts/ru/features/index.js';
+import { eachFeature, rowsOf } from '../format/check.js';
+import { featText, surgeTexts, surgeResults } from '../../texts/ru/features/index.js';
 import { conditionTexts, condGist } from '../../texts/ru/features/conditions.js';
 import { raceTexts, raceFeatText } from '../../texts/ru/races/index.js';
 import { backgroundTexts } from '../../texts/ru/backgrounds/index.js';
@@ -33,6 +33,8 @@ function ownTexts(b) {
             acts((_a = a.eff) === null || _a === void 0 ? void 0 : _a.acts);
         } };
         acts(f.acts);
+        for (const x of rowsOf(f.table))
+            put(`row:${x.id}`, x.text);
         if (['class', 'subclass', 'race', 'bg'].includes(owner.kind)) {
             put(`cf:${top}:${f.id}`, f.text);
             put(`f:${f.id}`, f.text);
@@ -81,6 +83,10 @@ function wordsWith(own) {
         rule: (id) => { const t = (ruleTips)[id], x = of(`rule:${id}`); return t && x ? { ...t, ...x, f: x.f || x.s } : t; },
         feature: (f) => ownFeature(f) || featureText(f),
         act: (a) => { var _a; return (own.size ? of(`act:${a.id}`) || (a.spell && of(`spell:${a.spell}`)) || (((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) && ({ spell: of(`spell:${a.src.id}`), item: of(`item:${a.src.id}`), feat: of(`feat:${a.src.id}`) })[(a.src.kind)]) : undefined) || actText(a); },
+        row: (id) => {
+            const x = (of(`row:${id}`)), t = (surgeTexts)[id];
+            return { f: (x === null || x === void 0 ? void 0 : x.f) || (t === null || t === void 0 ? void 0 : t.f) || '', r: ((x === null || x === void 0 ? void 0 : x.r) || surgeResults[id]) };
+        },
         actLine(a, note, acts) { return actLine(a, note, acts, this.act); },
         pick: (ch, o, from) => ((from === null || from === void 0 ? void 0 : from.langs) || (from === null || from === void 0 ? void 0 : from.skills) ? undefined : of(`ch:${ch}/${o.id}`) || (o.lvl !== undefined ? of(`spell:${o.id}`) : some(o.id))) || pickText(ch, o, from),
         any: (id) => some(id) || anyText(id),

@@ -10,7 +10,7 @@ export function rollMeaning(e, events) {
     return [meaning(e, events), e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
 }
 function meaning(e, events) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const after = events.slice(events.indexOf(e) + 1);
     const next = (t) => after.find((x) => x.t === t);
     switch (e.kind) {
@@ -60,11 +60,11 @@ function meaning(e, events) {
             return e.of === 'portent-roll' || e.of === 'portent' ? 'Запомнено: подставите вместо любого к20' : '';
         }
         case 'surge':
-            return e.total === 1 ? 'Единица: волна дикой магии' : 'Волны нет: она только на единице';
+            return e.total === ((_f = e.at) !== null && _f !== void 0 ? _f : 1) ? `${(_g = e.at) !== null && _g !== void 0 ? _g : 'Единица'}: волна дикой магии` : `Волны нет: она только на ${(_h = e.at) !== null && _h !== void 0 ? _h : 'единице'}`;
     }
     if (e.fail)
         return 'Провал сам, без броска';
-    if (((_f = e.tags) === null || _f === void 0 ? void 0 : _f.includes('loose')) && e.dc !== undefined)
+    if (((_j = e.tags) === null || _j === void 0 ? void 0 : _j.includes('loose')) && e.dc !== undefined)
         return e.ok ? `Сл ${e.dc}: успех, он выходит из-под контроля` : `Сл ${e.dc}: провал, он слушается вас`;
     if (e.dc !== undefined && e.ok !== undefined)
         return `Сл ${e.dc}: ${e.ok ? 'успех' : 'провал'}`;
