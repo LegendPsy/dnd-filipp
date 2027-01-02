@@ -78,7 +78,8 @@ for (const hero of ['', 'druid', 'wiz20', 'monk20', 'art20']) {
       const at = `${w}×${h}`;
       assert.deepEqual(r.bad, [], at);
       assert.ok(r.spread <= 1, `${at}: плитки одной ширины, разница ${r.spread}`);
-      assert.ok(r.min >= 130, `${at}: плитка не уже 130, а ${r.min}`);
+      // четыре окна одной ширины (Алексей 2027-01-02): на самом узком мониторе плитка уже телефонной
+      assert.ok(r.min >= (w >= 1240 ? 110 : 130), `${at}: плитка не уже предела, а ${r.min}`);
     }
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -187,7 +188,7 @@ test('компьютер: вещь мышью из сумки в руку, Ctrl+
   await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2, { steps: 6 });
   await page.mouse.up();
   await page.waitForFunction((x) => [...document.querySelectorAll('.sheet-pane [data-hand] .ft-card-nm')].map((e) => e.textContent).join('|') !== x, was);
-  assert.match(await inHands(), /палочка молний/);
+  assert.match(await inHands(), /палочка молний/i);
   await page.keyboard.press('Control+z');
   await page.waitForFunction((x) => [...document.querySelectorAll('.sheet-pane [data-hand] .ft-card-nm')].map((e) => e.textContent).join('|') === x, was);
   assert.deepEqual(errors, []);

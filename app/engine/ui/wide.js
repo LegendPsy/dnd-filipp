@@ -6,7 +6,10 @@
 //  ПЛАНШЕТ — КНИГА ИЗ ДВУХ СТРАНИЦ. Описание, вопрос и кубики ложатся на соседнюю страницу: нажал слева, открылось справа,
 //   и наоборот. Лист не закрывается, нажатая плитка обведена. Рядом лежат: «Бой» и броски, «Умения» и броски, «Персонаж» и
 //   «Отыгрыш», «Экипировка» и «Предметы». Стоя вкладки внизу, лёжа сбоку, под большим пальцем.
-//  КОМПЬЮТЕР — ОБЕ ШТОРКИ ВСЕГДА ПО БОКАМ (Алексей 2026-12-26: «всегда должны быть справа и слева. Все остальное меняется…
+//  КОМПЬЮТЕР — ЧЕТЫРЕ ОКНА ОДНОЙ ШИРИНЫ (Алексей 2027-01-02): броски | первое окно вкладки | второе окно вкладки | умения.
+//   «Бой» и открытое (desk-open.js), «Персонаж» и «Отыгрыш», «Экипировка» и «Предметы», существо и его числа с бросками,
+//   соратники и общее партии. Описание, вопрос и кубики ложатся в соседнее окно середины, как на планшете.
+//  ОБЕ ШТОРКИ ВСЕГДА ПО БОКАМ (Алексей 2026-12-26: «всегда должны быть справа и слева. Все остальное меняется…
 //   в центральной»). Герой и его броски (side.js) | середина | поиск и «Умения и магия» (magic2.js). Середина живёт как
 //   телефон: в ней вкладки, вопросы и кубики, описание встаёт у нажатой плитки (cards.js).
 //  «Бой» нигде не прокручивается (Алексей 2026-12-25: «чтобы вот эти поля всегда умещались… как в мобильной версии»): в
@@ -28,7 +31,8 @@ import { placesOf } from './tabs/gear.js';
 import { tryOn } from './tryon.js';
 import { apply } from '../core/apply.js';
 import { wide, wideOf, setWide } from './wide-mode.js';
-import { openUnder } from './desk-open.js';
+import { mountFightSide, mountHeroUnder } from './desk-open.js';
+import { mountBeingSide } from './tabs/summon2.js';
 import { closeTop } from './win-back.js';
 import { enterIsTabbed } from './tabbed.js';
 
@@ -36,10 +40,6 @@ import { enterIsTabbed } from './tabbed.js';
 const BOTH = { char: 'Герой', bag: 'Вещи' };
 /** Что лежит рядом с открытой вкладкой. @type {Record<string, string>} */
 const NEXT = { char: 'talk', bag: 'bag' };
-/** На мониторе такой ширины «Персонаж» и «Отыгрыш» лежат двумя страницами, а броски видны и на «Вещах». */
-const ROOMY = 1720;
-/** С такой ширины середина «Героя» делится на два столбца. */
-const DUO = 1340;
 const HANDS = ['main', 'off', 'both', 'shield'];
 
 const fold = (/** @type {string} */ t) => t.toLowerCase().replace(/ё/g, 'е').replace(/\u00ad/g, '');
@@ -67,10 +67,13 @@ export function mountWide(app, ctx, o) {
   /** Окно броска на экране. */
   const rolling = () => !!app.querySelector(':scope > .r2-layer:not([hidden])');
   app.addEventListener('pointerdown', (e) => {
-    if (wide() !== 'port' && wide() !== 'land') return;
+    if (!wide()) return;
     const t = /** @type {Element} */ (e.target);
     if (t.closest('.drawer-layer, .lv-layer, .r2-layer, .app-notice, .side-float, .tabbar, .card-hint') || rolling()) return;
-    setHand(e.clientX > pane.getBoundingClientRect().right + 4 ? 'l' : 'r');
+    const x = e.clientX, r = pane.getBoundingClientRect();
+    // компьютер: из первого окна вкладки — во второе и наоборот, из шторки — в окно рядом с ней
+    if (wide() === 'desk') { if (!t.closest('.w-find')) setHand(x < r.left || (x > r.right + 4 && x < right.getBoundingClientRect().left) ? 'l' : 'r'); return; }
+    setHand(x > r.right + 4 ? 'l' : 'r');
   }, true);
 
   // ——— поиск умения (компьютер) ———
@@ -124,7 +127,7 @@ export function mountWide(app, ctx, o) {
     // на телефоне этих страниц в листе нет совсем
     if (!hero.isConnected) pane.after(p2, hero, right);
     app.dataset.wide = M;
-    if (!app.dataset.hand || M === 'desk') setHand('r');
+    if (!app.dataset.hand) setHand('r');
     for (const [id, n] of Object.entries(BOTH)) {
       const b = tabBtns[id];
       const lbl = /** @type {HTMLElement} */ (b.querySelector('.tab-n'));
@@ -132,16 +135,13 @@ export function mountWide(app, ctx, o) {
       delete lbl.dataset.alt;
       b.setAttribute('aria-label', n);
     }
-    const roomy = M === 'desk' && app.clientWidth >= ROOMY;
-    // «Персонаж» с «Отыгрышем» на обычном мониторе лежат одной страницей, на «Вещах» место бросков у второй страницы
     // вещи слились с телом облика: сумки нет, об этом уже сказано на первой странице
     const melted = t.id === 'bag' && ctx.sheet.form && !ctx.sheet.shows.gear && !ctx.sheet.shows.worn;
-    const other = NEXT[t.id] && !melted && !(t.id === 'char' && M === 'desk') ? NEXT[t.id] : '';
+    const other = melted ? '' : NEXT[t.id] || (M === 'desk' ? t.id : '');
     // на компьютере обе шторки стоят по бокам на любой вкладке
     const rolls = M === 'desk' || !other;
     app.dataset.rolls = rolls ? '1' : '0';
-    // в обычном окне экипировка и сумка делят середину по высоте
-    app.dataset.two = !other ? '0' : M === 'desk' && !roomy ? 'v' : '1';
+    app.dataset.two = other ? '1' : '0';
     p2.replaceChildren();
     hero.replaceChildren();
     p2.hidden = !other;
@@ -158,17 +158,14 @@ export function mountWide(app, ctx, o) {
     }
     ctx.ui.onHero = null;
     if (t.id === 'bag') page(pane, by('gear'), !apart);
-    else page(pane, t, !apart || !!t.head);
-    // компьютер: «Персонаж» и «Отыгрыш» одной страницей в два столбца, под числами запасы и состояния (desk-open.js)
-    app.dataset.duo = t.id === 'char' && M === 'desk' && app.clientWidth >= DUO ? '1' : '0';
-    if (t.id === 'char' && !other) {
-      by('talk').mount(pane, ctx);
-      if (app.dataset.duo === '1') openUnder(ctx, pane);
-    }
+    else if (t.id === 'party' && other) { p2.dataset.tab = 'party'; ctx.partyTab(pane, p2); } else page(pane, t, !apart || !!t.head);
     // вещь лежит в одном месте: что на герое, в сумке рядом не повторяется
     if (t.id === 'bag') ctx.ui.onHero = new Set([.../** @type {NodeListOf<HTMLElement>} */ (pane.querySelectorAll('.ft-card[data-uid]'))].map((n) => n.dataset.uid));
-    if (other) page(p2, by(other), false);
-    halve();
+    p2.dataset.tab = other;
+    if (t.id === 'char' && M === 'desk') mountHeroUnder(pane, ctx);
+    if (NEXT[t.id]) { if (other) page(p2, by(other), false); }
+    else if (other === 'fight') mountFightSide(p2, ctx, pane);
+    else if (other === 'summon') mountBeingSide(p2, ctx, pane);
     side.dock(rolls);
     right.hidden = M !== 'desk';
     if (M !== 'desk') return;
@@ -176,38 +173,12 @@ export function mountWide(app, ctx, o) {
     if (look.inp.value) search();
   }
 
-  /**
-   * «Вещи» в обычном окне: экипировка сверху, сумка снизу, поровну. Окно невысокое, и чего-то одного больше (ШЭ-9): место
-   * берётся у того, у кого оно пустует, а сумке остаётся хотя бы столько, чтобы были видны все её закладки.
-   */
-  function halve() {
-    app.style.removeProperty('--split');
-    if (app.dataset.two !== 'v') return;
-    const up = /** @type {HTMLElement | null} */ (pane.querySelector('.g2-body')), low = /** @type {HTMLElement | null} */ (p2.querySelector('.b2-list'));
-    if (!up || !low) return;
-    /** Высота страницы, если показать её список целиком. @param {HTMLElement} box @param {HTMLElement} list */
-    const whole = (box, list) => { const last = /** @type {HTMLElement | null} */ (list.lastElementChild?.matches('.melt-sign') ? list.lastElementChild.previousElementSibling : list.lastElementChild); return box.offsetHeight - list.clientHeight + (last ? last.offsetTop - (last.offsetParent === list ? 0 : list.offsetTop) + last.offsetHeight + 14 : 0); };
-    const all = app.clientHeight, half = all / 2, g = 8;
-    const top = whole(pane, up), bot = whole(p2, low), mine = half - g * 1.5;
-    let cut = half;
-    if (top > mine && bot < mine) cut = Math.min(all - g * 1.5 - bot, top + g * 1.5);
-    else if (bot > mine && top < mine) cut = Math.max(top + g * 1.5, all - g * 1.5 - bot);
-    const tabs = /** @type {HTMLElement[]} */ ([...p2.querySelectorAll('.side-tabs > .side-t')]);
-    if (tabs.length) {
-      const nav = /** @type {HTMLElement} */ (tabs[0].parentElement), leaf = /** @type {HTMLElement} */ (nav.parentElement);
-      const least = leaf.getBoundingClientRect().top - p2.getBoundingClientRect().top + 17 + 20 + tabs.length * 44 + 10;
-      cut = Math.min(cut, all - g * 1.5 - least);
-    }
-    if (Math.abs(cut - half) > 1) app.style.setProperty('--split', `${Math.round(cut)}px`);
-  }
-
   /** Лист снова телефонный: убрать страницы. */
   function off() {
     if (!app.dataset.wide) return;
-    for (const k of ['wide', 'hand', 'rolls', 'two', 'duo']) delete app.dataset[k];
+    for (const k of ['wide', 'hand', 'rolls', 'two']) delete app.dataset[k];
     for (const n of [hero, p2, right]) { if (n !== right) n.replaceChildren(); n.hidden = true; n.remove(); }
     ctx.ui.onHero = null;
-    app.style.removeProperty('--split');
     side.dock(false);
     // подписи вкладок вернутся сами: лицо кнопки рисуется заново
     for (const id of Object.keys(BOTH)) delete tabBtns[id].dataset.face;

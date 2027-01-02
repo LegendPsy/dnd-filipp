@@ -1,5 +1,5 @@
-// ОТКРЫТОЕ В СЕРЕДИНЕ (Алексей 2027-01-02, только компьютер: «центральное поле между шторками ужасно огромное… пусть вмещает
-// всякие разные штуки»). То, что на телефоне живёт за кнопкой, здесь лежит на листе: «Запасы», «Общие действия», «Состояния».
+// ВТОРОЕ ОКНО СЕРЕДИНЫ (Алексей 2027-01-02, только компьютер: «из одного широкого окна по центру сделать 2 поуже… у нас на
+// экране не 3, а 4 окна»; на «Бое» в нём «основные действия, запасы, состояние и тому подобное»). То, что на телефоне живёт за кнопкой, здесь лежит на листе: «Запасы», «Общие действия», «Состояния».
 //
 // ЗАКОН: блок открыт — его кнопки на экране нет (одно дело не показываем двумя кнопками). Не вошёл по высоте — он снова
 // за своей кнопкой, на прежнем месте. Первыми стоят запасы, последними состояния: последний и уходит первым.
@@ -93,18 +93,38 @@ export function openBlocks(ctx, ids) {
   };
 }
 
-/** «Герой» на компьютере: под числами запасы и состояния, пока столбец не начал листаться. @param {any} ctx @param {HTMLElement} pane */
-export function openUnder(ctx, pane) {
-  const top = /** @type {HTMLElement} */ (pane.querySelector('.p2:not(.rl) > .p2-top')), row = /** @type {HTMLElement} */ (pane.querySelector('.p2-now > .foot-row'));
-  const open = openBlocks(ctx, ['stocks', 'conds']);
-  top.append(open.box);
-  open.foot(row);
+/** Открыть столько блоков, сколько входит; окно сменило размер — пересчитать. @param {ReturnType<typeof openBlocks>} open @param {() => boolean} fits */
+function fitOpen(open, fits) {
   const fit = () => {
-    if (!top.isConnected) { removeEventListener('resize', fit); return; }
-    for (let k = open.all; k >= 0; k--) { open.show(k); if (!k || top.scrollHeight <= top.clientHeight + 1) return; }
+    if (!open.box.isConnected) { removeEventListener('resize', fit); return; }
+    for (let k = open.all; k >= 0; k--) { open.show(k); if (!k || fits()) return; }
   };
   fit();
   requestAnimationFrame(fit);
   document.fonts?.ready.then(() => requestAnimationFrame(fit));
   addEventListener('resize', fit);
+}
+
+/**
+ * Второе окно «Боя»: запасы, общие действия, состояния. Не вошло по высоте — последний блок снова за своей кнопкой, и
+ * «Бой» по-прежнему нигде не листается.
+ * @param {HTMLElement} pane куда @param {any} ctx @param {HTMLElement} fight первое окно: в нём кнопки открытого
+ */
+export function mountFightSide(pane, ctx, fight) {
+  const open = openBlocks(ctx, ['stocks', 'basics', 'conds']);
+  pane.append(open.box);
+  open.hide('basics', fight.querySelector('.ft-top3 > .ft-basic'));
+  const row = /** @type {HTMLElement | null} */ (fight.querySelector('.foot-row.is-hero'));
+  if (row) open.foot(row);
+  fitOpen(open, () => open.box.offsetHeight <= pane.clientHeight - 20);
+}
+
+/** «Персонаж»: под числами запасы и состояния, пока столбец не начал листаться. @param {HTMLElement} pane @param {any} ctx */
+export function mountHeroUnder(pane, ctx) {
+  const top = /** @type {HTMLElement | null} */ (pane.querySelector('.p2-top')), row = /** @type {HTMLElement | null} */ (pane.querySelector('.p2-now > .foot-row'));
+  if (!top || !row) return;
+  const open = openBlocks(ctx, ['stocks', 'conds']);
+  top.append(open.box);
+  open.foot(row);
+  fitOpen(open, () => top.scrollHeight <= top.clientHeight + 1);
 }
