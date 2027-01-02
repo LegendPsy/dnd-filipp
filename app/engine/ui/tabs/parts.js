@@ -325,9 +325,9 @@ export function armedRolls(ctx) {
 /**
  * Выбрать режим броска. Своё «преимущество на следующий бросок» включено, а выбран другой режим — передумал:
  * снять его (использование возвращается).
- * @param {any} ctx @param {number} v
+ * @param {any} ctx @param {number} v @param {'side'} [from] выбрано в левой шторке, а не в карточке
  */
-export function setMode(ctx, v) {
+export function setMode(ctx, v, from) {
   const armed = armedRolls(ctx);
   const auto = armed.reduce((s, a) => (a.adv && !s ? a.adv : s), 0);
   if (auto > 0 && v < 1) {
@@ -335,7 +335,7 @@ export function setMode(ctx, v) {
     for (const a of armed.filter((x) => x.own && x.adv > 0)) did = !ctx.stay('сменили режим, бросок впереди', () => ctx.play({ t: 'act.end', id: a.id })).no || did;
     if (did) ctx.redraw();
   }
-  ctx.setAdv(v);
+  ctx.setAdv(v, from);
 }
 
 /** @type {WeakMap<Element, () => HTMLElement>} как нарисовать этот ряд режима заново */
@@ -356,7 +356,8 @@ export function modeRefresh(root) {
 
 /**
  * Режим броска героя (один на весь лист: левая шторка и окна): «Помеха | Преимущество» (kit.js advSwitch), не горит ни
- * одна — бросок обычный. Выбор рукой — на один бросок: после броска режим сам гаснет (sheet.js, ctx.play).
+ * одна — бросок обычный. Выбор рукой — на один бросок
+ * этого окна: после броска режим сам гаснет, закрыли окно, не бросив, — тоже (sheet.js, advNow).
  * Преимущество или помеху от состояния, заклинания или включённого умения считает ядро: они держатся, пока действует
  * причина. Включено умение «на следующий бросок» (Поток хаоса) — «Преимущество» горит само, под словом — чьё оно;
  * второе нажатие или другая половина снимает умение, использование возвращается.
@@ -378,7 +379,7 @@ export function modeRow(ctx, redo, o = {}) {
       if (a?.ref) descSheet(ctx, a.ref);
       return;
     }
-    setMode(ctx, v);
+    setMode(ctx, v, o.compact ? 'side' : undefined);
     redo();
   }));
   MODE_MAKE.set(wrap, () => modeRow(ctx, redo, o));
