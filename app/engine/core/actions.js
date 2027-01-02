@@ -1707,7 +1707,7 @@ export function cast(c, cmd) {
   if (!c.viaAct && entry?.self) { opts.self = true; delete opts.allies; }
   if (!c.viaAct && entry?.way) opts.way = entry.way;
   const surge = via === 'surge';
-  const owner = { cls: entry?.cls, ab: entry && !entry.cls ? entry.ab : undefined };
+  const owner = spellOwner(entry);
   // заклинание знают два класса: чьим наложено, помнят лучи, сам бросок (урон бросят потом, после «Попал») и ответ экрану
   const whose = entry?.cls && ownersOf(sh, rec.id).length > 1 ? entry.cls : undefined;
 
@@ -2044,7 +2044,7 @@ export function cast(c, cmd) {
   if (formSelf) spellFormEnter(c, rec, opts.creature);
 
   // призванные: уходят вместе с заклинанием (концентрация, длительность)
-  if (sumPlan) summonCast(c, rec.summon, sumPlan, rec.id, owner, { slot }, { slot: slot || undefined, cls: entry?.cls });
+  if (sumPlan) summonCast(c, rec.summon, sumPlan, rec.id, owner, { slot }, { slot: slot || undefined, ...spellOwner(entry) });
 
   // броски
   const rep = rec.rep !== undefined ? c.num(rec.rep, owner, { slot }) : 1;
@@ -2755,6 +2755,12 @@ export function twoBy(sh, rec, cls, slot, cap = typeof rec.tgt?.n === 'number' ?
   return sh.changes.get('spell.two', ctx, sh.hpOk)[0];
 }
 
+/**
+ * Чьими числами считать наложенное: класса или самой черты. Заклинание черты взято на уровне какого-то класса (entry.cls), но
+ * характеристику для него назвала черта (entry.lent): «Лечение ран» волшебника из «Посвящённого в магию» лечит Мудростью.
+ * @param {any} entry запись sheet.spells @returns {{cls?: string, ab?: string}}
+ */
+export const spellOwner = (entry) => ({ cls: entry?.cls, ...(entry?.ab && (entry.lent || !entry.cls) ? { ab: entry.ab } : {}) });
 /** Заклинание для слов «бросок» (cls:, lvl:, school:). @param {any} rec @param {any} entry @param {number} slot @returns {import('./mods.js').RollCtx} */
 const spellCtx = (rec, entry, slot) => ({ spell: true, spellId: rec.id, cls: entry?.cls, lvl: rec.lvl ? slot : 0, school: rec.school });
 
@@ -2917,7 +2923,7 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
   // выпавшее не больше числа бросают ещё раз (Пламя Флегетоса: единицы урона огнём)
   const again = sh.changes.get('dmg.reroll', ctx, sh.hpOk).map((/** @type {any} */ e) => sh.valueOf(e));
   const reroll = again.length ? Math.max(...again) : undefined;
-  const owner = { cls: entry?.cls, ab: entry && !entry.cls ? entry.ab : undefined };
+  const owner = spellOwner(entry);
   // на крите своя формула вместо двойных костей (Клинок разрушения: 12к12, Выверенная стрела: 5к4)
   const e = c.dice(crit && d.crit ? d.crit : hurt ? d.hurt : d.d, { kind: 'dmg', of: rec.id, tags: t ? [t] : undefined, owner, more: { slot }, crit: crit && !d.crit && !d.apart, plus, min: mins.length ? Math.max(...mins) : undefined, reroll, max: max || undefined });
   // лишние кости урона (тред Б4: Усиленная связь — +1к8 к одному броску огнём): к первой части первого луча, отдельным броском
@@ -2962,7 +2968,7 @@ function leapDice(c, rec, e, entry, slot) {
   const nth = [...(c.h.log || [])].reverse().find((/** @type {any} */ x) => x.kind === 'attack' && x.of === rec.id)?.ray || 1;
   delete c.out.leap;
   if (c.st?.rays?.spell === rec.id) delete c.st.rays;
-  const max = c.num(d.leap.max, entry ? { cls: entry.cls, ab: entry.cls ? undefined : entry.ab } : undefined, { slot }) || 0;
+  const max = c.num(d.leap.max, entry ? spellOwner(entry) : undefined, { slot }) || 0;
   if (nth <= max && new Set(vals).size < vals.length) leapOn(c, rec, entry, slot, nth);
 }
 
@@ -2975,7 +2981,7 @@ function leapDice(c, rec, e, entry, slot) {
 function moreDice(c, rec, e, vals, was, o = {}) {
   const m = rec.dmg.find((/** @type {any} */ x) => x.more)?.more;
   const d = e.dice[0]?.d;
-  const owner = o.entry ? { cls: o.entry.cls, ab: o.entry.cls ? undefined : o.entry.ab } : undefined;
+  const owner = o.entry ? spellOwner(o.entry) : undefined;
   let left = Math.max(0, c.num(m.max, owner) || 0) - was.length;
   let due = vals.filter((v) => v === m.on).length;
   const out = [];

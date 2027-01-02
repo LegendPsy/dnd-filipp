@@ -101,6 +101,20 @@ test('Посвящённый в магию: ячейками — только е
   assert.equal(sp(hero('magic-initiate', o('bard'))).slots, undefined);
 });
 
+test('Посвящённый в магию: заклинание считают по характеристике выбранного списка, на каком бы уровне черту ни взяли', () => {
+  const picks = { 'magic-initiate-class': 'magic-initiate-cleric', 'magic-initiate-cleric-spell': 'cure-wounds', 'magic-initiate-cleric-cantrips': ['light', 'guidance'] };
+  for (const cls of ['wizard', 'fighter']) for (const at of ['level', 'gift']) {
+    const h = hero('magic-initiate', { cls, picks });
+    h.build.base = { str: 16, dex: 14, con: 14, int: 16, wis: 8, cha: 10 };
+    if (at === 'level') { h.build.gain = []; h.build.lv[3].picks = { asi: { feat: 'magic-initiate' }, ...picks }; }
+    h.state.hp.cur = 3;
+    const sh = derive(h, rules), me = sh.spells.find((/** @type {any} */ s) => s.id === 'cure-wounds');
+    assert.deepEqual([me?.ab, me?.atk], ['wis', sh.pb + sh.mod.wis], `${cls}, ${at}`);
+    const r = run(h, [{ t: 'cast', spell: 'cure-wounds', via: 'res', opts: { self: true } }], [5]);
+    assert.equal(r.hero.state.hp.cur, 3 + 5 + sh.mod.wis, `${cls}, ${at}: лечит Мудростью, а не характеристикой класса`);
+  }
+});
+
 test('Мастер древкового оружия: удар другим концом — к4 дробящего с бонусами самого оружия', () => {
   const h = hero('polearm-master', { items: [['glaive', 'both']] });
   const g = row(h, 'glaive');

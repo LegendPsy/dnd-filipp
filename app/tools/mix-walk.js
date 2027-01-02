@@ -7,6 +7,7 @@
 //   node tools/mix-walk.js --random 50 --seed 7     сколько случайных столов и от какого числа их считать
 //   node tools/mix-walk.js --only feat:lucky=2024,book:tce=no [--sub wild-magic]   один стол, все подклассы (или один): разобрать находку
 //        «всё из 2024» — --only all; прежнее согласие на Ташу — --opt tce
+//   node tools/mix-walk.js --feats [id,id]           каждую черту 2024 года берёт герой, которому она подходит: игра, смена правил
 //   node tools/mix-walk.js --part 2/4      четверть работы (без этого ключа работа сама делится по ядрам процессора)
 //
 // Что проверяется на каждом столе:
@@ -259,7 +260,7 @@ function answer(q, d, want, ctx) {
   if (q.kind === 'asi') {
     const feats = (q.feats || []).filter((/** @type {Any} */ o) => o.ok), mine = feats.find((/** @type {Any} */ o) => want.has(o.id) && !ctx.got.has(o.id));
     const f = mine || (d.next() < 0.4 && d.one(feats));
-    if (f) { ctx.got.add(f.id); return f.id; }
+    if (f) { ctx.got.add(f.id); return { feat: f.id }; }
     const two = ok.find((/** @type {Any} */ o) => o.v + 2 <= (q.cap?.[o.id] || 20));
     return ok.length ? { ab: two ? { [two.id]: 2 } : TWO(ok, 2) } : undefined;
   }
@@ -280,7 +281,7 @@ function answer(q, d, want, ctx) {
  */
 export function grow(house, sub, at, log, each, top = 20, salt = '') {
   const R = T.of({ edition: '2014', house }), L = tableLeveler(R), K = creator(R, { quick: advice });
-  const d = dice(hash(`${sub.id}|${J(house.mix)}|${salt}`)), want = new Set(Object.keys(house.mix || {}).filter((k) => YEARS.includes(house.mix[k])).map((k) => k.slice(k.indexOf(':') + 1)));
+  const d = dice(hash(`${sub.id}|${J(house.mix)}|${salt}`)), want = new Set(Object.keys(house.mix || {}).filter((k) => YEARS.includes(house.mix[k]) || (FRESH.has(k) && house.mix[k] === 'yes')).map((k) => k.slice(k.indexOf(':') + 1)));
   const ctx = { ...sub, sub: sub.id, got: new Set(), lvls: {} }, tag = `${sub.cls}/${sub.id}`;
   const bad = (/** @type {number} */ l) => (/** @type {string} */ s) => log.add(s, at, `${tag}@${l}`);
   let dr = K.start({ house });
@@ -585,6 +586,46 @@ export function mixWalk(o = {}) {
   return log;
 }
 
+/** Кому дают черту: первый, кто смог её взять. */
+const TAKERS = ['champion', 'school-of-evocation', 'war-domain', 'lore', 'fiend'].map((id) => SUBS.find((s) => s.id === id)).filter((s) => s !== undefined);
+/**
+ * Каждую черту 2024 года берёт герой, которому она подходит: играет ею, тратит запасы и меняет правила туда и обратно.
+ * Простой обход черт не называет: их сотни, и случайный герой почти любую пропустит.
+ * @param {{ids?: string[], part?: [number, number], tell?: (s: string) => void}} [o] @returns {Log}
+ */
+export function featWalk(o = {}) {
+  const log = new Log(), [nth, of] = o.part || [1, 1];
+  const all = TOPICS.filter((k) => k.startsWith('feat:') && (!o.ids?.length || o.ids.includes(k.slice(5))));
+  all.forEach((k, i) => {
+    if (i % of !== nth - 1) return;
+    const id = k.slice(5), rec = T.of({ edition: '2024' }).feats.get(id), pre = rec?.pre || {};
+    const need = (pre.has || []).filter((/** @type {string} */ x) => x !== id).slice(0, 1).map((/** @type {string} */ x) => `feat:${x}`).filter((/** @type {string} */ x) => TOPICS.includes(x));
+    const t = { n: `${rec?.n || id} из 2024`, list: [...need, k].map((x) => ({ k: x, v: '2024' })) }, house = houseOf(t), tops = (pre.lvl || 1) > 11 ? [20] : need.length ? [11] : [5, 11];
+    log.n.tables++;
+    // за первую возможность могли взять связанную черту («Знаток лёгких доспехов»): тогда эту берут на следующем уровне роста
+    for (const [s, lvl] of tops.flatMap((l) => TAKERS.map((x) => /** @type {const} */ ([x, l])))) {
+      /** @type {Any} */
+      let h;
+      const own = new Log();
+      try { grow(house, s, t.n, own, (x, l) => { if (l === lvl) h = x; }, lvl); } catch (e) { log.add(`робот остановился: ${/** @type {Error} */ (e).stack?.split('\n').slice(0, 2).join(' ')}`, t.n, s.id); }
+      if (!h || !J(h.build).includes(`"${id}"`)) continue;
+      const say = (/** @type {string} */ w) => log.add(w, t.n, `${s.cls}/${s.id}@${lvl}`);
+      for (const f of own.found.values()) say(f.what);
+      log.n.heroes++;
+      const d = dice(hash(id)), old = { opt: house.opt }, next = houseOf({ n: '', list: all24 });
+      for (const e of sound(h)) say(short(`новый герой: ${e}`));
+      for (const to of [old, next]) swap(h, to, d, say, log, true);
+      const tired = drained(fight(h, d, say, log, { each: true, chain: 8 }), d, say);
+      for (const to of [old, next]) swap(tired, to, d, say, log, false);
+      rest(tired, d, say);
+      o.tell?.(`${k}: ${s.id}@${lvl}, находок ${log.found.size}`);
+      return;
+    }
+    log.add('черту никто не смог взять', t.n, k);
+  });
+  return log;
+}
+
 /** Итог словами. @param {Log} log */
 export const report = (log) => [
   `Столов ${log.n.tables}, героев ${log.n.heroes}, дел ${log.n.acts}, смен правил ${log.n.swaps} (отказов ${log.n.refused}).`,
@@ -623,12 +664,14 @@ if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).
   const only = val('--only'), part = val('--part')?.split('/').map(Number), json = args.includes('--json');
   /** @type {Log} */
   let log;
-  if (part || only !== undefined) {
+  const say = args.includes('--say') ? (/** @type {string} */ s) => console.error(s) : undefined, feats = args.includes('--feats'), ids = val('--feats')?.replace(/^--.*/, '').split(',').filter(Boolean);
+  if (feats && (part || ids?.length)) log = featWalk({ ids, tell: say, ...(part ? { part: /** @type {[number, number]} */ ([part[0], part[1]]) } : {}) });
+  else if (part || only !== undefined) {
     log = mixWalk({
       quick: args.includes('--quick'), random: val('--random') === undefined ? undefined : Number(val('--random')), seed: Number(val('--seed') || 1), sub: val('--sub'),
       ...(part ? { part: /** @type {[number, number]} */ ([part[0], part[1]]) } : {}),
       ...(only !== undefined ? { only: { n: `стол ${only}`, opt: val('--opt') ? Object.fromEntries(String(val('--opt')).split(',').map((x) => [x, true])) : undefined, list: only === 'all' ? all24 : only.split(',').filter(Boolean).map((x) => { const i = x.lastIndexOf('='); return { k: x.slice(0, i), v: x.slice(i + 1) }; }) } } : {}),
-      tell: args.includes('--say') ? (s) => console.error(s) : undefined,
+      tell: say,
     });
   } else log = await spread(args);
   process.exitCode = log.found.size ? 1 : 0;

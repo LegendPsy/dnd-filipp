@@ -77,7 +77,7 @@ export function substOf(c, s) {
 
 /** Хозяин формул призванного: круг ячейки, класс заклинателя (Сл и атака заклинаний). @param {any} s */
 function ownerOf(s) {
-  return { kind: 'creature', id: s.id, cls: s.cls, slot: s.slot };
+  return { kind: 'creature', id: s.id, cls: s.cls, ...(s.ab ? { ab: s.ab } : {}), slot: s.slot };
 }
 
 /**
@@ -307,7 +307,7 @@ export function summonPlan(c, sum, opts, owner, more, via) {
  * Бросок призыва после оплаты (Призыв низших демонов): к6 по таблице — сколько существ и какого ПО. Выпавшее ждёт
  * в state.sumRoll[via], пока игрок не выберет существо командой summon.add; c.out.ask — готовый вопрос для экрана.
  * @param {Ctx} c @param {any} sum @param {string} via @param {any} owner @param {Record<string, number>} more
- * @param {{slot?:number, cls?:string}} meta
+ * @param {{slot?:number, cls?:string, ab?:string}} meta
  */
 export function summonRoll(c, sum, via, owner, more, meta) {
   const e = c.dice(String(sum.roll), { kind: 'summon', of: via });
@@ -333,7 +333,7 @@ export function summonRoll(c, sum, via, owner, more, meta) {
  * @param {Ctx} c
  * fresh — прежние призванные тем же заклинанием или умением уходят (второй стальной защитник, новый фамильяр).
  * group — одновременно один из группы: прежний уходит (скакун и высший скакун).
- * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, hp?:number, opts?:any, fresh?:boolean, max?:number,
+ * @param {{creature:string, n?:number, via:string, slot?:number, cls?:string, ab?:string, pick?:Record<string,string>, turn?:string, order?:string, thp?:number, hp?:number, opts?:any, fresh?:boolean, max?:number,
  *   kind?:string, group?:string, as?:string, pb?:boolean, hpMin?:any, atks?:any, add?:any, hitAdd?:any, ctrl?:string}} o
  */
 export function putSummons(c, o) {
@@ -352,6 +352,8 @@ export function putSummons(c, o) {
   const proto = { id: x.id, via: o.via };
   if (o.slot) proto.slot = o.slot;
   if (o.cls) proto.cls = o.cls;
+  // заклинание черты: класса у него нет, а характеристика своя (Воинственный фамильяр)
+  else if (o.ab) proto.ab = o.ab;
   if (o.pick) proto.pick = o.pick;
   const turn = o.turn ?? TURN_DEFAULT;
   const order = o.order ?? ORDER_DEFAULT;
@@ -432,7 +434,7 @@ function summonHp(c, x, via, as) {
  * Призыв заклинанием или умением после оплаты: бросок призыва (низшие демоны), продление власти (Восставший труп)
  * или новые призванные. keep — прежние остаются (поднятая нежить копится); ctrl — срок власти, потом он сам по себе.
  * @param {Ctx} c @param {any} sum @param {any} plan итог summonPlan @param {string} via @param {any} owner @param {Record<string, any>} more
- * @param {{slot?:number, cls?:string}} meta
+ * @param {{slot?:number, cls?:string, ab?:string}} meta
  */
 export function summonCast(c, sum, plan, via, owner, more, meta) {
   if (plan.roll) {
@@ -451,7 +453,7 @@ export function summonCast(c, sum, plan, via, owner, more, meta) {
     return;
   }
   putSummons(c, {
-    ...plan, ...summonMeta(sum), via, slot: meta.slot, cls: meta.cls, turn: sum.turn, order: sum.order, fresh: !sum.keep, max: sum.max !== undefined ? c.num(sum.max, owner, more) : undefined,
+    ...plan, ...summonMeta(sum), via, slot: meta.slot, cls: meta.cls, ab: meta.ab, turn: sum.turn, order: sum.order, fresh: !sum.keep, max: sum.max !== undefined ? c.num(sum.max, owner, more) : undefined,
     thp: sum.thp !== undefined ? c.num(sum.thp, owner, more) : undefined,
     hp: sum.hp !== undefined ? c.num(sum.hp, owner, more) : undefined,
     ctrl: sum.ctrl !== undefined ? ctrlFor(sum.ctrl, slot) : undefined,

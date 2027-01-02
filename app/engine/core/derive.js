@@ -562,6 +562,11 @@ export function derive(hero, rulesIn, opt = {}) {
       case 'speed': return speedNow[m[2]] ?? 0;
       case 'x': return xv[m[2]] ?? 0;
       case 'spell': {
+        // заклинание черты или расы — по характеристике, которую назвали вместе с ним
+        if (ow.ab) {
+          const m2 = mod[ow.ab];
+          return m[2] === 'dc' ? 8 + pb + m2 + sum('spell.dc') : m[2] === 'atk' ? pb + m2 + sum('spell.atk') : m[2] === 'mod' ? m2 : undefined;
+        }
         // ничьё (вещь, черта) — по лучшей из своих заклинательных характеристик
         const c = (ow.cls && casting[ow.cls]) || bestCast(Object.values(casting));
         if (!c) return undefined;
@@ -1184,6 +1189,14 @@ export function derive(hero, rulesIn, opt = {}) {
   const body = castBody(body0, rules, (k) => bag.get(k, undefined, hpOk).some((e) => e.src.kind !== 'cond' && e.src.kind !== 'armor'), { free: owned.some((o) => o.f.hook === 'archdruid'), look });
   /** @type {Array<{kind: 'spell'|'act'|'attack', id: string, why: string, cls?: string}>} */
   const denied = [];
+  /** Характеристику назвал не класс, а черта или раса, хотя взяли её на уровне класса. @param {any} s запись заклинания */
+  const ownAb = (s) => s.ab !== undefined && s.ab !== casting[s.cls]?.ab;
+  // действующее заклинание, которое у героя есть только от черты или расы, считает своей характеристикой (Волшебный камень воина)
+  for (const { owner } of [...selfEff, ...castEff]) {
+    if (owner.kind !== 'spell') continue;
+    const own = [...spells.values()].filter((s) => s.id === owner.id && (!owner.cls || s.cls === owner.cls));
+    if (own.length && own.every(ownAb)) owner.ab = own[0].ab;
+  }
   const spellList = bestFirst([...spells.values()].filter((s) => {
     if (s.how === 'list') return false;
     const why = bodySpell(body, rules.spells.get(s.id), s);
@@ -1195,7 +1208,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (!ab) return s;
     const ctx = { spell: true, spellId: s.id, cls: s.cls, lvl: s.lvl, school: s.school };
     const m = mod[ab];
-    return { ...s, ab, dc: 8 + pb + m + sum('spell.dc', ctx), atk: pb + m + sum('spell.atk', ctx) };
+    return { ...s, ab, ...(ownAb(s) ? { lent: true } : {}), dc: 8 + pb + m + sum('spell.dc', ctx), atk: pb + m + sum('spell.atk', ctx) };
   }));
 
   // ——— ресурсы ———
@@ -1602,7 +1615,7 @@ export function derive(hero, rulesIn, opt = {}) {
     atkSeen.add(`${s.id}|${s.cls}`);
     // каким кругом его накладывают на самом деле: дар расы (тифлинг: «Адское возмездие» 2 кругом), ячейка договора колдуна
     const at = s.shot ? shotNow.slot : rec.lvl && (s.slot ?? (pact && pact.lvl > rec.lvl && pact.cls === s.cls && !slots.some((/** @type {any} */ x) => x.lvl >= rec.lvl && x.max > 0) ? pact.lvl : rec.lvl));
-    const ow = /** @type {Owner} */ ({ kind: 'spell', id: s.id, cls: s.cls, slot: at || undefined });
+    const ow = /** @type {Owner} */ ({ kind: 'spell', id: s.id, cls: s.cls, ...(s.lent ? { ab: s.ab } : {}), slot: at || undefined });
     const more = { slot: at, tier: tierOf(lvl) };
     const range = rec.atk ? (rec.atk.startsWith('melee') ? 'melee' : 'ranged') : undefined;
     const has = new Set([rec.save && 'save', rec.atk && 'atk', rec.dmg && 'dmg', rec.heal && 'heal', rec.conc && 'conc', rec.range === 'touch' && 'touch'].filter(Boolean));
@@ -1704,7 +1717,8 @@ export function derive(hero, rulesIn, opt = {}) {
     // typeBy — вид урона уже выбран другой кнопкой (чей выдох в оружии драконьего гнева): второй раз не спрашивать
     const dType = typeBy(a, st) ?? ow.type;
     // число назовёт игрок (upTo: «сколько союзников согласились»): до ответа считать нечего
-    const told = (/** @type {any} */ f) => !!a.upTo && /\bn\b/.test(String(f));
+    // и круг только что наложенного заклинания («вдвое больше круга ячейки»): до накладывания его нет
+    const told = (/** @type {any} */ f) => (!!a.upTo && /\bn\b/.test(String(f))) || (a.when === 'cast' && ow.slot === undefined && /\bslot\b/.test(String(f)));
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : told(d.d) ? null : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : kindsOf(subst, d.t) }));
     if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
     if (a.heal) {
@@ -2160,7 +2174,7 @@ function nameTwins(sheet, rules) {
 function summonSheet(s, rules, varsFor, problems) {
   const x = rules.creatures.get(s.id);
   if (!x) return { uid: s.uid, id: s.id, missing: true, hp: s.hp };
-  const ow = { kind: 'creature', id: x.id, cls: s.cls, slot: s.slot ?? 0 };
+  const ow = { kind: 'creature', id: x.id, cls: s.cls, ...(s.ab ? { ab: s.ab } : {}), slot: s.slot ?? 0 };
   const sub = makeSubst(rules, new Map(Object.entries(s.pick || {}).map(([k, v]) => [k, [String(v)]]))).sub;
   const vars = varsFor(ow, { slot: s.slot ?? 0 });
   /** @param {any} f */

@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { DICE_V, foeSides, cast, use, anyRollOk, spellHas } from './actions.js';
+import { DICE_V, foeSides, cast, use, anyRollOk, spellHas, spellOwner } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
 import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits, dieGiven, hitNat, faceWords } from './when.js';
@@ -610,7 +610,7 @@ export function selfCare(hero, kind, rulesIn) {
     const cmd = { t: 'cast', spell: rec.id, opts: { self: true } };
     /** @type {Offer} */
     const o = { id: rec.id, kind: 'spell', n: rec.n, cost: s.time ?? rec.time, can: true };
-    const owner = { cls: s.cls, ab: !s.cls ? s.ab : undefined };
+    const owner = spellOwner(s);
     // обычные ячейки: каждую годную проверяем отдельно; остальное (заговор, бесплатный раз, ячейка договора) — одной командой
     const pay = payWith(sh, rules, rec);
     const sl = (pay.slots || []).filter((lvl) => ok(dry((c) => cast(c, { ...cmd, slot: lvl }))));

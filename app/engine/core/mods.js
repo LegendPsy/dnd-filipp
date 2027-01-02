@@ -100,6 +100,7 @@ export function makeSubst(rules, picked) {
  * @property {string} id
  * @property {string} [cls]  класс-владелец (для clvl и col.*)
  * @property {string} [n]    имя для экрана «откуда»
+ * @property {string} [ab]   характеристика заклинания, которое пришло не от класса (черта, раса): spell.mod, spell.dc, spell.atk считают от неё
  * @property {number} [slot] круг ячейки (эффект заклинания)
  * @property {number} [paid] сколько заплатили за эффект (переменная формул n: Заострённый клинок)
  * @property {number} [die]  кость запаса, которым платят (приём: кость превосходства)
