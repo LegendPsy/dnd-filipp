@@ -178,6 +178,7 @@ test('подготовка: половинки классов не уезжаю�
   h.state.prep = { paladin: ['cure-wounds', 'bless'], cleric: ['cure-wounds', 'guiding-bolt', 'healing-word', 'aid', 'spiritual-weapon'] };
   const { page, done } = await stand(h, 'fight');
   await page.locator('.rest-moon').first().click();
+  await page.locator(`${TOP} .rest-prep .ft-card-nm`).first().waitFor(); // окно отдыха приезжает не сразу
   assert.deepEqual(await page.locator(`${TOP} .rest-prep .ft-card-nm`).allInnerTexts(), ['Паладин: 2 из 3', 'Жрец: 5 из 6']);
   await page.locator(`${TOP} .rest-prep .nw-b`).click();
   const who = page.locator(`${TOP} .drawer-pin .mode-sw`), go = page.locator(`${TOP} .go`, { hasText: /Дальше|Отдохнуть с этими/ });
