@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/fight.js
-import { q, has, tile, btnOf, heart, text, half, now, under, field, around, wordsOf, COIN } from './find.js';
+import { q, has, tile, btnOf, heart, text, half, now, under, field, around, wordsOf, COIN, foot, openOf } from './find.js';
 import { wide } from '../wide-mode.js';
 import { tap, read, type, shut, open, press, toss, result, answer, ready, slot, number, QUIET, USE } from './steps.js';
 const when = text('по вам попали', '.drawer.is-in');
@@ -77,8 +77,8 @@ export const FIGHT = [
         can: 'Нечем ударить или плохи дела? Загляните в «Общие действия»: там всегда что-то есть.',
         steps: [
             QUIET,
-            tap('Нажмите «Общие действия»', '.ft-basic'),
-            read('Это умеет каждый герой', 'Разложено по делу: защититься, двигаться, помочь. О них забывают чаще всего.', '.drawer.is-in .ft-bgroup'),
+            tap('Нажмите «Общие действия»', '.ft-basic', '', { skip: () => !!openOf('basics') }),
+            read('Это умеет каждый герой', 'Разложено по делу: защититься, двигаться, помочь. О них забывают чаще всего.', () => q('.drawer.is-in .ft-bgroup') || q('.op-basics .ft-card')),
             open('Уклонение', 'Врагов много. Нажмите «Уклонение»'),
             tap('Используйте', USE, 'Действие потратится, зато попасть по вам станет трудно.'),
             read('Теперь здесь «Уклонение»', 'Лист помнит о нём и сам снимет это в начале вашего следующего хода.', now),

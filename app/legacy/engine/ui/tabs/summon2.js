@@ -12,13 +12,14 @@ import { costSign, costOpen, COST_WORDS, useMark, inWin, coin, turnKey, hpSheet,
 import { actsOf } from '../drawer.js';
 import { formNow, multiCap } from '../form.js';
 import { tile, actTile, tileEl } from '../tile.js';
-import { deedBtn, softBtn, addBtn } from '../kit.js';
+import { deedBtn, softBtn, addBtn, condTile } from '../kit.js';
 import { markPlace, wholeWords } from '../place.js';
 import { beingGlyph } from '../being-signs.js';
 import { signed } from '../words.js';
-import { sumList, leftWord, sumSheet, sumPlay, atkStart, useNow, justNumber, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList, } from './summon.js';
+import { sumList, leftWord, rollPart, infoPart, loosePart, sumSheet, sumPlay, atkStart, useNow, justNumber, useNote, abWord, callSheet, dmgLine, SUM_BASIC, speedList, } from './summon.js';
 import { recallSheet } from './recall.js';
-import { footBtn, footRow, statesBtn } from '../foot.js';
+import { footBtn, footRow, soft, statesBtn } from '../foot.js';
+import { onName } from '../desc.js';
 import { lineIcon } from '../icons.js';
 import { barPlate, factBox } from '../nums.js';
 import { settle, pickList } from '../picks.js';
@@ -575,6 +576,77 @@ function beingFoot(ctx, x) {
     row.classList.add('sm2-foot');
     return row;
 }
+export function mountBeingSide(pane, ctx, fight) {
+    var _a, _b;
+    const box = el('div', 'sm2-side sm2');
+    pane.append(box);
+    const list = sumList(ctx);
+    if (!list.length) {
+        const can = callList(ctx);
+        if (can.length)
+            box.append(partHead('Кого можно призвать'), callPicks(ctx, can));
+        return;
+    }
+    const x = current(ctx, list), s = x.s;
+    if (s.missing)
+        return;
+    const at = ((_a = ctx.ui.sumSide) === null || _a === void 0 ? void 0 : _a.uid) === s.uid ? ctx.ui.sumSide : (ctx.ui.sumSide = { uid: s.uid, adv: 0, magic: false, note: '', top: 0 });
+    const draw = () => {
+        box.replaceChildren();
+        if (!s.noHarm) {
+            if (!isDrake(s)) {
+                if (at.note)
+                    box.append(el('p', 'ft-note sm-note', at.note));
+                rollPart(ctx, box, x, { adv: at.adv, magic: at.magic, again: (note, more = {}) => { Object.assign(at, more, { note: '', wait: note }); at.draw(); told(at); } });
+            }
+            box.append(partHead('Состояния', { s: true }), beingConds(ctx, x));
+        }
+        box.append(partHead('О существе', { s: true }));
+        infoPart(ctx, box, x);
+        loosePart(ctx, box, x);
+        more();
+    };
+    const more = edgeMelt(box);
+    at.draw = () => { if (box.isConnected)
+        draw(); };
+    draw();
+    box.addEventListener('scroll', () => { if (box.isConnected)
+        at.top = box.scrollTop; }, { passive: true });
+    box.scrollTop = at.top;
+    requestAnimationFrame(more);
+    (_b = fight.querySelector('.sm2-foot')) === null || _b === void 0 ? void 0 : _b.remove();
+}
+function told(at) {
+    clearTimeout(at.timer);
+    if (document.querySelector('.r2-layer:not([hidden])')) {
+        at.timer = setTimeout(() => told(at), 150);
+        return;
+    }
+    at.timer = setTimeout(() => {
+        if (document.querySelector('.r2-layer:not([hidden])')) {
+            told(at);
+            return;
+        }
+        at.note = at.wait;
+        at.draw();
+    }, 60);
+}
+function beingConds(ctx, x) {
+    const s = x.s, had = new Set((s.cond || [])), grid = el('div', 'op-conds');
+    for (const id of Object.keys(CONDITIONS).filter((c) => c !== 'exhaustion')) {
+        const no = s.cimm.includes(id) && !had.has(id);
+        grid.append(condTile(id, (e) => {
+            if (onName(e))
+                return;
+            if (no || ctx.play({ t: 'summon.cond', uid: s.uid, id, ...(had.has(id) ? { off: true } : {}) }).no) {
+                sumSheet(ctx, s.uid, { mode: 'cond' });
+                return;
+            }
+            ctx.redraw();
+        }, { on: had.has(id), no, warn: no, n: soft(condName(id)) }));
+    }
+    return grid;
+}
 function nearTrait(ctx, s) {
     var _a;
     const t = (((_a = ctx.rules.creatures.get(s.id)) === null || _a === void 0 ? void 0 : _a.traits) || []).find((y) => (y.mods || []).some((m) => m.k === 'adv.attack' && m.if === 'ally:near'));
@@ -723,20 +795,22 @@ export function basicCard(ctx, uid, a) {
         },
     });
 }
+const callList = (ctx) => summonPlaces(ctx.sheet, ctx.rules).call.items
+    .map((r) => (r.kind === 'spell' ? { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost } : { kind: 'act', act: r.act, cost: r.cost }));
+const callPicks = (ctx, list) => pickList('sum.call', list.map((c) => ({ el: tile(ctx, c, () => callSheet(ctx, c)), n: '', g: c.kind })), {
+    find: false, groups: [{ key: 'act', title: 'Умения' }, { key: 'spell', title: 'Заклинания' }],
+});
 function callBtn(ctx) {
     var _a;
-    const items = summonPlaces(ctx.sheet, ctx.rules).call.items;
-    if (!items.length)
+    const list = callList(ctx);
+    if (!list.length)
         return null;
-    const list = items.map((r) => (r.kind === 'spell' ? { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost } : { kind: 'act', act: r.act, cost: r.cost }));
     if (list.length === 1 && ((_a = list[0].act) === null || _a === void 0 ? void 0 : _a.id) === CANNON)
         return addBtn('Призвать', () => callSheet(ctx, list[0]), 'sm2-call');
     return addBtn('Призвать', () => ctx.drawer.show({
         title: 'Призвать', sub: 'чем позвать существо', cls: 'ft-new',
         body: (box) => {
-            box.append(pickList('sum.call', list.map((c) => ({ el: tile(ctx, c, () => callSheet(ctx, c)), n: '', g: c.kind })), {
-                find: false, groups: [{ key: 'act', title: 'Умения' }, { key: 'spell', title: 'Заклинания' }],
-            }));
+            box.append(callPicks(ctx, list));
         },
     }), 'sm2-call');
 }

@@ -204,7 +204,12 @@ function fieldsOf(ctx) {
             return { key: r.key, cost: r.cost, rank: r.rank, n: 'Провоцированная атака', ref: 'basic:opportunity', make: () => oppCard(ctx) };
         return { key: r.key, cost: r.cost, rank: r.rank, n: actN(r.act), g: r.g, ref: actRef(ctx, r.act), make: () => (r.place === 'fight.class' ? clsChip(ctx, r.act) : moreCard(ctx, { kind: 'act', act: r.act, cost: r.cost })) };
     };
-    const more = (l) => (wide() && !l.picked ? [...l.items, ...l.all.filter((x) => !l.items.some((y) => y.key === x.key))] : l.items);
+    const more = (l) => {
+        if (!wide() || l.picked)
+            return l.items;
+        const out = [...l.items, ...l.all.filter((x) => !l.items.some((y) => y.key === x.key))];
+        return wide() === 'desk' ? out.sort((x, y) => Number(y.kind === 'atk') - Number(x.kind === 'atk')) : out;
+    };
     const list = (l) => ({ id: l.id, all: l.all.map(item), items: more(l).map(item), picked: l.picked, mine: ctx.sheet.look ? !!l.mine : l.picked });
     const acts = P.cls.all.map((r) => r.act);
     const ts = turnState(ctx);
@@ -669,7 +674,7 @@ export function surgeOpen(ctx, ask) {
     if (!a)
         return;
     forgetTap();
-    const at = [...document.querySelectorAll('.foot-stocks')].find((x) => (x).offsetHeight);
+    const at = [...document.querySelectorAll('.foot-stocks, .op [data-res="surge"]')].find((x) => (x).offsetHeight);
     if (at)
         anchorNext(at);
     ctx.drawer.push({
@@ -5214,16 +5219,7 @@ export function basicSheet(ctx, note, open) {
             wrap.append(costLegend());
             if (note)
                 wrap.append(el('p', 'ft-note', note));
-            const rd = readyNow(ctx);
-            if (rd)
-                wrap.append(readyCard(ctx, rd));
-            if ((ts === null || ts === void 0 ? void 0 : ts.me) && surpOpen(ctx.hero.state.turn))
-                wrap.append(softBtn('Меня застали врасплох', () => surprised(ctx)));
-            remind(ctx, wrap, 'act');
-            if (!(ts === null || ts === void 0 ? void 0 : ts.me)) {
-                remind(ctx, wrap, 'ally', undefined, { pre: 'если ранили союзника, ' });
-                remind(ctx, wrap, 'other');
-            }
+            basicNotes(ctx, wrap);
             const grid = el('div', 'ft-bgroups');
             for (const g of groups) {
                 const ids = g.ids.filter((id) => basicAct(ctx.rules, id) && (id !== 'escape' || grappled));
@@ -5247,6 +5243,18 @@ export function basicSheet(ctx, note, open) {
         },
     });
 }
+export function basicNotes(ctx, wrap) {
+    const ts = turnState(ctx), rd = readyNow(ctx);
+    if (rd)
+        wrap.append(readyCard(ctx, rd));
+    if ((ts === null || ts === void 0 ? void 0 : ts.me) && surpOpen(ctx.hero.state.turn))
+        wrap.append(softBtn('Меня застали врасплох', () => surprised(ctx)));
+    remind(ctx, wrap, 'act');
+    if (!(ts === null || ts === void 0 ? void 0 : ts.me)) {
+        remind(ctx, wrap, 'ally', undefined, { pre: 'если ранили союзника, ' });
+        remind(ctx, wrap, 'other');
+    }
+}
 function costLegend() {
     const row = el('div', 'ft-legend');
     for (const [k, n] of [['action', 'действие'], ['reaction', 'реакция'], ['free', 'бесплатно']]) {
@@ -5259,6 +5267,11 @@ function costLegend() {
         row.append(s);
     }
     return row;
+}
+export function basicTiles(ctx) {
+    const held = (ctx.sheet.cond || []).includes('grappled');
+    const groups = basicAct(ctx.rules, 'study') ? BASIC_MEANING_MORE : BASIC_MEANING;
+    return groups.flatMap((g) => g.ids).filter((id) => basicAct(ctx.rules, id) && (id !== 'escape' || held)).map((id) => basicTile(ctx, basicAct(ctx.rules, id)));
 }
 function basicTile(ctx, a) {
     const cost = BASIC_COST[a.id] || 'action';

@@ -1,0 +1,50 @@
+name: Робот «Новичок»
+
+# Каждую ночь в 02:37 по Тбилиси робот проходит приложение, как человек, который открыл его впервые: берёт уровни, создаёт
+# героев, разрешает от имени мастера, ищет расы. Дороги каждую ночь другие. Законы и запуск руками: app/tools/robots/novice.js.
+# Вливать не мешает: чем кончилось, говорит node app/tools/night.js --status (и каждая проверка PR).
+on:
+  schedule:
+    - cron: '37 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robots
+  cancel-in-progress: false
+
+jobs:
+  novice:
+    name: Часть ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # по одной: ночью машины нужны и полной проверке
+      max-parallel: 1
+      matrix:
+        part: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run stamp
+      - name: Обход
+        run: node tools/robots/novice.js night ${{ matrix.part }}
+      - name: Снимки и дороги
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novice-${{ matrix.part }}
+          path: /tmp/novice
+          retention-days: 7

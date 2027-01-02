@@ -697,7 +697,7 @@ export function mountSheet(root, opts) {
     ctx.partyHand = () => party.hand();
     ctx.partyWhole = () => { var _a; return !!((_a = party.party) === null || _a === void 0 ? void 0 : _a.whole); };
     ctx.partyMates = () => party.mates();
-    ctx.partyTab = (pane) => party.mountTab(pane);
+    ctx.partyTab = (pane, next) => party.mountTab(pane, next);
     let magic2 = null;
     const magicNow = () => (magic2 || (magic2 = mountMagic2(app, ctx)));
     const magic = {
