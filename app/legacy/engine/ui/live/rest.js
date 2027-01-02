@@ -2,7 +2,7 @@
 // Исходник: engine/ui/live/rest.js
 import { stage, part, mix, inn, out, both, warm, press, shove, seen, oldParts, holdParts, hpLook, hpHold } from './kit.js';
 import { moonSign, moonNest, MOON } from '../moon-sign.js';
-const WHAT = '.tk-slot, .ft-card, .ft-cls-g, .ft-now, .foot-cond, .foot-onme, .foot-stocks, .p2-cell, .exh, .pip-row';
+const WHAT = '.tk-slot, .ft-card, .ft-cls-g, .ft-now, .foot-cond, .foot-onme, .foot-stocks, .p2-st, .op-conds > .cond-tile, .p2-cell, .exh, .pip-row';
 const byCmd = (t) => ({ cmds }) => cmds.some((c) => c.t === t);
 const keep = ({ app }) => ({ parts: oldParts(app, WHAT), hp: hpLook(app) });
 function hold(app, was) {

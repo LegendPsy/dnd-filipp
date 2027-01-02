@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/classes.js
-import { q, has, tile, tab, half, text, shown, heart, now, wordsOf, field, around, col, COIN, SLOTS as slots, PAY, x } from './find.js';
+import { q, has, tile, tab, half, text, shown, heart, now, wordsOf, field, around, col, COIN, SLOTS as slots, PAY, x, foot, openOf } from './find.js';
 import { tap, read, shut, openRight, shutRight, open, press, toss, result, answer, ready, slot, spent, OTHERS, QUIET, USE } from './steps.js';
 import { WAR } from './fight.js';
 import { CORE } from './core.js';
@@ -9,8 +9,8 @@ import { ARMS } from './arms.js';
 import { CASTERS } from './casters.js';
 import { wide } from '../wide-mode.js';
 const surgeSteps = (first, came) => [
-    tap(first, has('.foot-b', 'Запасы')),
-    tap('Нажмите «Волна дикой магии»', has('.p2-st', 'Волна дикой')),
+    tap(first, foot('Запасы'), '', { skip: () => !!openOf('stocks') }),
+    tap(() => (openOf('stocks') && !q('.drawer.is-in') ? first.replace('«Запасы»', '«Волна дикой магии»') : 'Нажмите «Волна дикой магии»'), has('.p2-st', 'Волна дикой')),
     read('Здесь решают, кто о ней помнит', '«Спросить»: лист напомнит после каждого заклинания. «Летит сам»: кубик бросится без вопросов.', has('.drawer.is-in .mode-sw', 'Спросить')),
     press('Бросить 1к20', 'Нажмите «Бросить 1к20»'),
     read(came, 'На любом другом числе ничего бы не случилось.', '.r2-res.is-shown'),

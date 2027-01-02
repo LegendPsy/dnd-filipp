@@ -12,11 +12,12 @@ import { placesOf } from './tabs/gear.js';
 import { tryOn } from './tryon.js';
 import { apply } from '../core/apply.js';
 import { wide, wideOf, setWide } from './wide-mode.js';
+import { mountFightSide, mountHeroUnder } from './desk-open.js';
+import { mountBeingSide } from './tabs/summon2.js';
 import { closeTop } from './win-back.js';
 import { enterIsTabbed } from './tabbed.js';
 const BOTH = { char: 'Герой', bag: 'Вещи' };
 const NEXT = { char: 'talk', bag: 'bag' };
-const ROOMY = 1720;
 const HANDS = ['main', 'off', 'both', 'shield'];
 const fold = (t) => t.toLowerCase().replace(/ё/g, 'е').replace(/\u00ad/g, '');
 export function mountWide(app, ctx, o) {
@@ -33,12 +34,18 @@ export function mountWide(app, ctx, o) {
     const setHand = (s) => { app.dataset.hand = s; };
     const rolling = () => !!app.querySelector(':scope > .r2-layer:not([hidden])');
     app.addEventListener('pointerdown', (e) => {
-        if (wide() !== 'port' && wide() !== 'land')
+        if (!wide())
             return;
         const t = (e.target);
         if (t.closest('.drawer-layer, .lv-layer, .r2-layer, .app-notice, .side-float, .tabbar, .card-hint') || rolling())
             return;
-        setHand(e.clientX > pane.getBoundingClientRect().right + 4 ? 'l' : 'r');
+        const x = e.clientX, r = pane.getBoundingClientRect();
+        if (wide() === 'desk') {
+            if (!t.closest('.w-find'))
+                setHand(x < r.left || (x > r.right + 4 && x < right.getBoundingClientRect().left) ? 'l' : 'r');
+            return;
+        }
+        setHand(x > r.right + 4 ? 'l' : 'r');
     }, true);
     const found = markPlace(el('div', 'w-found ft-grid ft-new'), 'wide.found');
     const look = findBox('Найти умение или заклинание', () => search(), { label: 'Найти умение или заклинание', boxCls: 'w-find' });
@@ -96,7 +103,7 @@ export function mountWide(app, ctx, o) {
         if (!hero.isConnected)
             pane.after(p2, hero, right);
         app.dataset.wide = M;
-        if (!app.dataset.hand || M === 'desk')
+        if (!app.dataset.hand)
             setHand('r');
         for (const [id, n] of Object.entries(BOTH)) {
             const b = tabBtns[id];
@@ -105,12 +112,11 @@ export function mountWide(app, ctx, o) {
             delete lbl.dataset.alt;
             b.setAttribute('aria-label', n);
         }
-        const roomy = M === 'desk' && app.clientWidth >= ROOMY;
         const melted = t.id === 'bag' && ctx.sheet.form && !ctx.sheet.shows.gear && !ctx.sheet.shows.worn;
-        const other = NEXT[t.id] && !melted && !(t.id === 'char' && M === 'desk' && !roomy) ? NEXT[t.id] : '';
+        const other = melted ? '' : NEXT[t.id] || (M === 'desk' ? t.id : '');
         const rolls = M === 'desk' || !other;
         app.dataset.rolls = rolls ? '1' : '0';
-        app.dataset.two = !other ? '0' : M === 'desk' && !roomy ? 'v' : '1';
+        app.dataset.two = other ? '1' : '0';
         p2.replaceChildren();
         hero.replaceChildren();
         p2.hidden = !other;
@@ -129,15 +135,25 @@ export function mountWide(app, ctx, o) {
         ctx.ui.onHero = null;
         if (t.id === 'bag')
             page(pane, by('gear'), !apart);
+        else if (t.id === 'party' && other) {
+            p2.dataset.tab = 'party';
+            ctx.partyTab(pane, p2);
+        }
         else
             page(pane, t, !apart || !!t.head);
-        if (t.id === 'char' && !other)
-            by('talk').mount(pane, ctx);
         if (t.id === 'bag')
             ctx.ui.onHero = new Set([...(pane.querySelectorAll('.ft-card[data-uid]'))].map((n) => n.dataset.uid));
-        if (other)
-            page(p2, by(other), false);
-        halve();
+        p2.dataset.tab = other;
+        if (t.id === 'char' && M === 'desk')
+            mountHeroUnder(pane, ctx);
+        if (NEXT[t.id]) {
+            if (other)
+                page(p2, by(other), false);
+        }
+        else if (other === 'fight')
+            mountFightSide(p2, ctx, pane);
+        else if (other === 'summon')
+            mountBeingSide(p2, ctx, pane);
         side.dock(rolls);
         right.hidden = M !== 'desk';
         if (M !== 'desk')
@@ -145,30 +161,6 @@ export function mountWide(app, ctx, o) {
         ctx.magicTab(leaf);
         if (look.inp.value)
             search();
-    }
-    function halve() {
-        app.style.removeProperty('--split');
-        if (app.dataset.two !== 'v')
-            return;
-        const up = (pane.querySelector('.g2-body')), low = (p2.querySelector('.b2-list'));
-        if (!up || !low)
-            return;
-        const whole = (box, list) => { var _a; const last = (((_a = list.lastElementChild) === null || _a === void 0 ? void 0 : _a.matches('.melt-sign')) ? list.lastElementChild.previousElementSibling : list.lastElementChild); return box.offsetHeight - list.clientHeight + (last ? last.offsetTop - (last.offsetParent === list ? 0 : list.offsetTop) + last.offsetHeight + 14 : 0); };
-        const all = app.clientHeight, half = all / 2, g = 8;
-        const top = whole(pane, up), bot = whole(p2, low), mine = half - g * 1.5;
-        let cut = half;
-        if (top > mine && bot < mine)
-            cut = Math.min(all - g * 1.5 - bot, top + g * 1.5);
-        else if (bot > mine && top < mine)
-            cut = Math.max(top + g * 1.5, all - g * 1.5 - bot);
-        const tabs = ([...p2.querySelectorAll('.side-tabs > .side-t')]);
-        if (tabs.length) {
-            const nav = (tabs[0].parentElement), leaf = (nav.parentElement);
-            const least = leaf.getBoundingClientRect().top - p2.getBoundingClientRect().top + 17 + 20 + tabs.length * 44 + 10;
-            cut = Math.min(cut, all - g * 1.5 - least);
-        }
-        if (Math.abs(cut - half) > 1)
-            app.style.setProperty('--split', `${Math.round(cut)}px`);
     }
     function off() {
         if (!app.dataset.wide)
@@ -182,7 +174,6 @@ export function mountWide(app, ctx, o) {
             n.remove();
         }
         ctx.ui.onHero = null;
-        app.style.removeProperty('--split');
         side.dock(false);
         for (const id of Object.keys(BOTH))
             delete tabBtns[id].dataset.face;
