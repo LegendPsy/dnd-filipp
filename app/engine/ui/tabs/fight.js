@@ -64,7 +64,7 @@ import { throwOrUse, throwCard } from '../throw-card.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spendMarkOf, itemSpellFacts } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
-import { compAsk, numAsk, slotsAsk, isLongNum, wordsAsk, isLongWords } from '../asks.js';
+import { compAsk, numAsk, slotsAsk, isLongNum, wordsAsk, isLongWords, pickSay } from '../asks.js';
 import { modeSwitch, manySwitch, modeShow } from '../modes.js';
 import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
@@ -2332,7 +2332,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
   }
   // компонент с ценой: только подходящее из сумки, остальное за отдельной строкой (engine/ui/asks.js)
   if (f === 'comp' || f === 'innerComp') { compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v))); return; }
-  if (no.need.dmg || allDmg(no.need.from || []) || no.need.spells || isLongWords(no.need)) { wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
+  if (no.need.dmg || allDmg(no.need.from || []) || no.need.spells || isLongWords(no.need) || no.need.from?.some((/** @type {string} */ v) => pickSay(ctx, no.need, v))) { wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   if (isLongNum(no.need)) { numAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   if (f === 'slots' && no.need.sum) { slotsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   let wrap = el('div', 'ft-types');

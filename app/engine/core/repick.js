@@ -194,11 +194,11 @@ export function pickSet(c, cmd) {
     k++;
     if (!from.length) c.no('none', `«${e.n}»: сейчас выбирать не из чего`);
     const v = opts[field];
-    if (v === undefined || !from.includes(v)) c.no('need', n, { need: { field, n, from, words: words(f, from), ...(f.spells ? { spells: true } : f.dmg ? { dmg: true } : {}) } });
+    if (v === undefined || !from.includes(v)) c.no('need', n, { need: { field, n, from, pick: e.c, words: words(f, from), ...(f.spells ? { spells: true } : f.dmg ? { dmg: true } : {}) } });
     return /** @type {string} */ (v);
   };
   if (e.kind === 'one') {
-    if (!e.now.includes(opts.out)) c.no('need', `${e.n}: что убрать?`, { need: { field: 'out', n: 'Убрать', from: e.now, words: words(e.from, e.now), ...(e.from.spells ? { spells: true } : {}) } });
+    if (!e.now.includes(opts.out)) c.no('need', `${e.n}: что убрать?`, { need: { field: 'out', n: 'Убрать', from: e.now, pick: e.c, words: words(e.from, e.now), ...(e.from.spells ? { spells: true } : {}) } });
     // пробуют на первом уровне с этим выбором: все варианты сразу в его ответе
     const at = c.h.build.lv.findIndex((/** @type {any} */ x) => x.picks?.[e.c]) + 1;
     const v = ask(`${e.n}: что взять вместо «${pickName(c.rules, e.from, opts.out)}»?`, e.from, fresh(c.sheet(), e.from, fits(c.h, c.rules, (ids) => withBuild(c.h, at, { [e.c]: ids }), e.from, e.now)));
