@@ -9,7 +9,9 @@ import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
 import { rollInfo } from '../../engine/core/rolls.js';
 import { restPicks } from '../../engine/core/repick.js';
+import { tableLeveler } from '../../engine/create/levelup.js';
 import { makeTables } from '../../rules/table.js';
+import { Log, grow } from '../../tools/mix-walk.js';
 import { MASTERY } from '../../rules/2024/weapons.js';
 import { blankSorcerer } from './helpers.js';
 
@@ -292,4 +294,24 @@ test('сеть 2024: вместо одной атаки, спасбросок Л
   assert.ok(has(h, 'net-throw'));
   const r = run(h, [{ t: 'use', act: 'net-throw' }]);
   assert.deepEqual([r.out.use.save.ab, r.out.use.save.dc], ['dex', 13]);
+});
+
+test('готовый герой любого класса включает мастерство: вопросы всех уровней приходят сразу, первый тоже', () => {
+  const L = tableLeveler(R);
+  for (const [cls, sub, ask] of /** @type {const} */ ([['fighter', 'champion', [[1, 3], [4, 1], [10, 1]]], ['barbarian', 'berserker', [[1, 2], [4, 1], [10, 1]]], ['paladin', 'oath-of-devotion', [[1, 2]]], ['ranger', 'hunter', [[1, 2]]], ['rogue', 'thief', [[1, 2]]]])) {
+    /** @type {any} */
+    let h;
+    const log = new Log();
+    grow({}, { id: sub, cls }, '2014', log, (x) => { h = x; }, 11);
+    const cmd = { t: 'table.set', k: 'rule:mastery', v: '2024' };
+    assert.equal(/** @type {any} */ (apply(h, cmd, R)).no?.code, 'ask', cls);
+    const late = L.late({ ...h, house: T.set(h, cmd) });
+    assert.deepEqual(late.map((x) => [x.lvl, x.qs[0].n]), ask, cls);
+    const kinds = late[0].qs[0].options.filter((/** @type {any} */ o) => o.ok).map((/** @type {any} */ o) => o.id);
+    let k = 0;
+    const picks = Object.fromEntries(late.map((x) => { const q = x.qs[0], v = kinds.slice(k, (k += q.n)); return [x.lvl, { [q.id]: q.n === 1 ? v[0] : v }]; }));
+    const r = /** @type {any} */ (apply(h, { ...cmd, picks }, R));
+    assert.ok(!r.no, `${cls}: ${r.no?.n}`);
+    assert.deepEqual(checkHero(r.hero, T.of(r.hero)), [], cls);
+  }
 });

@@ -94,28 +94,53 @@ function answerLine() {
   return { el: p, tell: (words, act) => { p.replaceChildren(...(words ? [act ? el('span', '', words) : words, ...(act ? [act] : [])] : [])); p.hidden = !words; } };
 }
 
+/**
+ * Вопросы новых умений. Один выбор, который растёт с уровнем («Освоенное оружие»: три вида на 1 уровне, ещё один на 4), —
+ * одним списком на все уровни: два одинаковых списка подряд дали бы взять одно и то же дважды.
+ * @param {Array<{lvl: number, qs: any[]}>} late @returns {Array<{id: string, q: any, n: number, parts: Array<{lvl: number, n: number}>}>}
+ */
+export function joinAsks(late) {
+  /** @type {Array<{id: string, q: any, n: number, parts: Array<{lvl: number, n: number}>, key: string}>} */
+  const out = [];
+  for (const { lvl, qs } of late) for (const q of qs) {
+    const key = `${q.id}|${q.options.filter((/** @type {any} */ o) => o.ok).map((/** @type {any} */ o) => o.id)}`, same = out.find((x) => x.key === key);
+    if (same) { same.parts.push({ lvl, n: q.n }); same.n += q.n; } else out.push({ id: q.id, q, n: q.n, parts: [{ lvl, n: q.n }], key });
+  }
+  return out;
+}
+/** Ответы по уровням: первые взятые — нижнему. @param {ReturnType<typeof joinAsks>} asks @param {string[][]} got @returns {Record<string, Record<string, any>>} */
+export function splitAsks(asks, got) {
+  /** @type {Record<string, Record<string, any>>} */
+  const picks = {};
+  asks.forEach((a, i) => {
+    let k = 0;
+    for (const { lvl, n } of a.parts) { const v = got[i].slice(k, (k += n)); (picks[lvl] ||= {})[a.id] = n === 1 ? v[0] : v; }
+  });
+  return picks;
+}
+
 /** Что выбрать вместе с правилом. @param {Ctx} ctx @param {any} cmd @param {Tell} tell */
 function askPage(ctx, cmd, tell) {
-  const late = tableLeveler(ctx.rules).late({ ...ctx.hero, house: T(ctx).set(ctx.hero, cmd) });
-  /** @type {Record<string, Record<string, string[]>>} */
-  const got = {};
-  const asks = late.flatMap(({ lvl, qs }) => qs.map((q) => ({ lvl, q })));
+  const then = { ...ctx.hero, house: T(ctx).set(ctx.hero, cmd) }, W = textsOf(T(ctx).of(then));
+  const asks = joinAsks(tableLeveler(ctx.rules).late(then));
+  /** @type {string[][]} */
+  const got = asks.map(() => []);
   ctx.drawer.push({
     title: 'Выберите вместе с правилом', sub: 'его дают умения, которые у героя уже есть', self: true,
     body: (/** @type {HTMLElement} */ box) => {
-      const go = deedBtn('Взять', () => {
-        const picks = Object.fromEntries(Object.entries(got).map(([l, m]) => [l, Object.fromEntries(Object.entries(m).map(([id, v]) => [id, asks.find((a) => a.q.id === id)?.q.n === 1 ? v[0] : v]))]));
-        if (send(ctx, { ...cmd, picks }, tell)) ctx.drawer.back();
-      });
-      const ready = () => { /** @type {HTMLButtonElement} */ (go).disabled = asks.some(({ lvl, q }) => (got[lvl]?.[q.id] || []).length < q.n); };
-      for (const { lvl, q } of asks) {
-        box.append(partHead(q.title, { note: `${lvl} уровень${q.n > 1 ? `, выберите ${q.n}` : ''}` }), optionPicker(ctx, 'table.ask', q.options, [], (id) => {
-          const have = (got[lvl] ||= {})[q.id] || [];
-          got[lvl][q.id] = have.includes(id) ? have.filter((x) => x !== id) : q.n === 1 ? [id] : [...have, id].slice(-q.n);
+      const go = deedBtn('Взять', () => { if (send(ctx, { ...cmd, picks: splitAsks(asks, got) }, tell)) ctx.drawer.back(); });
+      const ready = () => { /** @type {HTMLButtonElement} */ (go).disabled = asks.some((a, i) => got[i].length < a.n); };
+      asks.forEach((a, i) => {
+        const lv = a.parts.map((p) => p.lvl), at = lv.length > 1 ? `${lv.slice(0, -1).join(', ')} и ${lv.at(-1)} уровни` : `${lv[0]} уровень`;
+        // что даёт вариант, теми же словами, что на новом уровне
+        const opts = a.q.options.map((/** @type {any} */ o) => ({ ...o, s: a.q.data?.from?.spells ? undefined : W.pick(a.id, { id: o.id }, a.q.data?.from)?.s }));
+        box.append(partHead(a.q.title, { note: `${at}${a.n > 1 ? `, выберите ${a.n}` : ''}` }), optionPicker(ctx, 'table.ask', opts, [], (id) => {
+          const have = got[i];
+          got[i] = have.includes(id) ? have.filter((x) => x !== id) : a.n === 1 ? [id] : [...have, id].slice(-a.n);
           ready();
-          return got[lvl][q.id];
+          return got[i];
         }));
-      }
+      });
       ready();
       actsOf(box).append(go);
     },

@@ -160,6 +160,30 @@ test('новое правило просит выбрать: вопрос отк
   await ctx.close();
 });
 
+test('мастерство у готового воина: один список на все уровни, под оружием его свойство, ответы ложатся каждый на свой уровень', async () => {
+  const R = makeTables().of({}), L = leveler(R), sub = R.subclasses.get('champion');
+  let h = newHero('fighter', { name: 'Борн' });
+  while (h.build.lv.length < 5) h = /** @type {any} */ (apply(h, { t: 'level.up', entry: nextLevel(L, h, sub).entry }, R)).hero;
+  const { ctx, page, errors } = await open(h);
+  await table(page);
+  await go(page, '.pk-row[data-sect="rule"]', 'Общие правила');
+  await go(page, '.pk-row[data-key="rule:mastery"]', 'Мастерство оружия');
+  await page.click(`${top} [data-mode="2024"]`);
+  await stands(page, 'Выберите вместе с правилом');
+  assert.match(await page.locator(`${top} .drawer-body`).innerText(), /1 и 4 уровни, выберите 4/i);
+  assert.equal(await page.locator(`${top} .gr-opt[data-id="mastery-greataxe"]`).count(), 1, 'список один');
+  assert.match(await page.locator(`${top} .gr-opt[data-id="mastery-greataxe"]`).innerText(), /Рассекающее/);
+  for (const id of ['greataxe', 'rapier', 'maul', 'longbow']) await page.click(`${top} .gr-opt[data-id="mastery-${id}"]`);
+  assert.deepEqual(await tidy(page), []);
+  await page.click(`${top} .drawer-acts button`);
+  await stands(page, 'Мастерство оружия');
+  assert.equal((await house(page)).mix['rule:mastery'], '2024');
+  const lv = await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.build.lv.map((/** @type {any} */ x) => x.picks?.['fighter-mastery']));
+  assert.deepEqual([lv[0], lv[3]], [['mastery-greataxe', 'mastery-rapier', 'mastery-maul'], 'mastery-longbow']);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('волна ждёт таблицы: правила не меняются, сказано, что закончить, половинка вернулась', async () => {
   const h = sorc();
   const { ctx, page, errors } = await open({ ...h, state: { ...h.state, surge: { table: 'wild-surge', rolls: [], due: true } } });
