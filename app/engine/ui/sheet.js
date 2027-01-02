@@ -43,7 +43,7 @@ import { turnOver } from './turn-over.js';
 import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
-import { mountLive } from './live/live.js';
+import { mountLive, soaked } from './live/live.js';
 import { makeUnfinished } from '../store/unfinished.js';
 import { warmPics } from '../body/gl/pics.js';
 import { bleeds, mountPanelLive } from './live/panel.js';
@@ -833,7 +833,7 @@ export function mountSheet(root, opts) {
     // у события большой эффект на самом листе (призвали, вылечились). Шторка стоит: своя плитка отвечает сразу ('both'), а
     // лист сыграет, когда шторку закроют. Лист переворачивается или шторка стоит рядом с ним — играет только он ('sheet')
     big: (a, b, cmd, host) => {
-      const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
+      const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd, ...soaked(cmd, rules)], app, rules }));
       // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
       // хиты дало дело со своим рисунком: играет он в своей плитке, а не общее «прибавилось» у сердца
       const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
