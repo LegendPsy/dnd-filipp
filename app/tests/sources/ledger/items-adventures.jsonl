@@ -33,7 +33,7 @@
 {"k":"item:book-of-vile-darkness-variant","b":"kftgv","p":207,"alt":["dmg"],"w":["кости 1d6 только словами","кости 1d10 только словами","Сл 17 только словами","спасбросок cha не в данных"],"ok":"a851b1b486","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bookmark","b":"toa","p":206,"ok":"5e76d9a515","m":"ЕЧУТР"}
 {"k":"item:bottled-breath","b":"pota","p":222,"ok":"3d908a6385","m":"ЕЧУТР"}
-{"k":"item:bracelet-of-rock-magic","b":"tftyp","p":228,"ok":"c8f356bd56","m":"ЕЧУТР"}
+{"k":"item:bracelet-of-rock-magic","b":"tftyp","p":228,"ok":"af71fc8a54","m":"ЕЧУТР"}
 {"k":"item:bracer-of-flying-daggers","b":"wdh","p":190,"ok":"761450b842","m":"ЕЧУТР"}
 {"k":"item:bracers-of-asmodeus","b":"coa","p":267,"w":["кости 3d10 только словами"],"ok":"a668bd8d0f","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bracers-of-celerity","b":"pabtso","p":217,"ok":"a2fc757b39","m":"ЕЧУТР"}
@@ -53,7 +53,7 @@
 {"k":"item:clockwork-dog","b":"skt","p":44,"ok":"a5ad2701fd","m":"ЕЧУТР"}
 {"k":"item:concertina","b":"rmbre","p":26,"ok":"7496e34c41","m":"ЕЧУТР"}
 {"k":"item:conch-of-safe-rest","b":"ttp","p":17,"ok":"b473f03864","m":"ЕЧУТР"}
-{"k":"item:conch-of-teleportation","b":"skt","p":234,"ok":"23ff6f7ed0","m":"ЕЧУТР"}
+{"k":"item:conch-of-teleportation","b":"skt","p":234,"ok":"7bad2667b3","m":"ЕЧУТР"}
 {"k":"item:condensed-order","b":"coa","p":267,"ok":"7303c83d0c","m":"ЕЧУТР"}
 {"k":"item:constantoris-portrait","b":"kftgv","p":101,"w":["кости 2d6 только словами","120 фт только словами","60 фт только словами"],"ok":"99bfd7543c","m":"ЕЧУТР"}
 {"k":"item:cracked-driftglobe","b":"cm","p":110,"ok":"a6f8e5b4a1","m":"ЕЧУТР"}
@@ -95,8 +95,8 @@
 {"k":"item:flying-citadel-helm","b":"dsotdq","p":190,"w":["30 фт только словами","300 фт только словами","нет кнопки с ценой bonus"],"ok":"fa297e747b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:gauntlets-of-flaming-fury","b":"bgdia","p":223,"ok":"a7ccb151d2","m":"ЕЧУТР"}
 {"k":"item:gauntlets-of-rage","b":"coa","p":268,"ok":"5b813528b7","m":"ЕЧУТР"}
-{"k":"item:gavel-of-the-venn-rune","b":"skt","p":234,"ok":"3fafcc07e7","m":"ЕЧУТР"}
-{"k":"item:ghost-lantern","b":"toa","p":206,"w":["состояние unconscious только словами"],"ok":"7fb942db18","m":"ЕЧУТР"}
+{"k":"item:gavel-of-the-venn-rune","b":"skt","p":234,"ok":"c8fef0f3b3","m":"ЕЧУТР"}
+{"k":"item:ghost-lantern","b":"toa","p":206,"w":["состояние unconscious только словами"],"ok":"d486606c3f","m":"ЕЧУТР"}
 {"k":"item:gloves-of-soul-catching","b":"cm","p":169,"ok":"a90138e54a","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:gnomengarde-grenade","b":"dc","w":["30 фт только словами","нет кнопки с ценой bonus"],"ok":"5ceaa9d67b","m":"ЕЧУТР"}
 {"k":"item:gravenhollow-compass-ring","b":"oota","p":141,"ok":"dd6137e8cf","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
@@ -117,7 +117,7 @@
 {"k":"item:horn-of-the-endless-maze","b":"wdmm","p":163,"ok":"babc3e630d","m":"ЕЧУТР"}
 {"k":"item:horned-ring","b":"wdmm","p":108,"ok":"c8d4fdd8ce","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
 {"k":"item:silver-holy-icon","b":"adv-g","pair":0,"ok":"b1493febb5","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:iggwilvs-cauldron","b":"wbtw","p":209,"s":["2 фт из книги нет"],"w":["кости 3d8 только словами","состояние charmed только словами","состояние incapacitated только словами"],"ok":"882ab07ecb","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:iggwilvs-cauldron","b":"wbtw","p":209,"s":["2 фт из книги нет"],"w":["кости 3d8 только словами","состояние charmed только словами","состояние incapacitated только словами"],"ok":"2d2b7a00f5","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:iggwilvs-horn","b":"ditlcot","p":14,"ok":"2c4430be08","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:infernal-amulet","b":"coa","p":268,"ok":"2d8df7f972","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:infernal-plate-armor","b":"coa","p":268,"ok":"911b4f7c5c","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -134,7 +134,7 @@
 {"k":"item:jewel-of-three-prayers-exalted","b":"crcotn","p":213,"s":["возврат зарядов: у нас 7, в книге 3"],"w":["30 фт только словами"],"ok":"c6a706e3bb","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:junky-plus-1-dagger","b":"tftyp","p":77,"ok":"9c48abd89c","m":"ЕЧУТР"}
 {"k":"item:kagonesti-forest-shroud","b":"dsotdq","p":190,"ok":"bb13e21461","m":"ЕЧУТР"}
-{"k":"item:keystone-of-creation","b":"aitfr-avt","p":12,"w":["кости 1d12 только словами","10 фт только словами","состояние invisible только словами"],"ok":"d00efd4216","m":"ЕЧУТР"}
+{"k":"item:keystone-of-creation","b":"aitfr-avt","p":12,"w":["кости 1d12 только словами","10 фт только словами","состояние invisible только словами"],"ok":"baef2b8b98","m":"ЕЧУТР"}
 {"k":"item:knaves-eye-patch","b":"wdh","p":191,"ok":"66a6467cda","m":"ЕЧУТР"}
 {"k":"item:knife-of-stolen-resistance","b":"coa","p":268,"w":["состояние unconscious только словами"],"ok":"3389e17cdd","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:korolnor-scepter","b":"skt","p":234,"w":["60 фт только словами"],"ok":"5fa970d2b0","m":"ЕЧУТР"}

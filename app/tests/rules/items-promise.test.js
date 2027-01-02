@@ -48,6 +48,8 @@ import { says, shownBy } from '../../engine/core/says.js';
 import { thingName } from '../../engine/core/spend.js';
 import { tellOf } from '../../engine/ui/tell.js';
 import { itemHero } from '../helpers/item-hero.js';
+import { itemCast } from '../../engine/core/ready.js';
+import { condText } from '../../engine/core/when.js';
 
 const no = (/** @type {any} */ h, /** @type {any} */ cmd, /** @type {number[]} */ vals = []) => { let i = 0; return apply(h, cmd, rules, { src: () => (vals[i++] ?? 1) - 1 }); };
 const on = (/** @type {any} */ h, /** @type {string} */ act) => (h.state.act || []).some((/** @type {any} */ a) => a.id === act);
@@ -502,4 +504,96 @@ test('несчастья осколка ложатся на героя, золо
   assert.ok(view(go(s, { t: 'use', act: 'shard-of-xeluan-luckless' }).hero).changes.get('dis.check', {}).length > 0);
   const f = go(live(['hook-of-fishers-delight']), { t: 'use', act: whole.items.get('hook-of-fishers-delight').acts.at(-1).id, opts: { self: true } }, [5, 6]).hero;
   assert.equal(f.state.hp.temp, 11);
+});
+
+// ——— третья проверка: ОЩ-206…210 ———
+
+test('заклинание из эффекта вещи — такое же заклинание вещи: имя, Сл, атака (ОЩ-208)', () => {
+  let n = 0;
+  for (const it of real.items) for (const a of it.acts || []) for (const b of a.eff?.acts || []) {
+    if (!b.spell) continue;
+    n++;
+    const h = live([it.id]);
+    h.state.act = [{ id: a.id, src: 'item', opts: { self: true, ...(b.way ? { way: b.way } : {}) } }];
+    for (const gone of [false, true]) {
+      // зелье выпито, вещи уже нет, а заклинание ещё в руках
+      if (gone) h.bag.items = h.bag.items.filter((/** @type {any} */ x) => x.id !== it.id);
+      const v = view(h).acts.find((/** @type {any} */ x) => x.id === b.id);
+      if (gone && !v) continue;
+      assert.ok(v, b.id);
+      assert.ok(itemCast(v), `${b.id}: окно вещи`);
+      assert.deepEqual([v.dc, v.slot], [b.dc, b.slot], b.id);
+      if (!gone) assert.ok(v.item, `${b.id}: вещь на месте, а карточка её не знает`);
+    }
+  }
+  assert.ok(n >= 30, `заклинаний из эффектов вещей ${n}`);
+});
+
+test('условие словами игрока, а не пояснением для того, кто пишет правила (ОЩ-207)', () => {
+  assert.equal(condText('turn:before'), 'бой начался, а ваш первый ход ещё не пришёл');
+  const seen = new WeakSet();
+  let n = 0;
+  /** @param {any} x */
+  const go2 = (x) => {
+    if (!x || typeof x !== 'object' || seen.has(x)) return;
+    seen.add(x);
+    if (typeof x.if === 'string') for (const t of x.if.split(' & ')) {
+      if (t.includes('$')) continue;
+      n++;
+      assert.doesNotMatch(condText(t, () => 'имя'), /[a-z]{2,}| \/ /i, t);
+    }
+    for (const v of Array.isArray(x) ? x : Object.values(x)) go2(v);
+  };
+  go2(real);
+  assert.ok(n > 500);
+});
+
+test('молоток говорит о защите там, где игрок её увидит: начало боя и окно КД (ОЩ-207)', () => {
+  const g = live(['gavel-of-the-venn-rune']);
+  const words = (/** @type {any} */ h, /** @type {string} */ w) => says(view(h), w).map((x) => x.v).join(' ');
+  const on = go(g, { t: 'turn.start' }).hero;
+  assert.match(words(on, 'start'), /с помехой/);
+  assert.match(words(on, 'attacked'), /первый ход в этом бою/);
+  const second = go(go(on, { t: 'turn.end' }).hero, { t: 'turn.start' }).hero;
+  assert.equal(words(second, 'attacked'), '');
+});
+
+test('вещи договаривают своё: камень, котёл, браслет, фонарь (ОЩ-206)', () => {
+  assert.match(whole.acts.get('keystone-of-creation-cast-mighty-fortress')?.a.note, /150 кубов.*стражей-слуг.*равно вашему/);
+  const cast = (/** @type {any} */ h, /** @type {string} */ id) => says(view(h), 'cast', { spell: true, spellId: id }).map((x) => x.v).join(' ');
+  const pot = live(['iggwilvs-cauldron'], { cls: 'wizard' });
+  assert.match(cast(pot, 'scrying'), /сама проваливает/);
+  assert.equal(cast(pot, 'fireball'), '');
+  // преимущество каменных существ — часть проклятия: тайна мастера, пока он её не раскрыл
+  const rock = live(['bracelet-of-rock-magic']);
+  assert.equal(cast(rock, 'flesh-to-stone'), '');
+  const told = go(rock, { t: 'item.curse', uid: 't1' }).hero;
+  assert.match(cast(told, 'flesh-to-stone'), /дварфов.*преимущество/);
+  for (const eq of ['main', undefined]) {
+    const lamp = live(['ghost-lantern']);
+    if (eq) lamp.bag.items[0].eq = eq; else delete lamp.bag.items[0].eq;
+    lamp.state.hp = { cur: 0, temp: 0 };
+    assert.match(says(view(lamp), 'zero').map((x) => x.v).join(), /дух сам стабилизирует/);
+  }
+});
+
+test('отказ второго кристалла называет вещь по-русски (ОЩ-209)', () => {
+  const h = live(['mind-crystal-careful', 'mind-crystal-subtle'], { cls: 'sorcerer' });
+  h.bag.items.forEach((/** @type {any} */ x, /** @type {number} */ i) => { if (/^mind/.test(x.id)) x.eq = i % 2 ? 'off' : 'main'; });
+  const a = go(h, { t: 'use', act: 'mind-crystal-careful-l1' }).hero;
+  const w = why(a, { t: 'use', act: 'mind-crystal-subtle-l1' });
+  assert.match(w, /«Кристалл разума \(осторожное\)»/);
+  assert.doesNotMatch(w, /[a-z]/i);
+});
+
+test('раковина и топор под землю переносят без броска и без неудачи, на поверхность топор бросает (ОЩ-210)', () => {
+  const rolls = (/** @type {any} */ r) => r.events.filter((/** @type {any} */ e) => e.t === 'roll').length;
+  const conch = go(live(['conch-of-teleportation']), { t: 'use', act: 'conch-of-teleportation-cast-teleport' });
+  assert.equal(rolls(conch), 0);
+  assert.ok(!view(conch.hero).acts.some((/** @type {any} */ a) => a.id === 'teleport-mishap'));
+  const axe = live(['axe-of-the-dwarvish-lords']);
+  const deep = go(axe, { t: 'use', act: 'axe-of-the-dwarvish-lords-deep' });
+  assert.equal(rolls(deep), 0);
+  assert.equal(view(deep.hero).res['axe-of-the-dwarvish-lords-k1'].left, 0, 'раз в три дня на оба способа');
+  assert.equal(rolls(go(axe, { t: 'use', act: 'axe-of-the-dwarvish-lords-k1' })), 1);
 });

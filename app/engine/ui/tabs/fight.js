@@ -39,6 +39,7 @@ import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
+import { itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
@@ -4736,7 +4737,7 @@ const WAY_WORDS = { action: 'Действием', bonus: 'Бонусным', rea
  * @param {any} [did] команда прошлого нажатия: кому досталось (tell.js)
  */
 export function actSheet(ctx, a, note, done, me, did) {
-  if (a.item && a.spell) { itemSpellSheet(ctx, a, note, me); return; }
+  if (itemCast(a)) { itemSpellSheet(ctx, a, note, me); return; }
   // умение-атака (Психический клинок): шторка атаки — к20, «попал / мимо», урон с добавками
   const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'act' && x.act === a.id) : null;
   if (asRow) { atkSheet(ctx, asRow); return; }
@@ -5216,8 +5217,10 @@ function itemSpellSheet(ctx, a, note, me) {
       const ch = ctx.sheet.charges?.[a.item];
       const facts = factBox([['Из вещи', a.src?.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? leftOf(ch.left, ch.max) : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
         ['Дальность', f.range], ['Длительность', f.dur]]);
+      // условие вещи первым: под «Читать целиком» уходит книжный текст, а не то, когда заклинание сработает
+      if (f.own) say(box, f.own);
       box.append(facts);
-      for (const n of f.notes) say(box, n);
+      for (const n of f.notes) if (n !== f.own) say(box, n);
       if (f.text) sayMarked(box, f.text);
       if (!note) remind(ctx, box, 'cast', ofSpell(rec));
       const out = el('div', 'ft-note');

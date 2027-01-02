@@ -15,7 +15,7 @@
 {"k":"item:armor-of-vulnerability-piercing","b":"dmg","p":152,"ok":"f79b163f8c","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:armor-of-vulnerability-slashing","b":"dmg","p":152,"ok":"9e00242073","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:arrow-catching-shield","b":"dmg","p":152,"ok":"e60b8e7bb1","m":"ЕЧУТР"}
-{"k":"item:axe-of-the-dwarvish-lords","b":"dmg","p":221,"ok":"9556341ba9","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:axe-of-the-dwarvish-lords","b":"dmg","p":221,"ok":"d9e9fc568e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bag-of-beans","b":"dmg","p":152,"w":["кости 3d4 только словами","кости 5d6 только словами","кости 1d12 только словами","кости 1d6 только словами","кости 1d4 только словами","кости 1d10 только словами","кости 1d8 только словами","кости 10d6 только словами","состояние poisoned только словами","спасбросок con не в данных","временные хиты"],"ok":"83e82fd97b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bag-of-devouring","b":"dmg","p":153,"w":["Сл 20 только словами"],"ok":"1b2c79aa1e","m":"ЕЧУТР","n":"ведёт мастер: как и сколько достают из сумки, что она забирает"}
 {"k":"item:bag-of-holding","b":"dmg","p":153,"w":["2 фт только словами","4 фт только словами","10 фт только словами"],"ok":"6f277bc1df","m":"ЕЧУТР"}
@@ -193,7 +193,7 @@
 {"k":"item:plate-armor-of-etherealness","b":"dmg","p":185,"ok":"c5767bd09a","m":"ЕЧУТР"}
 {"k":"item:portable-hole","b":"dmg","p":185,"w":["5 фт только словами"],"ok":"b41d7ba2de","m":"ЕЧУТР"}
 {"k":"item:potion-of-acid-resistance","b":"dmg","p":188,"ok":"b3427da6d9","m":"ЕЧУТР"}
-{"k":"item:potion-of-animal-friendship","b":"dmg","p":187,"ok":"850cba30ea","m":"ЕЧУТР"}
+{"k":"item:potion-of-animal-friendship","b":"dmg","p":187,"ok":"63ceafd0d0","m":"ЕЧУТР"}
 {"k":"item:potion-of-clairvoyance","b":"dmg","p":187,"ok":"6b1a7f7cdb","m":"ЕЧУТР"}
 {"k":"item:potion-of-climbing","b":"dmg","p":187,"ok":"a5e8691acf","m":"ЕЧУТР"}
 {"k":"item:potion-of-cloud-giant-strength","b":"dmg","p":187,"ok":"225cc6637b","m":"ЕЧУТР"}
