@@ -164,6 +164,10 @@ export function gistOf(rules, d, q, o) {
   return '';
 }
 
-/** @param {string} id */
-export const lookOf = (id) => raceLooks[id] || raceLooks[id.replace(/-2022$/, '')] || [id.includes('-mark-') ? 'mark' : 'odd', ''];
-export { asiWords };
+/**
+ * Облик расы: группа, слова на плитке, другие слова для поиска. У расы без облика (метки дракона) плитка говорит числа.
+ * @param {string} id @returns {[string, string, string]}
+ */
+export const lookOf = (id) => raceLooks[id] || raceLooks[id.replace(/-2022$/, '')] || [id.includes('-mark-') ? 'mark' : 'rare', '', ''];
+/** Что даёт раса числами: слова под списком. @param {any} r */
+export const raceFacts = (r) => asiWords(r) || 'Прибавка зависит от разновидности';
