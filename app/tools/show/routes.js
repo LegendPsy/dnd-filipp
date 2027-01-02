@@ -13,7 +13,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { SORC5 } from '../../samples/sorc5.js';
 import { collect, measure, ownRules, tappable } from './collect.js';
 import { KINDS, SCREENS } from './kinds.js';
-import { BY_CODE, NAMED, strangers } from './signs.js';
+import { BY_CODE, COMMON, NAMED, strangers } from './signs.js';
 
 /** @typedef {import('playwright').Page} Page */
 /** @typedef {{ code: string, state: string[], cls: string[], look: string, inner: string, w: number, h: number, d: string, text: string, html: string, up: [string, Record<string, string>][], torn: boolean, paper: boolean, title?: string, sub?: string, has?: string[], true: ReturnType<typeof measure>, at: string, ord: number }} Piece */
@@ -80,7 +80,7 @@ export async function gather(o = {}) {
   /** @type {Piece[]} */ const pieces = [];
   /** @type {string[]} */ const bad = [];
   /** @type {Map<string, string>} */ const odd = new Map(); // знаки, о которых скин не знает, и где они
-  const mine = [...Object.keys(NAMED), ...Object.keys(BY_CODE)].join();
+  const mine = [...COMMON, ...Object.keys(NAMED), ...Object.keys(BY_CODE)].join();
   /** @type {Set<string>} */ const rules = new Set(); // стили, дописанные приложением на ходу
   /** @type {Set<string>} */ const pressed = new Set();  // что уже нажимали: вид детали и место
   /** @type {Map<string, number>} */ const count = new Map();

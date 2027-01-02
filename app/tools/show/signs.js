@@ -14,6 +14,9 @@ export const NAMED = {
   '.ow-gun': '--art-gun-fire', '.ow-flask': '--art-flask', '.ward-pic > svg': '--m-ward',
 };
 
+/** Запасы и знаки на их месте у всех скинов одни (Алексей 2027-01-02), скин о них не знает нарочно. Клетка обязана быть. @type {string[]} */
+export const COMMON = ['svg[data-mk][style*="--mk-x"]'];
+
 /** Рисует код, одинаково у всех скинов. @type {Record<string, string>} */
 export const BY_CODE = {
   '.st-ic': 'знаки шагов в окне броска и уровня', '.lv-from': 'кружок «откуда» на дорожке уровня', '.lv-rim': 'вспышка по краю окна уровня', '.lv-bead > svg': 'огонёк, бегущий по дорожке уровня',
