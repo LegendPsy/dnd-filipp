@@ -38,8 +38,8 @@ function device(/** @type {ReturnType<typeof world>} */ w) {
   return { kv, st, ears, w };
 }
 /** Закладка: сессия, почта партии и лист понарошку. Запись в хранилище слышат соседние закладки, как событие storage. */
-async function tab(/** @type {ReturnType<typeof device>} */ d) {
-  const { w } = d, ui = { calm: true, shown: 0 };
+async function tab(/** @type {ReturnType<typeof device>} */ d, asks = false) {
+  const { w } = d, ui = { calm: true, shown: 0, asked: 0 };
   const api = Object.fromEntries(Object.entries(w.cloud.api).map(([k, f]) => [k, async (/** @type {any[]} */ ...x) => (d.st.online ? /** @type {any} */ (f)(...x) : { ok: false, why: 'нет сети' })]));
   const live = makeLive({ Socket: w.net.Socket, setTimer: w.time.setTimer, clearTimer: w.time.clearTimer, now: w.time.now });
   /** @type {any} */
@@ -50,7 +50,7 @@ async function tab(/** @type {ReturnType<typeof device>} */ d) {
   const mode = memKV();
   mode.setItem('app-mode:' + ME, 'play');
   s = await openHero(ME, /** @type {any} */ ({ kv, tab: mode, cloud: api, live, now: w.time.now, setTimer: w.time.setTimer, clearTimer: w.time.clearTimer,
-    calm: () => ui.calm, onChange: () => { ui.shown++; }, join: (/** @type {any} */ j, /** @type {any} */ b, /** @type {any} */ o) => joinMoves(j, b, o, rules) }));
+    calm: () => ui.calm, onChange: () => { ui.shown++; }, ...(asks ? { onFork: () => { ui.asked++; } } : {}), join: (/** @type {any} */ j, /** @type {any} */ b, /** @type {any} */ o) => joinMoves(j, b, o, rules) }));
   await s.ready;
   const post = makePost({ api: makeParty({ rpc: async (fn, body) => (d.st.online ? w.party.rpc(fn, body) : { ok: false, why: 'нет сети' }) }), hero: ME, now: w.time.now, setTimer: w.time.setTimer, clearTimer: w.time.clearTimer,
     store: { journal: () => s.now(), box: () => s.box(), write: (j, b) => s.commit(j, b) } });
@@ -178,4 +178,50 @@ test('ЛМ-6: идёт бросок — лист ждёт; казна из дв�
   await w.pass(9000);
   assert.equal(w.chest() + b.gp(), SUM);
   assert.equal(a.gp(), b.gp());
+});
+
+test('СД-6: оба играли без связи — спрашивают один раз, второй лист берётся шагом, «Отменить» возвращает, казна сходится', async () => {
+  for (const take of [true, false]) {
+    const w = world(), da = device(w), db = device(w), a = await tab(da, true), b = await tab(db, true);
+    await w.pass(1000);
+    db.st.online = false;
+    a.take(3);
+    a.step({ t: 'hp.damage', n: 2 });
+    await w.pass(5000);
+    b.step({ t: 'hp.damage', n: 5 });
+    const full = hero0().state.hp.cur;
+    db.st.online = true;
+    void b.s.wake();
+    await w.pass(9000);
+    assert.deepEqual([a.ui.asked, b.ui.asked, b.hp(), b.gp(), w.chest()], [0, 1, full - 5, SUM - 97, 97]);
+    assert.equal(b.s.other()?.hero.state.hp.cur, full - 2);
+    b.s.pick(take);
+    assert.equal(b.s.other(), null);
+    await w.pass(6000);
+    const hp = take ? full - 2 : full - 5;
+    assert.deepEqual([a.hp(), b.hp(), a.gp(), b.gp(), w.chest()], [hp, hp, SUM - 97, SUM - 97, 97]);
+    if (take) {
+      b.step({ t: 'undo' });
+      assert.deepEqual([b.hp(), b.gp()], [full - 5, SUM - 97]);
+      await w.pass(6000);
+      assert.equal(a.hp(), full - 5);
+    }
+    assert.deepEqual([a.ui.asked, b.ui.asked, readForks(db.kv, ME).length], [0, 1, 0]);
+    for (const x of [a, b]) { x.s.close(); x.live.stop(); }
+  }
+});
+
+test('СД-6: не о чем спрашивать — ответ на своё сохранение потерялся или разошлась только казна', async () => {
+  const w = world(), da = device(w), a = await tab(da, true);
+  await w.pass(1000);
+  const save = w.cloud.api.save;
+  w.cloud.api.save = async (...x) => { await save(...x); return /** @type {any} */ ({ ok: false, why: 'ответ потерялся' }); };
+  a.step({ t: 'hp.damage', n: 1 });
+  await w.pass(3000);
+  w.cloud.api.save = save;
+  a.step({ t: 'hp.damage', n: 1 });
+  await w.pass(20_000);
+  assert.deepEqual([a.ui.asked, a.s.status().server], [0, 'same']);
+  a.s.close();
+  a.live.stop();
 });

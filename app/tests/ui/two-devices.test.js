@@ -94,6 +94,47 @@ test('СД-8: герой из более новой версии — сказа�
   await a.ctx.close();
 });
 
+test('СД-6: играли на двух устройствах сразу — окно показывает, чем листы отличаются; второй берут, «Отменить» возвращает свой', async () => {
+  for (const take of [true, false]) {
+    const a = await app(), was = await hp(a.page);
+    await hurt(a.page, 7);
+    await a.page.evaluate(async () => {
+      const k = Object.keys(localStorage).find((x) => x.startsWith('app-hero:')) || '', id = k.slice(9), { hero } = JSON.parse(localStorage.getItem(k) || '');
+      const { log, ...h } = hero, t = Date.now();
+      h.state = { ...h.state, hp: { ...h.state.hp, cur: 12 }, cond: [{ id: 'poisoned' }] };
+      h.bag = { ...h.bag, money: { gp: 40 }, items: [...h.bag.items, { uid: 'z1', id: 'potion-of-healing', n: 2 }] };
+      localStorage.setItem('app-fork:' + id, JSON.stringify([{ hero: h, at: t, wrote: t - 25 * 60000, mine: t - 5 * 60000 }]));
+    });
+    await a.go();
+    const ask = a.page.locator('.app-notice-card');
+    await ask.waitFor();
+    await still(a.page);
+    const text = (await ask.innerText()).replace(/\s+/g, ' ');
+    assert.match(text, new RegExp(`Хиты ${was - 7} из 32 12 из 32`));
+    assert.match(text, /Состояния нет Отравлен/);
+    assert.match(text, /Монеты 15 золотых 40 золотых/);
+    assert.match(text, /Вещи, которых нет в другом нет Зелье лечения \(2\)/);
+    assert.doesNotMatch(text, /Ячейки/);
+    await a.page.screenshot({ path: join(OUT_DIR, 'two-which.png') });
+    await ask.locator('button', { hasText: take ? 'Взять другой' : 'Оставить этот' }).click();
+    await a.page.waitForTimeout(1500);
+    if (take) await a.page.screenshot({ path: join(OUT_DIR, 'two-taken.png') });
+    assert.equal(await hp(a.page), take ? 12 : was - 7);
+    assert.equal(await a.page.evaluate(() => Object.keys(localStorage).some((x) => x.startsWith('app-fork:'))), false);
+    if (take) {
+      await a.page.locator('.tab[data-tab="fight"]').click();
+      await a.page.locator('.ft-undo').click();
+      await still(a.page);
+      assert.equal(await hp(a.page), was - 7);
+    }
+    await a.go();
+    await a.page.waitForTimeout(1200);
+    assert.equal(await ask.count(), 0);
+    assert.deepEqual(a.errors(), []);
+    await a.ctx.close();
+  }
+});
+
 /** Стенд с партией понарошку. @param {string} tab */
 async function stand(tab) {
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });

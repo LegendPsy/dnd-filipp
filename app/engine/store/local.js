@@ -206,7 +206,8 @@ export function markLocal(kv, id) {
   return text == null ? null : /^\{"w":"([^"]*)"/.exec(text)?.[1] ?? '';
 }
 
-/** Второй вариант героя, который ещё не разобрали. @typedef {{hero: any, at: number}} Fork */
+/** Второй вариант героя, который ещё не разобрали: at — когда нашли, wrote и mine — когда сделаны он и здешний, tab — он из соседней вкладки.
+ * @typedef {{hero: any, at: number, wrote?: number, mine?: number, tab?: boolean}} Fork */
 
 /** @param {KV} kv @param {string} id @returns {Fork[]} */
 export function readForks(kv, id) {

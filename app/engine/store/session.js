@@ -13,7 +13,8 @@
 // 6. Два устройства писали одного героя: побеждает то, где играли (телефон главный), прежняя запись сервера
 //    уходит в историю app_hero_history (why = conflict), ничего не теряется. Перед записью, если сервер мог уйти вперёд, героя
 //    сперва читаем: его запись ложится рядом (app-fork), и то, что в ней перешло в партию или из неё, прибавляется к нашей
-//    (settle, env.join): казна общая, и монета не должна пропасть вместе с проигравшей записью (ПТ-8).
+//    (settle, env.join): казна общая, и монета не должна пропасть вместе с проигравшей записью (ПТ-8). После этого листы всё ещё
+//    разные → s.other() помнит второй, экран спрашивает, какой оставить (env.onFork, ui/two-heroes.js, СД-6), s.pick отвечает.
 // 6а. Две закладки одного браузера пишут одну и ту же запись телефона (ЛМ-6). В записи стоит знак, кто её сделал: увидели чужой —
 //    берём её (pull), лист показывает новое, когда спокоен. Шаг, сделанный до этого, — то же расхождение, что у двух устройств.
 //
@@ -32,7 +33,7 @@ import { readLocal, writeLocal, isOwn, newerBox, markLocal, readForks, writeFork
 import { cloudId } from './cloud.js';
 import { upgrade } from './migrate.js';
 import { makeRetry } from './retry.js';
-import { journal as startJournal, bare, same } from '../core/journal.js';
+import { journal as startJournal, bare, same, numsOf, UNDO_MAX } from '../core/journal.js';
 
 /** Через сколько после шага копия уходит на сервер. */
 export const PUSH_MS = 2500;
@@ -44,6 +45,8 @@ export const CALM_MS = 400;
 export const ASK_MS = 60_000;
 /** Сколько отложенных записей героя держать. */
 const FORKS_MAX = 3;
+/** Сколько ждать ответа, какой лист оставить: дальше вопрос уже не о чем, второй лист остаётся в истории сервера. */
+const FORK_OLD_MS = 7 * 24 * 60 * 60 * 1000;
 /** Версия карточки для партии: сохранение героя и шаги после него (party-sync.js). */
 const STEPS = 1_000_000;
 
@@ -66,6 +69,7 @@ export { MODE_KEY };
  *   соседней закладки, его прошлые шаги целы
  * @property {(j: Journal, box: import('./post.js').Box | undefined, other: any) => {journal: Journal, box: import('./post.js').Box | undefined}} [join]
  *   перекладывания с партией, которые есть в другой записи героя, а здесь нет (post.js joinMoves)
+ * @property {(s: Session) => void} [onFork]  есть второй вариант героя (s.other): спросить, какой оставить. Не задан — остаётся этот
  * @property {(s: Session) => void} [onGone]  героя удалили на другом устройстве: спросить, вернуть ли
  * @property {(own: import('./cloud.js').Own) => void} [onRefuse]  героя здесь нет, а сервер его не отдал: он чужой или вы не вошли
  * @property {import('./live.js').Live} [live]  звонки сервера; без них героя сверяем только при открытии
@@ -96,6 +100,8 @@ export { MODE_KEY };
  * @property {() => number} ver                  версия героя вместе с несохранёнными шагами: чем больше, тем новее
  * @property {() => Journal} now                 что на экране, сверив с записью телефона: её могла сменить соседняя закладка
  * @property {() => void} beside                  запись телефона сменила соседняя закладка: взять её
+ * @property {() => import('./local.js').Fork | null} other  второй вариант героя, про который ещё не ответили
+ * @property {(take: boolean) => void} pick      ответ: true — взять второй (это шаг, «↶» его отменит), false — оставить этот
  * @property {() => void} close
  */
 
@@ -175,6 +181,14 @@ function put(kv, k, v) {
     if (v == null) kv.removeItem(k);
     else kv.setItem(k, v);
   } catch {}
+}
+/** Чем один лист отличается от другого для игрока: журнал бросков, вид и портрет не в счёт, номера вещей тоже. @param {any} hero */
+function gist(hero) {
+  const { log, prefs, who, bag, ...rest } = hero;
+  const { portrait, ...name } = who || {};
+  const { items, money, ...pack } = bag || {};
+  return { ...rest, who: name, bag: { ...pack, money: Object.fromEntries(Object.entries(money || {}).filter(([, v]) => v)),
+    items: (items || []).map((/** @type {any} */ it) => JSON.stringify({ ...it, uid: undefined })).sort() } };
 }
 /** @param {Env} env */
 const now = (env) => (env.now ? env.now() : Date.now());
@@ -277,6 +291,8 @@ function makeSession(id, j0, o, env) {
       await flush();
       return true;
     },
+    other,
+    pick,
     close() {
       closed = true;
       if (timer != null) clrT(timer);
@@ -302,6 +318,7 @@ function makeSession(id, j0, o, env) {
   }
   // новый герой не лёг на телефон: на сервер его тоже не шлём, иначе там останется герой, кода которого никто не знает
   s.ready = o.from === 'new' && !onPhone ? Promise.resolve() : cloud && !o.readonly && !o.fresh ? meetServer() : saved.dirty && cloud && !o.readonly ? flush() : Promise.resolve();
+  if (forked) s.ready.then(settleSoon); // в прошлый раз не разобрали или не ответили
 
   /** @param {Journal} j @param {import('./post.js').Box} [box] */
   function commit(j, box) {
@@ -314,7 +331,7 @@ function makeSession(id, j0, o, env) {
     }
     const was = saved, had = onPhone;
     own = true;
-    if (behind) aside(saved.journal.hero); // соседняя закладка ушла вперёд, пока здесь шёл бросок
+    if (behind) aside(saved.journal.hero, { tab: true }); // соседняя закладка ушла вперёд, пока здесь шёл бросок
     behind = false;
     const moved = j.hero !== saved.journal.hero;
     const step = moved || !box;
@@ -428,16 +445,19 @@ function makeSession(id, j0, o, env) {
     else turning = setT(turnSoon, CALM_MS);
   }
 
-  /** Отложить другую запись этого же героя: сначала на телефон, разберём, когда лист спокоен. @param {any} hero */
-  function aside(hero) {
+  /** Отложить другую запись этого же героя: сначала на телефон, разберём, когда лист спокоен.
+   * @param {any} hero @param {{wrote?: number, tab?: boolean}} [o] wrote — когда её сделали; tab — в соседней вкладке */
+  function aside(hero, o = {}) {
     const up = upgrade(hero);
     if (up.bad || up.newer) return;
     const { log, who, ...rest } = up.hero;
     const { portrait, ...name } = who || {}; // портрет тяжёлый и общий: остаётся нынешний
-    forked = writeForks(env.kv, id, [...readForks(env.kv, id), { hero: { ...rest, who: name }, at: now(env) }].slice(-FORKS_MAX)) || forked;
+    const at = readLocal(env.kv, id)?.at, t = now(env), wrote = o.tab ? at : o.wrote, mine = o.tab ? t : at;
+    const fork = { hero: { ...rest, who: name }, at: t, ...(wrote ? { wrote } : {}), ...(mine ? { mine } : {}), ...(o.tab ? { tab: true } : {}) };
+    forked = writeForks(env.kv, id, [...readForks(env.kv, id), fork].slice(-FORKS_MAX)) || forked;
   }
 
-  /** Разобрать отложенное: чужие перекладывания с партией прибавляются к нашим. */
+  /** Разобрать отложенное: чужие перекладывания с партией прибавляются к нашим, о самом листе спрашиваем. */
   function settleForks() {
     forked = false;
     const list = readForks(env.kv, id);
@@ -451,8 +471,44 @@ function makeSession(id, j0, o, env) {
       if (shown) env.onChange?.(s, true);
       later();
     }
+    const last = env.onFork && list.filter(apart).pop();
+    writeForks(env.kv, id, last ? [last] : []);
+    if (last) env.onFork?.(s);
+  }
+
+  /** Второй лист и правда другой: не наш прошлый шаг (ответ сервера на него потерялся) и не то же самое. @param {import('./local.js').Fork} f */
+  function apart(f) {
+    if (now(env) - f.at > FORK_OLD_MS) return false;
+    const mine = gist(saved.journal.hero);
+    return !same(gist(even(f).journal.hero), mine) && !saved.journal.past.some((h) => same(gist(h), gist(f.hero)));
+  }
+
+  /** Второй лист, в котором учтены и наши перекладывания с партией. @param {import('./local.js').Fork} f */
+  function even(f) {
+    const cur = saved.journal, { portrait } = cur.hero.who || {};
+    const hero = { ...f.hero, id, who: { ...f.hero.who, ...(portrait ? { portrait } : {}) }, ...(cur.hero.log ? { log: cur.hero.log } : {}) };
+    const j = { hero, past: [], ...(saved.box?.num ? { num: saved.box.num, nums: [] } : {}) };
+    return env.join ? env.join(j, saved.box, cur.hero) : { journal: j, box: saved.box };
+  }
+
+  function other() {
+    const f = s.readonly ? undefined : readForks(env.kv, id).filter(apart).pop();
+    return f ? { ...f, hero: even(f).journal.hero } : null;
+  }
+
+  /** @param {boolean} take */
+  function pick(take) {
+    pull();
+    const f = readForks(env.kv, id).filter(apart).pop();
+    if (take && f && s.mode === 'play' && !s.readonly) {
+      const cur = saved.journal, { journal: to, box } = even(f);
+      const num = to.num ? { num: to.num, nums: [...numsOf(cur), cur.num || 0].slice(-UNDO_MAX) } : {};
+      if (!commit({ hero: to.hero, past: [...cur.past, bare(cur.hero)].slice(-UNDO_MAX), ...num }, box)) return;
+      env.onChange?.(s, true);
+    }
     writeForks(env.kv, id, []);
   }
+
   /** @type {any} */
   let settling = null;
   function settleSoon() {
@@ -551,7 +607,7 @@ function makeSession(id, j0, o, env) {
     ask = unsure = false;
     heard = 0;
     if (r.found && !r.same && r.rev > saved.rev) {
-      aside(r.hero);
+      aside(r.hero, { wrote: r.at });
       if (quiet()) settleForks();
     }
     return true;
@@ -593,7 +649,7 @@ function makeSession(id, j0, o, env) {
     }
     // на сервере новее
     if (saved.dirty) {
-      aside(r.hero);
+      aside(r.hero, { wrote: r.at });
       settleSoon();
       await flush(); // телефон главный: сервер сохранит своё в истории как conflict
       return;
