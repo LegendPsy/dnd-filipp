@@ -50,7 +50,7 @@ export function scanFrames(slack) {
  * ПОСАДКА СЛОВ (Алексей 2027-01-02: «цифры на камне расположены некрасиво… это большая тема»): где середина слов и где середина того, что видно
  * глазу. Рама бывает выше или ниже своей детали (картинка выходит за край неровно), а цифры у каждого шрифта стоят в строке по-своему, поэтому
  * меряется не строка и не коробка, а сам рисунок рамы (по прозрачности картинки) и сами буквы (от верха заглавной до строки, без хвостиков).
- * @returns {Promise<{seen: number, seats: {name: string, word: string, w: number, h: number, top: number, bottom: number, dy: number, dx: number, size: number}[]}>}
+ * @returns {Promise<{seen: number, digits: {text: string, ink: number[]}[], seats: {name: string, word: string, w: number, h: number, top: number, bottom: number, dy: number, dx: number, size: number}[]}>} digits: где стоят сами цифры, чтобы сверить с настоящим снимком (tools/phones, команда seat)
  *   dy > 0: слова ниже середины; dx > 0: правее
  */
 export async function scanSeats() {
@@ -101,7 +101,7 @@ export async function scanSeats() {
     const m = pen.measureText(digits ? (text.match(/\d+/) || [text])[0] : 'Н');
     return { up: m.actualBoundingBoxAscent, down: digits ? m.actualBoundingBoxDescent : 0, asc: m.fontBoundingBoxAscent, all: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent };
   };
-  const seats = [];
+  const seats = [], digits = [];
   let seen = 0;
   for (const e of new Set(roots.flatMap((x) => [...x.querySelectorAll('*')]))) {
     if (!framed(e) || !vis(e)) continue;
@@ -122,6 +122,7 @@ export async function scanSeats() {
         if (c.width < 1) continue;
         const q = c.height / i.all, base = c.top + i.asc * q;
         box.l = Math.min(box.l, c.left); box.r = Math.max(box.r, c.right); box.t = Math.min(box.t, base - i.up * q); box.b = Math.max(box.b, base + i.down * q);
+        if (/^\s*[+−-]?\d+\s*$/.test(n.data)) { p.dataset.seat = '1'; digits.push({ text: n.data.trim(), ink: [c.left, base - i.up * q, c.right, base + i.down * q] }); }
       }
       word += (word ? ' ' : '') + n.data.trim(); size = Math.max(size, parseFloat(getComputedStyle(p).fontSize));
     }
@@ -132,5 +133,11 @@ export async function scanSeats() {
     const top = box.t - (r.top + s[1] * k), bottom = r.top + s[3] * k - box.b, left = box.l - (r.left + s[0] * k), right = r.left + s[2] * k - box.r, n = (v) => +v.toFixed(1);
     seats.push({ name: `.${String(e.className).trim().split(/\s+/).slice(0, 4).join('.')}`, word: word.slice(0, 40), w: Math.round(r.width), h: Math.round(r.height), top: n(top), bottom: n(bottom), left: n(left), right: n(right), dy: n((top - bottom) / 2), dx: n((left - right) / 2), size, frame: n((s[1] + s[3] - r.height / k) / 2) });
   }
-  return { seen, seats };
+  return { seen, seats, digits };
 }
+
+/** Одна строка посередине: число, кнопка, плитка с именем. Остальное нарочно стоит не посередине (заголовок сверху, знак над словом). */
+const CENTRED = /^\.(ft-card|cond-tile|go|foot-b|num-t|side-r|purse|pk-row|roll|mode-sw-b|tag|k-step|num-b|r2-total|st-node|tk-lvl)(\.|$)/;
+/** Кто из измеренных стоит мимо середины; у числа строже, у слов хвостики букв тянут вниз. Одна мерка у проверки и у виртуальных телефонов. */
+export const crooked = (seats) => seats.filter((s) => CENTRED.test(s.name) && Math.abs(s.dy) > (/\p{L}/u.test(s.word) ? 2.3 : 1.6))
+  .map((s) => `${s.name} ${s.w}×${s.h} «${s.word}»: ${s.dy > 0 ? 'ниже' : 'выше'} середины на ${Math.abs(s.dy)}`);

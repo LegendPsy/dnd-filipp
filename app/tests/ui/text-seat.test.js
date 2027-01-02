@@ -12,16 +12,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
-import { scanSeats } from '../helpers/frame-safe.js';
+import { crooked, scanSeats } from '../helpers/frame-safe.js';
 import { CLASS_SKINS } from '../../engine/ui/skin.js';
 
 /** @param {string} f */
 const read = (f) => readFileSync(fileURLToPath(new URL(`../../${f}`, import.meta.url)), 'utf8');
 const DRAWN = CLASS_SKINS.filter((s) => /--p-card:\s*url/.test(read(`skins/${s}/skin.css`)));
-/** Одна строка посередине: число, кнопка, плитка с именем. Остальное нарочно стоит не посередине (заголовок сверху, знак над словом). */
-const CENTRED = /^\.(ft-card|cond-tile|go|foot-b|num-t|side-r|purse|pk-row|roll|mode-sw-b|tag|k-step|num-b|r2-total|st-node|tk-lvl)(\.|$)/;
-/** Сколько точек глаз ещё считает серединой: у числа строже, у слов хвостики букв тянут вниз. @param {string} word */
-const near = (word) => (/\p{L}/u.test(word) ? 2.3 : 1.6);
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -60,7 +56,7 @@ for (const skin of DRAWN) {
       const got = await page.evaluate(scanSeats);
       assert.ok(got.seen > 3, `${tab}: рам не нашлось`);
       if (must) assert.ok(got.seats.some((s) => s.name.startsWith(must)), `${must} не на экране`);
-      for (const s of got.seats) if (CENTRED.test(s.name) && Math.abs(s.dy) > near(s.word)) bad.push(`${tab} ${s.name} ${s.w}×${s.h} «${s.word}»: ${s.dy > 0 ? 'ниже' : 'выше'} середины на ${Math.abs(s.dy)}`);
+      bad.push(...crooked(got.seats).map((t) => `${tab} ${t}`));
       await ctx.close();
     };
     await Promise.all([

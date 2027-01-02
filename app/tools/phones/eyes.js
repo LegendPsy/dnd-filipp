@@ -72,3 +72,21 @@ export function differ(a, b) {
   }
   return n / all;
 }
+
+/**
+ * Где на снимке на самом деле стоят буквы: два снимка, со словами и со спрятанными словами, и место, где они разошлись.
+ * @param {Img} on @param {Img} off @param {{x: number, y: number, w: number, h: number}} box где искать, в точках экрана @param {number} k
+ * @returns {{top: number, bottom: number}|null} верх и низ букв в точках экрана
+ */
+export function inkOf(on, off, box, k) {
+  let top = -1, bottom = -1;
+  for (let y = Math.max(0, Math.round(box.y * k)); y < Math.min(on.height, Math.round((box.y + box.h) * k)); y++) {
+    let n = 0;
+    for (let x = Math.max(0, Math.round(box.x * k)); x < Math.min(on.width, Math.round((box.x + box.w) * k)); x++) {
+      const i = (y * on.width + x) * on.channels;
+      if (Math.abs(on.data[i] - off.data[i]) + Math.abs(on.data[i + 1] - off.data[i + 1]) + Math.abs(on.data[i + 2] - off.data[i + 2]) > 150) n++;
+    }
+    if (n >= 2) { if (top < 0) top = y; bottom = y + 1; }
+  }
+  return top < 0 ? null : { top: top / k, bottom: bottom / k };
+}
