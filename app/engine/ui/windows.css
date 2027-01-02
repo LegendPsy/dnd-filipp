@@ -67,7 +67,7 @@
 .hero-top .vit-hp .hp-hint { display: block; margin-top: 3px; padding-right: var(--heart); font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); text-align: left; white-space: nowrap; }
 .hero-top .vit-hp.is-zero .hp-hint { display: flex; align-items: center; gap: 4px; }
 .hero-top .ch-subb { appearance: none; border: 0; background: none !important; box-shadow: none !important; padding: 0; min-height: 0; text-align: left; overflow: hidden; }
-.hero-top .ch-subb .ch-sub { font-size: max(11px, calc(clamp(9.5px, 2.8vw, 11.5px) * var(--sub-fit, 1))); width: max-content; padding-right: calc(var(--heart) * .55); }
+.hero-top .ch-subb .ch-sub { text-shadow: 0 0 3px rgba(var(--g-black), .75), 0 0 6px rgba(var(--g-black), .5); font-size: max(11px, calc(clamp(9.5px, 2.8vw, 11.5px) * var(--sub-fit, 1))); width: max-content; padding-right: calc(var(--heart) * .55); }
 /* КНОПКА ХИТОВ — САМО СЕРДЦЕ (Алексей 2026-12-28: «все время мимо, либо в имя, либо в уровень»). Оно целиком лежит выше имени и
    строки уровня (та съедала его низ), и вокруг него ещё --hp-* запаса для пальца. Полоса нажимается тоже, а пустое место под ней — нет. */
 .hero-top .vit-hp { position: relative; z-index: 2; pointer-events: none; margin-right: -10px; padding-right: 10px !important; } /* запас справа внутри самой кнопки: за край листа не выезжает */

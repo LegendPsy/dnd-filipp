@@ -80,7 +80,7 @@
 /* ── кнопка броска говорит, что полетит ── */
 html:root body .r3-go { min-height: 48px; }
 .r3-go .use-btn-t { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 17px; white-space: nowrap; }
-.r3-go .use-btn-t small { font: 500 12px/1.1 var(--f-win-text, var(--f-text)); opacity: .85; }
+.r3-go .use-btn-t small { font: 500 12px/1.1 var(--f-win-text, var(--f-text)); }
 
 /* ── низ карточки до броска ── */
 .r3-pre.tray-zone { position: static; display: flex; flex-direction: column; height: auto; max-height: none; padding: 0; margin: 0; background: none; border: 0; overflow: visible; }
