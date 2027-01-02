@@ -26,7 +26,7 @@ test('робот видит сломанного героя: лишний зап
   assert.equal(log.found.size, 0);
   assert.deepEqual(sound(h), []);
   const broken = (/** @type {(x: any) => void} */ f) => { const x = structuredClone(h); f(x); return sound(x).join('\n'); };
-  assert.match(broken((x) => { x.state.hp.cur = 999; }), /хиты/);
+  assert.match(broken((x) => { x.state.hp.cur = 999; }), /хитов больше/);
   assert.match(broken((x) => { x.state.res = { 'second-wind': 7 }; }), /./);
   assert.match(broken((x) => { x.build.race = 'nobody'; }), /запись героя/);
   assert.ok(T.can('feat:lucky', '2024'));

@@ -6,6 +6,7 @@
 //   node tools/mix-walk.js --quick         быстрый (до минуты): он же идёт в каждой проверке (tests/rules/mix-walk.test.js)
 //   node tools/mix-walk.js --random 50 --seed 7     сколько случайных столов и от какого числа их считать
 //   node tools/mix-walk.js --only feat:lucky=2024,book:tce=no [--sub wild-magic]   один стол, все подклассы (или один): разобрать находку
+//        «всё из 2024» — --only all; прежнее согласие на Ташу — --opt tce
 //   node tools/mix-walk.js --part 2/4      четверть работы (без этого ключа работа сама делится по ядрам процессора)
 //
 // Что проверяется на каждом столе:
@@ -105,7 +106,7 @@ export function randomTable(seed) {
   }
   return { n: `случайный ${seed}`, list: list.filter((x) => T.can(x.k, x.v || '')), opt: d.next() < 0.3 ? { tce: true, swaps: d.next() < 0.5 } : undefined };
 }
-const words = (/** @type {Table} */ t) => `${t.n}${t.list.length && /^случайный/.test(t.n) ? ` [${t.list.map((x) => `${x.k}=${x.v}`).join(',')}]` : ''}`;
+const words = (/** @type {Table} */ t) => `${t.n}${t.list.length && /^случайный/.test(t.n) ? ` [${t.list.map((x) => `${x.k}=${x.v}`).join(',')}]` : ''}${t.opt?.tce ? ` --opt tce${t.opt.swaps ? ',swaps' : ''}` : ''}`;
 
 // ————— находки —————
 
@@ -289,7 +290,7 @@ export function sound(h) {
   for (const [id, u] of Object.entries(h.state.res || {})) if (s.res[id] && !(u <= s.res[id].max)) errs.push(`запас ${id}: потрачено ${u}, а всего ${s.res[id].max}`);
   for (const [id, u] of Object.entries(h.state.hd || {})) if (!(u <= s.hd[id]?.max)) errs.push(`кости хитов к${id}: потрачено ${u}, а всего ${s.hd[id]?.max ?? 0}`);
   for (const x of s.slots) if (!(x.left >= 0 && x.left <= x.max + x.extra)) errs.push(`ячейки ${x.lvl} круга: ${x.left} из ${x.max}`);
-  if (!(h.state.hp.cur <= s.hp.max) || !(s.hp.max > 0)) errs.push(`хиты ${h.state.hp.cur} из ${s.hp.max}`);
+  if (!(h.state.hp.cur <= s.hp.max) || !(s.hp.max > 0)) errs.push(h.state.hp.cur > s.hp.max ? 'хитов больше максимума' : `хиты ${h.state.hp.cur} из ${s.hp.max}`);
   checked.set(h, errs);
   return errs;
 }
@@ -327,7 +328,8 @@ function act(h, cmd, d, bad) {
   if (no) bad(`${name}: ${no}`);
   // что было неверно и до дела, не его вина
   const was = new Set(sound(h));
-  for (const e of sound(r.hero)) if (!was.has(e)) bad(short(`${name}: ${e}`));
+  const on = new Set((r.hero.state.act || []).map((/** @type {Any} */ x) => x.id)), over = (h.state.act || []).filter((/** @type {Any} */ x) => !on.has(x.id)).map((/** @type {Any} */ x) => x.id);
+  for (const e of sound(r.hero)) if (!was.has(e)) bad(short(`${name}: ${e}${over.length ? ` (кончилось: ${over.join(', ')})` : ''}`));
   return r.hero;
 }
 
@@ -495,14 +497,13 @@ export function mixWalk(o = {}) {
     if (i % of !== nth - 1) return;
     log.n.tables++;
     checkSet(house, t, log);
-    const whole = !quick && !o.only && i < 3, d = dice(hash(at));
+    const whole = !quick && !o.only && i < 3;
     // весь 2014 и весь 2024 — все подклассы на всех уровнях, согласие на Ташу — все подклассы на одном; остальные столы — по герою на класс, каждый раз другому
     const all = o.only || whole ? SUBS.filter((s) => (!o.sub || s.id === o.sub) && !T.of({ edition: '2014', house }).subclasses.get(s.id)?.off) : team(house, i).filter((_, k) => !quick || (k + i) % 4 === 0 || T.of({ edition: '2014', house }).subclasses.get(_.id)?.year);
     // в книге одни вещи и умения: новый герой от неё не зависит, хватит троих
     const thin = !t.opt && t.list.length === 1 && /^book:[^/]+$/.test(t.list[0].k) && !['cls', 'sub', 'race', 'bg', 'feat', 'spell', 'opt'].some((p) => LIST.books[t.list[0].k.slice(5)]?.[p]);
     const heroes = thin ? all.filter((_, k) => k % 4 === i % 4) : all;
     const levels = o.only || (whole && i !== 1) ? LEVELS : [LEVELS[quick ? 1 + (i % 4) : i % 5]];
-    const other = houseOf(t.list.length ? { n: '', list: [], opt: t.opt } : { n: '', list: i % 2 ? [{ k: 'book:tce', v: 'no' }, ...all24] : all24, opt: t.opt });
     for (const s of heroes) {
       const bad = (/** @type {number} */ l) => (/** @type {string} */ w) => log.add(w, at, `${s.cls}/${s.id}@${l}`);
       try {
@@ -510,10 +511,13 @@ export function mixWalk(o = {}) {
           if (!levels.includes(lvl)) return;
           log.n.heroes++;
           const say = bad(lvl);
+          // кости и чужой стол — от самого стола и героя, а не от места в обходе: находку повторяют --only и --sub
+          const own = hash(`${J(house)}|${s.id}|${lvl}`), d = dice(own);
+          const other = houseOf(t.list.length ? { n: '', list: [], opt: t.opt } : { n: '', list: own % 2 ? [{ k: 'book:tce', v: 'no' }, ...all24] : all24, opt: t.opt });
           for (const e of sound(h)) say(short(`новый герой: ${e}`));
           if (!t.list.length) strangers(h, say);
           swap(h, other, d, say, log, true);
-          const random = houseOf({ ...randomTable(seed + 1000 + i * 37 + lvl), opt: t.opt });
+          const random = houseOf({ ...randomTable(own), opt: t.opt });
           swap(h, random, d, say, log, true);
           const tired = drained(fight(h, d, say, log, { each: true, chain: 8 }), d, say);
           swap(tired, other, d, say, log, false);
@@ -569,7 +573,7 @@ if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).
     log = mixWalk({
       quick: args.includes('--quick'), random: val('--random') === undefined ? undefined : Number(val('--random')), seed: Number(val('--seed') || 1), sub: val('--sub'),
       ...(part ? { part: /** @type {[number, number]} */ ([part[0], part[1]]) } : {}),
-      ...(only !== undefined ? { only: { n: `стол ${only}`, list: only.split(',').filter(Boolean).map((x) => { const i = x.lastIndexOf('='); return { k: x.slice(0, i), v: x.slice(i + 1) }; }) } } : {}),
+      ...(only !== undefined ? { only: { n: `стол ${only}`, opt: val('--opt') ? Object.fromEntries(String(val('--opt')).split(',').map((x) => [x, true])) : undefined, list: only === 'all' ? all24 : only.split(',').filter(Boolean).map((x) => { const i = x.lastIndexOf('='); return { k: x.slice(0, i), v: x.slice(i + 1) }; }) } } : {}),
       tell: args.includes('--say') ? (s) => console.error(s) : undefined,
     });
   } else log = await spread(args);
