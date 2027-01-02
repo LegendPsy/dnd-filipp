@@ -21,7 +21,7 @@ import { awaits, handIn } from './live/hand.js';
  */
 export function gotNotice(app, ctx, list, seen, o) {
   const by = [...new Set(list.map((x) => x.by))];
-  const body = el('div', 'party.got');
+  const body = el('div', 'hand-got');
   const grid = markPlace(el('div', 'm2-grid'), 'party.got');
   /** @type {{uid: string, it: any, n: number, seat: string, el: HTMLElement}[]} */
   const things = [];
