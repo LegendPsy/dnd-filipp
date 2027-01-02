@@ -14,7 +14,7 @@ export const ofSpell = (rec, sp) => ({
 export function sayLine(ctx, when, src, v, n = '') {
     const p = el('p', 'drawer-foot say-line');
     p.dataset.say = when;
-    p.append(src ? srcLinks(ctx, [src]) : n, `: ${v}.`);
+    p.append(src ? srcLinks(ctx, [src].flat()) : n, `: ${v}.`);
     return p;
 }
 export function remind(ctx, box, when, c, o = {}) {
