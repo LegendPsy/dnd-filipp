@@ -473,7 +473,9 @@ export function condSheet(ctx) {
         if (d.exh !== nowExh) parts.push(`Истощение: ${nowExh} → ${d.exh}.`);
         if (no.length) parts.push(`Не включится: ${no.join(', ')}.`);
         sum.textContent = parts.length ? parts.join(' ') : 'Отметьте состояния, затем «Применить».';
-        stick.classList.toggle('has-change', add.length + off.length > 0 || d.exh !== nowExh);
+        const change = add.length + off.length > 0 || d.exh !== nowExh;
+        stick.classList.toggle('has-change', change);
+        go.disabled = !change; // отметить ещё нечего: кнопка тусклая (kit.css)
       };
       /** Отмеченное — на героя тем же порядком, что проба. Отказ ядра всё же случился — слова и «что сделать» под кнопкой. */
       const applyDraft = () => {

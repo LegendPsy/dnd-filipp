@@ -43,7 +43,7 @@ export function askRage(ctx) {
       p(box, 'Ярость гаснет, если с конца прошлого хода вы никого не атаковали и вас не ранили. Здесь ни того, ни другого не записано. Как было за столом?');
       const note = el('p', 'drawer-text rage-note'), out = el('p', 'ft-note');
       const go = deedBtn('Закончить ход', () => {
-        if (!ans) { out.textContent = 'Отметьте, как было, и ход закончится.'; return; }
+        if (!ans) return;
         const r = ctx.play({ t: 'turn.end', rage: ans !== 'no' });
         if (r.no) { noLine(ctx, out, r.no, () => askRage(ctx)); return; }
         ctx.ui.fury = ans === 'no' ? 'Ярость кончилась' : 'Ярость держится';
@@ -52,7 +52,8 @@ export function askRage(ctx) {
       });
       const draw = () => {
         out.textContent = '';
-        go.textContent = !ans ? 'Закончить ход' : ans === 'no' ? 'Ярость кончилась, закончить ход' : 'Ярость держится, закончить ход';
+        go.disabled = !ans;
+        go.textContent = !ans ? 'Отметьте, как было' : ans === 'no' ? 'Ярость кончилась, закончить ход' : 'Ярость держится, закончить ход';
         note.textContent = !ans ? '' : ans === 'atk' ? 'Промах тоже считается.' : ans === 'hurt' ? 'Любой урон считается.'
           : frenzy(ctx) ? 'Вместе с яростью кончится бешенство: добавится степень истощения.' : 'Использование ярости не вернётся.';
       };

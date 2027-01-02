@@ -167,8 +167,8 @@ test('Укрыть другого: шаг с возвратом, реакция 
 
 test('Дрейк: призыв на вкладке, имя, шторки «Вы | Дрейк»', async () => {
   const s = await open(drakeHero(), 'summon');
-  await s.tap('.drake-call .use-btn');
-  assert.match(await s.vis('.drake-call .ft-note').innerText(), /Выберите сущность/);
+  assert.match(await s.vis('.drake-call .use-btn').innerText(), /Выберите сущность/);
+  assert.ok(await s.vis('.drake-call .use-btn').isDisabled(), 'пока не выбрано, кнопка тусклая');
   await s.tap('.drake-call .ft-card[data-dmg="cold"]');
   await s.narrow();
   await s.tap('.drake-call .use-btn');

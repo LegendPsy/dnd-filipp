@@ -540,7 +540,9 @@ function condPart(ctx, box, x) {
     const add = ids.filter((id) => on.has(id) && !had.has(id)).map(word);
     const off = ids.filter((id) => !on.has(id) && had.has(id)).map(word);
     sum.textContent = [add.length ? `Включится: ${add.join(', ')}.` : '', off.length ? `Снимется: ${off.join(', ')}.` : ''].filter(Boolean).join(' ') || 'Отметьте состояния, затем «Применить».';
-    stick.classList.toggle('has-change', add.length + off.length > 0);
+    const change = add.length + off.length > 0;
+    stick.classList.toggle('has-change', change);
+    go.disabled = !change;
   };
   const go = deedBtn('Применить', () => {
     const cmds = [...ids.filter((id) => !on.has(id) && had.has(id)).map((id) => ({ t: 'summon.cond', uid: s.uid, id, off: true })), ...ids.filter((id) => on.has(id) && !had.has(id)).map((id) => ({ t: 'summon.cond', uid: s.uid, id }))];

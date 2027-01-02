@@ -24,8 +24,8 @@ html:root body .go:not(.go-soft) {
 }
 /* золотая: та же кнопка, ведёт к следующему шагу (главная страница, создание героя) */
 html:root body .go.go-gold { border-image: var(--p-gold); --fx: var(--safe-x-gold); --fy: var(--safe-y-gold); border-color: rgb(var(--l-sand-93)); background: var(--m-main-gold); box-shadow: var(--go-gold-light), 0 3px 10px rgba(var(--g-black), .35); color: rgb(var(--t-bark-24b)) !important; }
-/* тусклая: на ней написано, чего не хватает */
-html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-image: var(--p-wait); --fx: var(--safe-x-wait); --fy: var(--safe-y-wait); border-color: var(--k-soft-line); background: var(--k-soft-bg); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
+/* тусклая: на ней написано, чего не хватает. Выключенная главная выглядит так же; в окне броска кнопки гаснут, пока летит кубик */
+html:root body .go:not(.go-soft):is(.is-wait, :disabled:not(.r2-btn)) { border-image: var(--p-wait); --fx: var(--safe-x-wait); --fy: var(--safe-y-wait); border-color: var(--k-soft-line); background: var(--k-soft-bg); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
 /* ШИРИНА ПО ОКНУ (Алексей 2026-12-24: «если слева и справа ничего… она занимает всю ширину. Если должна с чем-то делить,
    тогда как-то меняется»; прежняя, по слову и по центру, складывала окно пирамидкой). Одна в строке — от края до края;
    рядом тихая кнопка — та по своим словам, главная берёт всё остальное; рядом поле или название — по своим словам.
@@ -436,7 +436,7 @@ html:root .app-notice-q { font: var(--w-title) 21px/1.15 var(--f-title); letter-
 .app-notice-in > .ask-acts { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--c-line); }
 html:root body .ask-acts > .go.go.go { width: auto; min-width: 104px; max-width: 100%; margin: 0 !important; }
 /* ответы делят всю строку; не влезли рядом — каждый во всю ширину */
-html:root body .ask-acts:has(> .ask-yes) > .go.go.go { flex: 1 1 auto; }
+html:root body .ask-acts > .go.go.go { flex: 1 1 auto; }
 html:root body .ask-acts > .go.ask-yes:not(.go-soft) { min-width: 144px; }
 .app-notice.is-page { position: fixed; z-index: 60; }
 

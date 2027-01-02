@@ -48,8 +48,11 @@ export function svg(cls, box, html) {
   return s;
 }
 
-/** Слова кнопки «Использовать». @param {HTMLButtonElement} b @param {string} t */
-export const relabel = (b, t) => { const w = b.querySelector('.use-btn-t'); if (w) w.textContent = t; };
+/**
+ * Слова кнопки «Использовать». @param {HTMLButtonElement} b @param {string} t
+ * @param {boolean} [wait] ещё не выбрано, что сделать: кнопка тусклая (kit.css) и не нажимается, слова говорят, чего не хватает
+ */
+export const relabel = (b, t, wait) => { const w = b.querySelector('.use-btn-t'); if (w) w.textContent = t; if (wait !== undefined) b.disabled = wait; };
 
 /** Тихая кнопка: со своим классом стоит там, где её поставили, и в полосу дел не поднимается. @param {string} n @param {() => void} fn @param {string} [cls] */
 export function softBtn(n, fn, cls) {

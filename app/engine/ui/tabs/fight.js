@@ -91,7 +91,7 @@ import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellL
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
-import { pickRow, workRow } from '../rows.js';
+import { pickRow, rowList, workRow } from '../rows.js';
 import { deathPips, zeroState } from './top.js';
 import { askRage, furySay, rageOpen } from './rage.js';
 import { echoOpen } from './echo.js';
@@ -2267,8 +2267,11 @@ export function rollsLine(ctx, r) {
   return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}${die ? ` Выпало ${die}.` : ''}${own}`;
 }
 
+/** Слова длиннее не входят в плитку и двумя строками: вариант встаёт строкой. */
+const TILE_LONG = 44;
+
 /**
- * Ядро спрашивает, чего не хватает (need): кнопки вариантов, нажатие повторяет команду.
+ * Ядро спрашивает, чего не хватает (need): плитки вариантов, нажатие повторяет команду.
  * @param {any} ctx @param {HTMLElement} out куда @param {any} no @param {any} cmd @param {(cmd: any) => void} retry
  */
 export function askNeed(ctx, out, no, cmd, retry) {
@@ -2302,7 +2305,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
   if (no.need.dmg || allDmg(no.need.from || []) || no.need.spells || isLongWords(no.need)) { wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   if (isLongNum(no.need)) { numAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   if (f === 'slots' && no.need.sum) { slotsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
-  const wrap = el('div', 'ft-types');
+  let wrap = el('div', 'ft-types');
   // вопрос действия — во всплывающем окошке (Алексей 2026-12-20), ответ кнопкой; в шторке ничего не сдвигается
   const pop = !!out.isConnected && !!out.closest('.drawer-layer, .side-layer, .app-notice');
   /** @type {any} */
@@ -2311,19 +2314,26 @@ export function askNeed(ctx, out, no, cmd, retry) {
   // ячейку возвращают — та, что вернётся, светится. «За 4 круг придёт ячейка 3 круга»: чужую не зажигаем
   const cells = f === 'slot', back = cells && /верн|созда/i.test(no.n) && !/придёт/.test(no.n);
   if (cells) wrap.className = 'slot-tiles';
+  // ответы словами в окошке стоят общими плитками по две в ряд, как любой выбор (Алексей 2026-12-23: «огромные списки огромных
+  // кнопок»); очень длинные слова строками, а голое число остаётся кнопкой. В окне броска ответы уходят в его нижний ряд (roll2.js)
+  const list = (no.need.from || []).map((/** @type {any} */ v) => no.need.words?.[v] ?? needWord(ctx, f, v));
+  const tiles = pop && !cells && !list.every((/** @type {string} */ w) => /^\d+$/.test(w));
+  const long = tiles && list.some((/** @type {string} */ w) => w.length > TILE_LONG);
+  if (tiles) wrap = long ? rowList() : tray('ask.words');
   for (const v of no.need.from || []) {
     const word = no.need.words?.[v] ?? needWord(ctx, f, v), sl = cells ? (ctx.sheet.slotsPay || ctx.sheet.slots || []).find((/** @type {any} */ x) => x.lvl === v) : null;
     const pickIt = () => {
       const c = withField(cmd, f, v);
       if (card) card.run(() => retry(c)); else retry(c);
     };
-    const b = cells ? slotTile(word, sl?.max ? slotPips(sl, back) : null, pickIt) : softBtn(word, pickIt);
+    const b = cells ? slotTile(word, sl?.max ? slotPips(sl, back) : null, pickIt) : long ? pickRow(word, '', pickIt) : tiles ? wayTile(word, '', pickIt) : softBtn(word, pickIt);
     if (sl?.max) b.setAttribute('aria-label', `${word}, ${slotWords(sl)}`);
     wrap.append(b);
   }
   if (pop) {
     out.replaceChildren();
     card = notice(out, { title: no.n, body: wrap });
+    if (tiles && !long) settle(wrap);
     return;
   }
   out.append(wrap);

@@ -51,6 +51,7 @@ html:root body .hm .hm-acc .acc-me { min-height: 52px; border: 0; background: no
 .hm-acc:has(> .fresh-t:not([hidden])) .acc-t:not(.is-bad) { display: none; }
 html:root body .hm .hm-acc .acc > :is(.acc-go, .acc-me):first-child { width: auto; margin: 0 48px 0 0; }
 .hm-acc .acc > .acc-who:first-child { padding: 8px 48px 0; }
+.hm-acc:has(> .acc > .acc-who:first-child) > .fresh-b { top: 1px; } /* в ряд с «Игра без сети» */
 /* ждём браузер: нужны только число и что сделать */
 .hm:has(.acc[data-st='wait']) :is(.hm-says, .hm-strip, .hm-dots, .hm-acts) { display: none; }
 .hm-acc:has(> .acc[data-st='wait']) > :is(.fresh-b, .fresh-t) { display: none; }

@@ -47,6 +47,7 @@ import { srcRef, hasDesc, onName, descSheet } from './desc.js';
 import { openStock } from './tabs/character2.js';
 import { originOfFeat } from './origin.js';
 import { heroCtx, offSheet } from './form.js';
+import { slotsSheet } from './fix.js';
 import { leafTabs, leafTab, markTab, fitTabs } from './leaf-tabs.js';
 import { partHead } from './heads.js';
 import { petOf, petOnOpen, petSections, petSwitch } from './tabs/drake.js';
@@ -172,8 +173,9 @@ export function magicSections(ctx) {
     const groups = [];
     const pact = m.pact?.n > 0 ? m.pact : null;
     // ячейки договора колдуна — свой запас на все круги: одной строкой над кругами
-    const slotsRead = { open: () => descSheet(ctx, 'rule:slots'), quiet: true };
-    if (pact) groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('pact')), ...slotsRead, open: () => descSheet(ctx, 'rule:pact') }, cells: [] });
+    // то же окно, что у полосы ячеек на «Бое»: сколько осталось, поправить, оттуда же правило (ВП-28)
+    const slotsRead = { open: () => slotsSheet(ctx), quiet: true };
+    if (pact) groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('pact')), ...slotsRead }, cells: [] });
     for (const lvl of [...new Set(m.spells.map((x) => x.rec.lvl))]) {
       const slot = m.slots.find((/** @type {any} */ x) => x.lvl === lvl);
       groups.push({
