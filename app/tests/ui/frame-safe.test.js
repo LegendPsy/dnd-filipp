@@ -131,11 +131,13 @@ test('слово не вошло: короче, но полное остаётс
 });
 
 test('«Состояния»: любое включённое состояние и счёт «+4» внутри рамы', async () => {
-  for (const width of [320, 360, 390]) {
+  // wide: на другом устройстве те же буквы бывают чуть шире, запас обязан быть
+  for (const width of [320, 360, 390]) for (const wide of [0, 0.3]) {
     const ctx = await browser.newContext({ viewport: { width, height: 740 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
     const page = await ctx.newPage();
     await page.goto(`${server.appUrl}stand/sheet/?tab=char&skin=carnival`);
     await waitReady(page);
+    if (wide) await page.addStyleTag({ content: `.foot-row .foot-on, .foot-row .foot-on.is-line { letter-spacing: ${wide}px !important }` });
     const bad = await page.evaluate(async () => {
       await document.fonts.ready;
       const { statesBtn } = await import(/** @type {any} */ (new URL('../../engine/ui/foot.js', location.href).href));
@@ -152,7 +154,7 @@ test('«Состояния»: любое включённое состояние
       }
       return out;
     });
-    assert.deepEqual(bad, [], `ширина ${width}`);
+    assert.deepEqual(bad, [], `ширина ${width}, буквы шире на ${wide}`);
     await ctx.close();
   }
 });
