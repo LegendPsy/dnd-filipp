@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/shapes.js
+import { markEl } from '../sign-art.js';
 import { formBeasts } from '../../core/actions.js';
 import { signed, MOVE_WORDS } from '../words.js';
 import { dice } from '../level-words.js';
@@ -13,7 +14,7 @@ import { el, softBtn, svg, note, head, win, row, rows, actOf, cap } from './own-
 const SHAPE = 'wild-shape';
 const plain = (t) => t.toLowerCase().replace(/ё/g, 'е');
 const AB = { str: 'Сила', dex: 'Ловкость', con: 'Телосложение' };
-export const pawPic = () => svg('ow-ic is-full', '0 0 24 24', '<ellipse cx="6" cy="10" rx="2.1" ry="3"/><ellipse cx="10" cy="5.5" rx="2.1" ry="3"/><ellipse cx="14.5" cy="5.5" rx="2.1" ry="3"/><ellipse cx="18.5" cy="10" rx="2.1" ry="3"/><path d="M12.2 11c3 0 6 4.5 5.5 7-.5 2.3-3 1.5-5.5 1.5S7.3 20.3 6.8 18c-.5-2.5 2.4-7 5.4-7z"/>');
+export const beastPic = () => markEl('beasts', 'ow-ic');
 export const hasShapes = (ctx) => (ctx.sheet.feats || []).some((f) => f.id === SHAPE);
 function beasts(ctx) {
     var _a, _b;
