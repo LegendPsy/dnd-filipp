@@ -367,7 +367,7 @@
   --art-tab-fight: url('../../skins/druid/img/tab-fight.webp');
   --art-tab-bag: url('../../skins/druid/img/tab-bag.webp');
   --art-tab-party: url('../../skins/druid/img/tab-party.webp');
-  --die-mat: 1;
+  --die-mat: 3;
   --c-total: rgb(252, 246, 226);
   --m-roll: linear-gradient(180deg, rgb(13, 31, 28), rgb(7, 18, 17));
   --safe-x-ab-1: 7px;
