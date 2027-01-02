@@ -235,7 +235,8 @@
   --m-ab-on: radial-gradient(closest-side, rgba(120, 176, 255, .5), rgba(90, 150, 255, .18) 60%, transparent);
   --m-field: transparent;
   --panel-art: none;
-  --scene: none;
+  --scene: url('../../skins/wizard/img/scene.webp');
+  --scene-fit: whole;
   --num-b-bg: none;
   --half-hi: rgb(104, 88, 56);
   --half-lo: rgb(54, 57, 64);
