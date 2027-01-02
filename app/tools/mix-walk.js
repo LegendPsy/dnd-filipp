@@ -605,16 +605,16 @@ export function mixWalk(o = {}) {
   const some = Array.from({ length: o.random ?? (quick ? 12 : 200) }, (_, i) => randomTable(seed + i));
   const list = o.only ? [o.only] : [...(quick ? named().filter((t) => !/^(книга|book)/.test(t.n) || /tce|xge/.test(t.n)) : named()), ...some];
   list.forEach((t, i) => {
+    // за столом со всеми подклассами сидит тысяча героев: их делят между частями поровну, иначе одна часть идёт втрое дольше других
+    const whole = !quick && !o.only ? t.whole : undefined, mine = i % of === nth - 1;
+    if (!mine && !whole) return;
     const desk = deskOf(t), at = words(t), R = T.of(desk);
-    if (i % of !== nth - 1) return;
-    log.n.tables++;
-    checkSet(desk, t, log);
-    const whole = !quick && !o.only ? t.whole : undefined;
+    if (mine) { log.n.tables++; checkSet(desk, t, log); }
     // весь 2014 и весь 2024 — все подклассы на всех уровнях, согласие на Ташу — все подклассы на одном; остальные столы — по герою на класс, каждый раз другому
     const all = o.only || whole ? SUBS.filter((s) => (!o.sub || s.id === o.sub) && !R.subclasses.get(s.id)?.off) : team(desk, i).filter((_, k) => !quick || (k + i) % 4 === 0 || R.subclasses.get(_.id)?.year);
     // в книге одни вещи и умения: новый герой от неё не зависит, хватит троих
     const thin = !t.opt && t.list.length === 1 && /^book:[^/]+$/.test(t.list[0].k) && !['cls', 'sub', 'race', 'bg', 'feat', 'spell', 'opt'].some((p) => LIST.books[t.list[0].k.slice(5)]?.[p]);
-    const heroes = thin ? all.filter((_, k) => k % 4 === i % 4) : all;
+    const heroes = whole ? all.filter((_, k) => (k + i) % of === nth - 1) : thin ? all.filter((_, k) => k % 4 === i % 4) : all;
     const levels = o.only || whole === 'all' ? LEVELS : [LEVELS[quick ? 1 + (i % 4) : i % 5]];
     for (const s of heroes) {
       const bad = (/** @type {number} */ l) => (/** @type {string} */ w) => log.add(w, at, `${s.cls}/${s.id}@${l}`);
