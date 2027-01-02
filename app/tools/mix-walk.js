@@ -3,10 +3,10 @@
 // Ловит то, что по одной вещи не видно: у вещи не тот год, «Не берём» всё равно предлагают, смена правил портит героя.
 //
 //   node tools/mix-walk.js                 полный обход: 2014, каждая тема 2024, все темы, каждая книга «Не берём», 200 случайных столов
-//   node tools/mix-walk.js --quick         быстрый (до минуты): он же идёт в каждой проверке (tests/rules/mix-walk.test.js)
+//   node tools/mix-walk.js --quick         быстрый (пара минут на четырёх ядрах): он же идёт в каждой проверке (tests/rules/mix-walk.test.js)
 //   node tools/mix-walk.js --random 50 --seed 7     сколько случайных столов и от какого числа их считать
 //   node tools/mix-walk.js --only feat:lucky=2024,book:tce=no [--sub wild-magic]   один стол, все подклассы (или один): разобрать находку
-//        «всё из 2024» — --only all; прежнее согласие на Ташу — --opt tce
+//        «всё из 2024» — --only all; основа 2024 — --base 2024 (--only '' — без исключений); прежнее согласие на Ташу — --opt tce
 //   node tools/mix-walk.js --feats [id,id]           каждую черту 2024 года берёт герой, которому она подходит: игра, смена правил
 //   node tools/mix-walk.js --part 2/4      четверть работы (без этого ключа работа сама делится по ядрам процессора)
 //
@@ -17,7 +17,7 @@
 //  3. Игра: каждое умение и заклинание нажаты, раунды и отдых прошли; после каждого дела герой верен (checkHero), в листе нет
 //     дыр вместо чисел, запасов не больше предела.
 //  4. Смена правил у готового героя, и свежего, и с потраченными запасами и действующими эффектами: взятое не пропало, «Отменить»
-//     вернуло всё, дорога туда и обратно вернула тот же лист.
+//     вернуло всё, дорога туда и обратно вернула тот же лист. Смена основы — то же самое: взятое помнит свой год.
 //  5. Тема 2024 не задевает листы тех, у кого этой вещи нет.
 //
 // Тем и книг робот не знает: берёт их у справочника столов (list). Новая запись в rules/2024/ попадает в обход сама.
@@ -44,7 +44,8 @@ import { offers, moments, AROUND } from '../engine/core/offers.js';
 /** @typedef {{edition?: string, house?: Any}} Desk чем стол записан у героя */
 /** @typedef {{what: string, table: string, hero: string, n: number}} Found находка: что, где впервые, сколько раз */
 
-export const T = makeTables();
+/** Один герой робота сидит за десятком столов по очереди: столько и держим собранными, иначе набор собирался бы заново на каждом деле. */
+export const T = makeTables(16);
 const PLAIN = T.of({}), BUNDLE = rules2014();
 const J = (/** @type {Any} */ v) => JSON.stringify(v);
 /** Уровни, на которых играют. */
@@ -227,7 +228,7 @@ function checkSet(desk, t, log) {
   const origin = (mix['rule:origin'] ?? base) === '2024';
   const said = Object.keys(mix);
   // общее правило задаёт год всем вещам разом (rule:items); своё решение о вещи сильнее
-  const yearOf = (/** @type {string} */ kind, /** @type {string} */ key) => mix[key] ?? (kind === 'item' && T.years(key).length ? mix['rule:items'] : undefined) ?? (T.years(key).length ? base : undefined);
+  const yearOf = (/** @type {string} */ kind, /** @type {string} */ key) => (YEARS.includes(mix[key]) ? mix[key] : undefined) ?? (kind === 'item' && T.years(key).length ? mix['rule:items'] : undefined) ?? (T.years(key).length ? base : undefined);
   const bookSaid = new Set(said.filter((k) => k.startsWith('book:')).map((k) => k.slice(5).split('/')[0]));
   const innerSaid = said.some((k) => k.startsWith('cf:')) || [...bookSaid].some((b) => LIST.books[b]?.cf);
   // общее правило, взятое из 2024, само меняет много вещей сразу (зелья бонусным действием): их прежняя запись — уже с этой правкой
@@ -629,14 +630,14 @@ export function mixWalk(o = {}) {
           if (!t.list.length && !t.base) strangers(h, say);
           swap(h, other, d, say, log, true);
           const random = deskOf({ ...randomTable(own), opt: t.opt });
-          // другая основа без исключений: взятое помнит свой год, остальное меняется
-          const flip = deskOf({ n: '', list: [], opt: t.opt, ...(t.base ? {} : { base: '2024' }) });
+          // другая основа без исключений: взятое помнит свой год, остальное меняется. В быстром обходе — у каждого третьего героя
+          const flip = !quick || own % 3 === 0 ? deskOf({ n: '', list: [], opt: t.opt, ...(t.base ? {} : { base: '2024' }) }) : null;
           swap(h, random, d, say, log, true);
-          swap(h, flip, d, say, log, true);
+          if (flip) swap(h, flip, d, say, log, true);
           const tired = drained(fight(h, d, say, log, { each: true, chain: 8 }), d, say);
           swap(tired, other, d, say, log, false);
           swap(tired, random, d, say, log, false);
-          swap(tired, flip, d, say, log, false);
+          if (flip) swap(tired, flip, d, say, log, false);
           rest(tired, d, say);
         }, Math.max(...levels));
       } catch (e) { bad(0)(`робот остановился: ${/** @type {Error} */ (e).stack?.split('\n').slice(0, 3).join(' ')}`); }

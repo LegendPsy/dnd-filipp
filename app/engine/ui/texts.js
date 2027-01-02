@@ -36,7 +36,7 @@ function ownTexts(b) {
   const put = (k, t) => { if (t && !own.has(k)) own.set(k, t); };
   for (const [kind, list] of Object.entries({ cls: b.classes, sub: b.subclasses, race: b.races, bg: b.backgrounds, feat: b.feats, opt: b.options, spell: b.spells, item: b.items, cond: b.conditions })) {
     for (const r of list || []) {
-      put(`${kind}:${r.id}`, said(r.text, () => itemText(r.id)));
+      put(`${kind}:${r.id}`, said(r.text, () => (kind === 'race' ? /** @type {any} */ (raceTexts)[r.id] : itemText(r.id))));
       for (const s of r.subs || []) put(`race:${r.id}/${s.id}`, s.text);
       // стол взял вариант без отдельного согласия: «необязательный, его включает мастер» уже неправда
       const t = kind === 'opt' && !r.opt && !r.text ? featureText({ id: r.id, kind: 'option' }) : undefined;

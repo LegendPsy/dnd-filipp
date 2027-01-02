@@ -25,6 +25,7 @@ import { optOn } from './dict.js';
  * @property {(hero: any, cmd: {k?: any, v?: any, list?: Array<{k: string, v?: string}>}) => any} set  house после решения; сам герой не меняется
  * @property {(hero: any, cmd: {k?: any, v?: any, list?: Array<{k: string, v?: string}>}) => {edition: string, house: any}} turn  то же, но среди решений может быть и смена основы {k: 'base', v: год}: взятое героем остаётся прежним
  * @property {(hero: any) => Record<string, string>} kept  что у героя осталось от прежней основы: ключ → год
+ * @property {(k: string, v: string) => boolean} keeps  может ли вещь помнить этот год: у неё две версии или заклинание ушло из списка класса
  * @property {(hero: any, k: string) => string} now  что действует: год, 'yes', 'no', у книги ещё 'part'
  * @property {() => {years: string[], fresh: string[], next: {n: string, books: string[]}, books: Record<string, Record<string, number>>}} list  у чего две версии; что появилось только во второй; вторая: её год и новые книги; все книги и сколько в них чего
  * @property {(hero: any) => string} base  основа стола: её год

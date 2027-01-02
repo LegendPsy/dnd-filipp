@@ -239,6 +239,13 @@ function lists(mix, s, classes) {
 }
 
 /**
+ * Какого года список, по которому это заклинание достаётся классу. Память о прежней основе бывает и у заклинания с одной версией: его
+ * взяли, когда оно было в списке. @param {Who} hero @param {string} id заклинание @param {string} cls
+ */
+const listYear = (hero, id, cls) => (versions('spell', id) ? saidYear(hero, `spell:${id}`) : keptOf(hero)[`spell:${id}`])
+  ?? (versions('cls', cls) ? saidYear(hero, `cls:${cls}`) : undefined) ?? hero.edition ?? BASE;
+
+/**
  * Чьё заклинание: списки классов 2024 года другие, и у того, что играется по-прежнему, тоже. Решено о самом заклинании — список того
  * же года; нет — года класса; нет — основы. Чего в списке больше нет, класс помнит (listsWas): взятое раньше остаётся верным.
  * @param {Who} hero @param {any} s
@@ -246,9 +253,8 @@ function lists(mix, s, classes) {
 function lists24(hero, s) {
   const next = LISTS[s.id];
   if (!next) return s;
-  const said = (/** @type {string} */ kind, /** @type {string} */ id) => (versions(kind, id) ? saidYear(hero, `${kind}:${id}`) : undefined);
-  const own = said('spell', s.id), was = s.lists || [], opt = s.listsOpt || [];
-  const moved = [...new Set([...was, ...opt, ...next])].filter((l) => (own ?? said('cls', l) ?? hero.edition ?? BASE) === NEXT);
+  const was = s.lists || [], opt = s.listsOpt || [];
+  const moved = [...new Set([...was, ...opt, ...next])].filter((l) => listYear(hero, s.id, l) === NEXT);
   if (!moved.length) return s;
   const { lists: _l, listsOpt: _o, ...rest } = s;
   const stay = (/** @type {string[]} */ l) => l.filter((x) => !moved.includes(x));
@@ -308,10 +314,19 @@ const epic = (asi) => ({
   },
 });
 
+/**
+ * Черты происхождения: их даёт предыстория. За столом 2014 года черты те же, только записаны по-старому, без вида: узнаём по записи
+ * 2024 года. @type {Set<string> | undefined}
+ */
+let firstFeats;
+const isFirst = (/** @type {any} */ f) => {
+  firstFeats ||= new Set([...rules2014().feats, ...FRESH.feat.on].filter((/** @type {any} */ x) => late('feat', x).cat === 'origin').map((/** @type {any} */ x) => x.id));
+  return firstFeats.has(f.id);
+};
 /** Последнее в сборке: основа и чьи в ней прибавки. @param {any} b набор @param {string} base */
 function finish(b, base) {
   b.edition = base;
-  origins(b, NEXT);
+  origins(b, NEXT, isFirst);
   return b;
 }
 
@@ -374,11 +389,11 @@ export function tableRules(hero = {}) {
 /** Сколько собранных столов держать: свой, стол друга по партии и тот, что примеряют в «Правилах стола». */
 const KEEP = 4;
 
-/** Справочник столов: собирает набор один раз на каждый стол. @returns {import('../engine/format/allow.js').Tables} */
-export function makeTables() {
+/** Справочник столов: собирает набор один раз на каждый стол. @param {number} [keep] сколько собранных держать @returns {import('../engine/format/allow.js').Tables} */
+export function makeTables(keep = KEEP) {
   /** @type {Map<string, any>} */
   const sets = new Map();
-  /** @type {{kinds: Map<string, Map<string, any>>, choices: Set<string>, homes: Map<string, string | undefined>, now: Map<string, {r: any, book: string | undefined}>, owners: Map<string, {by: string, of: string, from: string, ch: string}>, pres: Map<string, any[]>} | null} */
+  /** @type {{kinds: Map<string, Map<string, any>>, spellLists: Map<string, string[]>, choices: Set<string>, homes: Map<string, string | undefined>, now: Map<string, {r: any, book: string | undefined}>, owners: Map<string, {by: string, of: string, from: string, ch: string}>, pres: Map<string, any[]>} | null} */
   let all = null;
   /** Всё, о чём можно решать: вещи по видам (и умения внутри них), книги, которым они подчиняются, вопросы обеих версий. */
   const index = () => {
@@ -388,6 +403,8 @@ export function makeTables() {
     const kinds = new Map(PARTS.map((k) => [k, new Map()]));
     /** @type {Set<string>} */
     const choices = new Set();
+    /** Из чьих списков выбирают заклинания: вопрос → классы. @type {Map<string, string[]>} */
+    const spellLists = new Map();
     /** @type {Map<string, string | undefined>} */
     const homes = new Map();
     const add = (/** @type {string} */ kind, /** @type {string} */ id, /** @type {any} */ r, /** @type {string | undefined} */ book) => { kinds.get(kind)?.set(id, r); homes.set(`${kind}:${id}`, book); };
@@ -409,13 +426,13 @@ export function makeTables() {
     // черта, перепечатанная в новой книге, тоже просит другого: у неё появился уровень
     const pres = new Map([...new Set([...Object.keys(R24.feat), ...Object.keys(SAME24.feat || {})])].filter((id) => b.feats.some((/** @type {any} */ f) => f.id === id)).map((id) => [id, both.map((s) => s.feats.find((/** @type {any} */ f) => f.id === id)?.pre)]));
     for (const set of both) {
-      for (const id of collectChoices(set).map.keys()) choices.add(id);
+      for (const [id, x] of collectChoices(set).map) { choices.add(id); if (x.c.from?.spells?.lists) spellLists.set(id, x.c.from.spells.lists); }
       for (const f of set.feats) if (f.asi) choices.add(`plus:${f.id}`);
       // прибавки создания: умение расы или предыстории с asi, ответ лежит под его id
       for (const r of [...set.races, ...set.races.flatMap((/** @type {any} */ x) => x.subs || []), ...set.backgrounds]) for (const f of r.feats || []) if (f.asi) choices.add(f.id);
     }
     for (const id of [BG_ASI, RACE_ASI, 'race-lang']) choices.add(id);
-    return (all = { kinds, choices, homes, now, owners, pres });
+    return (all = { kinds, choices, spellLists, homes, now, owners, pres });
   };
 
   /** @param {Who} hero */
@@ -429,7 +446,7 @@ export function makeTables() {
     r = makeRules(tableRules(hero));
     r.table = tables;
     sets.set(key, r);
-    if (sets.size > KEEP) sets.delete(/** @type {string} */ (sets.keys().next().value));
+    if (sets.size > keep) sets.delete(/** @type {string} */ (sets.keys().next().value));
     return r;
   };
 
@@ -515,10 +532,36 @@ export function makeTables() {
     return [...keys, 'rule:origin'];
   };
 
+  /**
+   * Взятые заклинания, которых в списке класса на новой основе больше нет: они помнят год, когда были в нём.
+   * @param {any} hero @param {Who} next он же на новой основе @returns {Mix}
+   */
+  const keptSpells = (hero, next) => {
+    /** @type {Mix} */
+    const out = {};
+    const has = (/** @type {Who} */ h, /** @type {any} */ s, /** @type {string} */ l) => (listYear(h, s.id, l) === NEXT ? LISTS[s.id] : [...(s.lists || []), ...(s.listsOpt || [])]).includes(l);
+    const look = (/** @type {string} */ ch, /** @type {any} */ v) => {
+      const from = index().spellLists.get(ch);
+      if (from) for (const id of [v].flat()) {
+        const s = Object.hasOwn(LISTS, id) && index().kinds.get('spell')?.get(id);
+        if (!s || from.some((l) => has(next, s, l))) continue;
+        const l = from.find((x) => has(hero, s, x));
+        if (l) out[`spell:${id}`] = listYear(hero, id, l);
+      }
+    };
+    const b = hero.build;
+    for (const e of [b, ...(b?.lv || []), ...(b?.gain || [])]) {
+      for (const [ch, v] of Object.entries(e?.picks || {})) look(ch, v);
+      for (const x of e?.swap || []) look(x.c, x.in);
+    }
+    return out;
+  };
+
   /** Тот же герой на другой основе: взятое помнит свой год, решения стола записаны заново, какие ещё что-то меняют. @param {any} hero @param {string} year */
   const rebase = (hero, year) => {
     const { mix, kept: _k, rules: r0, ...rest } = hero.house || {};
     const kept = Object.fromEntries(taken(hero).map((k) => [k, yearOf(hero, k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1))]).filter(([, y]) => y !== year));
+    Object.assign(kept, keptSpells(hero, { edition: year, house: { ...hero.house, kept } }));
     const s = { edition: year, kept, mix: /** @type {Mix} */ ({}), opt: { ...(rest.opt || {}) } };
     // сначала общие решения: они снимают частные, принятые раньше
     const rank = (/** @type {string} */ k) => (k.startsWith('rule:') ? 0 : !k.startsWith('book:') ? 3 : k.includes('/') ? 2 : 1);
@@ -564,6 +607,7 @@ export function makeTables() {
       return more.length ? { ...next, house: tables.set({ ...hero, ...next }, { list: more }) } : next;
     },
     kept: (hero) => keptOf(hero),
+    keeps: (k, v) => YEARS.includes(v) && (tables.years(k).length > 0 || (k.startsWith('spell:') && Object.hasOwn(LISTS, k.slice(6)))),
     now: (hero, k) => {
       const mix = mixOf(hero), kind = k.slice(0, k.indexOf(':')), id = k.slice(kind.length + 1);
       if (kind === 'rule') return k === INSP && rerolls(hero) ? NEXT : yearOf(hero, 'rule', id);

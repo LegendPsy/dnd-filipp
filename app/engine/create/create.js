@@ -24,6 +24,9 @@ import { gearQuestions, gearItems, hasCoins, parseMoney, rollGold as rollGoldDic
 import { prepPlan } from './prep.js';
 import { uselessOf, wantsProf, NEED_PROF } from './useless.js';
 
+/** Вопрос, где вариант один. */
+const ONLY = 'Черта здесь одна, выбирать не нужно. Прочтите, что она даёт, и нажмите «Дальше».';
+
 /** Какое оружие советовать из «любого»: по пользе новичку, одноручное раньше. */
 const GEAR_PREF = ['longsword', 'warhammer', 'rapier', 'mace', 'spear', 'handaxe', 'shortsword', 'quarterstaff', 'light-crossbow'];
 
@@ -495,7 +498,8 @@ function creating(rules, opt) {
       id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
       rec: adviceFor(dr, d, opts), need: true, done: have === d.n,
       todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
-      ...(cands.some((c) => recOf(d.from, c.id)?.off) ? { about: EVEN } : {}),
+      // предыстория даёт именно эту черту: выбора нет, но что она даёт, прочесть надо здесь
+      ...(cands.some((c) => recOf(d.from, c.id)?.off) ? { about: EVEN } : d.from?.feats && opts.length === 1 && !d.cls ? { about: ONLY } : {}),
     };
   };
 

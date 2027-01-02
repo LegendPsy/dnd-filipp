@@ -67,12 +67,13 @@ const plus = (id, from, who) => ({
 /**
  * Расставить прибавки, первую черту и языки по набору. Меняет сам набор.
  * @param {any} b набор @param {string} next год, у рас которого своих прибавок нет
+ * @param {(f: any) => boolean} isFirst черта происхождения ли это: их предлагает предыстория, у которой своей черты нет
  */
-export function origins(b, next) {
+export function origins(b, next, isFirst) {
   if (b.play.origin === 'bg') {
     b.races = b.races.map((/** @type {any} */ r) => bare(r, true));
     // выбор с одним id у всех предысторий один и тот же: ответ остаётся, когда предысторию меняют
-    const feat = { id: 'origin-feat', n: 'Черта происхождения', from: { feats: b.feats.filter((/** @type {any} */ f) => f.cat === 'origin').map((/** @type {any} */ f) => f.id) } };
+    const feat = { id: 'origin-feat', n: 'Черта происхождения', from: { feats: b.feats.filter(isFirst).map((/** @type {any} */ f) => f.id) } };
     const langs = { id: 'origin-langs', n: 'Языки', count: 2, from: { langs: PLAIN_LANGS } };
     const any = plus(BG_ASI, SIX, 'Предыстория поднимает характеристики:');
     b.backgrounds = b.backgrounds.map((/** @type {any} */ g) => ({

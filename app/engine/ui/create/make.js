@@ -51,6 +51,9 @@ export const ruDice = (s) => String(s).replace(/(\d*)d(\d+)/g, '$1к$2').replace
 /** Первая буква заглавная («любое простое оружие» → «Любое…»). @param {string} s */
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** «к трём характеристикам». @param {number} n */
+const toWhat = (n) => `${['', 'одной', 'двум', 'трём'][n] || n} ${plural(n, 'характеристике', 'характеристикам', 'характеристикам')}`;
+
 /** Предыстории и черты: те, что в «Книге игрока», первыми, остальные по алфавиту. Названий книг над списком нет: новичок читал их как обязательство («выберу, и меня привяжут к приключению», 02.01). */
 const KNOWN = 'Самые известные', REST = 'Остальные';
 /** @param {string|undefined} b */
@@ -367,7 +370,9 @@ export function mountCreate(root, opts) {
       .map((/** @type {any} */ o, /** @type {number} */ i) => ({ o, a: aboutOf(known(), d, q, o), i }));
     const spells = items.some((/** @type {any} */ x) => x.o.lvl !== undefined);
     const races = q.kind === 'race';
-    const byFame = q.kind === 'bg' || (q.kind === 'pick' && items.some((/** @type {any} */ x) => known().feats.get(x.o.id)));
+    /** Вариант один: ни группы над ним, ни совета. */
+    const lone = items.length === 1;
+    const byFame = !lone && (q.kind === 'bg' || (q.kind === 'pick' && items.some((/** @type {any} */ x) => known().feats.get(x.o.id))));
     /** Ключ и место группы варианта. @param {any} x @returns {[string, number]} */
     const placeOf = (x) => {
       if (x.o.out) return [OUT_GROUP.key, 99];
@@ -401,7 +406,7 @@ export function mountCreate(root, opts) {
     /** @type {Array<{b: HTMLElement, x: any}>} */
     const tiles = items.map((/** @type {any} */ x) => {
       const n = nameOf(x.o);
-      const gist = q.kind === 'table' ? x.o.s : [gistOf(known(), d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
+      const gist = q.kind === 'table' ? x.o.s : [gistOf(known(), d, q, x.o), rec.includes(x.o.id) && !x.o.why && !lone ? 'советуем' : ''].filter(Boolean).join(' · ');
       const sp = spells ? known().spells.get(x.o.id) : null;
       const ware = q.kind === 'gear-any' ? known().items?.get(x.o.id) : null;
       const b = rows ? pickRow(n, gist, () => tap(x), { cls: 'mk-opt' })
@@ -591,8 +596,8 @@ export function mountCreate(root, opts) {
     const v = q.value && typeof q.value === 'object' ? q.value : {};
     const box = el('div', 'mk-scores');
     box.append(el('p', 'mk-hint', q.flex
-      ? `Прибавьте +1 к ${q.n} ${plural(q.n, 'характеристике', 'характеристикам', 'характеристикам')} или +2 к одной и +1 к другой. Нажимайте: +1, ещё раз +2, ещё раз сброс.`
-      : `Прибавьте +1 к ${q.n} ${plural(q.n, 'характеристике', 'характеристикам', 'характеристикам')}.`));
+      ? `Прибавьте +1 к ${toWhat(q.n)} или +2 к одной и +1 к другой. Нажимайте: +1, ещё раз +2, ещё раз сброс.`
+      : `Прибавьте +1 к ${toWhat(q.n)}.`));
     const grid = el('div', 'mk-abs');
     for (const o of q.options) {
       const have = Number(v[o.id] || 0);

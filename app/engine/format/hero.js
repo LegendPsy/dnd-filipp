@@ -1418,7 +1418,7 @@ export function checkHero(hero, rulesIn) {
     if (kept !== undefined) {
       if (!isObj(kept) || !Object.keys(kept).length) r.add('hero.house.kept', 'что осталось от прежней основы: запись {что: «год»}, пустую не хранят');
       else if (!rules.table) r.add('hero.house.kept', 'у этого набора правил нет справочника столов (rules/table.js)');
-      else for (const [k, v] of Object.entries(kept)) if (!rules.table.years(k).includes(v)) r.add('hero.house.kept', `«${k}»: «${v}» — у этой вещи такого года нет`);
+      else for (const [k, v] of Object.entries(kept)) if (!rules.table.keeps(k, v)) r.add('hero.house.kept', `«${k}»: «${v}» — у этой вещи такого года нет`);
     }
   }
   const b = hero.build;
