@@ -479,7 +479,7 @@ function walkRaw(hero, rules, r) {
             gift[g.id] = (gift[g.id] || 0) + g.n;
     const gifted = new Set((Array.isArray(b.gain) ? b.gain : []).filter((g) => (g === null || g === void 0 ? void 0 : g.kind) === 'feat').map((g) => g.id));
     const enough = (need) => Object.entries(need).every(([a, v]) => scores[a] + (gift[a] || 0) >= v);
-    const meets = (p) => {
+    const meets = (p, self) => {
         var _a, _b;
         if (!p)
             return true;
@@ -501,13 +501,13 @@ function walkRaw(hero, rules, r) {
             return false;
         if (p.has && !p.has.some((id) => feats.includes(id) || gifted.has(id) || owned.some((o) => o.id === id)))
             return false;
-        if (p.cast && !(p.cast === 'class' ? classCasts() : canCast()))
+        if (p.cast && !(p.cast === 'class' ? classCasts() : canCast(self)))
             return false;
         if (p.prof && !hasProf(p.prof))
             return false;
         if (p.spell && !p.spell.some((id) => knowsSpell(id)))
             return false;
-        if (p.or && !p.or.some((x) => meets(x)))
+        if (p.or && !p.or.some((x) => meets(x, self)))
             return false;
         if (p.not && meets(p.not))
             return false;
@@ -520,9 +520,9 @@ function walkRaw(hero, rules, r) {
             r.add(path, `черта «${f.id}»: похожая у героя уже есть, вторую взять нельзя`);
         if (preLater)
             preLater.push([path, f]);
-        else if (!meets(f.pre)) {
+        else if (!meets(f.pre, f.id)) {
             const words = `черта «${f.id}»: не выполнено требование`;
-            if ((_a = rules.table) === null || _a === void 0 ? void 0 : _a.pres(f.id).some((p) => meets(p)))
+            if ((_a = rules.table) === null || _a === void 0 ? void 0 : _a.pres(f.id).some((p) => meets(p, f.id)))
                 (_b = r.soft) === null || _b === void 0 ? void 0 : _b.call(r, path, words);
             else
                 r.add(path, words);
@@ -544,7 +544,7 @@ function walkRaw(hero, rules, r) {
         const cast = castOf(rules, id, subs[id]);
         return cast && k >= (cast.from || 1);
     });
-    const canCast = () => classCasts() || owned.some((o) => { var _a; return (_a = o.f.spells) === null || _a === void 0 ? void 0 : _a.length; });
+    const canCast = (self) => classCasts() || owned.some((o) => { var _a; return o.id !== self && ((_a = o.f.spells) === null || _a === void 0 ? void 0 : _a.length); });
     const hasProf = (p) => {
         var _a, _b, _c, _d, _e, _f;
         if (gave(p))
@@ -915,7 +915,7 @@ function walkRaw(hero, rules, r) {
                 continue;
             }
             if (preLater)
-                preLater = preLater.filter(([, f]) => !meets(f.pre));
+                preLater = preLater.filter(([, f]) => !meets(f.pre, f.id));
             const key = gmKey(g);
             if (g.k === 'ab')
                 scores[g.id] = Math.max(1, Math.min(30, scores[g.id] + g.v - ((_b = (_a = said.get(key)) === null || _a === void 0 ? void 0 : _a.v) !== null && _b !== void 0 ? _b : 0)));
@@ -1232,7 +1232,7 @@ function walkRaw(hero, rules, r) {
             r.add(`build.picks.dup-${kind}`, `повторов владения ${kind === 'skill' ? 'навыками' : 'инструментами'} ${max}, а замен ${list.length}`);
     }
     spare('build.picks', picks0, used0, 'лишний ответ: такого выбора при создании нет');
-    const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre)).map((o) => o.f) : [];
+    const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre, o.id)).map((o) => o.f) : [];
     const unfit = owned.filter((o) => o.kind === 'option' && o.ch && o.f.pre && !meets(o.f.pre)).map((o) => ({ ch: String(o.ch), id: o.id }));
     for (const o of [...owned])
         for (const id of o.f.brings || []) {
