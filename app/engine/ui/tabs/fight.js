@@ -859,6 +859,8 @@ function turnTap(ctx) {
     if (r.no) turnSheet(ctx, r.no.n);
     return;
   }
+  // у Вора в первом раунде впереди может быть второй ход: какой из двух настал, знает только игрок (ПВ-20)
+  if (!secondWhy(ctx)) { turnSheet(ctx); return; }
   myTurn(ctx);
 }
 
@@ -960,20 +962,21 @@ function turnSheet(ctx, note, after) {
       }
       if (ts.me) {
         say(box, ctx.hero.state.turn.surp ? SURP : gemsText(ts));
-        if (ts.round === 1) remind(ctx, box, 'start');
+        if (ts.round === 1 && !ts.second) remind(ctx, box, 'start');
         remind(ctx, box, 'turn-end', undefined, { pre: 'в конце хода ' });
         // в конце хода (Дух-защитник): до кнопки «Закончить ход»
         const endOffers = offers(ctx.hero, { t: 'turn-end' }, ctx.rules);
         if (endOffers.list.length) { box.append(el('h3', 'ft-h3', 'Перед концом хода можно')); offerTiles(ctx, box, endOffers.list); }
         go('Закончить ход', [{ t: 'turn.end' }], () => 'Ход окончен. Реакция остаётся до начала вашего следующего хода.');
       } else {
-        say(box, 'Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали. Когда очередь дойдёт до вас, нажмите «Мой ход».');
-        go('Мой ход', [{ t: 'turn.start' }], (r, start) => turnSurge(ctx, r, start));
         // Воровские рефлексы: в первом раунде второй ход на инициативе − 10
-        if (!secondWhy(ctx)) {
-          say(box, `Воровские рефлексы: в первом раунде у вас ещё один ход${ts.init !== undefined ? `, на инициативе ${ts.init - 10}` : ', на инициативе − 10'}. Когда до него дойдёт очередь, нажмите «Второй ход».`);
-          go('Второй ход', [{ t: 'turn.start', second: true }], undefined, softBtn);
+        const second = !secondWhy(ctx);
+        say(box, `Ходят другие. Реакцией можно ответить на чужое действие: например, Щитом, когда по вам попали.${second ? '' : ' Когда очередь дойдёт до вас, нажмите «Мой ход».'}`);
+        if (second) {
+          say(box, `Воровские рефлексы: в первом раунде у вас ещё один ход${ts.init !== undefined ? `, на инициативе ${ts.init - 10}` : ', на инициативе − 10'}. Когда до него дойдёт очередь, нажмите «Второй ход». Если раунд уже закончился, нажмите «Мой ход в раунде 2».`);
+          go('Второй ход', [{ t: 'turn.start', second: true }], (r, start) => turnSurge(ctx, r, start));
         }
+        go(second ? 'Мой ход в раунде 2' : 'Мой ход', [{ t: 'turn.start' }], (r, start) => turnSurge(ctx, r, start), second ? softBtn : deedBtn);
       }
       if (ts.init === undefined) go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), softBtn);
       box.append(softBtn('Закончить бой', () => toggleFight(ctx)));

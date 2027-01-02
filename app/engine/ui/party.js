@@ -726,7 +726,7 @@ export function mountParty(app, ctx, link, lay) {
 
   /** @param {string} k монета @param {number} d сколько (+ в казну, − из казны) @param {boolean} fromBag */
   function moveCoins(k, d, fromBag) {
-    const what = coinsFor(coins(Math.abs(d), k));
+    const sum = coins(Math.abs(d), k), what = fromBag ? sum : coinsFor(sum);
     const words = fromBag ? (d > 0 ? `${what} — из своего кошелька в казну` : `${what} — из казны в свой кошелёк`) : (d > 0 ? `партия нашла ${what}` : `партия потратила ${what}`);
     const key = `money:${k}`, ch = { money: { [k]: d }, note: words };
     if (!fromBag) change(key, words, ch);
