@@ -232,3 +232,27 @@ test('случайные герои: тупиков нет, пройденный
     assert.deepEqual(C.finish(d).problems, [], name);
   }
 });
+
+test('предыстория обещает черту, которая уже есть от расы: спрашивать нечего, герой собирается; сменил черту расы — вопрос вернулся (СМ-11)', () => {
+  const race = 'custom-lineage';
+  const only = [...R.backgrounds.values()].flatMap((bg) => (bg.feats || []).flatMap((/** @type {any} */ f) => f.choose || [])
+    .filter((/** @type {any} */ c) => Array.isArray(c.from?.feats) && c.from.feats.length === 1).map((/** @type {any} */ c) => ({ bg: bg.id, id: c.id, feat: c.from.feats[0] })));
+  assert.ok(only.length >= 10, 'предыстории с обещанной чертой');
+  let n = 0;
+  for (const x of only) {
+    let d = C.answer(C.answer(C.start(), 'class', 'fighter'), 'race', race);
+    const free = q(d, `${race}-feat`)?.options.filter((/** @type {any} */ o) => o.ok) || [];
+    if (!free.some((/** @type {any} */ o) => o.id === x.feat)) continue;
+    n++;
+    d = C.answer(C.answer(d, `${race}-feat`, x.feat), 'bg', x.bg);
+    const got = q(d, x.id);
+    assert.deepEqual([got?.n, got?.need, got?.done, got?.options.map((/** @type {any} */ o) => o.ok)], [0, true, true, [false]], x.bg);
+    assert.match(String(got?.about), /уже есть/);
+    const made = C.finish(walk({}, d));
+    assert.deepEqual(made.problems, [], x.bg);
+    assert.equal(made.hero.build.picks[x.id], undefined);
+    d = C.answer(d, `${race}-feat`, free.find((/** @type {any} */ o) => o.id !== x.feat)?.id);
+    assert.deepEqual([q(d, x.id)?.n, q(d, x.id)?.done], [1, false], `${x.bg}: черта снова нужна`);
+  }
+  assert.ok(n >= 5, `проверено предысторий: ${n}`);
+});

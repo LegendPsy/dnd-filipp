@@ -452,10 +452,21 @@ function creating(rules, opt) {
   };
 
   /**
+   * Черта, которую обещает предыстория, уже пришла от расы: выбирать нечего, но сказать об этом надо.
+   * @param {any} d @param {any[]} all @returns {Question}
+   */
+  const gotQuestion = (d, all) => ({
+    id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: 0, rec: null, need: true, done: true, value: undefined,
+    options: d.from.feats.map((/** @type {string} */ id) => ({ id, n: rules.feats.get(id)?.n || id, ok: false, why: 'у вас уже есть' })),
+    about: 'Эта черта у вас уже есть, а взять её можно один раз. Хотите две разные: выберите другую черту у расы.',
+  });
+
+  /**
    * Вопрос по выбору формата.
    * @param {Draft} dr @param {any} d @param {any[]} all все выборы черновика @returns {Question}
    */
   const dueQuestion = (dr, d, all) => {
+    if (d.got) return gotQuestion(d, all);
     // то, что правила не разрешают (не тот список, книга выключена), не показываем вовсе
     const { cands, why } = fitting(dr, d);
     // свободных не хватает (нужны два языка из трёх, а два герой знает): повтор книга не запрещает, выбирать есть из чего

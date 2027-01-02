@@ -203,7 +203,8 @@ export function alwaysPrepared(w, cls) {
 /**
  * Что выбрать на одном уровне героя.
  * up — выбор, чей ответ задал этот вопрос (черта → её руна): спрашивают их подряд, на одном шаге.
- * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean, late?:boolean, day?:boolean, up?:string, what?:string[]}} Due
+ * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean, late?:boolean, day?:boolean, up?:string, what?:string[], got?:boolean}} Due
+ * got — обещанная черта у героя уже есть: спрашивать не о чем, n: 0
  */
 
 /**
@@ -839,6 +840,13 @@ function walkRaw(hero, rules, r) {
         for (const o of d.from.opts || []) if ([].concat(a).includes(/** @type {never} */ (o.id))) for (const c of o.choose || []) used.add(c.id);
       }
       if (today !== undefined) a = today;
+      // «Каждую черту берут один раз» (PHB, гл. 6): предыстория обещает черту, которую герой уже взял от расы. Второй
+      // ничего не добавит, и отвечать не на что: вопрос закрыт, а не стоит пустым обязательным
+      if (a === undefined && Array.isArray(d.from?.feats) && d.from.feats.every((/** @type {string} */ id) => feats.includes(id) && !rules.feats.get(id)?.again)) {
+        d.n = 0;
+        d.got = true;
+        continue;
+      }
       const recs = answer(today !== undefined ? `state.pick.${d.id}` : `${path}.${d.id}`, today !== undefined ? { ...d, day: true } : d, a);
       for (const rec of recs) {
         if (!rec?.id || rec.school !== undefined || rec.cr !== undefined) continue; // заклинание или существо — не умение
