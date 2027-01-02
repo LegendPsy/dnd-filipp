@@ -1474,7 +1474,7 @@ export function mountSheet(root, opts) {
   party.ready(); // всё, что ждало связи с прошлого раза, доходит теперь
   const was = opts.was && left?.read(opts.was);
   if (was) askLeft(was);
-  return { redraw: draw, born: () => live.play(born), side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
+  return { redraw: draw, born: () => live.play(born), side, party, magic, tabOrder, ctx, get journal() { return j; }, get tab() { return tab; }, calm, swap };
 }
 
 /**
