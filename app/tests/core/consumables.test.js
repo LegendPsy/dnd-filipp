@@ -295,7 +295,7 @@ test('Комплект целителя: десять применений, по
 test('Масло ивовой тени, пыль исчезновения и бусина силы: действие есть и штука уходит', () => {
   for (const id of ['dust-of-disappearance', 'bead-of-force', 'pixie-dust', 'feather-token']) {
     const p = put(hero(), id);
-    const r = run(p.h, { t: 'use', act: `${id}-use` });
+    const r = run(p.h, { t: 'use', act: `${id}-use`, ...(id === 'pixie-dust' ? { opts: { self: true } } : {}) });
     assert.equal(r.hero.bag.items.length, 0, id);
   }
 });

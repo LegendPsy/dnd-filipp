@@ -182,7 +182,7 @@ export const feyMore = [
         ab: { str: 14, dex: 18, con: 13, int: 12, wis: 14, cha: 10 }, skills: { perception: 6, stealth: 6 }, res: ['cold'], senses: { truesight: 60, pp: 16 }, langs: ['giant', 'sylvan'], cr: 0.5, xp: 100,
         traits: [
             { id: 'giant-lynx-sight', n: 'Взор рыси', note: 'раз в день накладывает «Подсматривание» без компонентов (Мудрость)' },
-            { id: 'giant-lynx-woodland-camouflage', n: 'Лесная маскировка', note: 'преимущество на Ловкость (Скрытность), чтобы спрятаться в зарослях или снегу' },
+            { id: 'giant-lynx-woodland-camouflage', n: 'Лесная маскировка', mods: [{ k: 'adv.skill-stealth', if: 'terrain:undergrowth|snow' }], note: 'преимущество на Ловкость (Скрытность), чтобы спрятаться в зарослях или снегу' },
             { id: 'giant-lynx-pounce', n: 'Прыжок на добычу', note: 'пробежала к цели не меньше 20 футов и попала когтями: цель спасается Силой Сл 12 или падает ничком (тогда бонусным действием ещё «Когти вдогонку»)', prop: { charge: { a: ['giant-lynx-claws'], save: { ab: 'str', dc: 12 }, cond: ['prone'], bonus: 'giant-lynx-claws-again' } } },
         ],
         actions: [
@@ -305,7 +305,7 @@ export const feyMore = [
         ab: { str: 19, dex: 11, con: 18, int: 11, wis: 14, cha: 10 }, saves: { con: 6, wis: 4 }, skills: { athletics: 6, perception: 4, survival: 4 }, cimm: ['petrified'], senses: { darkvision: 120, tremorsense: 120, pp: 14 }, langs: ['common', 'terran'], cr: 4, xp: 1100,
         traits: [
             { id: 'pech-magic-res', prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
-            { id: 'pech-sunlight-sensitivity', n: 'Чувствительность к солнцу', note: 'под солнечным светом атакует с помехой' },
+            { id: 'pech-sunlight-sensitivity', n: 'Чувствительность к солнцу', mods: [{ k: 'dis.attack', if: 'light:sun' }], note: 'под солнечным светом атакует с помехой' },
         ],
         actions: [
             { id: 'pech-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'pech-fortified-pickaxe', n: 2 }], note: 'попал обоими ударами по Большому или меньшему: тот спасается Силой Сл 14 или падает ничком' },
@@ -690,7 +690,7 @@ export const feyMore = [
         ac: 15, acNote: 'природный доспех', hp: '4d8 + 4', hpAvg: 22, speed: { walk: 30 },
         ab: { str: 15, dex: 10, con: 12, int: 13, wis: 14, cha: 18 }, skills: { persuasion: 6 }, res: ['rad'], imm: ['poi'], cimm: ['charmed', 'frightened', 'poisoned'], senses: { pp: 12 }, langs: ['common', 'sylvan'], cr: 1, xp: 200,
         traits: [
-            { id: 'alseid-hide-in-plain-sight', n: 'Скрыться на виду', note: 'преимущество на Ловкость (Скрытность), чтобы спрятаться в поле или степи' },
+            { id: 'alseid-hide-in-plain-sight', n: 'Скрыться на виду', mods: [{ k: 'adv.skill-stealth', if: 'terrain:grassland' }], note: 'преимущество на Ловкость (Скрытность), чтобы спрятаться в поле или степи' },
             { id: 'alseid-magic-res', prop: { magicRes: true }, n: 'Сопротивление магии', note: 'преимущество на спасброски против заклинаний и других магических эффектов' },
             ...CAST.alseid.traits,
         ],
@@ -935,7 +935,7 @@ export const feyMore = [
         traits: [
             { id: 'korred-nonmagic', prop: { nm: {} }, n: 'Стойкость к простому оружию', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' },
             { id: 'korred-command-hair', n: 'Власть над волосами', note: 'носит верёвку из своих волос длиной 50 футов (КД 20, 20 хитов, сама чинится по 1 хиту в ход)' },
-            { id: 'korred-stone-camouflage', n: 'Каменный камуфляж', note: 'преимущество на Ловкость (Скрытность), чтобы спрятаться в скалах' },
+            { id: 'korred-stone-camouflage', n: 'Каменный камуфляж', mods: [{ k: 'adv.skill-stealth', if: 'terrain:rocky' }], note: 'преимущество на Ловкость (Скрытность), чтобы спрятаться в скалах' },
             { id: 'korred-stones-strength', n: 'Сила камня', note: 'стоя на земле, наносит оружием на две кости больше (уже в уроне)' },
             ...CAST.korred.traits,
         ],
@@ -1023,7 +1023,7 @@ export const feyMore = [
         ac: 12, hp: '2d4 + 4', hpAvg: 9, speed: { walk: 15 },
         ab: { str: 4, dex: 15, con: 14, int: 10, wis: 11, cha: 13 }, saves: { dex: 4, con: 4 }, cimm: ['exhaustion'], senses: { pp: 10 }, langs: ['common', 'sylvan'], cr: 0.125, xp: 25,
         traits: [
-            { id: 'brigganock-fey-ancestry', n: 'Наследие фей', note: 'преимущество на спасброски от очарования; магия не может его усыпить' },
+            { id: 'brigganock-fey-ancestry', n: 'Наследие фей', mods: [{ k: 'adv.save', if: 'vs:charmed' }], note: 'преимущество на спасброски от очарования; магия не может его усыпить' },
             { id: 'brigganock-soul-light', n: 'Огонёк души', note: 'рядом летает неуязвимый огонёк с его душой: яркий свет 10 футов и тусклый ещё 10; погасить нельзя, гаснет со смертью' },
             { id: 'brigganock-tunneler', n: 'Проходчик', note: 'с киркой роет камень на 5 футов за ход, оставляя узкий ход' },
             ...CAST.brigganock.traits,

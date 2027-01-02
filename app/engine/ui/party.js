@@ -26,6 +26,10 @@ import { stepNode, stepMark } from './steps.js';
 import { stepRow, textField } from './fields.js';
 import { shrinkUrl } from './portrait.js';
 import { mountMates } from './party-mates.js';
+import { itemName, manyOf, loneTile } from './hand-over.js';
+import { sentSec, gotNotice } from './hand-mail.js';
+import { handTaken } from './live/hand.js';
+import { covered } from './covers.js';
 import { sureAsk } from './ask-box.js';
 import { edgeMelt } from './melt.js';
 import { actsOf } from './drawer.js';
@@ -43,6 +47,10 @@ const NO = /** @type {Record<string, string>} */ ({
   party: 'Вы уже не в этой партии.',
   money: 'В казне столько нет: кто-то уже взял. Числа обновлены.',
   stock: 'В запасах столько нет: кто-то уже взял. Числа обновлены.',
+  mail: 'Вещь уже у друга. Попросите отдать её обратно.',
+  mate: 'Этого героя в партии уже нет.',
+  way: 'У друзей слишком много неполученных вещей. Подождите, пока они откроют приложение.',
+  big: 'В вещи записано слишком много, целиком она не дойдёт.',
   many: 'В общем больше не помещается. Разберите запасы и попробуйте ещё раз.',
   bad: 'Сервер такое действие не принял. Обновите приложение и попробуйте ещё раз.',
   old: 'Связи не было больше месяца. Сверьте общее с друзьями и сделайте заново.',
@@ -81,7 +89,7 @@ const hhmm = (at) => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit',
  *   post — очередь действий, которая лежит с героем на телефоне; без неё (стенд, урок) очередь живёт в памяти;
  *   live — звонки сервера «есть новое»; ver — версия героя (у игрока может быть два устройства); ready — герой сверен с сервером;
  *   invite — код из ссылки-приглашения: спросить, войти ли; flush — сохранить героя на сервере сейчас
- * @param {{journal: () => import('../store/post.js').Journal, busy: () => boolean, touched: () => boolean, waits: () => boolean, adopt: (j: import('../store/post.js').Journal, cmds: any[]) => void}} lay  сам лист; waits — кубик ещё не лёг: что вышло, друзьям рано
+ * @param {{journal: () => import('../store/post.js').Journal, busy: () => boolean, touched: () => boolean, waits: () => boolean, adopt: (j: import('../store/post.js').Journal, cmds: any[], deal?: import('../store/post.js').Deal) => void, play: (e: import('./live/live.js').Effect) => void}} lay  сам лист; waits — кубик ещё не лёг: что вышло, друзьям рано
  */
 export function mountParty(app, ctx, link, lay) {
   const layer = el('div', 'party-layer');
@@ -194,7 +202,7 @@ export function mountParty(app, ctx, link, lay) {
     api: link.api, hero: link.hero, live: link.live, kv,
     own: () => (link.readonly || !met || lay.waits() ? null : { card: card(), ver: link.ver?.() }),
     seen: () => seen(),
-    kept(p, t) { party = p; at = t; if (met) pics?.meet(p); },
+    kept(p, t) { party = p; at = t; if (met) pics?.meet(p); queueMicrotask(receive); },
     show(r) {
       netWords(r, true);
       if (came && r.ok) { came = false; mates.reset(); }
@@ -238,7 +246,7 @@ export function mountParty(app, ctx, link, lay) {
   }
 
   /** Что из партии сейчас видно словами и числами. Не изменилось — экран не трогаем. */
-  const looks = () => JSON.stringify([line(), gone(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
+  const looks = () => JSON.stringify([line(), gone(), !!party, party && [party.name, party.code, party.money, party.stock, party.mail, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
     party.members.map((m) => (m.me ? 1 : [m.seat, m.card, m.off, m.pic]))]]);
   let drawn = '', common = '';
   /** То же, что drawn, но помнит нарисованное, и когда чьё-то событие ещё ждёт. */
@@ -264,13 +272,16 @@ export function mountParty(app, ctx, link, lay) {
     const card = !!redrawDrawer?.live && ctx.drawer.open && !!ctx.drawer.spec?.party && redrawDrawer.live() !== common;
     const mate = ctx.drawer.open && ctx.drawer.spec?.mate !== undefined;
     if (!body && !card && !mate) return;
-    if (lay.busy() || lay.touched()) {
+    // вещь едет по столу или ждёт, пока уйдёт окно: «Партия» перерисуется, когда она ляжет
+    if (lay.busy() || lay.touched() || app.dataset.live?.startsWith('hand.')) {
       late = setTimeout(fresh, HOLD_MS);
       return;
     }
     if (card) redrawDrawer?.();
     if (mate) mates.fresh();
     if (!body) return;
+    const x = took();
+    if (x && handTaken(app, ctx.rules, { op: x.id, seat: x.to, it: x.it, n: x.n, tile: () => loneTile(ctx, x.it, x.n) }, { turn: draw, done: () => { delete app.dataset.live; fresh(); } })) return;
     // с другом что-то случилось: сначала это видно на его карточке, потом «Партия» рисуется заново целиком
     const now = mates.step();
     if (now === 'play') return;
@@ -283,22 +294,26 @@ export function mountParty(app, ctx, link, lay) {
     ctx.drawer.relight();
   }
 
+  /** Докуда прокручена вкладка «Партия». */
+  let tabTop = 0;
   /**
    * Вкладка «Партия» внизу листа: то же содержимое, что в шторке, на весь экран вкладки.
    * Открыли вкладку — партия подтягивается с сервера (eyes, его зовёт лист, когда нарисовал всё).
    * @param {HTMLElement} pane
    */
   function mountTab(pane) {
-    const box = el('div', 'party-body party-tab');
+    const box = el('div', 'party-body party-tab'), y = eyed ? tabTop : 0; // лист перерисован после дела на самой «Партии»: остаёмся там, где были
     pane.append(box);
+    box.addEventListener('scroll', () => { if (box.isConnected) tabTop = box.scrollTop; }, { passive: true });
     body = box;
     inTab = true;
     melt = edgeMelt(box);
     note = '';
-    if (!eyed) mates.reset();
+    if (!eyed) { mates.reset(); mailTop = false; }
     if (told && Date.now() - told > TOLD_MS) { told = 0; post.seen(); }
     if (party === undefined && !eyed) net = link ? 'wait' : 'ok';
     draw();
+    box.scrollTop = tabTop = y;
   }
 
   /**
@@ -361,6 +376,41 @@ export function mountParty(app, ctx, link, lay) {
   }
 
   /**
+   * Передать вещь другу: она уходит из сумки и ждёт его на сервере (hand-over.js). В «Что менялось» не пишется: это дело двоих.
+   * @param {any} it @param {number} n @param {import('../store/party.js').Member} m @param {() => void} then
+   */
+  const send = (it, n, m, then) => act('give', {
+    key: `hand:${it.uid}:${m.seat}`, n: `${manyOf(itemName(ctx, it), n)}, герою ${m.card?.n || ''}`.trim(),
+    ch: { hand: { to: m.seat, it: structuredClone(it), n } },
+    lose: { out: { uid: it.uid, ...(it.id !== undefined ? { id: it.id } : { name: it.name }), n } }, back: { back: { it: structuredClone(it), n } },
+  }, then);
+  /** Ещё не получено: вернуть себе. @param {import('../store/party.js').Mail} x */
+  const unsend = (x) => act('take', { key: `mail:${x.id}`, n: `вернуть себе «${itemName(ctx, x.it)}»`, ch: { fetch: x.id }, own: { got: { it: x.it, n: x.n } } });
+
+  /** Друзья прислали вещи: они сами ложатся в сумку, по одной, каждая один раз (post.js). */
+  function receive() {
+    if (!link || link.readonly || !met || !party?.mail) return;
+    const me = party.members.find((m) => m.me)?.seat;
+    for (const x of party.mail) {
+      if (x.to !== me || x.got || post.has(`mail:${x.id}`)) continue;
+      const r = post.take({ key: `mail:${x.id}`, n: itemName(ctx, x.it), from: x.byN, ch: { fetch: x.id, party: party.code }, own: { got: { it: x.it, n: x.n } } });
+      // друг успел забрать назад: говорить не о чем
+      if (!r.no) r.done.then((end) => { if (end === 'no') post.seen(); });
+    }
+  }
+  /** @type {any} */
+  let bell = null;
+  /** Окошко «вам передали»: поверх любого экрана, но не поверх броска, вопроса и открытого окна. */
+  function ringBell() {
+    if (bell != null) clearTimeout(bell);
+    bell = null;
+    const list = post.got();
+    if (!list.length || !app.isConnected) return;
+    if (lay.busy() || app.querySelector('.app-notice, .drawer-layer:not([hidden])')) { bell = setTimeout(ringBell, HOLD_MS); return; }
+    gotNotice(app, ctx, list, () => post.gotSeen(), { play: lay.play, seat: (by) => party?.members.find((m) => !m.me && m.card?.n === by)?.seat || '' });
+  }
+
+  /**
    * Отдать вещь из своей сумки в общие запасы (карточка вещи, «Ещё»).
    * @param {any} it @param {number} n @param {() => void} then @returns {Promise<string>} '' или почему не вышло
    */
@@ -413,12 +463,20 @@ export function mountParty(app, ctx, link, lay) {
     return x ? `Вас больше нет в партии${x.name ? ` «${x.name}»` : ''}. Вернуться можно по коду ${showCode(x.code)}.` : '';
   }
 
+  /** Посылки, которые на экране ещё в пути. @type {Set<string>} */
+  let onWay = new Set();
+  /** «Вы передали» стоит над соратниками. Последнюю вещь забрали на глазах — раздел не прыгает вниз, пока «Партия» открыта. */
+  let mailTop = false;
+  /** Друг забрал вещь, а на экране она ещё в пути. */
+  const took = () => (tabOn() && !covered(app) ? (party?.mail || []).find((x) => x.got && onWay.has(x.id)) : undefined);
+
   function draw() {
     drawAll();
     if (inTab) melt?.();
   }
 
   function drawAll() {
+    onWay = new Set((party?.mail || []).filter((x) => !x.got).map((x) => x.id));
     drawn = onScreen = looks();
     follow();
     body.replaceChildren();
@@ -445,10 +503,23 @@ export function mountParty(app, ctx, link, lay) {
     if (party === undefined) return;
     if (alone() && !link.readonly) drawWay();
     if (!party) return;
+    // пока вещь в пути, её можно вернуть: это видно сразу, выше соратников
+    const mailed = sent();
+    mailTop = !!mailed && (mailed.way || mailTop);
+    if (mailed && mailTop) body.append(mailed.sec);
     mates.draw(body);
+    if (mailed && !mailTop) body.append(mailed.sec);
     drawMoney();
     drawStock();
     drawLog();
+  }
+
+  /** Что вы передали друзьям: в пути — всё, полученное — за сутки и не больше трёх. */
+  function sent() {
+    const me = party?.members.find((m) => m.me)?.seat;
+    const mine = (party?.mail || []).filter((x) => x.by === me).reverse();
+    const list = [...mine.filter((x) => !x.got), ...mine.filter((x) => x.got && Date.now() - Date.parse(x.at) < 864e5).slice(0, 3)];
+    return list.length ? { way: list.some((x) => !x.got), sec: sentSec(ctx, list, (x) => post.has(`mail:${x.id}`), link?.readonly ? null : unsend) } : null;
   }
 
   /** Соратников ещё нет: партии нет или в ней один свой герой. */
@@ -819,14 +890,17 @@ export function mountParty(app, ctx, link, lay) {
   const ready = () => {
     if (!link || link.readonly) return;
     if (link.invite) invited(link.invite);
-    post.attach({ get rules() { return ctx.rules; }, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy) paint(); },
+    post.attach({ get rules() { return ctx.rules; }, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy) paint(); ringBell(); },
       answer: (r) => { take(r); if (r.ok) note = ''; } });
+    receive();
+    ringBell();
   };
 
   return { ready, post,
     /** Есть ли кому показывать: партия есть, и игрок не просто смотрит. */
     get shows() { return !!party && !!link && !link.readonly; },
-    give: () => (party && link && !link.readonly ? give : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
+    /** Кому и как отдать вещь (окно «Кому отдать»); null — партии нет или просто смотрят. Сервер прежнего вида посылок не знает: тогда только в запасы. */
+    hand: () => (party && link && !link.readonly ? { mates: party.mail ? party.members.filter((m) => !m.me && m.seat) : [], face: (/** @type {any} */ m) => pics?.of(m), send, stock: give } : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
     /** Имена соратников без самого героя (Сосуд гения: кого взять с собой). */
     mates: () => (party?.members || []).filter((m) => !m.me && m.card?.n).map((m) => String(m.card.n)) };
 }

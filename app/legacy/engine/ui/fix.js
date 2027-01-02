@@ -1,7 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/fix.js
-import { el, say } from './tabs/parts.js';
+import { el } from './tabs/parts.js';
 import { stepBtn } from './kit.js';
+import { endsOf } from './ends.js';
+import { linkDesc } from './marks.js';
 import { roman } from './words.js';
 import { resPipsEl, slotRow } from './res.js';
 import { modeSwitch } from './modes.js';
@@ -65,28 +67,38 @@ export function slotsSheet(ctx) {
     }
     stockWindow(ctx, {
         title: 'Ячейки заклинаний', sub: SLOTS_BACK[slotsBack(ctx.sheet, 1)],
-        body: (box) => say(box, 'Тратятся сами, когда накладываете заклинание. Сыграли словами или ошиблись: поправьте здесь.'),
+        body: (box) => {
+            const t = el('p', 'drawer-text');
+            t.dataset.mk = '1';
+            t.append(linkDesc(el('span', '', 'Ячейки'), fix.every((f) => f.pact) ? 'rule:pact' : 'rule:slots'), ' тратятся сами, когда накладываете заклинание. Сыграли словами или ошиблись: поправьте здесь.');
+            box.append(t);
+        },
         fix, again: () => slotsSheet(ctx),
     });
 }
 const SPANS = ([[1, '1 минута', '1 мин'], [10, '10 минут', '10 мин'], [60, '1 час', '1 час'], [480, '8 часов', '8 часов']]);
-export function timeBlock(ctx, box) {
+export function timeBlock(ctx, box, said, again) {
     const part = el('div', 'fx-time');
     part.append(partHead('Прошло время'));
     part.append(el('p', 'fx-why', 'Дорога, разговор, поиски: заклинания и эффекты кончатся вовремя.'));
-    const out = el('p', 'gr-todo');
+    const out = el('p', 'gr-todo', said || '');
+    out.setAttribute('role', 'status');
     const row = modeSwitch(SPANS.map(([min, label, short]) => ({ v: min, n: short, data: { span: label } })), undefined, (min) => {
-        var _a, _b, _c;
+        var _a;
         const label = (_a = SPANS.find((x) => x[0] === min)) === null || _a === void 0 ? void 0 : _a[1];
-        const act = (((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) || []).length;
+        const was = ctx.hero.state || {};
         const r = ctx.play({ t: 'time.pass', min });
         if (r.no) {
             out.textContent = r.no.n;
             return;
         }
         ctx.redraw();
-        const gone = act - (((_c = ctx.hero.state) === null || _c === void 0 ? void 0 : _c.act) || []).length;
-        out.textContent = `Прошло: ${label}.${gone > 0 ? ` Закончилось действующих эффектов: ${gone}.` : ''}`;
+        const gone = endsOf(ctx, was, ctx.hero.state);
+        const words = `Прошло: ${label}.${gone.length ? ` Закончилось: ${gone.join(', ')}.` : ''}`;
+        if (gone.length && again)
+            again(words);
+        else
+            out.textContent = words;
     }, { label: 'Сколько времени прошло', hide: true, again: true, key: 'spans' });
     part.append(row, out);
     box.append(part);

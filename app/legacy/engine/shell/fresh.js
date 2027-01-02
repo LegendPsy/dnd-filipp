@@ -124,7 +124,7 @@ export async function applyNow() {
     return true;
 }
 export function busyOnScreen() {
-    return !!document.querySelector('.r2-layer.is-open, .drawer-layer:not([hidden])');
+    return !!document.querySelector('.r2-layer.is-open, .drawer-layer:not([hidden]), .lv-layer:not([hidden]), .app-notice:not(.is-off)');
 }
 export function watchFresh(opt = {}) {
     if (!('serviceWorker' in navigator))
@@ -138,9 +138,9 @@ export function watchFresh(opt = {}) {
     const calm = () => {
         if (opt.make)
             return false;
-        if (document.visibilityState === 'hidden')
-            return true;
-        return !touched && !busyOnScreen();
+        if (busyOnScreen())
+            return false;
+        return document.visibilityState === 'hidden' || !touched;
     };
     const tryApply = async () => {
         if (!calm())

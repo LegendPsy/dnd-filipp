@@ -7,12 +7,12 @@ import { putRoom, readLocal } from '../store/local.js';
 import { me } from '../store/account.js';
 import { dropHere, isGone, sendGone } from '../store/gone.js';
 import { makeParty } from '../store/party.js';
-import { makePost } from '../store/post.js';
+import { makePost, joinMoves } from '../store/post.js';
 import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { desksOf } from './create/desks.js';
 import { mountSheet } from './sheet.js';
-import { savedLook, wearLook } from './skin.js';
+import { savedLook, skinClass, wearLook } from './skin.js';
 import { heartReady } from './live/born.js';
 import { toBase } from './win-back.js';
 import { makeLearn } from './learn/host.js';
@@ -22,7 +22,9 @@ import { goldBtn, softBtn } from './buttons.js';
 import { heroCloud, isSample } from './samples.js';
 import { heroLine, mainClass } from './hero-words.js';
 import { sureAsk } from './ask-box.js';
+import { askTwo } from './two-heroes.js';
 import { saveWords } from './settings.js';
+import { askFresh } from '../shell/fresh.js';
 import { refit, PIC_HEAVY } from './portrait.js';
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: heroCloud(localStorage), onChange });
 const saveOf = (s) => ({
@@ -36,7 +38,7 @@ function askCard(root, s, words) {
     var _a;
     root.replaceChildren();
     root.classList.add('is-sheet');
-    const box = el('div', 'sheet ask'), card = el('div', 'ask-card');
+    const box = el('div', 'sheet ask ' + skinClass()), card = el('div', 'ask-card');
     card.append(el('h1', 'ask-q', ((_a = s.journal.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'), el('p', 'ask-s', words));
     box.append(card);
     root.append(box);
@@ -96,14 +98,14 @@ export async function openSheet(root, id, party) {
     const live = makeLive();
     let sheet = null;
     let learn = null;
-    const env = Object.assign(envOf(() => {
+    const env = Object.assign(envOf((_, beside) => {
         if (!s || !sheet || (learn === null || learn === void 0 ? void 0 : learn.busy))
             return;
         if (s.readonly)
-            show();
+            askOld(root, s, show);
         else
-            sheet.swap(s.journal);
-    }), { live, calm: () => !!(learn === null || learn === void 0 ? void 0 : learn.busy) || !sheet || sheet.calm(), onGone: () => askBack(), onRefuse: (own) => { refused = own; } });
+            sheet.swap(s.journal, beside);
+    }), { live, join: ((j, box, other) => joinMoves(j, box, other, tables.of(j.hero))), calm: () => !!(learn === null || learn === void 0 ? void 0 : learn.busy) || !sheet || sheet.calm(), onFork: () => askWhich(), onGone: () => askBack(), onRefuse: (own) => { refused = own; } });
     let refused = false;
     const s = await openHero(id, env);
     if (!s)
@@ -126,7 +128,7 @@ export async function openSheet(root, id, party) {
             post = null;
         }
         else if (!post) {
-            post = makePost({ api, hero: s.id, store: { journal: () => s.journal, box: () => s.box(), write: (j, box) => s.commit(j, box) } });
+            post = makePost({ api, hero: s.id, store: { journal: () => s.now(), box: () => s.box(), write: (j, box) => s.commit(j, box) } });
             bindPage(post, window);
         }
         return post || undefined;
@@ -145,6 +147,17 @@ export async function openSheet(root, id, party) {
         }
         told = true;
         (_a = root.querySelector('.sheet')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit, own) } } }));
+    }
+    function askWhich() {
+        const two = s && sheet && s.mode === 'play' && !(learn === null || learn === void 0 ? void 0 : learn.busy) ? s.other() : null;
+        const at = root.querySelector('.hero-top');
+        if (!s || !two || !at)
+            return;
+        if (!env.calm()) {
+            setTimeout(askWhich, 400);
+            return;
+        }
+        askTwo((at), { here: s.journal.hero, two, rules, pick: (take) => s.pick(take) });
     }
     function askBack() {
         var _a;
@@ -173,7 +186,7 @@ export async function openSheet(root, id, party) {
         var _a;
         if (!s)
             return null;
-        const { hero, num } = s.journal;
+        const { hero } = s.journal;
         const invite = party || undefined;
         if (party)
             history.replaceState(history.state, '', '?h=' + s.id);
@@ -193,7 +206,7 @@ export async function openSheet(root, id, party) {
         }
         sheet = mountSheet(root, {
             ...(born ? { born } : {}),
-            hero, rules, ...(learn ? { learn } : {}), journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
+            hero, rules, ...(learn ? { learn } : {}), journal: s.journal, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
             party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
                 ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
             save: saveOf(s),
@@ -202,10 +215,13 @@ export async function openSheet(root, id, party) {
             },
             ...(tab ? {} : { was: s.journal }),
         });
+        setTimeout(askWhich, 600);
         return sheet;
     }
     await wearLook(savedLook(s.id));
-    if (s.mode === null && !s.readonly) {
+    if (s.readonly)
+        askOld(root, s, show);
+    else if (s.mode === null) {
         const card = askCard(root, s, 'Вы сейчас играете на сессии или просто смотрите лист? Когда смотрите, нажатия не сохраняются.');
         const play = goldBtn('Играю на сессии', () => { s.choose('play'); show(); }, 'ask-go');
         const look = softBtn('Просто посмотреть', () => { s.choose('view'); show(); }, 'ask-look');
@@ -216,6 +232,20 @@ export async function openSheet(root, id, party) {
     else
         show();
     return true;
+}
+function askOld(root, s, show) {
+    const card = askCard(root, s, saveWords('old'));
+    const line = card.querySelector('.ask-s');
+    const go = goldBtn('Обновить приложение', () => {
+        go.disabled = true;
+        askFresh((x) => {
+            if (line)
+                line.textContent = x.state === 'fresh' ? 'Новая версия ещё не вышла для этого устройства. Попробуйте чуть позже, герой цел.' : x.text;
+            if (x.state !== 'checking' && x.state !== 'old')
+                go.disabled = false;
+        }).catch(() => { go.disabled = false; });
+    }, 'ask-go');
+    card.append(go, softBtn('Просто посмотреть', () => show(), 'ask-look'));
 }
 async function lighten(s) {
     var _a;

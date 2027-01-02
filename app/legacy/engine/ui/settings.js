@@ -31,6 +31,8 @@ const OWN_SHORT = ({ sign: 'Войдите через Google', other: 'Геро�
 export function saveWords(st, phone = true, limit, own, account = false) {
     if (!phone)
         return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
+    if (st === 'old')
+        return 'Этого героя сохранила более новая версия приложения. Здесь его пока можно только смотреть: нажатия не сохраняются. Обновите приложение, и играйте дальше.';
     if (limit)
         return LIMIT[limit];
     if (own)
@@ -50,13 +52,13 @@ function saveShort(st, phone, limit, own, account) {
         return LIMIT_SHORT[limit];
     if (own)
         return OWN_SHORT[own];
-    return { same: account ? 'Сохранён в аккаунте' : 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве' }[st];
+    return { same: account ? 'Сохранён в аккаунте' : 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве', old: 'Только смотреть: обновите приложение' }[st];
 }
 function statusLine(save, words, cls) {
     const line = el('span', cls);
     const paint = () => {
         const { server: st, phone, limit, own } = save.status();
-        line.dataset.st = phone && !own ? st : 'waiting';
+        line.dataset.st = phone && !own && st !== 'old' ? st : 'waiting';
         line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit, own, save.account())));
     };
     paint();

@@ -1195,7 +1195,7 @@ export function grpFits(f, id, levels) {
     return !f.only || f.only.includes(id) || !!(f.onlyNot && levels[f.onlyNot] > 0);
 }
 export function checkHero(hero, rulesIn) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q;
     const r = new Report();
     const rules = tableOf(rulesIn, hero);
     if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log', 'camp']))
@@ -1315,19 +1315,24 @@ export function checkHero(hero, rulesIn) {
         if (!Array.isArray(back) || back.length > 20 || back.some((x) => !isObj(x) || !isInt(x.lvl) || x.lvl < 2 || x.lvl > 21))
             r.add('hero.prefs.back', 'отложенное до нового уровня: список {lvl, …}');
     }
-    if (((_m = hero.prefs) === null || _m === void 0 ? void 0 : _m.see) !== undefined) {
+    if (((_m = hero.prefs) === null || _m === void 0 ? void 0 : _m.moved) !== undefined) {
+        const moved = hero.prefs.moved;
+        if (!Array.isArray(moved) || moved.length > 30 || moved.some((x) => !isObj(x) || typeof x.op !== 'string' || !isObj(x.move) || !isInt(x.at)))
+            r.add('hero.prefs.moved', 'перекладывания с партией: список до 30, {op, move, at}');
+    }
+    if (((_o = hero.prefs) === null || _o === void 0 ? void 0 : _o.see) !== undefined) {
         const see = hero.prefs.see;
         if (!isObj(see) || Object.entries(see).some(([k, v]) => !['fight', 'things', 'me'].includes(k) || typeof v !== 'boolean'))
             r.add('hero.prefs.see', 'что видит партия: {fight, things, me}, каждое да или нет');
     }
-    if (((_o = hero.prefs) === null || _o === void 0 ? void 0 : _o.hide) !== undefined) {
+    if (((_p = hero.prefs) === null || _p === void 0 ? void 0 : _p.hide) !== undefined) {
         const hide = hero.prefs.hide;
         if (!Array.isArray(hide) || !hide.length || new Set(hide).size !== hide.length || hide.some((x) => typeof x !== 'string' || !/^(item|act):./.test(x)))
             r.add('hero.prefs.hide', 'что партии не показывать: список «item:…» и «act:…» без повторов');
     }
     if (hero.prefs !== undefined && !isObj(hero.prefs))
         r.add('hero.prefs', 'привычки — запись');
-    else if (((_p = hero.prefs) === null || _p === void 0 ? void 0 : _p.pins) !== undefined) {
+    else if (((_q = hero.prefs) === null || _q === void 0 ? void 0 : _q.pins) !== undefined) {
         const pins = hero.prefs.pins;
         if (!Array.isArray(pins) || pins.length > 6)
             r.add('hero.prefs.pins', 'любимые — список до 6');

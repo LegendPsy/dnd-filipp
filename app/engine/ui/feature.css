@@ -175,7 +175,7 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 :is(.as-row.is-on > small, .as-row.is-go > b) { color: rgb(var(--t-sky-87)); }
 .as-row.is-on > span { color: var(--c-ink); }
 .as-do { grid-column: 1 / -1; display: grid; gap: 8px; margin: 8px 0 2px; }
-.as-spot > .ft-card { width: calc((100% - 8px) / 2); }
+.as-spot > .ft-card { width: var(--tile-w); }
 .as-do > .ps-note { margin: 0; }
 .pw-at[hidden] { display: none; }
 

@@ -118,6 +118,7 @@ R.push(['dur', `(?:в\\s+течение|на|до|через)\\s+(?:одн[а-я
 R.push(['inst', 'мгновенн[а-яё]*']);
 R.push(['dist', `(?:в\\s+пределах\\s+|на\\s+расстоянии\\s+|в\\s+|до\\s+)?${NUM}(?:\\s?\\/\\s?\\d+)?\\s+фут[а-яё]*`]);
 R.push(['touch', 'касани(?:е|ем|я)|на\\s+себя']);
+R.push(['ta', 'действие']);
 R.push(['adv', '(?:с\\s+)?преимуществ(?:ом|о|а|у)']);
 R.push(['dis', '(?:с\\s+)?помех(?:ой|а|у|и)']);
 for (const [k, p] of Object.entries(CN))
@@ -139,8 +140,21 @@ R.push(['rl:unarmed', 'безоружн[а-яё]*\\s+(?:удар|атак)[а-я
 R.push(['rl:improv', '(?:подручн|импровизированн)[а-яё]*\\s+оружи[а-яё]*']);
 R.push(['rl:attack', 'бросок\\s+атаки|атак[а-яё]*\\s+(?:оружием|заклинанием)']);
 R.push(['rl:attune', 'настро(?:йк[а-яё]*|иться|ившись|ены?|ен[а-яё]+)(?=\\s+на)']);
+R.push(['cost', '\\d{1,3}(?:[\\s\\u00a0]\\d{3})*\\s+(?:серебрян|медн|платинов|электрумов)(?:ая|ые|ых)(?=\\s+(?:за|и|или|монет[а-яё]*)(?![а-яё])|\\s*(?:[^а-яё\\s]|$))']);
 R.push(['cost', '\\d{1,3}(?:[\\s\\u00a0]\\d{3})*\\s+(?:зм|см|мм|пм|эм|золот[а-яё]*)(?:\\s*,?\\s*(?:(?:он|она|оно|которые|который)\\s+)?(?:не\\s+)?(?:тратится|тратятся|расходуется|расходуются))?']);
 R.push(['cost', `(?:${NUM}\\s+)?(?:единиц[а-яё]*\\s+чародейства|очк(?:о|а|ов)\\s+ци|заряд(?:а|ов)?|кост(?:ь|и|ей)\\s+хитов)|ячейк[а-яё]*\\s+(?:\\d+|${NW}|[IVX]+)\\s+круга(?:\\s+(?:или\\s+)?выше)?(?:\\s+(?:не\\s+)?(?:тратится|расходуется))?|(?:не\\s+)?(?:тратится|тратятся|расходуется|расходуются)`]);
+function isRule(kind, w, pre, post, o) {
+    if (kind === 'touch' && /себя/i.test(w)) {
+        return !!o.head || (!pre.trim() && !/^\s*[а-яё]/i.test(post)) || SELF_PRE.test(pre);
+    }
+    if (kind === 'tr')
+        return !/(?:быстр|мгновенн|скорост|хорош|отличн)[а-яё]*\s+$/i.test(pre);
+    if (kind === 'ta' && /^действие$/i.test(w))
+        return /^\s*(?:,|и|или)\s*(?:бонусн[а-яё]*\s+действи|реакци)/i.test(post) || /осталось:\s*$/i.test(pre);
+    return true;
+}
+const MONEY = /зм|см|мм|пм|эм|золот|серебрян|медн|платинов|электрумов/;
+const SELF_PRE = /(?:дальност[а-яё]*(?:\s+не)?|нал[оа]ж[а-яё]*|наклад[а-яё]*|(?:со)?твор[а-яё]*|заклинани[а-яё]*|только|лишь)\s+[«(]?$/i;
 const RX = new RegExp(`${B}(?:${R.map(([, p]) => `(${p})`).join('|')})${E}`, 'gi');
 const AREA_OF = (w) => /^(куб|квадрат|стен)/i.test(w) ? 'cube' : /^конус/i.test(w) ? 'cone' : /^лини/i.test(w) ? 'line' : /^цилиндр/i.test(w) ? 'cyl' : 'sphere';
 const NUMW = [['одн', 1], ['дв', 2], ['тр', 3], ['четыр', 4], ['пят', 5], ['шест', 6], ['сем', 7], ['восьм', 8], ['восем', 8], ['девят', 9], ['десят', 10]];
@@ -225,7 +239,7 @@ function atkRule(txt) {
 function costRule(txt) {
     if (/ячейк/i.test(txt))
         return 'slots';
-    if (/\d/.test(txt) && /зм|см|мм|пм|эм|золот/.test(txt))
+    if (/\d/.test(txt) && MONEY.test(txt))
         return 'money';
     const kind = kindOfWords(txt);
     if (kind)
@@ -288,7 +302,7 @@ function wrap0(k, v, txt, o) {
         case 'adv': return span('mk-adv', txt);
         case 'dis': return span('mk-dis', txt);
         case 'cost': {
-            if (/\d/.test(txt) && /зм|см|мм|пм|эм|золот/.test(txt))
+            if (/\d/.test(txt) && MONEY.test(txt))
                 return span('mk-cost', txt, glyph('coin'));
             const n = span('mk-cost', txt);
             const kind = kindOfWords(txt);
@@ -316,27 +330,13 @@ function quoted(txt, o) {
         return null;
     const name = txt.slice(1, -1);
     const ref = lookup(name);
-    if (!ref || ref === o.self)
+    if (!ref || ref === o.self || (ref.startsWith('cond:') && o.noTip === ref.slice(5)))
         return null;
+    const n = document.createElement('span');
+    n.className = (ref.startsWith('cond:') ? 'mk mk-cnd' : 'mk mk-name') + (name.length > 20 ? ' mk-long' : '');
+    n.textContent = name;
     const f = document.createDocumentFragment();
-    if (ref.startsWith('cond:')) {
-        const id = ref.slice(5);
-        if (o.noTip === id)
-            return null;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'mk mk-cnd';
-        b.dataset.tip = id;
-        b.textContent = name;
-        f.append('«', b, '»');
-        return f;
-    }
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'mk mk-desc mk-name';
-    b.dataset.desc = ref;
-    b.textContent = name;
-    f.append('«', b, '»');
+    f.append('«', linkDesc(n, ref), '»');
     return f;
 }
 export function markText(s, o = {}) {
@@ -355,6 +355,10 @@ export function markText(s, o = {}) {
         while (gi < m.length && m[gi] === undefined)
             gi++;
         const kind = R[gi - 2][0];
+        if (!isRule(kind, w, s.slice(0, at), s.slice(at + w.length), o)) {
+            RX.lastIndex = at + w.length;
+            continue;
+        }
         let node = null;
         if (kind === 'q') {
             node = quoted(w, o);
@@ -464,7 +468,7 @@ export function markHead(root, inDrawer = false) {
         n.replaceWith(f);
     }
     if (((_d = (_c = (root)).closest) === null || _d === void 0 ? void 0 : _d.call(_c, 'button, [role=button]')) || ((_e = (root).classList) === null || _e === void 0 ? void 0 : _e.contains('ft-card-h'))) {
-        for (const b of (root).querySelectorAll('button.mk')) {
+        for (const b of (root).querySelectorAll('button.mk, .mk-name[role], .mk-cnd[role]')) {
             const sp = document.createElement('span');
             sp.className = b.classList.contains('mk-cnd') ? 'mk mk-cnd0' : b.className;
             sp.textContent = b.textContent;

@@ -88,19 +88,14 @@ function brew(ctx, o) {
         var _a;
         let id = '', slot = (_a = slots.filter((s) => s.left)[0]) === null || _a === void 0 ? void 0 : _a.lvl;
         const cells = el('div'), b = useBtn(() => {
-            if (!id) {
-                out.textContent = 'Сначала отметьте, какой нужен.';
-                return;
-            }
             go(ctx, out, { t: 'use', act: SLOT, opts: { slot, row: id } }, { why: 'сваренное стоит на полке в этом же окне, его тут же пьют', stay: () => elixSheet(ctx, o), again: () => brew(ctx, o) });
         });
         const draw = () => {
             cells.replaceChildren(pickGrid(slots.map((s) => ({
                 v: s.lvl, pic: slotMark(s, s.lvl === slot && s.left > 0), n: '', off: !s.left, say: `${roman(s.lvl)} круг, ${slotWords(s)}`,
             })), slot, (v) => { slot = v; draw(); }, { cls: 'is-slots is-low', cols: 5, label: 'Какой ячейкой' }));
-            relabel(b, slot === undefined ? 'Ячеек не осталось' : id ? `Сварить: ${low(EL[id].n)}` : 'Выберите эликсир');
+            relabel(b, slot === undefined ? 'Ячеек не осталось' : id ? `Сварить: ${low(EL[id].n)}` : 'Выберите эликсир', slot === undefined || !id);
         };
-        b.disabled = slot === undefined;
         box.append(pickGrid(Object.keys(EL).map((k) => ({ v: k, pic: flask(k, 'is-big'), n: EL[k].n, s: EL[k].s })), id, (v) => { id = v; draw(); }, { cls: 'is-shelf', label: 'Какой эликсир' }), head('Какой ячейкой'), cells, note('Эликсир выйдет одинаковый: старшие ячейки берегите.'));
         top.append(b);
         draw();

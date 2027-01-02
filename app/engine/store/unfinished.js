@@ -59,12 +59,12 @@ export function makeUnfinished(kv, id) {
     read(j) {
       try {
         const x = JSON.parse(kv.getItem(key) || 'null');
-        const at = j.past.length - x?.back, from = x?.back === 0 ? j.hero : j.past[at];
+        const at = j.past.length - (x?.back ?? 0), from = x?.back === 0 ? j.hero : j.past[at];
         if (!x || !(x.back >= 0) || !from || x.mark !== mark(j.hero)) { clear(); return null; }
         const num = x.back ? numsOf(j)[at] : j.num;
         // броски применения уходят из журнала: их кубики лягут снова теми же числами
         const log = (j.hero.log || []).filter((/** @type {any} */ e) => !x.rolls.includes(e.id));
-        return { ...x, base: { hero: { ...structuredClone(from), log }, past: [], ...(num ? { num, nums: [] } : {}) } };
+        return { ...x, base: { hero: { ...structuredClone(from), log }, past: j.past.slice(0, at), ...(num ? { num, nums: numsOf(j).slice(0, at) } : {}) } };
       } catch {
         clear();
         return null;

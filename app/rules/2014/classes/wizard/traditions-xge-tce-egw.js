@@ -27,7 +27,7 @@ export const warMagic = {
       ],
     },
     // + модификатор Интеллекта к инициативе
-    { id: 'tactical-wit', n: 'Тактическая смекалка', en: 'Tactical Wit', mods: [{ k: 'init', v: 'mod.int' }] },
+    { id: 'tactical-wit', n: 'Тактическая смекалка', en: 'Tactical Wit', mods: [{ k: 'init', v: 'max(0, mod.int)' }] },
     {
       // Запас всплесков: не больше Интеллекта (не меньше 1). После продолжительного отдыха — ровно один; короткий отдых без
       // всплесков — один. Успешные «Рассеивание магии» и «Контрзаклинание» дают по одному. Раз в ход, нанося урон заклинанием
@@ -173,7 +173,7 @@ export const chronurgyMagic = {
       note: 'заклинания дунамантии («Руководство исследователя Уайлдмаунта») входят в ваш список: пятнадцать, от заговора до 9 круга',
     },
     // + модификатор Интеллекта к инициативе
-    { id: 'temporal-awareness', n: 'Вневременная осведомлённость', en: 'Temporal Awareness', mods: [{ k: 'init', v: 'mod.int' }] },
+    { id: 'temporal-awareness', n: 'Вневременная осведомлённость', en: 'Temporal Awareness', mods: [{ k: 'init', v: 'max(0, mod.int)' }] },
     {
       // Действием: Большое или меньшее видимое существо в 60 футах — спасбросок Телосложения, провал: недееспособно, скорость 0
       // до конца твоего следующего хода или пока не получит урон. Интеллект (не меньше 1) раз до продолжительного отдыха.
@@ -209,7 +209,7 @@ export const graviturgyMagic = {
         eff: {
           id: 'adjust-density', dur: '1 min', conc: true, ask: 'легче или тяжелее?',
           pick: [
-            { id: 'light', n: 'Легче', mods: [{ k: 'speed.walk.add', v: 10 }, { k: 'dis.check-str' }, { k: 'dis.save-str' }] },
+            { id: 'light', n: 'Легче', mods: [{ k: 'speed.walk.add', v: 10 }, { k: 'say.speed', v: 'прыжок вдвое дальше' }, { k: 'dis.check-str' }, { k: 'dis.save-str' }] },
             { id: 'heavy', n: 'Тяжелее', mods: [{ k: 'speed.walk.add', v: -10 }, { k: 'adv.check-str' }, { k: 'adv.save-str' }] },
           ],
         },

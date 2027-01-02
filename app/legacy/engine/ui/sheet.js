@@ -14,6 +14,7 @@ import { bindDesc, descSheet } from './desc.js';
 import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
+import { moveCmd } from './hand-over.js';
 import { seeSet } from '../core/see.js';
 import { resultMoved } from '../core/after.js';
 import { mountSwipe } from './swipe.js';
@@ -57,6 +58,7 @@ import { born } from './live/born.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
 import { covered } from './covers.js';
+const PARTY_LAST = 'Последним вы меняли общее партии, и «Отменить» этого не возвращает: забрать назад можно в «Партии». Нажмите «Отменить» ещё раз, и вернётся ход до этого';
 const things = (id, mount) => (pane, ctx) => {
     const say = bodyThings(ctx, id);
     if (say)
@@ -257,7 +259,7 @@ export function mountSheet(root, opts) {
         const f = app.querySelector('.drawer-layer .drawer [data-use-flow]');
         return f instanceof HTMLElement && useInfo.has(f) ? f : null;
     };
-    const useSpecOf = (flow) => ({ flow, ...(useInfo.get(flow)), undo: useUndo, done: useDone });
+    const useSpecOf = (flow) => ({ flow, ...(useInfo.get(flow)), slot: useRun === null || useRun === void 0 ? void 0 : useRun.slot, undo: useUndo, done: useDone });
     drawer.watch((what) => {
         roll2 === null || roll2 === void 0 ? void 0 : roll2.endUse();
         if (what !== 'hide')
@@ -287,6 +289,7 @@ export function mountSheet(root, opts) {
         return true;
     } })();
     const slot = (id) => (coins || wide() ? slotOf(id) : id);
+    const tabIcon = (id) => { const x = icon(id, 'tab-ic'); x.dataset.icon = id; return x; };
     for (const t of TABS) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -294,7 +297,7 @@ export function mountSheet(root, opts) {
         b.dataset.tab = t.id;
         const lbl = document.createElement('span');
         lbl.className = 'tab-n';
-        b.append(icon(t.icon, 'tab-ic'), lbl);
+        b.append(tabIcon(t.icon), lbl);
         if (FLIPS[t.id])
             face[t.id] = slotOf(tab) === t.id ? tab : t.id;
         showFace(b, t.id);
@@ -328,7 +331,7 @@ export function mountSheet(root, opts) {
             return;
         const had = !!b.dataset.face;
         b.dataset.face = id;
-        (b.querySelector('.tab-ic')).replaceWith(icon(t.icon, 'tab-ic'));
+        (b.querySelector('.tab-ic')).replaceWith(tabIcon(t.icon));
         (b.querySelector('.tab-n')).textContent = t.n;
         const other = !b.classList.contains('is-coin') ? '' : FLIPS[b.dataset.tab || ''] === id ? b.dataset.tab : FLIPS[b.dataset.tab || ''];
         const on = TABS.find((x) => x.id === other);
@@ -396,6 +399,7 @@ export function mountSheet(root, opts) {
     };
     let sheet = know();
     let steps = [];
+    let told = 0;
     const ui = {};
     const advAuto = (v) => {
         if (adv === v)
@@ -436,7 +440,7 @@ export function mountSheet(root, opts) {
         drawer,
         setAdv(v) { adv = v; draw(); },
         play(cmd, onRedo) {
-            var _a, _b, _c, _d, _e;
+            var _a, _b, _c, _d, _e, _f, _g;
             const before = j;
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
@@ -448,8 +452,11 @@ export function mountSheet(root, opts) {
             const now = Date.now();
             let r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont === null || cont === void 0 ? void 0 : cont.facts), ord0, now);
             if (cmd.t === 'undo' && !r.no) {
-                const up = party.post.catchUp(r.journal);
-                r = up.no ? { ...r, journal: before, events: [], no: up.no } : { ...r, journal: up.journal };
+                const up = party.post.catchUp(r.journal), num = before.num || 0;
+                const last = !up.no && num > (r.journal.num || 0) && told !== num;
+                if (last)
+                    told = num;
+                r = last ? { ...r, journal: before, events: [], no: { code: 'party-last', go: 'party', n: PARTY_LAST } } : up.no ? { ...r, journal: before, events: [], no: up.no } : { ...r, journal: up.journal };
             }
             if (!r.no) {
                 if (flowEl && USE_CMDS.has(cmd.t) && (useRun === null || useRun === void 0 ? void 0 : useRun.flow) !== flowEl) {
@@ -457,6 +464,8 @@ export function mountSheet(root, opts) {
                     useSee.disconnect();
                     useSee.observe(flowEl, { attributes: true, attributeFilter: ['data-pend'] });
                 }
+                if (useRun && ((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.slot) !== undefined)
+                    useRun.slot = r.out.cast.slot;
                 if (hasDice(r.events))
                     diceN++;
                 if (MOVES_ON.test(cmd.t))
@@ -482,7 +491,7 @@ export function mountSheet(root, opts) {
                 glass.take(j.hero, cmd.t === 'undo');
                 panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
                 pipsLive(app, cmd);
-                if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && (surgeWay() !== 'self' || ((_d = (_c = j.hero.state) === null || _c === void 0 ? void 0 : _c.surge) === null || _d === void 0 ? void 0 : _d.auto))) {
+                if (((_d = (_c = r.out) === null || _c === void 0 ? void 0 : _c.cast) === null || _d === void 0 ? void 0 : _d.surgeAsk) && (surgeWay() !== 'self' || ((_f = (_e = j.hero.state) === null || _e === void 0 ? void 0 : _e.surge) === null || _f === void 0 ? void 0 : _f.auto))) {
                     const k = castKey(cmd);
                     surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length };
                     setTimeout(surgeWatch, 420);
@@ -497,7 +506,7 @@ export function mountSheet(root, opts) {
                     const moved = resultMoved(pending === null || pending === void 0 ? void 0 : pending.r, r);
                     if (moved && pending)
                         pending.r = moved;
-                    (_e = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _e === void 0 ? void 0 : _e.call(pending, moved || { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
+                    (_g = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _g === void 0 ? void 0 : _g.call(pending, moved || { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
                     const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
@@ -637,8 +646,9 @@ export function mountSheet(root, opts) {
         journal: () => j,
         busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || finger || typing() || borning(),
         touched,
+        play: (e) => live.play(e),
         waits: () => owed,
-        adopt(j2, cmds) {
+        adopt(j2, cmds, deal) {
             const before = { hero: j.hero, sheet };
             j = j2;
             sheet = know();
@@ -648,6 +658,9 @@ export function mountSheet(root, opts) {
                 live.did(cmd);
                 panelLive.take(before, { hero: j.hero, sheet }, cmd, false);
             }
+            const way = deal && moveCmd(ctx, deal);
+            if (way)
+                live.did(way);
             party.touch();
             magic === null || magic === void 0 ? void 0 : magic.refresh();
             draw();
@@ -667,7 +680,7 @@ export function mountSheet(root, opts) {
                         x[k] = seeSet(x[k], ch);
         keep();
     };
-    ctx.partyGive = () => party.give();
+    ctx.partyHand = () => party.hand();
     ctx.partyWhole = () => { var _a; return !!((_a = party.party) === null || _a === void 0 ? void 0 : _a.whole); };
     ctx.partyMates = () => party.mates();
     ctx.partyTab = (pane) => party.mountTab(pane);
@@ -1253,7 +1266,7 @@ export function mountSheet(root, opts) {
         }));
         app.append(ask);
     }
-    function swap(j2) {
+    function swap(j2, beside) {
         if (j2.hero === j.hero)
             return;
         j = j2;
@@ -1262,7 +1275,8 @@ export function mountSheet(root, opts) {
         memo = null;
         sess = null;
         useRun = null;
-        left === null || left === void 0 ? void 0 : left.clear();
+        if (!beside)
+            left === null || left === void 0 ? void 0 : left.clear();
         usedCard = false;
         sheet = know();
         if (!app.isConnected)

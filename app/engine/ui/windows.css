@@ -324,7 +324,7 @@ html:root body :is(.home, .hm, .home-shelf) .go:is(.acc-go, .acc-copy, .acc-stop
 .fresh-b.is-spin svg { animation: fresh-turn .9s linear infinite; }
 .fresh-b.is-down { transform: scale(.92); transition: transform .06s ease-out; }
 @keyframes fresh-turn { to { transform: rotate(360deg); } }
-.fresh-t { margin: 0; text-align: center; font: 500 13px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink); }
+.fresh-t { margin: 0; text-align: center; font: 500 13px/1.35 var(--f-home, var(--f-text)), sans-serif; color: var(--c-ink); }
 .fresh-t[hidden] { display: none; }
 .fresh-t:is([data-state="failed"], [data-state="offline"]) { color: var(--c-warn, rgb(var(--t-amber-80))); }
 .home-shelf { position: fixed; inset: 0; z-index: 30; }
@@ -344,7 +344,7 @@ html:root body :is(.home, .hm, .home-shelf) .go:is(.acc-go, .acc-copy, .acc-stop
 html:root body .home-gone .go { width: auto; }
 /* вход и аккаунт (account.js): кнопка и строка под ней, число для сверки, окно «Ваш аккаунт» */
 .acc { display: flex; flex-direction: column; gap: 8px; width: 100%; }
-.acc-t { margin: 0; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
+.acc-t { margin: 0; font: 500 14px/1.35 var(--f-home, var(--f-text)), sans-serif; color: var(--c-ink-soft); }
 :is(.home, .hm) .acc-t { text-align: center; }
 .acc-t.is-bad { color: var(--c-warn, rgb(var(--t-amber-80))); }
 .acc-t[hidden] { display: none; }
@@ -694,7 +694,17 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
    последствия (одна строка); справа по центру ресурс: первый знак по центру, второй над ним, третий под ним (tile.js
    placeMarks), больше трёх — знак и число. Рамка — цена хода. Шрифт меньше обычного только у слова, которое шире плитки. ── */
 /* высота плитки одна на всё приложение: «Бой», шторки, окна */
-:root { --tile-h: 51px; }
+:root {
+  --tile-h: 51px;
+  /* и ширина одна: та же, что на «Бое». В окнах телефона просвет между двумя колонками везде 20; широкий экран делит окно пополам */
+  --tile-w: min(calc((100vw - 86px) / 2), calc(50% - 10px)); --tile-gap: 20px;
+}
+.drawer :is(.k-acts, .m2-grid, .ft-grid, .nw-tiles, .nw-groups.is-both, .rest-pick), .r2-zone :is(.tb-list, .tb-later), .r3-pre :is(.tb-list, .tb-later), .ft-new.pk-tray {
+  grid-template-columns: repeat(2, var(--tile-w)); column-gap: var(--tile-gap); justify-content: center;
+}
+.sheet[data-wide] { --tile-gap: 10px; --tile-w: min(calc((100vw - 86px) / 2), calc(50% - 5px)); }
+.rl-help .m2-grid { grid-template-columns: repeat(2, var(--tile-w)); } /* часть листа: стоит от его края */
+.drawer .is-both .nw-tiles { grid-template-columns: minmax(0, 1fr); }
 /* низкий экран (iPhone SE, Safari с панелями): свой размер плитки, тоже один на все; поля и промежутки плотнее */
 @media (max-height: 700px) { :root { --tile-h: 47px; } .sheet .ft-new .ft-card[data-tile] { padding-top: 0; padding-bottom: 0; } }
 .sheet .ft-new .ft-card[data-tile] { box-sizing: border-box; height: var(--tile-h); min-height: var(--tile-h); padding: 2px max(7px, var(--fx)) 2px max(8px, var(--fx)); gap: 1px; border-radius: 6px; overflow: hidden; }

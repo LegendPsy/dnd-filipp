@@ -40,12 +40,11 @@ export function omenSheet(ctx) {
       ...Array.from({ length: Math.max(0, r.max - l.length) }, () => ({ empty: true, pic: die20('', 'is-big is-off'), n: 'отдано' })),
     ], at, (i) => { at = i; draw(); }, { cols: r.max, cls: 'is-dice', label: 'Какое число взять' });
     const say = el('p', 'pw-at'), b = useBtn(() => {
-      if (at < 0) { out.textContent = 'Сначала нажмите на кубик наверху.'; return; }
       go(ctx, out, { t: 'use', act: who === 'me' ? 'portent-self' : 'portent', opts: { v: l[at] } });
     });
     const draw = () => {
       const v = l[at];
-      relabel(b, at < 0 ? 'Выберите число' : who === 'me' ? `Поставить ${v} на мой бросок` : `Отдать ${v} чужому броску`);
+      relabel(b, at < 0 ? 'Выберите число' : who === 'me' ? `Поставить ${v} на мой бросок` : `Отдать ${v} чужому броску`, at < 0);
       say.textContent = who === 'me' ? 'Встанет вместо к20 в вашем следующем броске: на попадание, проверке или спасброске. Урон число не меняет.'
         : at < 0 ? 'Чужой бросок делает мастер или друг: скажете им число вслух.' : `Скажите до броска: «Выпадает ${v}». Подходит бросок любого, кого вы видите, врага тоже.`;
     };

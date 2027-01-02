@@ -187,9 +187,10 @@ export function mountWide(app, ctx, o) {
         for (const id of Object.keys(BOTH))
             delete tabBtns[id].dataset.face;
     }
+    const stops = () => ([...app.querySelectorAll('.app-notice:not(.is-off) :is(.ask-no, .r2-quit-stay)')]);
     const asks = () => ([...app.querySelectorAll('.app-notice:not(.is-off) .go-soft')]);
     bar.addEventListener('click', (e) => { if (wide() && (e.target).closest('.tab'))
-        for (const b of asks())
+        for (const b of stops())
             b.click(); }, true);
     let drag = null;
     app.addEventListener('pointerdown', (e) => {

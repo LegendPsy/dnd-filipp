@@ -150,7 +150,6 @@
   --s-night-24d: 22, 26, 45;
   --s-night-25: 22, 26, 46;
   --s-night-26: 25, 30, 52;
-  --s-night-26c: 23, 28, 51;
   --s-night-26d: 25, 29, 51;
   --s-night-27: 26, 31, 53;
   --s-night-27c: 27, 32, 56;
@@ -391,6 +390,11 @@
   --m-tick: url('../../skins/sorcerer/img/k-done.webp') center / 100% no-repeat;
   --m-coin-turn: radial-gradient(circle at 50% 50%, rgba(18, 16, 40, .2) 40%, rgba(150, 112, 255, .5)), url('../../skins/sorcerer/img/slab.webp') center / 120px;
   --m-coin-wait: url('../../skins/sorcerer/img/slab.webp') center / 120px;
+  --ask-bg: var(--drawer-bg);
+  --mk-lit: brightness(1.5);
+  --mk-out: .28;
+  --c-step-done: rgb(255, 244, 222);
+  --step-edge: 0 0 2px rgb(14, 8, 40), 0 0 3px rgb(14, 8, 40), 0 1px 1px rgb(14, 8, 40);
   --p-ab-1: url('../../skins/sorcerer/img/ab-1.webp') 0 fill / 0 / 1px 3px 3px;
   --p-ab-2: url('../../skins/sorcerer/img/ab-2.webp') 0 fill / 0 / 1px 3px 3px;
   --p-ab-3: url('../../skins/sorcerer/img/ab-3.webp') 0 fill / 0 / 1px 3px 3px;

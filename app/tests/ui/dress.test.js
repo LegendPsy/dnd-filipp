@@ -68,7 +68,8 @@ test('нажимали быстро: надет последний', async () =>
   await toDress(page);
   await page.evaluate(() => { for (const v of ['bard', 'monk', 'druid']) /** @type {HTMLElement} */ (document.querySelector(`.dr-opt[data-v="${v}"]`)).click(); });
   await page.waitForSelector('.dr-opt[data-v="druid"].is-on');
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => document.documentElement.classList.contains('lk-druid'), null, { timeout: 8000 }); // вид ждёт свои картинки до трёх секунд
+  await page.waitForTimeout(600); // опоздавшие «бард» и «монах» не должны надеться поверх
   assert.deepEqual(await worn(page), ['lk-druid']);
   assert.equal(await page.locator('.dr-opt.is-on').count(), 1);
   assert.deepEqual(errors, []);

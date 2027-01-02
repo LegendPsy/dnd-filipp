@@ -3,8 +3,10 @@
 // ячейки кругов (slot.set), запасы умений (res.set), кости хитов (hd.set), вдохновение (insp.set). Прошло время без боя — отметить минуты (time.pass):
 // заклинания и эффекты кончаются своим временем. Экран ничего не считает, только просит ядро.
 
-import { el, say } from './tabs/parts.js';
+import { el } from './tabs/parts.js';
 import { stepBtn } from './kit.js';
+import { endsOf } from './ends.js';
+import { linkDesc } from './marks.js';
 import { roman } from './words.js';
 import { resPipsEl, slotRow } from './res.js';
 import { modeSwitch } from './modes.js';
@@ -91,7 +93,13 @@ export function slotsSheet(ctx) {
   }
   stockWindow(ctx, {
     title: 'Ячейки заклинаний', sub: SLOTS_BACK[slotsBack(ctx.sheet, 1)],
-    body: (box) => say(box, 'Тратятся сами, когда накладываете заклинание. Сыграли словами или ошиблись: поправьте здесь.'),
+    body: (box) => {
+      // первое слово ведёт к правилу именно этих ячеек; сама разметка увела бы «тратятся» к компонентам заклинания
+      const t = el('p', 'drawer-text');
+      t.dataset.mk = '1';
+      t.append(linkDesc(el('span', '', 'Ячейки'), fix.every((f) => f.pact) ? 'rule:pact' : 'rule:slots'), ' тратятся сами, когда накладываете заклинание. Сыграли словами или ошиблись: поправьте здесь.');
+      box.append(t);
+    },
     fix, again: () => slotsSheet(ctx),
   });
 }
@@ -101,21 +109,25 @@ const SPANS = /** @type {const} */ ([[1, '1 минута', '1 мин'], [10, '10
 
 /**
  * «Прошло время» в шторке отдыха: вне боя, заклинания и эффекты идут своим временем.
- * @param {any} ctx @param {HTMLElement} box
+ * Если что-то закончилось, окно остаётся и называет, что именно: иначе игрок узнаёт об этом по пустому месту (ОЩ-51).
+ * @param {any} ctx @param {HTMLElement} box @param {string} [said] что случилось за прошлое нажатие
+ * @param {(said: string) => void} [again] перерисовать окно: всё, что в нём посчитано, уже другое
  */
-export function timeBlock(ctx, box) {
+export function timeBlock(ctx, box, said, again) {
   const part = el('div', 'fx-time');
   part.append(partHead('Прошло время'));
   part.append(el('p', 'fx-why', 'Дорога, разговор, поиски: заклинания и эффекты кончатся вовремя.'));
-  const out = el('p', 'gr-todo');
+  const out = el('p', 'gr-todo', said || '');
+  out.setAttribute('role', 'status');
   const row = modeSwitch(SPANS.map(([min, label, short]) => ({ v: min, n: short, data: { span: label } })), undefined, (min) => {
     const label = SPANS.find((x) => x[0] === min)?.[1];
-    const act = (ctx.hero.state?.act || []).length;
+    const was = ctx.hero.state || {};
     const r = ctx.play({ t: 'time.pass', min });
     if (r.no) { out.textContent = r.no.n; return; }
     ctx.redraw();
-    const gone = act - (ctx.hero.state?.act || []).length;
-    out.textContent = `Прошло: ${label}.${gone > 0 ? ` Закончилось действующих эффектов: ${gone}.` : ''}`;
+    const gone = endsOf(ctx, was, ctx.hero.state);
+    const words = `Прошло: ${label}.${gone.length ? ` Закончилось: ${gone.join(', ')}.` : ''}`;
+    if (gone.length && again) again(words); else out.textContent = words;
   }, { label: 'Сколько времени прошло', hide: true, again: true, key: 'spans' });
   part.append(row, out);
   box.append(part);

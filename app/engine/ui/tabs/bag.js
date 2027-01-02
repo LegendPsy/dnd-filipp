@@ -36,6 +36,7 @@ import { findBox, stepRow, textField, textArea, stepLine } from '../fields.js';
 import { keepDraft } from '../draft.js';
 import { pickRow, rowList } from '../rows.js';
 import { hideRow } from '../party-mates.js';
+import { giveSheet, canGive } from '../hand-over.js';
 import { itemKey } from '../../core/see.js';
 import { shownBy } from '../../core/says.js';
 import { modeSwitch } from '../modes.js';
@@ -319,7 +320,8 @@ export function loadSheet(ctx) {
     title: 'Груз', sub: `${pounds(have)} из ${pounds(max)}`,
     body: (/** @type {HTMLElement} */ box) => {
       box.append(barLine(max ? have / max : 0, 'is-top'));
-      say(box, `Нести можно до ${pounds(max)}: это Сила × 15. Больше нести нельзя.`);
+      const why = [...new Set(ctx.sheet.changes.get('carry.mul').map((/** @type {any} */ e) => e.src?.n).filter(Boolean))];
+      say(box, `Нести можно до ${pounds(max)}: это Сила × ${num(ctx.sheet.scores.str ? Math.round((max / ctx.sheet.scores.str) * 10) / 10 : 15)}${why.length ? ` (обычно × 15, меняет: ${why.join(', ')})` : ''}. Больше нести нельзя.`);
       say(box, `Толкать или тащить волоком можно вдвое больше, ${pounds(max * 2)}, но скорость падает до 5 футов.`);
       const more = moreBtn(() => {
         more.remove();
@@ -889,19 +891,11 @@ function dropPart(box, { ctx, it, uid, out }) {
 /** Сервер прежнего вида знает у вещи в запасах только название и число: описание туда не попадает, и об этом говорим до того, как отдать. */
 export const NOTE_STAYS = 'Описание вещи в запасы не перейдёт, только название.';
 
-/** Отдать в общие запасы партии (party.js give): герой в партии, вещь не надета и изучена. @param {HTMLElement} box @param {ItemParts} P */
-function givePart(box, { ctx, it, show, out }) {
-  const give = ctx.partyGive?.();
-  if (!give || it.eq !== undefined || it.hid || it.cu) return;
-  const n = it.n ?? 1;
-  const row = pickRow('Отдать в запасы партии', '', () => {
-    const send = (/** @type {number} */ k) => give(it, k, () => { if (k < n) show(); else ctx.drawer.hide(); })
-      .then((/** @type {string} */ why) => { if (why) out.textContent = why; });
-    const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: `Взять оттуда сможет любой из партии.${it.note && !ctx.partyWhole?.() ? ' ' + NOTE_STAYS : ''}`, yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
-    // вещей несколько: можно отдать одну
-    if (n > 1) card.querySelector('.ask-yes')?.before(softBtn('Одну', () => card.run(() => send(1))));
-  }, { go: true, cls: 'it-give' });
-  box.append(row);
+/** Отдать другу или в общие запасы партии (hand-over.js): герой в партии, вещь не надета. @param {HTMLElement} box @param {ItemParts} P */
+function givePart(box, { ctx, it }) {
+  const hand = ctx.partyHand?.();
+  if (!hand || !canGive(it) || (it.hid && !hand.mates.length)) return;
+  box.append(pickRow('Отдать', hand.mates.length ? 'другу или в запасы партии' : 'в запасы партии', () => giveSheet(ctx, it, hand), { go: true, cls: 'it-give' }));
 }
 
 /**
@@ -1124,7 +1118,8 @@ export function facts(ctx, it, rec) {
       add('Урон', `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}${wp.vers ? `, двумя руками ${dice(wp.vers)}` : ''}`);
       if (wp.rng) add('Дальность', `${wp.rng[0]} / ${wp.rng[1]} футов`);
     }
-    if (!it.hid) add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : (it.n ?? 1) > 1 ? ' за штуку' : ''));
+    // цены в правилах нет (свитки, волшебное): плашки тоже нет, а не «Цена: за штуку» (ВП-20)
+    if (!it.hid && costWords(rec.cost)) add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : (it.n ?? 1) > 1 ? ' за штуку' : ''));
     const w = weightOf(ctx, it);
     add('Вес', w ? pounds(w) + ((it.n ?? 1) > 1 ? ` за ${num(it.n)} ${plural(it.n, 'штуку', 'штуки', 'штук')}` : '') : '');
     if (wp) {

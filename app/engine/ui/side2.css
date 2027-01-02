@@ -13,7 +13,9 @@
 .s2-top > .mode-wrap > .mode-sw { grid-column: 2 / 4; }
 
 /* раздел: слово и линейка, как в правой шторке */
-.s2-sec { margin-top: 4px; }
+.s2-sec { margin-top: 7px; }
+/* низкий экран (iPhone SE): под итогом броска должны оставаться видны все навыки */
+@media (max-height: 700px) { .s2-sec { margin-top: 4px; } .s2-sec .part-h.is-s { margin-bottom: 2px; } }
 .s2-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 5px; }
 
 /* БРОСКИ: общая плитка числа (nums.js); здесь только высота ряда. В левой шторке и в сетке .k-rolls любого окна одна и та же */
