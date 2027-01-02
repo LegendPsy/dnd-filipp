@@ -1,37 +1,21 @@
-// «По каким правилам играет ваша компания?» — первый вопрос создания: из чего выбирают. Сначала столы героев этого устройства
-// («Как у героя …»: новый герой той же компании берёт всё договорённое разом), потом правила книги, потом свой набор.
-import { isOwn, listLocal, readLocal } from '../../store/local.js';
-import { isSample } from '../samples.js';
-import { deskSay } from '../table.js';
+// «По каким правилам играет ваша компания?» — первый вопрос создания: целый набор одного года, и только он (Алексей, 02.01).
+// Смесь по частям здесь не собирают: она живёт у готового героя, «Настройки» → «Правила стола» (ui/table.js).
+// Спрашиваем, когда есть из чего выбрать: годы, готовые целиком, знает rules/table.js (READY). Один год — вопроса нет.
 
 /** Стол на выбор. @typedef {import('../../create/create.js').Desk} Desk */
 
-/** Столов героев показываем не больше: дальше листать дольше, чем собрать свой. */
-const MAX = 3;
-/** Свой набор: собирают в окне «Правила стола». */
-export const OWN = 'own';
+/** @param {any} rules собранный набор со справочником столов @returns {Desk[] | undefined} нет — спрашивать не о чем */
+export function desksOf(rules) {
+  const years = /** @type {string[]} */ (rules.table?.ready || []);
+  return years.length > 1 ? years.map((y) => ({ id: y, n: `Правила ${y} года`, s: 'Целиком, как в книгах этого года.', edition: y, house: {} })) : undefined;
+}
 
-/** Одинаковы ли столы: порядок решений не важен. @param {any} v @returns {any} */
-const sorted = (v) => (v && typeof v === 'object' ? Object.entries(v).filter(([, x]) => x !== false).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sorted(x)]).filter(([, x]) => !Array.isArray(x) || x.length) : v);
-
-/** @param {Storage} kv @param {any} rules собранный набор со справочником столов @returns {Desk[]} */
-export function desksOf(kv, rules) {
-  const t = rules.table, base = t.base({});
-  const key = (/** @type {any} */ h) => JSON.stringify([t.base(h), sorted({ opt: h.house?.opt, rules: h.house?.rules, mix: h.house?.mix })]);
-  const have = new Set([key({})]);
-  /** @type {Desk[]} */
-  const mine = [];
-  for (const { id, name } of listLocal(kv)) {
-    if (mine.length === MAX) break;
-    const rec = isSample(id, kv) ? null : readLocal(kv, id), hero = rec?.hero;
-    if (!hero || !isOwn(kv, id, rec) || have.has(key(hero))) continue;
-    have.add(key(hero));
-    const { opt, rules: own, mix } = hero.house || {};
-    mine.push({ id: `hero:${id}`, n: `Как у героя «${hero.who?.name || name || 'Без имени'}»`, s: deskSay({ rules, hero }), edition: hero.edition, house: { ...(opt ? { opt } : {}), ...(own ? { rules: own } : {}), ...(mix ? { mix } : {}) } });
-  }
-  return [
-    ...mine,
-    { id: 'book', n: `Правила ${base} года`, s: 'Все книги, как написано. Поменять можно в любой день: «Настройки», «Правила стола».', house: {}, rec: !mine.length },
-    { id: OWN, n: 'Свой набор', s: 'Отдельные правила другого года, книги по частям, домашние правила. Нажмите, чтобы собрать.' },
-  ];
+/** Строка под первым вопросом: по каким правилам герой и где их менять. @param {any} rules @param {any} d черновик @param {boolean} asks есть ли вопрос о правилах */
+export function deskNote(rules, d, asks) {
+  const t = rules.table;
+  if (!t) return '';
+  const where = 'можно потом: «Настройки», «Правила стола».';
+  // черновик начат, когда набор собирали прямо здесь: собранное остаётся
+  if (Object.keys(d.house || {}).length) return `Правила, которые вы уже собрали, останутся. Сменить ${where}`;
+  return asks ? `Отдельные правила и книги сменить ${where}` : `Правила ${t.base(d)} года. Сменить ${where}`;
 }
