@@ -171,7 +171,7 @@ add('psi-crystal', 'Телепатия', 'free', 'мысленно говори�
 put('netherese-ring-of-protection', { mods: [{ k: 'save.all', v: 4, if: 'vs:drop-item' }, { k: 'check.all', v: 4, if: 'vs:drop-item' }] });
 put('dragontooth-dagger', { mods: [{ k: 'atk.weapon', v: 1, if: 'with:dragontooth-dagger & target:dragon-cult' }] });
 fix('dragontooth-dagger', 'v1', { if: 'with:dragontooth-dagger & target:dragon-cult' });
-put('knaves-eye-patch', { mods: [{ k: 'immune.mind-read' }] });
+put('knaves-eye-patch', { mods: [{ k: 'immune.mind-read' }, { k: 'immune.sunlight' }] });
 put('infernal-amulet', { when: 'worn', mods: [{ k: 'spell.dc', v: 2 }, { k: 'spell.atk', v: 2 }] });
 for (const [c, t] of [['black', 'acid'], ['blue', 'elec'], ['green', 'poi'], ['red', 'fire'], ['white', 'cold']])
     put(`${c}-chromatic-rose`, { mods: [{ k: `dmg.void.${t}`, v: 10 }] });
@@ -278,3 +278,25 @@ put('ghost-lantern', { near: ['say.zero'], mods: [{ k: 'say.zero', v: 'если 
 fix('conch-of-teleportation', 'cast-teleport', { sure: true });
 fix('axe-of-the-dwarvish-lords', 'k1', { n: 'Пройти глубинами: на поверхность', note: 'коснитесь топором неподвижной каменной кладки дварфов: топор накладывает «Телепортацию». Снова не раньше чем через 3 дня' });
 put('axe-of-the-dwarvish-lords', { acts: [{ id: 'axe-of-the-dwarvish-lords-deep', n: 'Пройти глубинами: под землю', cost: 'action', spell: 'teleport', sure: true, pay: [{ res: 'axe-of-the-dwarvish-lords-k1', n: 1 }], note: 'коснитесь топором неподвижной каменной кладки дварфов: топор накладывает «Телепортацию». Место под землёй, поэтому без ошибок и промахов. Использование одно на оба способа' }] });
+const SPEED = (id, v) => put(id, { mods: [{ k: 'say.speed', v }] });
+SPEED('boots-of-striding-and-springing', 'прыжок втрое дальше, но не дальше оставшегося движения');
+SPEED('gloves-of-swimming-and-climbing', 'лазание и плавание не тратят лишнего движения');
+for (const id of ['ring-of-water-walking', 'ring-of-water-elemental-command'])
+    SPEED(id, 'стоите на воде и любой жидкости и ходите по ней, как по земле');
+{
+    const id = 'mask-of-the-dragon-queen', own = (c) => ({ k: 'adv.check-cha', if: `vs:${c}-dragon` });
+    add(id, 'Особые свойства', 'free', 'вместе с общими свойствами действуют особые свойства одной маски. Сменить маску можно, когда захотите', { eff: {
+            dur: 'disp', ask: 'Какая маска?',
+            pick: [
+                { id: 'black', n: 'Чёрная: дыхание под водой', mods: [own('black'), { k: 'breathe.water' }] },
+                { id: 'blue', n: 'Синяя: остаточный разряд', mods: [own('blue')] },
+                { id: 'green', n: 'Зелёная: дыхание под водой', mods: [own('green'), { k: 'breathe.water' }] },
+                { id: 'red', n: 'Красная: драконье пламя', mods: [own('red')] },
+                { id: 'white', n: 'Белая: ярость зимы', mods: [own('white'), { k: 'dmg.dice.melee', v: '1d8', t: 'cold', if: 'hp:half' }] },
+            ],
+            acts: [
+                { id: `${id}-shock`, way: 'blue', n: 'Остаточный разряд', cost: 'free', when: 'my-dmg', if: 'type:elec', note: 'существо, которому вы нанесли урон электричеством, не совершает реакций до своего следующего хода' },
+                { id: `${id}-burn`, way: 'red', n: 'Горение', cost: 'free', dmg: [{ d: '1d6', t: 'fire' }], note: 'начало хода существа, которое загорелось от вашего урона огнём. Тот, кто до него дотянется, тушит пламя действием' },
+            ],
+        } });
+}

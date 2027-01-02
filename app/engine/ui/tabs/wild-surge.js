@@ -67,13 +67,14 @@ export function surgeSheet(ctx) {
     }
     if (l.length > 1) {
       let at = '';
-      const b = useBtn(() => { if (at) go(ctx, out, { t: 'row.pick', act: SURGE, row: at }, { stay: next, why: 'всплеск доигрывают по шагам' }); else out.textContent = 'Сначала отметьте исход.'; }, { label: 'Выберите исход' });
+      const b = useBtn(() => { if (at) go(ctx, out, { t: 'row.pick', act: SURGE, row: at }, { stay: next, why: 'всплеск доигрывают по шагам' }); }, { label: 'Выберите исход' });
+      b.disabled = true;
       /** @type {HTMLElement[]} */
       const bs = l.map((id) => {
         const x = row(nameOfRow(ctx, id), wordOf(id).once ? 'сразу' : 'до конца ярости', wordOf(id).what, () => {
           at = id;
           for (const y of bs) { y.classList.toggle('is-on', y === x); y.setAttribute('aria-pressed', String(y === x)); }
-          relabel(b, `Взять: ${low(nameOfRow(ctx, id))}`);
+          relabel(b, `Взять: ${low(nameOfRow(ctx, id))}`, false);
         });
         x.setAttribute('aria-pressed', 'false');
         return x;

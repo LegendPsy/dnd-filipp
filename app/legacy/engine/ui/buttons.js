@@ -64,7 +64,9 @@ export function footBtn(cls, icon, name, tap, on = '') {
     t.append(span('foot-n', name));
     if (on) {
         b.classList.add('has-on');
-        t.append(span('foot-on', on));
+        const [, w, more] = (on.match(/^(.*?)((?: \d+)?(?:\u2009\+\d+)?)$/)), o = span('foot-on', '');
+        o.append(span('', w), more);
+        t.append(o);
     }
     b.append(icon, t, span('foot-more', '›'));
     return keepFit(b);

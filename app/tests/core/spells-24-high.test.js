@@ -131,7 +131,7 @@ test('Бурлящий котёл: зелий столько, каков мод�
   const take = (/** @type {any} */ opts = undefined) => use('bubbling-cauldron-take', opts);
   assert.equal(no(a.hero, take()).need.field, 'give');
   const b = play(a.hero, [take({ give: 'potion-of-healing' }), take()]); // второй раз не спрашивает
-  const potion = (/** @type {any} */ r) => r.hero.bag.items.filter((/** @type {any} */ x) => x.id === 'potion-of-healing').length;
+  const potion = (/** @type {any} */ r) => r.hero.bag.items.filter((/** @type {any} */ x) => x.id === 'potion-of-healing').reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (x.n ?? 1), 0);
   assert.equal(potion(b), 2);
   assert.ok(on(b.hero, 'bubbling-cauldron'));
   const c = play(b.hero, [take({ give: 'potion-of-growth' })]); // котёл один: в нём всё то же

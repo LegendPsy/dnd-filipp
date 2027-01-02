@@ -111,7 +111,7 @@ export const level7 = {
   }),
   'mordenkainens-sword': (r) => edit(r, {
     page: 302,
-    range: 90, mat: { gp: 250, what: 'миниатюрный меч' }, dmg: [{ d: '4d12 + spell.mod', t: 'force' }], summon: { ...r.summon, creature: 'spectral-sword' },
+    range: 90, mat: { gp: 250, what: 'миниатюрный меч' }, dmg: [{ d: '4d12 + spell.mod', t: 'force' }],
     note: 'при сотворении — рукопашная атака заклинанием мечом в 5 футах от него, 4к12 + модификатор силовым полем; бонусным действием — сдвинуть на 30 футов и снова атаковать',
     text: {
       g: 'парящий клинок',

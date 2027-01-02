@@ -33,7 +33,7 @@ export const KINDS = [
 
   // атака и урон
   [['atk.<atk>', 'dmg.<atk>', 'dmg.dice.<atk>', 'weapon.ab', 'weapon.ab.ranged', 'weapon.finesse.<weapon>', 'weapon.prof', 'monk.weapon.<weapon>', 'improvised.prof', 'dmg.offhand.mod',
-    'weapon.type.<dmg>', 'weapon.storm', 'weapon.die', 'weapon.dice', 'weapon.dice.mul', 'martial.die', 'unarmed.die', 'unarmed.type.<dmg>', 'unarmed.ab.<ab>'], 'плитка и окно атаки: попадание и урон', 'ui/tabs/fight.js', '.dmg'],
+    'weapon.type.<dmg>', 'weapon.storm', 'weapon.die', 'weapon.dice', 'weapon.dice.mul', 'martial.die', 'unarmed.die', 'unarmed.type.<dmg>', 'unarmed.ab', 'unarmed.ab.<ab>'], 'плитка и окно атаки: попадание и урон', 'ui/tabs/fight.js', '.dmg'],
   [['attacks', 'twf.heavy', 'weapon.light'], 'бой: сколько атак и можно ли второй рукой', 'core/actions.js', '.attacks'],
   [['atk.magic'], 'удар магический: сопротивление обычному оружию его не держит', 'core/actions.js', '.magic'],
   [['crit.range'], 'бросок атаки: с какого числа крит', 'core/rolls.js', '.crit'],
@@ -77,6 +77,7 @@ export const KINDS = [
   [['rest.long.h'], 'окно «Отдых»: сколько часов', 'ui/rest.js', 'rest.long.h'],
   [['zero.awake', 'zero.hold'], 'на нуле хитов', 'core/life.js', 'zeroHold'],
   [['death.stable.auto'], 'начало хода на нуле хитов', 'core/time.js', 'autoStable'],
+  [['jump.run'], '«Персонаж»: окно «Скорость», строка о прыжке', 'ui/tabs/character.js', 'jump.run'],
   [['stand.cost'], '«Действует сейчас»: сколько стоит подняться', 'ui/now.js', 'stand'],
   [['surprise.rage'], 'захваченный врасплох впадает в ярость', 'core/actions.js', 'surprise.rage'],
 

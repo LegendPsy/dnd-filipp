@@ -7,7 +7,7 @@ import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
 import { infoEl } from './buttons.js';
 import { numTile } from './nums.js';
-import { fitWord } from './fit-words.js';
+import { fitRollWords } from './fit-words.js';
 import { pane } from './live/glass.js';
 export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 export function stripBar(name, state, open, o) {
@@ -45,20 +45,7 @@ export function rollTile(kind, label, v, onTap, o = {}) {
     }, () => onTap(b), `side-r is-${kind}`));
     return b;
 }
-export function fitRolls(box) {
-    const all = (box.querySelectorAll('.side-r-t'));
-    const cut = (t) => t.scrollWidth > t.clientWidth + 0.5 || t.scrollHeight > t.clientHeight + 2;
-    for (const t of all) {
-        t.classList.add('is-line');
-        t.style.fontSize = '';
-    }
-    const long = [...all].filter((t) => t.dataset.full !== undefined || cut(t));
-    for (const t of long)
-        if (!fitWord(t, () => cut(t))) {
-            t.classList.remove('is-line');
-            fitWord(t, () => cut(t), 11, false);
-        }
-}
+export const fitRolls = (box) => fitRollWords([...(box.querySelectorAll('.side-r-t'))]);
 export function condTile(id, onTap, o = {}) {
     const n = o.n || CONDITIONS[(id)] || id;
     const t = btn('cond-tile', onTap);

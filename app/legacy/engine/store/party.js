@@ -134,7 +134,29 @@ export function stockIn(x, rules) {
     }
     return out;
 }
-const isParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string' && Array.isArray(p.members);
+const looksParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string' && Array.isArray(p.members);
+const isParty = (p) => {
+    if (!looksParty(p))
+        return false;
+    p.members = p.members.filter((m) => m && typeof m === 'object');
+    for (const m of p.members)
+        m.card = cardIn(m.card);
+    return true;
+};
+const isStr = (v) => typeof v === 'string', isNum = (v) => Number.isFinite(v);
+const isHp = (v) => Array.isArray(v) && v.length >= 2 && v.every(isNum);
+const strings = (v) => Array.isArray(v) && v.every(isStr);
+const CARD = {
+    n: isStr, cls: isStr, race: isStr, look: isStr, down: isStr, form: isStr, lvl: isNum, ac: isNum, hp: isHp, fhp: isHp,
+    cond: strings, langs: strings, hands: strings, worn: strings, conc: (v) => isStr(v) || v === 1 || v === true,
+    eff: (v) => Array.isArray(v) && v.every((x) => x && isStr(x.n)),
+    money: (v) => !!v && typeof v === 'object' && Object.values(v).every(isNum),
+};
+export function cardIn(card) {
+    if (!card || typeof card !== 'object' || Array.isArray(card))
+        return {};
+    return Object.fromEntries(Object.entries(card).filter(([k, v]) => (CARD[k] ? CARD[k](v) : v !== null)));
+}
 export function makeParty(o = {}) {
     var _a;
     const rpc = (_a = o.rpc) !== null && _a !== void 0 ? _a : makeRpc(o);

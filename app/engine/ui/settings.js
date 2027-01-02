@@ -29,7 +29,7 @@ import { hasTable, tableDoor } from './table.js';
  * @typedef {Object} SaveInfo
  * @property {string} id                 код героя
  * @property {() => boolean} account     вошли ли через Google
- * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none', limit?: Limit, own?: Own}} status
+ * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none' | 'old', limit?: Limit, own?: Own}} status
  * @property {() => Promise<void>} flush отправить на сервер сейчас
  */
 
@@ -55,11 +55,12 @@ const OWN = /** @type {Record<Own, string>} */ ({
 const OWN_SHORT = /** @type {Record<Own, string>} */ ({ sign: 'Войдите через Google', other: 'Герой другого аккаунта', left: 'Аккаунт удалён' });
 
 /**
- * Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} [phone] false — на устройстве
+ * Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none' | 'old'} st @param {boolean} [phone] false — на устройстве
  *   кончилось место @param {Limit} [limit] @param {Own} [own] @param {boolean} [account] вошли через Google
  */
 export function saveWords(st, phone = true, limit, own, account = false) {
   if (!phone) return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
+  if (st === 'old') return 'Этого героя сохранила более новая версия приложения. Здесь его пока можно только смотреть: нажатия не сохраняются. Обновите приложение, и играйте дальше.';
   if (limit) return LIMIT[limit];
   if (own) return OWN[own];
   if (st === 'same') return account ? 'Сохранено в вашем аккаунте. На другом телефоне или компьютере войдите в него, и герой появится сам.' : 'Сохранено на сервере. Чтобы герой открывался и на других устройствах и не потерялся вместе с этим, войдите через Google в главном меню.';
@@ -68,12 +69,12 @@ export function saveWords(st, phone = true, limit, own, account = false) {
   return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
 
-/** То же одной короткой строкой, для двери. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} phone @param {Limit} [limit] @param {Own} [own] @param {boolean} [account] */
+/** То же одной короткой строкой, для двери. @param {'same' | 'waiting' | 'refused' | 'none' | 'old'} st @param {boolean} phone @param {Limit} [limit] @param {Own} [own] @param {boolean} [account] */
 function saveShort(st, phone, limit, own, account) {
   if (!phone) return 'На устройстве нет места';
   if (limit) return LIMIT_SHORT[limit];
   if (own) return OWN_SHORT[own];
-  return { same: account ? 'Сохранён в аккаунте' : 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве' }[st];
+  return { same: account ? 'Сохранён в аккаунте' : 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве', old: 'Только смотреть: обновите приложение' }[st];
 }
 
 /** Строка о сохранении с цветной точкой. @param {SaveInfo} save @param {(st: any, phone: boolean, limit?: Limit, own?: Own, account?: boolean) => string} words @param {string} cls */
@@ -81,7 +82,7 @@ function statusLine(save, words, cls) {
   const line = el('span', cls);
   const paint = () => {
     const { server: st, phone, limit, own } = save.status();
-    line.dataset.st = phone && !own ? st : 'waiting';
+    line.dataset.st = phone && !own && st !== 'old' ? st : 'waiting';
     line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit, own, save.account())));
   };
   paint();

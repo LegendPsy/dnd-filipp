@@ -34,7 +34,7 @@ const FIRM_MS = 30_000;
 
 /**
  * @typedef {Object} Line  кто слушает
- * @property {(v: number | null) => void} news  есть новое: v — версия из звонка; null — неизвестно, спросите сервер
+ * @property {(v: number | null, to?: string) => void} news  есть новое: v — версия из звонка; null — неизвестно, спросите сервер
  * @property {() => number} poll   как часто спрашивать, пока канала нет, мс; 0 — не спрашивать
  * @property {() => void} [rest]   приложение свернули
  * @property {() => void} [stop]   вместо этой линии встала другая
@@ -204,7 +204,7 @@ export function makeLive(o = {}) {
     if (!l) return; // канал, из которого уже ушли
     if (m.event === 'broadcast') {
       const v = Number(p.payload?.v);
-      if (p.event === 'new') l.news(Number.isFinite(v) ? v : null);
+      if (p.event === 'new') l.news(Number.isFinite(v) ? v : null, p.payload?.to);
     } else if (m.event === 'system' && p.extension === 'system' && p.status === 'ok') {
       if (l.on) return;
       l.on = true;

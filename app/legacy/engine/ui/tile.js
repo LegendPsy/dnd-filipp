@@ -12,9 +12,9 @@ import { slotOwn } from '../core/ritual.js';
 import { cellKind } from '../core/slots.js';
 import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
-import { itemCast } from '../core/ready.js';
+import { costNow, itemCast } from '../core/ready.js';
 import { sumFree } from '../core/summons.js';
-import { roman, signed, spellFacts, spellTime, plural, costShort, num, leftSay, MOVE_WORDS } from './words.js';
+import { roman, signed, spellFacts, spellTime, plural, costWords, num, leftSay, MOVE_WORDS } from './words.js';
 import { pane } from './live/glass.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
@@ -124,9 +124,16 @@ export function gistDice(f, slot, lvl) {
     }
     return out.join(' + ');
 }
-export function spellGist(ctx, rec) {
+export function castLvl(ctx, rec) {
+    const own = rec.lvl || 0;
+    if (!own || !ctx.sheet.pact || !ctx.hero)
+        return own;
+    const ways = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via !== 'ritual').map((w) => Number(w.lvl) || own);
+    return ways.length ? Math.max(own, Math.min(...ways)) : own;
+}
+export function spellGist(ctx, rec, at) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
-    const slot = rec.lvl || 0, lvl = ctx.sheet.lvl || 1;
+    const slot = at !== null && at !== void 0 ? at : castLvl(ctx, rec), lvl = ctx.sheet.lvl || 1;
     if (rec.dmg) {
         const list = Array.isArray(rec.dmg) ? rec.dmg : [{ d: rec.dmg, t: rec.t }];
         const p = list.map((x) => { const d = gistDice(x.d, slot, lvl); return d ? `${d}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ' урона'}` : ''; }).filter(Boolean);
@@ -306,7 +313,7 @@ export function actGist(ctx, a) {
             return who;
     }
     const sp = a.spell ? ctx.rules.spells.get(a.spell) : null;
-    const g = sp ? spellGist(ctx, sp) : '';
+    const g = sp ? spellGist(ctx, sp, Number(def === null || def === void 0 ? void 0 : def.slot) || sp.lvl || 0) : '';
     if (g)
         return g;
     if (itemCast(a))
@@ -386,7 +393,7 @@ function tileWhat(ctx, x) {
     }
     if (x.kind === 'ware') {
         const r = x.rec;
-        return { kind: 'ware', id: r.id, n: r.n, lvl: 0, cost: '', gist: [recGist(r), costShort(r.cost)].filter(Boolean).join(' · '), res: null, pay: [], spent: false, ic: iconOf({}, r) };
+        return { kind: 'ware', id: r.id, n: r.n, lvl: 0, cost: '', gist: [recGist(r), costWords(r.cost)].filter(Boolean).join(' · '), res: null, pay: [], spent: false, ic: iconOf({}, r) };
     }
     if (x.kind === 'being') {
         const c = x.c;
@@ -414,7 +421,7 @@ function tileWhat(ctx, x) {
     if (x.kind === 'spell') {
         const rec = x.rec;
         const ways = rec.ritual ? castWays(ctx.sheet, ctx.rules, rec.id) : [];
-        const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : (_k = (_j = x.cost) !== null && _j !== void 0 ? _j : spellTime(ctx.sheet, rec)) !== null && _k !== void 0 ? _k : '';
+        const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : costNow(ctx.sheet, (_k = (_j = x.cost) !== null && _j !== void 0 ? _j : spellTime(ctx.sheet, rec)) !== null && _k !== void 0 ? _k : '');
         const far = (_m = (_l = ctx.sheet.attacks) === null || _l === void 0 ? void 0 : _l.find((a) => a.with === rec.id)) === null || _m === void 0 ? void 0 : _m.far;
         const f = spellFacts(rec, far, ctx.sheet);
         const srcs = ((_o = x.srcs) === null || _o === void 0 ? void 0 : _o.length) ? x.srcs : (ctx.sheet.spells || []).filter((y) => y.id === rec.id);

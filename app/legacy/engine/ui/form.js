@@ -1,8 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/form.js
-import { CREATURE_TYPES, SIZES } from '../format/dict.js';
 import { el, btn, say, sayMarked } from './tabs/parts.js';
-import { plural, MOVE_WORDS } from './words.js';
+import { plural, kindWords, MOVE_WORDS } from './words.js';
 import { tileOf, tileEl, costSign, costOpen } from './tile.js';
 import { pickList, chooseOne, pickActs } from './picks.js';
 import { LOVED, lovedOf, withStar } from './loved.js';
@@ -48,7 +47,7 @@ function leftWords(v) {
     const r = Math.max(1, Math.round(sec / 6));
     return `осталось ${r}\u00a0${plural(r, 'раунд', 'раунда', 'раундов')}`;
 }
-const kindText = (c) => [SIZES[(c === null || c === void 0 ? void 0 : c.size)] || '', (CREATURE_TYPES[(c === null || c === void 0 ? void 0 : c.type)] || '').toLowerCase()].filter(Boolean).join(' · ');
+const kindText = (c) => kindWords(c === null || c === void 0 ? void 0 : c.size, c === null || c === void 0 ? void 0 : c.type);
 function viaOf(ctx, via) {
     var _a, _b, _c, _d;
     const spell = ctx.rules.spells.get(via);
@@ -237,10 +236,10 @@ export function bodyThings(ctx, tab) {
 }
 const MULTI_IF = /вместо|замен|помех|только|перед этим|до или после|если|попал|столько|сразу|ещё одн|и ещё|Ослабляющ|по одной цели|каждая оживл|каждый/i;
 export function multiCap(lists, nameOf, notes = []) {
-    const all = (lists || []).map((list) => list.map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }))).filter((l) => l.reduce((k, m) => k + m.n, 0) > 1);
+    const all = (lists || []).filter((list) => list.every((m) => nameOf(m.a))).map((list) => list.map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }))).filter((l) => l.reduce((k, m) => k + m.n, 0) > 1);
     if (!all.length)
         return null;
-    return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')).join(', или ')}${[...new Set(notes.filter((t) => t && MULTI_IF.test(t)))].map((t) => `. ${t[0].toUpperCase()}${t.slice(1)}`).join('')}`);
+    return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a)}`).join(' и ')).join(', или ')}${[...new Set(notes.filter((t) => t && MULTI_IF.test(t)))].map((t) => `. ${t[0].toUpperCase()}${t.slice(1)}`).join('')}`);
 }
 export function creatureSheet(ctx, o) {
     ctx.drawer.show({

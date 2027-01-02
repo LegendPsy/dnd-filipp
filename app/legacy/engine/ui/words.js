@@ -1,5 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/words.js
+import { costNow } from '../format/retime.js';
+import { SIZES, CREATURE_TYPES } from '../format/dict.js';
 export function signed(n) {
     return (n < 0 ? '−' : '+') + Math.abs(n);
 }
@@ -68,11 +70,20 @@ export function span(t) {
                 : (up ? plural(n, 'раунда', 'раундов', 'раундов') : plural(n, 'раунд', 'раунда', 'раундов'));
     return `${up ? 'до ' : ''}${n} ${word}`;
 }
-export const spellTime = (sheet, rec) => { var _a, _b, _c; return (_c = (_b = (_a = sheet === null || sheet === void 0 ? void 0 : sheet.spells) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === rec.id && s.time)) === null || _b === void 0 ? void 0 : _b.time) !== null && _c !== void 0 ? _c : rec.time; };
+const SIZES_BY = {
+    f: { tiny: 'Крошечная', small: 'Маленькая', medium: 'Средняя', large: 'Большая', huge: 'Огромная', gargantuan: 'Громадная' },
+    n: { tiny: 'Крошечное', small: 'Маленькое', medium: 'Среднее', large: 'Большое', huge: 'Огромное', gargantuan: 'Громадное' },
+};
+const KIND_SEX = { aberration: 'f', fey: 'f', ooze: 'f', undead: 'f', fiend: 'n', plant: 'n' };
+export function kindWords(size, type, it) {
+    const of = SIZES_BY[it ? 'n' : KIND_SEX[type || '']] || SIZES;
+    return [(of)[size || ''], it || ((CREATURE_TYPES)[type || ''] || '').toLowerCase()].filter(Boolean).join(' ');
+}
+export const spellTime = (sheet, rec) => { var _a, _b, _c; return costNow(sheet, (_c = (_b = (_a = sheet === null || sheet === void 0 ? void 0 : sheet.spells) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === rec.id && s.time)) === null || _b === void 0 ? void 0 : _b.time) !== null && _c !== void 0 ? _c : rec.time); };
 export function spellFacts(rec, far, sheet) {
     var _a, _b, _c, _d, _e;
     const own = (_a = sheet === null || sheet === void 0 ? void 0 : sheet.spells) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === rec.id && (s.time || s.range));
-    const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[((_b = own === null || own === void 0 ? void 0 : own.time) !== null && _b !== void 0 ? _b : rec.time)] || span(String(rec.time));
+    const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[(costNow(sheet, (_b = own === null || own === void 0 ? void 0 : own.time) !== null && _b !== void 0 ? _b : rec.time))] || span(String(rec.time));
     const r = (_c = far !== null && far !== void 0 ? far : own === null || own === void 0 ? void 0 : own.range) !== null && _c !== void 0 ? _c : rec.range;
     const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
         : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля', sight: 'пока видите', special: 'по-разному' }[(r)] || String(r);
@@ -95,10 +106,6 @@ export function coins(n, coin) {
 export function costWords(cost) {
     const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));
     return m ? coins(Number(m[1]), m[2]) : '';
-}
-export function costShort(cost) {
-    const m = /^([\d.]+) (cp|sp|ep|gp|pp)$/.exec(String(cost || ''));
-    return m ? `${num(Number(m[1]))} ${{ cp: 'мм', sp: 'см', ep: 'эм', gp: 'зм', pp: 'пм' }[m[2]]}` : '';
 }
 export const MOVE_WORDS = { fly: 'летает', swim: 'плавает', walk: 'ходит', climb: 'лазает', burrow: 'копает' };
 export function num(n) {

@@ -46,8 +46,8 @@ import { makeSubst } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
-import { endAct } from './life.js';
-import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
+import { breakConc, endAct } from './life.js';
+import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts, nowAct } from './strike.js';
 import { hardy, poolLeft, poolOf } from './being.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -93,6 +93,12 @@ function dcOf(c, s, dc) {
 function numOf(c, s, f) {
   if (typeof f === 'number') return f;
   return c.num(substOf(c, s)(f), ownerOf(s), { slot: s.slot ?? 0 });
+}
+
+/** Прибавка к каждой проверке и спасброску (prop.every: половина круга ячейки). @param {Ctx} c @param {any} s @param {any} x */
+function everyOf(c, s, x) {
+  const f = propsOf(x).every;
+  return f === undefined ? 0 : numOf(c, s, f);
 }
 
 /** Найти призванного. @param {Ctx} c @param {string} uid */
@@ -380,7 +386,9 @@ export function putSummons(c, o) {
   for (let i = 0; i < (o.n ?? 1); i++) {
     const uid = newUid(st.sum.map((/** @type {any} */ s) => s.uid));
     const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: thp } };
-    // в бою призванный приходит без своего хода: его ход начнётся по правилу хода
+    // в бою призванный приходит без своего хода: его ход начнётся по правилу хода. Кто ходит в ваш ход, а ход уже ваш,
+    // действует сразу: иначе приказ отдан и оплачен, а кусать нельзя, и «Мой ход» нажать незачем (ПВ-5)
+    if (c.fight && st.turn?.me && turnOf(one) === 'my-turn') Object.assign(one, { on: true, used: {} });
     st.sum.push(one);
     uids.push(uid);
     c.emit('summon.in', { uid, creature: x.id });
@@ -577,6 +585,10 @@ function dropOne(c, uid, why) {
     const a = (st.act || []).find((/** @type {any} */ x) => x.src === 'act' && x.id === was.via);
     if (a) endAct(c, a);
   }
+  // заклинание с концентрацией держало только их, а последнего не стало (Могучая рука на 0 хитов, звери убиты или
+  // отпущены): держать больше нечего, концентрация свободна (ОЩ-191). why 'spell' — концентрация и так кончается
+  if (was && !was.free && (why === 'zero' || why === 'gone') && st.conc?.id === was.via && st.conc.src !== 'other' && c.rules.spells.get(was.via)?.summon
+    && !st.sumRoll?.[was.via] && !(st.sum || []).some((/** @type {any} */ s) => s.via === was.via && !s.free)) breakConc(c, 'gone');
   // что держится на нём (Аватар эха: смотреть больше неоткуда), кончается, когда ушёл последний такой
   const here = new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via]));
   for (const a of [...(st.act || [])]) {
@@ -880,7 +892,7 @@ function sumSave(c, s, x, ab, dc, o) {
   const conds = s.cond || [];
   const auto = ['str', 'dex'].includes(ab) && conds.some((/** @type {string} */ k) => ['paralyzed', 'stunned', 'unconscious', 'petrified'].includes(k));
   const base = x.saves?.[ab] !== undefined ? numOf(c, s, x.saves[ab]) : Math.floor(((x.ab?.[ab] ?? 10) - 10) / 2);
-  const mod = base + (s.pb ? c.num('pb', ownerOf(s)) : 0);
+  const mod = base + (s.pb ? c.num('pb', ownerOf(s)) : 0) + everyOf(c, s, x);
   const adv = [o.adv ?? 0];
   if (o.magic && propsOf(x).magicRes) adv.push(1);
   if (ab === 'dex' && conds.includes('restrained')) adv.push(-1);
@@ -929,7 +941,7 @@ export function summonCheck(c, cmd) {
   // скакун Поиска скакуна: Интеллект не ниже 6 (как в листе)
   const score = s.kind === 'steed' && ab === 'int' ? Math.max(6, x.ab?.int ?? 10) : x.ab?.[ab] ?? 10;
   const base = Math.floor((score - 10) / 2);
-  const mod = skill !== undefined && x.skills?.[skill] !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base;
+  const mod = (skill !== undefined && x.skills?.[skill] !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base) + everyOf(c, s, x);
   const adv = [cmd.adv ?? 0];
   /** @type {string[]} */
   const why = [];
@@ -1500,8 +1512,9 @@ function atkAdv(c, s, x, a, cmd) {
 export function summonAttack(c, cmd) {
   const s = find(c, cmd.uid);
   const x = c.rules.creatures.get(s.id);
-  const a = actOf(x, cmd.with);
-  if (!a || !a.atk) c.no('bad', 'У него нет такой атаки');
+  const a0 = actOf(x, cmd.with);
+  if (!a0 || !a0.atk) c.no('bad', 'У него нет такой атаки');
+  const a = nowAct(a0, { cur: s.hp.cur, max: hpMaxOf(c, s) });
   const mode = cmd.mode ?? 'hit';
   const p = propsOf(x);
   if (mode === 'dmg' || mode === 'crit') {

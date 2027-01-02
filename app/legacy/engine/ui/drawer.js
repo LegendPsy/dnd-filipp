@@ -388,11 +388,11 @@ export function createDrawer(host) {
         t.sec.classList.add('is-in');
     }
     let watcher = null;
+    const samePage = (p, spec) => { var _a, _b; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title && !!((_b = p.spec) === null || _b === void 0 ? void 0 : _b.read) === !!spec.read; };
     const api = {
         show(spec) {
-            var _a;
             const next = wide() && open ? tapAnchor(layer) : null;
-            if (!next && open && isStep() && ((_a = top().spec) === null || _a === void 0 ? void 0 : _a.title) !== spec.title && !pages.some((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; })) {
+            if (!next && open && isStep() && !samePage(top(), spec) && !pages.some((p) => samePage(p, spec))) {
                 api.push(spec);
                 return;
             }
@@ -415,7 +415,7 @@ export function createDrawer(host) {
                     s.remove();
                 card = cardState(tapAnchor(layer));
             }
-            const at = pages.slice(0, -1).findIndex((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; });
+            const at = pages.slice(0, -1).findIndex((p) => samePage(p, spec));
             if (at >= 0)
                 goTo(at, true);
             let p = top();
@@ -433,13 +433,12 @@ export function createDrawer(host) {
                 layout();
         },
         push(spec) {
-            var _a;
             if (wide() && open && tapAnchor(layer)) {
                 api.show(spec);
                 return;
             }
             const t = top();
-            if (!open || !t || ((_a = t.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title || (!spec.read && pages.some((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; }))) {
+            if (!open || !t || samePage(t, spec) || (!spec.read && pages.some((p) => samePage(p, spec)))) {
                 api.show(spec);
                 return;
             }

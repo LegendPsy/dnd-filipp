@@ -28,7 +28,7 @@ export function sorcerySheet(ctx, o = {}) {
       box.append(head('Ваша метамагия', { count: mm.length }), note('Включают её в окне самого заклинания. Здесь можно спокойно прочесть, что она делает и сколько стоит.'),
         rows(mm.map((/** @type {any} */ a) => {
           const id = a.id.slice(3), opt = ctx.rules.options.get(id) || { id, n: a.n }, c = a.pay?.[0]?.n, side = el('small', 'ow-price');
-          side.append(...(typeof c === 'number' ? [stars(r, c)] : ['по кругу', pip(SP, r)]));
+          side.append(...(typeof c === 'number' ? [stars(r, c)] : ['за круг', pip(SP, r)]));
           return row(opt.n, side, optText(ctx, id).s || '', () => optSheet(ctx, opt, typeof c === 'number' ? `стоит ${units(c)}` : 'стоит столько единиц, какой круг у заклинания, заговор одну'));
         })));
     }

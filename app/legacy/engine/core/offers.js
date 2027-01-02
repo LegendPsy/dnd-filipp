@@ -412,10 +412,14 @@ export function hitPlan(hero, q, rulesIn) {
     return out;
 }
 export function markGain(hero, q, rulesIn) {
-    const on = hitPlan(hero, q, rulesIn), off = hitPlan(hero, { ...q, foe: OTHER }, rulesIn);
+    const rules = rulesOf(rulesIn, hero), rec = rules.spells.get(q.with);
+    const own = attackRow(new Ctx(hero, rules, { src: () => 0 }).sheet(), hero.state || {}, q.with);
+    const event = rec && (own === null || own === void 0 ? void 0 : own.kind) === 'spell' && !rec.atk ? { t: 'my-dmg', spell: q.with, rolls: [] } : null;
+    const none = { dmg: [], plus: [], adv: 0, autoCrit: '', critNear: false };
+    const on = event ? none : hitPlan(hero, q, rulesIn), off = event ? none : hitPlan(hero, { ...q, foe: OTHER }, rulesIn);
     if (!on || !off)
         return null;
-    const byHand = (foe) => offers(hero, { t: 'my-hit', with: q.with, foe }, rulesIn).list
+    const byHand = (foe) => offers(hero, (event ? { ...event, foe } : { t: 'my-hit', with: q.with, foe }), rulesIn).list
         .filter((x) => x.can && !x.auto && x.dmg).flatMap((x) => (x.dmg || []).map((d) => ({ d: d.d, n: x.n })));
     const mine = [...on.dmg, ...byHand(q.foe)], rest = [...off.dmg, ...byHand(OTHER)].map((x) => `${x.n}|${x.d}`);
     const dice = mine.filter((x) => !rest.includes(`${x.n}|${x.d}`)).map((x) => String(x.d));

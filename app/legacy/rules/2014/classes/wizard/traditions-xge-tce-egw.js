@@ -15,7 +15,7 @@ export const warMagic = {
                 { id: 'arcane-deflection-save', n: 'Магическое отражение: спасбросок', cost: 'reaction', when: 'fail-save', roll: '4', hook: 'add-to-roll', eff: CANTRIPS, note: '+4 к этому спасброску; до конца вашего следующего хода — только заговоры' },
             ],
         },
-        { id: 'tactical-wit', n: 'Тактическая смекалка', en: 'Tactical Wit', mods: [{ k: 'init', v: 'mod.int' }] },
+        { id: 'tactical-wit', n: 'Тактическая смекалка', en: 'Tactical Wit', mods: [{ k: 'init', v: 'max(0, mod.int)' }] },
         {
             id: 'power-surge', n: 'Всплеск мощи', en: 'Power Surge',
             res: [{ id: 'power-surge', n: 'Магические всплески', max: 'max(1, mod.int)', on: 'never', gain: true }],
@@ -118,7 +118,7 @@ export const chronurgyMagic = {
             spells: dunamancy,
             note: 'заклинания дунамантии («Руководство исследователя Уайлдмаунта») входят в ваш список: пятнадцать, от заговора до 9 круга',
         },
-        { id: 'temporal-awareness', n: 'Вневременная осведомлённость', en: 'Temporal Awareness', mods: [{ k: 'init', v: 'mod.int' }] },
+        { id: 'temporal-awareness', n: 'Вневременная осведомлённость', en: 'Temporal Awareness', mods: [{ k: 'init', v: 'max(0, mod.int)' }] },
         {
             id: 'momentary-stasis', n: 'Кратковременный стазис', en: 'Momentary Stasis',
             acts: [{ id: 'momentary-stasis', n: 'Кратковременный стазис', cost: 'action', range: 60, tgt: { n: 1 }, use: { n: 'max(1, mod.int)', on: 'long' }, save: { ab: 'con' }, cond: [{ id: 'incapacitated', dur: 'next-turn-end' }], note: 'Большое или меньше; скорость 0; кончается от урона' }],
@@ -143,7 +143,7 @@ export const graviturgyMagic = {
                     eff: {
                         id: 'adjust-density', dur: '1 min', conc: true, ask: 'легче или тяжелее?',
                         pick: [
-                            { id: 'light', n: 'Легче', mods: [{ k: 'speed.walk.add', v: 10 }, { k: 'dis.check-str' }, { k: 'dis.save-str' }] },
+                            { id: 'light', n: 'Легче', mods: [{ k: 'speed.walk.add', v: 10 }, { k: 'say.speed', v: 'прыжок вдвое дальше' }, { k: 'dis.check-str' }, { k: 'dis.save-str' }] },
                             { id: 'heavy', n: 'Тяжелее', mods: [{ k: 'speed.walk.add', v: -10 }, { k: 'adv.check-str' }, { k: 'adv.save-str' }] },
                         ],
                     },

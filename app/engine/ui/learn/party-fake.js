@@ -15,6 +15,8 @@ export function fakePartyServer(o = {}) {
   const members = new Map();
   /** Номера сделанных действий: герой и номер → чем отказано ('' — сделано). @type {Map<string, string>} */
   const ops = new Map();
+  /** Вещи от друга другу: by, to — коды героев, code — партия, где отдали. @type {any[]} */
+  let mails = [];
   let t = 0;
   /** Имя канала партии: случайное, как на сервере. */
   const newCh = () => 'app-' + Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, '0')).join('');
@@ -28,15 +30,15 @@ export function fakePartyServer(o = {}) {
     }
   }
   /** lose — сколько следующих изменений выполнить, но ответ потерять (для проверок); rings — кто слышит звонки «есть новое». */
-  const server = { off: !!o.off, lose: 0, calls: /** @type {Array<{fn: string, body: any}>} */ ([]), rings: /** @type {Set<(ch: string, v: number) => void>} */ (new Set()) };
-  /** Видимое в партии изменилось: новая версия и звонок. out — кто-то вышел: у остальных новый канал. @param {string} code @param {boolean} [out] */
-  const bump = (code, out = false) => {
+  const server = { off: !!o.off, lose: 0, calls: /** @type {Array<{fn: string, body: any}>} */ ([]), rings: /** @type {Set<(ch: string, v: number, to?: string) => void>} */ (new Set()) };
+  /** Видимое в партии изменилось: новая версия и звонок. out — кто-то вышел: у остальных новый канал. @param {string} code @param {boolean} [out] @param {string} [to] чьё место: ему прислали вещь */
+  const bump = (code, out = false, to = undefined) => {
     const p = parties.get(code);
     if (!p) return;
     const { ch } = p;
     p.rev++;
     if (out) p.ch = newCh();
-    for (const f of server.rings) f(ch, p.rev);
+    for (const f of server.rings) f(ch, p.rev, to);
   };
   const same = (/** @type {any} */ a, /** @type {any} */ b) => {
     const flat = (/** @type {any} */ x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([k], [l]) => (k < l ? -1 : 1))) : v));
@@ -54,7 +56,11 @@ export function fakePartyServer(o = {}) {
       const gone = id === h ? null : offOf(m.seen);
       return { me: id === h, seat: m.seat, card: m.card, ...(gone ? { off: gone } : {}), ...(m.mark ? { pic: m.mark } : {}), ...(id === h ? { ver: m.ver } : {}) };
     });
-    return structuredClone({ ...p, ...(o.old ? {} : { whole: true }), members: ms });
+    // вещи от друга другу видят только эти двое; полученную видит ещё тот, кто отдал
+    const seat = (/** @type {string} */ id) => { const m = members.get(id); return m?.code === code ? m.seat : ''; };
+    const mail = mails.filter((x) => (x.to === h && x.code === code && !x.got) || x.by === h)
+      .map(({ code: c, ...x }) => ({ ...x, to: seat(x.to), by: seat(x.by), ...(!x.got && members.get(x.to)?.code !== c ? { lost: true } : {}) }));
+    return structuredClone({ ...p, ...(o.old ? { mail: undefined } : { whole: true, mail }), members: ms });
   };
   const note = (/** @type {string} */ code, /** @type {string} */ h, /** @type {string} */ what) => {
     if (!what) return;
@@ -139,7 +145,7 @@ export function fakePartyServer(o = {}) {
       was.set(p_code, code);
       p.code = code;
       parties.set(code, p);
-      for (const m of members.values()) if (m.code === p_code) m.code = code;
+      for (const m of [...members.values(), ...mails]) if (m.code === p_code) m.code = code;
       note(code, p_hero, 'новый код партии, прежний больше не пускает');
       bump(code);
       return state(code, p_hero);
@@ -159,20 +165,32 @@ export function fakePartyServer(o = {}) {
       return Object.fromEntries((ok(p_hero) && m ? team(m.code) : []).filter(([, x]) => x.mark && p_want.includes(x.mark)).map(([, x]) => [x.mark, x.pic]));
     },
     app_party_change: ({ p_hero, p_ch, p_op }) => {
-      if (!p_op) return change(p_hero, p_ch);
+      if (!p_op) return change(p_hero, p_ch, '');
       const k = p_hero + p_op, was = ops.get(k);
       if (was !== undefined) return { dup: true, state: state(members.get(p_hero)?.code || '', p_hero), ...(was ? { no: was } : {}) };
-      const r = change(p_hero, p_ch);
+      const r = change(p_hero, p_ch, p_op);
       ops.set(k, r.no || '');
       return r;
     },
   };
 
-  /** Само изменение общего. @param {string} p_hero @param {any} p_ch @returns {any} */
-  const change = (p_hero, p_ch) => {
+  /** Само изменение общего. @param {string} p_hero @param {any} p_ch @param {string} op @returns {any} */
+  const change = (p_hero, p_ch, op) => {
     const m = members.get(p_hero);
     if (!ok(p_hero) || !m || (p_ch.party && nowCode(p_ch.party) !== m.code)) return { no: 'party' };
     const p = parties.get(m.code);
+    let mail = mails;
+    if (p_ch.hand) {
+      const to = team(m.code).find(([id, x]) => x.seat === p_ch.hand.to && id !== p_hero);
+      if (!to) return { no: 'mate', state: state(m.code, p_hero) };
+      mail = [...mail, { id: op, code: m.code, to: to[0], toN: to[1].card?.n || 'Герой', by: p_hero, byN: m.card?.n || 'Герой', it: p_ch.hand.it, n: p_ch.hand.n, at: new Date().toISOString() }];
+    }
+    if (p_ch.fetch) {
+      // забирает тот, кому послали, или тот, кто послал и передумал: кто первый, у того вещь
+      const x = mail.find((/** @type {any} */ y) => y.id === p_ch.fetch && !y.got && (y.by === p_hero || (y.to === p_hero && y.code === m.code)));
+      if (!x) return { no: 'mail', state: state(m.code, p_hero) };
+      mail = x.to === p_hero ? mail.map((/** @type {any} */ y) => (y === x ? { ...y, got: true } : y)) : mail.filter((/** @type {any} */ y) => y !== x);
+    }
     const money = { ...p.money };
     for (const [k, d] of Object.entries(p_ch.money || {})) {
       const v = (money[k] || 0) + Number(d);
@@ -189,10 +207,11 @@ export function fakePartyServer(o = {}) {
       stock = stock.filter((/** @type {any} */ y) => y.n > 0);
     }
     p.money = money;
+    mails = mail;
     p.stock = stock;
     if (p_ch.name !== undefined) p.name = String(p_ch.name).trim().slice(0, 40);
     note(m.code, p_hero, p_ch.note);
-    bump(m.code);
+    bump(m.code, false, p_ch.hand?.to);
     return { state: state(m.code, p_hero) };
   };
 
@@ -206,5 +225,5 @@ export function fakePartyServer(o = {}) {
     if (fn === 'app_party_change' && server.lose > 0) { server.lose--; return { ok: false, why: 'нет сети' }; }
     return { ok: true, data };
   };
-  return Object.assign(server, { rpc, parties, members });
+  return Object.assign(server, { rpc, parties, members, mails: () => mails });
 }

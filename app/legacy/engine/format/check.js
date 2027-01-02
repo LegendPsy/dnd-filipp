@@ -2817,9 +2817,9 @@ function creatureRec(r, x, ctx) {
             continue;
         }
         for (const h of a.onHit) {
-            if (!shape(r, p, h, ['id', 'n', 'dmg'], ['add', 'adv']))
+            if (!shape(r, p, h, ['id', 'n', 'dmg'], ['add', 'adv', 'half']))
                 continue;
-            for (const k of ['add', 'adv'])
+            for (const k of ['add', 'adv', 'half'])
                 if (h[k] !== undefined && h[k] !== true)
                     r.add(`${p}.${k}`, 'только true');
             if (!Array.isArray(h.dmg) || !h.dmg.length) {

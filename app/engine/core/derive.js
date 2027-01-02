@@ -20,10 +20,11 @@ import { isDiceF } from './rolls.js';
 import { itemName } from './item-name.js';
 import { stopsTaken, tableOf, works } from '../format/allow.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
-import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
+import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts, nowAct } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, hpIn, lookOf } from './forms.js';
 import { NO_MOVE, poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
+import { actRec } from './ctx.js';
 import { offIdle, typeBy } from './item-off.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
@@ -633,6 +634,7 @@ export function derive(hero, rulesIn, opt = {}) {
   };
   /** Есть ли флаг. @param {string} k @param {RollCtx} [c] */
   const flag = (k, c) => bag.get(k, c, hpOk).length > 0;
+  const sunSafe = flag('immune.sunlight');
   /** Наибольшее (или undefined). @param {string} k @param {RollCtx} [c] */
   const most = (k, c) => {
     const l = bag.get(k, c, hpOk);
@@ -1203,7 +1205,11 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const a of bodyActs) if (a.use) addRes(a.id, a.use.n, a.use.on, { kind: 'creature', id: bc.id, n: bc.n }, undefined, a.n);
   for (const k of bag.keys('back.')) {
     const m = /^back\.(.+)\.([a-z-]+)$/.exec(k);
-    if (m && res[m[1]]) res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
+    const r = m && res[m[1]];
+    if (!m || !r) continue;
+    r.back = { ...(r.back || {}), [m[2]]: sum(k) };
+    // возвращается всё (Источник вдохновения барда): запас и зовётся «после любого отдыха», на плитке и в отказе (ПМ-11)
+    if (m[2] === 'short' && sum(k) >= r.max && !r.gain) r.on = [...new Set(['short', .../** @type {string[]} */ ([]).concat(r.on)])];
   }
   // лишние использования умения (возвышенный бесконечный гримуар: Магическое восстановление дважды)
   for (const k of bag.keys('uses.')) {
@@ -1300,6 +1306,8 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Какое оружие отмечено эффектом (eff.weapon.as): слово условия item: → uid («оружие договора» — это). @type {Map<string, string>} */
   const marked = new Map(selfEff.filter((e) => e.eff.weapon?.as).map((e) => [e.eff.weapon.as, e.a.opts?.uid ?? heldUid ?? '']));
   const oldReady = !items.some((/** @type {any} */ x) => x.weapon && x.it.rdy !== undefined);
+  // чья характеристика стоит вместо Силы или Ловкости: счёт броска называет её по имени («Харизма», а не «бонус оружия»)
+  const byAb = (/** @type {any} */ e) => /^mod\.(\w{3})$/.exec(String(e.v))?.[1] ?? casting[e.src?.cls]?.ab ?? Object.values(casting).find((/** @type {any} */ x1) => mod[x1.ab] === val(e))?.ab;
   for (const x of items) {
     if (!x.weapon || !allowed(x.rec ?? x.base)) continue;
     if (body && (!body.hold || !body.atk)) {
@@ -1325,10 +1333,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (monkArts && !opts.includes('dex')) opts.push('dex');
     let ab = opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]);
     let abv = mod[ab];
-    // чья характеристика стоит вместо Силы или Ловкости: счёт броска называет её по имени («Харизма», а не «бонус оружия»)
     /** @type {string|undefined} */
     let abBy;
-    const byAb = (/** @type {any} */ e) => /^mod\.(\w{3})$/.exec(String(e.v))?.[1] ?? casting[e.src?.cls]?.ab ?? Object.values(casting).find((/** @type {any} */ x1) => mod[x1.ab] === val(e))?.ab;
     // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
     // «только этим оружием» (with:club|quarterstaff): Дубинка друида — лишь дубинке и боевому посоху
     const magic = !!x.rec?.magic || (local.get(x.it.uid) || []).some((e) => e.k === 'atk.magic') || !!flag('atk.magic', { uid: x.it.uid, with: x.it.id ?? x.it.base });
@@ -1471,22 +1477,27 @@ export function derive(hero, rulesIn, opt = {}) {
   if (!body || (body.atk && (!bc || (body.self && martialDie) || !(bc.actions || []).some((/** @type {any} */ a) => a.atk)))) {
     // безоружный удар: 1 + Сила, владение есть всегда
     // Боевые искусства: Ловкость вместо Силы и своя кость; unarmed.ab.<хар> — ещё характеристика на выбор (Руки астрального «я»: Мудрость)
-    const abOpts = ['str', ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
-    const uab = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), 'str');
+    // отрощенное заклинанием (когти, рога) бьёт не Силой, а характеристикой заклинаний: unarmed.ab
+    const grown = bag.get('unarmed.ab', undefined, hpOk).reduce((/** @type {any} */ a, /** @type {any} */ e) => (a && val(a) >= val(e) ? a : e), undefined);
+    const abOpts = [...(grown ? [] : ['str']), ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
+    const own = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), abOpts[0]);
+    const spelled = !!grown && !(own && mod[own] > val(grown));
+    const uab = spelled ? 'spell' : own;
+    const uv = spelled ? val(grown) : mod[own];
     // природное оружие рас (когти, рога, укус): свой вид урона вместо дробящего
     // волшебный вид урона («Зубы огненной змеи») главнее когтей и рогов: он в списке позже
     const ut = Object.keys(D.DAMAGE).reverse().find((t) => flag(`unarmed.type.${t}`)) || (flag('weapon.storm') ? 'snd' : 'blunt');
     /** @type {RollCtx} */
-    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: [ut] };
+    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: spelled ? undefined : uab, prof: true, type: [ut] };
     const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
     const ud = Math.max(most('unarmed.die', ctx) ?? 0, martialDie ?? 0) || undefined;
     const natural = selfEff.map((e) => (e.eff.pick || []).find((/** @type {any} */ w) => w.id === e.a.opts?.way && (w.mods || []).some((/** @type {any} */ m) => m.k === 'unarmed.die'))?.n).find(Boolean);
     attacks.push({
-      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5 + sum('reach') + sum('unarmed.reach'), ab: uab, prof: true,
-      hit: mod[uab] + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
+      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5 + sum('reach') + sum('unarmed.reach'), ab: uab, ...(spelled ? { abBy: byAb(grown) } : {}), prof: true,
+      hit: uv + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
       // кость безоружного удара («Рукопашный бой»: к6, без оружия и щита к8; Боевые искусства монаха); без неё урон 1 + Сила
-      dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
-        : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
+      dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: uv + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
+        : diceText({ dice: [], k: Math.max(0, 1 + uv + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
       t: ut, crit: critOf(ctx), critDice: 0, magic: flag('atk.magic', ctx),
       // удар стал оружием от действующего заклинания («Смена обличья»: Естественное оружие): на «Бое» он стоит рядом с оружием в руке
       ...(natural ? { nat: natural } : {}),
@@ -1533,8 +1544,11 @@ export function derive(hero, rulesIn, opt = {}) {
       const plus = keys.flatMap((k) => bag.get(`dmg.${k}`, ctx, hpOk)).filter((e) => !(e.once === 'cast' && rep && rep > 1)).reduce((acc, e) => acc + val(e), 0);
       return { d: dice(d.d, ow, more, plus), t };
     });
+    const own = spellList.find((/** @type {any} */ x) => x.id === s.id && x.time)?.time;
     const row = {
       with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
+      // своё время у этого героя («Картомант»: заклинание из карты бонусным действием): по нему подпись, место на «Бое» и трата
+      ...(!s.shot && own ? { cost: own } : {}),
       hit: rec.atk ? s.atk : undefined,
       dc: rec.save ? s.dc : undefined, save: rec.save?.ab, full: rec.save?.full || undefined, half: rec.save?.half || (rec.lvl === 0 && rec.save && rec.dmg && flag('save.half.cantrip')) || undefined,
       far: farOf(s.id, ctxOf(s, rec)),
@@ -1834,6 +1848,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const defense = {
     res: DMG.filter((t) => plainRes.includes(t) || orRes.includes(t)),
     imm: DMG.filter((t) => flag(`imm.${t}`) || (orRes.includes(t) && plainRes.includes(t))),
+    // иммунитет был и без «.or»: такой урон не просто пропадает, а лечит на половину (маски драконов, ОЩ-211)
+    absorb: DMG.filter((t) => orRes.includes(t) && flag(`imm.${t}`)),
     vuln: dmgFlags('vuln'),
     cimm: Object.keys(D.CONDITIONS).filter((c) => flag(`cimm.${c}`)),
     immune: Object.keys(D.TAGS).filter((t) => flag(`immune.${t}`)),
@@ -1963,7 +1979,8 @@ export function derive(hero, rulesIn, opt = {}) {
     hdHealAdd: sum('hd.heal.add'),
     exhShort: sum('exh.short'),
     warn,
-    hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
+    // особенность расы, которую вещь отменяет («Глазная повязка пройдохи» и солнце, ОЩ-212), вопроса в окне броска не задаёт
+    hints: bag.hints.filter((e) => !(sunSafe && e.k.startsWith('dis.') && e.ask.includes('light:sun'))).map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
     house: hero.house?.rules ?? {},
     form: /** @type {any} */ (null),
     /** Тело, в котором герой сейчас, если оно что-то запрещает (core/forms.js); null — своё и без запретов. */
@@ -2004,7 +2021,7 @@ export function derive(hero, rulesIn, opt = {}) {
       id: body0.c.id, n: body0.c.n, via: st.form.via, size: body0.c.size, kind: body0.kind,
       ac: sheet.ac, hp: { max: formHp, cur: hpIn(st)?.cur ?? formHp, temp: hpIn(st)?.temp ?? 0, ...(st.form.hp ? {} : { own: true }) },
       speed, scores, mod, saves, skills, checks, senses, passive: { ...sheet.passive },
-      ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf, rc: st.form.rc || [] }),
+      ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf, rc: st.form.rc || [], hp: { cur: st.form.hp?.cur, max: formHp } }),
       res: body0.c.res ?? [], imm: body0.c.imm ?? [], vuln: body0.c.vuln ?? [], cimm: body0.c.cimm ?? [],
     } : { id: st.form.id, missing: true };
   }
@@ -2022,6 +2039,12 @@ export function derive(hero, rulesIn, opt = {}) {
     sheet.spells = sheet.spells.filter((/** @type {any} */ x) => !from(x));
     sheet.attacks = sheet.attacks.filter((/** @type {any} */ a) => a.kind !== 'spell' || !off.has(a.with) || sheet.spells.some((/** @type {any} */ x) => x.id === a.with));
     for (const [k, r] of Object.entries(sheet.res)) if (/** @type {any} */ (r).src?.id === 'spell-storing-item') delete sheet.res[k];
+  }
+  // действующее меняет время накладывания (волна «Быстрые заклинания»: действие становится бонусным): плитки и карточки
+  // обязаны называть то же время, которое возьмёт накладывание (core/ready.js costNow, ПМ-10)
+  for (const a of st.act || []) for (const al of actRec(rules, a)?.eff?.alter || []) {
+    const from = al.k === 'time' && /^time:(\w+)$/.exec(al.if || '')?.[1];
+    if (from) sheet.retime = { ...(sheet.retime || {}), [from]: al.v };
   }
   if (Object.keys(sheet.levels).length > 1) nameTwins(sheet, rules);
   return sheet;
@@ -2096,6 +2119,10 @@ function summonSheet(s, rules, varsFor, problems) {
   if (s.hpMin !== undefined) hpMax = Math.max(hpMax, num(s.hpMin) ?? 0);
   hpMax += s.plus || 0; // хиты, которыми поделился герой (гомункул)
   const plus = s.pb ? (num('pb') ?? 0) : 0;
+  // прибавка к каждой проверке и спасброску (prop.every: «Одарённый» — половина круга ячейки)
+  const every = num((x.traits || []).find((/** @type {any} */ t) => t.prop?.every !== undefined)?.prop.every) ?? 0;
+  /** Скорость бывает от ячейки; ноль — этого движения нет. @type {Record<string, any>} */
+  const speed = Object.fromEntries(Object.entries(x.speed || {}).map(([k, v]) => (typeof v === 'string' ? [k, num(v) || undefined] : [k, v])).filter(([, v]) => v !== undefined));
   // скакун Поиска скакуна: Интеллект не ниже 6
   const scores = s.kind === 'steed' && x.ab.int < 6 ? { ...x.ab, int: 6 } : x.ab;
   /** @type {Record<string, number>} */
@@ -2103,10 +2130,10 @@ function summonSheet(s, rules, varsFor, problems) {
   for (const a of D.ABILITIES) mod[a] = abMod(scores[a]);
   /** @type {Record<string, number>} */
   const saves = {};
-  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] !== undefined ? (num(x.saves[a]) ?? mod[a]) + plus : mod[a];
+  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] !== undefined ? (num(x.saves[a]) ?? mod[a]) + plus + every : mod[a] + every;
   /** @type {Record<string, number>} */
   const skills = {};
-  for (const [k, v] of Object.entries(x.skills || {})) skills[k] = (num(v) ?? 0) + plus;
+  for (const [k, v] of Object.entries(x.skills || {})) skills[k] = (num(v) ?? 0) + plus + every;
   /** @type {Record<string, number>} */
   const senses = {};
   for (const [k, v] of Object.entries(x.senses || {})) senses[k] = num(v) ?? 0;
@@ -2129,7 +2156,8 @@ function summonSheet(s, rules, varsFor, problems) {
   /** @type {any[]} */
   const acts = [];
   for (const k of ['actions', 'bonus', 'reactions', 'legendary']) {
-    for (const a of (k === 'legendary' ? x.legendary?.acts : x[k]) || []) {
+    for (const a0 of (k === 'legendary' ? x.legendary?.acts : x[k]) || []) {
+      const a = nowAct(a0, { cur: s.hp.cur, max: hpMax });
       if (a.multi) continue;
       // своего хода не тратят: последствия (free: цель горит, рана кровоточит) и легендарные действия — в ряду «само»
       const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : k === 'legendary' || a.cost === 'free' ? 'auto' : a.cost;
@@ -2168,7 +2196,7 @@ function summonSheet(s, rules, varsFor, problems) {
     ac: (num(x.ac) ?? 10) + plus, acNote: x.acNote,
     hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
     // схвачен, опутан, окаменел… — скорость 0 (PHB, приложение A)
-    speed: (s.cond || []).some((/** @type {string} */ k) => NO_MOVE.includes(k)) ? { walk: 0 } : s.move ? { ...x.speed, [s.move]: Math.max(40, x.speed?.[s.move] || 0) } : x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
+    speed: (s.cond || []).some((/** @type {string} */ k) => NO_MOVE.includes(k)) ? { walk: 0 } : s.move ? { ...speed, [s.move]: Math.max(40, speed[s.move] || 0) } : speed, scores, mod, ...(every ? { every } : {}), saves, skills, senses, langs: x.langs || [],
     // острые чувства: на что опирается проверка Восприятия с преимуществом (нюх, слух, зрение)
     keen: [...new Set((x.traits || []).flatMap((/** @type {any} */ t) => (t.mods || []).filter((/** @type {any} */ m) => m.k === 'adv.skill-perception')
       .flatMap((/** @type {any} */ m) => /^sense:(.+)$/.exec(m.if || '')?.[1]?.split('|') || [])))],
@@ -2232,7 +2260,8 @@ function bodyAttacks(body, k) {
   };
   // удар бонусным действием («Прыжок на добычу», «Буйство») стоит бонусное действие и в этом теле
   const all = [...(c.actions || []), ...(c.bonus || []).map((/** @type {any} */ a) => ({ ...a, cost: 'bonus' }))];
-  for (const a of all) {
+  for (const a0 of all) {
+    const a = nowAct(a0, k.hp);
     if (a.multi || !a.atk) continue;
     const range = a.atk.startsWith('melee') ? 'melee' : 'ranged';
     const spell = a.atk.endsWith('-spell');

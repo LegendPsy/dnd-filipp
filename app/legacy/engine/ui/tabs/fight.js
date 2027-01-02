@@ -34,7 +34,7 @@ import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
-import { itemCast } from '../../core/ready.js';
+import { costNow, itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
@@ -82,13 +82,13 @@ import { startBtn, deedBtn, softBtn } from '../kit.js';
 import { settle, setPicked, tray, dmgPicks } from '../picks.js';
 import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
-import { fightPlaces, fightAttacks, turnCost, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
+import { fightPlaces, fightAttacks, turnCost, actWays, attackCost, atkLeft, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, ofCls, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg, resWords, usesPact } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, castLvl, actN, ofCls, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg, resWords, usesPact } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
-import { pickRow, workRow } from '../rows.js';
+import { pickRow, rowList, workRow } from '../rows.js';
 import { deathPips, zeroState } from './top.js';
 import { askRage, furySay, rageOpen } from './rage.js';
 import { echoOpen } from './echo.js';
@@ -662,7 +662,7 @@ function resPips(left, max, look, many = 8) {
 function clsChip(ctx, a) {
     return tile(ctx, { kind: 'act', act: a }, () => actSheet(ctx, a), { cls: 'ft-cl' });
 }
-const atkCost = (ctx, a) => attackCost(ctx.hero, ctx.rules, a);
+const atkCost = (ctx, a) => (a.kind === 'spell' ? costNow(ctx.sheet, attackCost(ctx.hero, ctx.rules, a)) : attackCost(ctx.hero, ctx.rules, a));
 const held = (ctx, a) => heldWeapon(ctx.hero, a);
 const attackList = (ctx) => fightAttacks(ctx.hero, ctx.sheet);
 function secondWhy(ctx) {
@@ -876,7 +876,7 @@ function turnSheet(ctx, note, after) {
             }
             if (ts.init === undefined)
                 go('Бросить инициативу', [{ t: 'roll.init', ...(ctx.adv ? { adv: ctx.adv } : {}) }], () => initLine(ctx), softBtn);
-            box.append(el('p', 'drawer-foot', `Бой закончился — ещё раз нажмите «Бой» ${tabsAt()}.`));
+            box.append(softBtn('Закончить бой', () => toggleFight(ctx)));
         },
     });
 }
@@ -887,7 +887,7 @@ function initLine(ctx) {
 }
 function gemsText(ts) {
     const left = [ts.action && 'действие', ts.bonus && 'бонусное действие', ts.reaction && 'реакция'].filter(Boolean);
-    return left.length ? `Ваш ход. Осталось: ${left.join(', ')}.` : 'Действие и бонусное действие потрачены. Если больше ничего не делаете, закончите ход.';
+    return left.length ? `Осталось: ${left.join(', ')}.` : 'Действие и бонусное действие потрачены. Если больше ничего не делаете, закончите ход.';
 }
 function helpSheet(ctx) {
     helpWindow((spec) => ctx.drawer.show(spec), {
@@ -904,7 +904,7 @@ function helpSheet(ctx) {
                     box.append(legend);
                     say(box, 'Рамка плитки того же цвета, что монета. Потратили действие — монета переворачивается. Тусклая плитка всё равно нажимается: окно скажет, что сделать.');
                 }],
-            ['Как начать и закончить бой', 'монета хода, чья очередь', `Начать: «Начать бой» наверху или «Бой» ${tabsAt()}, когда вкладка уже открыта. Закончить: ещё раз нажать на вкладку.\nВ бою на месте кнопки монета хода, на ней номер раунда. Золотая — ваш ход: нажмите, когда закончили. Тёмная — ходят другие: нажмите, когда очередь дойдёт до вас.`],
+            ['Как начать и закончить бой', 'монета хода, чья очередь', `Начать: «Начать бой» наверху или «Бой» ${tabsAt()}, когда вкладка уже открыта. Закончить: нажать на вкладку «В бою» (так она зовётся, пока идёт бой) или «Закончить бой» в окне раунда.\nВ бою на месте кнопки монета хода, на ней номер раунда. Золотая — ваш ход: нажмите, когда закончили. Тёмная — ходят другие: нажмите, когда очередь дойдёт до вас.`],
             ['Атака и урон', 'что сказать мастеру', 'Нажмите «Бросить атаку» и назовите число мастеру. Он скажет «попал» или «мимо». После попадания лист сам предложит, что добавить к урону, и бросит урон одним разом.'],
             ['Метка на враге', 'Сглаз, Метка охотника и подобные', 'Наложили метку — на плитках оружия появится её знак, а перед ударом лист спросит, по кому вы бьёте: «По отмеченному» или «По другому». Добавка к урону идёт только по отмеченному. Враг упал — нажмите на метку в «Действует сейчас»: её можно перенести на другого.'],
             ['Хиты', 'урон и лечение', 'Нажмите на сердце, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.'],
@@ -955,8 +955,13 @@ function undoSheet(ctx, no) {
                 say(box, `${no.n}.`);
                 return;
             }
+            if ((no === null || no === void 0 ? void 0 : no.code) === 'party-last') {
+                say(box, `${no.n}.`);
+                box.append(softBtn('Открыть «Партию»', () => { ctx.drawer.hide(); ctx.go('party'); }));
+                return;
+            }
             if (!ctx.canUndo) {
-                say(box, 'Отменять нечего: с открытия листа шагов не было.');
+                say(box, 'Отменять нечего: на этом устройстве шагов ещё не было.');
                 return;
             }
             say(box, `Вернуть: ${stepName(ctx, ctx.lastCmd)}. Лист станет таким, каким был до этого шага. Что выпало на кубиках, не отменяется: кубик честный.`);
@@ -1218,22 +1223,39 @@ const longStart = (ctx, cmd) => {
     return !!rec && !cmd.act && longCast(rec, cmd);
 };
 const castSpan = (rec, cmd) => (cmd.via === 'ritual' && !cmd.quick ? minsWords(ritualMins(rec)) : spellFacts(rec).time);
+function concStops(ctx, cmd) {
+    var _a, _b, _c, _d, _e, _f;
+    if (cmd.t !== 'use' || !((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.conc))
+        return '';
+    const r = apply(ctx.hero, cmd, ctx.rules);
+    if (r.no || ((_b = r.hero.state) === null || _b === void 0 ? void 0 : _b.conc) || !['no-conc', 'incapacitated'].includes((_c = r.out) === null || _c === void 0 ? void 0 : _c.concWhy) || r.events.some((e) => e.t === 'roll'))
+        return '';
+    return ((_d = ctx.sheet.acts.find((x) => x.id === cmd.act)) === null || _d === void 0 ? void 0 : _d.n) || ((_f = (_e = ctx.rules.acts.get(cmd.act)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || '';
+}
+function concRow(n, h, cls) {
+    const r = el('div', `ft-conc-row ${cls}`);
+    const t = el('div', 'ft-conc-t');
+    t.append(el('b', '', n), el('span', '', h));
+    r.append(concRings(), t);
+    return r;
+}
 export function concAsk(ctx, out, cmd, go, _back) {
     const st = ctx.hero.state || {};
     const nw = st.conc ? concStarts(ctx, cmd) : '';
+    const old = st.conc ? concName(ctx) : '';
+    const stop = nw ? '' : concStops(ctx, cmd);
+    if (stop) {
+        const body = el('div', 'ft-conc-ask');
+        body.append(concRow(old, 'держите сейчас · закончится', 'is-old'), el('p', 'drawer-foot', `Пока действует «${stop}», концентрацию не удержать: «${old}» закончится сразу.`));
+        notice(out, { title: `«${stop}» оборвёт «${old}»`, body, yes: `Использовать «${stop}»`, no: `Оставить «${old}»`, onYes: go });
+        return true;
+    }
     if (!nw)
         return false;
-    const old = concName(ctx);
     const rec = cmd.t === 'cast' ? ctx.rules.spells.get(cmd.spell) : null;
     const long = !!rec && !rec.conc && longStart(ctx, cmd);
     const same = old === nw;
-    const row = (n, h, cls) => {
-        const r = el('div', `ft-conc-row ${cls}`);
-        const t = el('div', 'ft-conc-t');
-        t.append(el('b', '', n), el('span', '', h));
-        r.append(concRings(), t);
-        return r;
-    };
+    const row = concRow;
     const body = el('div', 'ft-conc-ask');
     if (same) {
         body.append(row(old, 'держите сейчас · закончится', 'is-old'), el('p', 'drawer-foot', `Держать можно только одно. Наложите «${nw}» заново — прежняя закончится, новая начнётся с полной длительностью.`));
@@ -1322,7 +1344,7 @@ export function othersSheet(ctx, back) {
         body: (box) => {
             var _a;
             const wrap = el('div', 'ft-acts ft-onme-t');
-            const { el: findEl, inp: find } = findBox(`Найти среди ${total}: название или класс`, () => draw(), { label: 'Найти, что на вас наложили', cls: 'ft-find', boxCls: 'ft-onme-q' });
+            const { el: findEl, inp: find } = findBox(`Название или класс, всего ${total}`, () => draw(), { label: 'Найти, что на вас наложили', cls: 'ft-find', boxCls: 'ft-onme-q' });
             const area = el('div', 'ft-onme-area');
             const tile = (r, k, short) => {
                 const g = ONME_GROUPS.find((x) => x.k === k);
@@ -1588,6 +1610,7 @@ export function numField(label) {
     return { lab, inp };
 }
 export function defenseWords(sheet, what, when) {
+    var _a, _b;
     const type = when === 'before' ? what : what.type;
     const word = dmgWord(type);
     const from = (k) => {
@@ -1600,7 +1623,7 @@ export function defenseWords(sheet, what, when) {
     const k = when === 'after' ? what.k : ['imm', 'res', 'vuln'].filter((x) => { var _a, _b; return (_b = (_a = sheet.defense) === null || _a === void 0 ? void 0 : _a[x]) === null || _b === void 0 ? void 0 : _b.includes(type); });
     const list = Array.isArray(k) ? k : [k];
     if (list.includes('imm'))
-        return `${NAME.imm} к виду «${word}»${from('imm')}: ${when === 'after' ? 'урона нет' : HOW.imm}.`;
+        return `${NAME.imm} к виду «${word}»${from('imm')}: ${when === 'after' ? 'урона нет' : HOW.imm}${when === 'after' ? (what.back ? `, вам вернулось ${what.back} ${plural(what.back, 'хит', 'хита', 'хитов')}` : '') : ((_b = (_a = sheet.defense) === null || _a === void 0 ? void 0 : _a.absorb) === null || _b === void 0 ? void 0 : _b.includes(type)) ? ', а половина вернётся хитами' : ''}.`;
     if (list.includes('both') || (list.includes('res') && list.includes('vuln')))
         return `Сопротивление и уязвимость к виду «${word}» гасят друг друга: урон как есть.`;
     if (list.includes('res'))
@@ -2188,6 +2211,7 @@ export function rollsLine(ctx, r) {
     const total = sum((x) => !['attack', 'heal', 'thp', 'die'].includes(x.kind));
     return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}${die ? ` Выпало ${die}.` : ''}${own}`;
 }
+const TILE_LONG = 44;
 export function askNeed(ctx, out, no, cmd, retry) {
     var _a, _b, _c, _d, _e, _f;
     out.replaceChildren(el('span', '', no.n));
@@ -2228,12 +2252,17 @@ export function askNeed(ctx, out, no, cmd, retry) {
         slotsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v)));
         return;
     }
-    const wrap = el('div', 'ft-types');
+    let wrap = el('div', 'ft-types');
     const pop = !!out.isConnected && !!out.closest('.drawer-layer, .side-layer, .app-notice');
     let card = null;
     const cells = f === 'slot', back = cells && /верн|созда/i.test(no.n) && !/придёт/.test(no.n);
     if (cells)
         wrap.className = 'slot-tiles';
+    const list = (no.need.from || []).map((v) => { var _a, _b; return (_b = (_a = no.need.words) === null || _a === void 0 ? void 0 : _a[v]) !== null && _b !== void 0 ? _b : needWord(ctx, f, v); });
+    const tiles = pop && !cells && !list.every((w) => /^\d+$/.test(w));
+    const long = tiles && list.some((w) => w.length > TILE_LONG);
+    if (tiles)
+        wrap = long ? rowList() : tray('ask.words');
     for (const v of no.need.from || []) {
         const word = (_f = (_e = no.need.words) === null || _e === void 0 ? void 0 : _e[v]) !== null && _f !== void 0 ? _f : needWord(ctx, f, v), sl = cells ? (ctx.sheet.slotsPay || ctx.sheet.slots || []).find((x) => x.lvl === v) : null;
         const pickIt = () => {
@@ -2243,7 +2272,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
             else
                 retry(c);
         };
-        const b = cells ? slotTile(word, (sl === null || sl === void 0 ? void 0 : sl.max) ? slotPips(sl, back) : null, pickIt) : softBtn(word, pickIt);
+        const b = cells ? slotTile(word, (sl === null || sl === void 0 ? void 0 : sl.max) ? slotPips(sl, back) : null, pickIt) : long ? pickRow(word, '', pickIt) : tiles ? wayTile(word, '', pickIt) : softBtn(word, pickIt);
         if (sl === null || sl === void 0 ? void 0 : sl.max)
             b.setAttribute('aria-label', `${word}, ${slotWords(sl)}`);
         wrap.append(b);
@@ -2251,6 +2280,8 @@ export function askNeed(ctx, out, no, cmd, retry) {
     if (pop) {
         out.replaceChildren();
         card = notice(out, { title: no.n, body: wrap });
+        if (tiles && !long)
+            settle(wrap);
         return;
     }
     out.append(wrap);
@@ -2384,7 +2415,7 @@ export function noLine(ctx, out, no, again) {
     const GO = {
         'turn.end': ['Закончить ход', () => step({ t: 'turn.end' })],
         'turn.start': ['Мой ход', () => step({ t: 'turn.start' })],
-        'fight.end': ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) ? ['Бой закончился', () => step({ t: 'fight.end' })] : ['Начать бой', () => toggleFight(ctx)],
+        'fight.end': ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) ? ['Закончить бой', () => step({ t: 'fight.end' })] : ['Начать бой', () => toggleFight(ctx)],
         'fight.start': ['Начать бой', () => toggleFight(ctx)],
         fight: ['Открыть «Бой»', () => ctx.go('fight')],
         'item.wear': ['Открыть «Экипировку»', () => ctx.go('gear')],
@@ -2452,9 +2483,10 @@ export function fixLine(out, say, label, fn) {
         scrollNear(box); });
 }
 function atkLine(a) {
+    var _a;
     const p = [];
     if (a.hit !== undefined)
-        p.push(signed(a.hit));
+        p.push(!a.dc && (!a.dmg || a.dmg === '0') && !((_a = a.extra) === null || _a === void 0 ? void 0 : _a.length) ? `попадание ${signed(a.hit)}` : signed(a.hit));
     if (a.dc)
         p.push(`Сл ${a.dc} ${AB_SAVE[a.save] || ''}`.trim());
     if (a.dmg && a.dmg !== '0')
@@ -2465,7 +2497,7 @@ function atkLine(a) {
 }
 function atkDmg(a) {
     var _a;
-    if (!a.dmg || (a.dmg === '0' && !((_a = a.extra) === null || _a === void 0 ? void 0 : _a.length)))
+    if (!a.dmg || (a.dmg === '0' && !((_a = a.extra) === null || _a === void 0 ? void 0 : _a.length) && a.kind !== 'unarmed'))
         return '';
     const p = [`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`];
     for (const x of a.extra || [])
@@ -2488,8 +2520,8 @@ function atkTile(ctx, a) {
         conc: a.kind === 'spell' && !!((_b = ctx.rules.spells.get(a.with)) === null || _b === void 0 ? void 0 : _b.conc),
         flag: flagFor(ctx, a) || undefined,
         n: atkName(ctx, a),
-        gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [atkDmg(a) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : '', ammoLies(ctx, a) ? 'подобрать' : ''].filter(Boolean).join(' · '),
-        spent: !costOpen(ctx, cost) || (!!a.ammo && !a.ammo.left && !a.ammo.nock) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
+        gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [(rec && castLvl(ctx, rec) > (rec.lvl || 0) ? spellGist(ctx, rec) : atkDmg(a)) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : '', ammoLies(ctx, a) ? 'подобрать' : ''].filter(Boolean).join(' · '),
+        spent: (!costOpen(ctx, cost) && !(cost === 'action' && atkLeft(ctx.hero, a))) || (!!a.ammo && !a.ammo.left && !a.ammo.nock) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
     });
 }
 export function atkCard(ctx, a) {
@@ -2535,14 +2567,18 @@ export function useMark(flow, pend, step) {
     if (step !== undefined)
         flow.dataset.step = String(step);
 }
-export function useHead(t, ref) {
-    return () => {
-        const b = tileEl(t, () => { }, { lit: true });
+export function useHead(t, ref, up) {
+    return (slot) => {
+        const b = tileEl(slot && up ? { ...t, ...up(slot) } : t, () => { }, { lit: true });
         if (ref)
             b.dataset.desc = ref;
         return b;
     };
 }
+const slotFace = (ctx, rec) => (slot) => {
+    const gist = slot > (rec.lvl || 0) && rec.lvl ? spellGist(ctx, rec, slot) : '';
+    return gist ? { lvl: slot, gist } : {};
+};
 export function atkSheet(ctx, a, mode = {}) {
     var _a;
     if (a.kind === 'spell' && !mode.held && storeOnly(ctx, a.with)) {
@@ -2675,7 +2711,7 @@ export function atkSheet(ctx, a, mode = {}) {
                 top.append(flow);
                 (_h = ctx.useFlow) === null || _h === void 0 ? void 0 : _h.call(ctx, flow, {
                     name,
-                    tile: useHead(atkTile(ctx, thr ? { ...a, dmg: x.dmg, t: (_j = x.t) !== null && _j !== void 0 ? _j : a.t, extra: x.extra } : a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : ''),
+                    tile: useHead(atkTile(ctx, thr ? { ...a, dmg: x.dmg, t: (_j = x.t) !== null && _j !== void 0 ? _j : a.t, extra: x.extra } : a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : '', rec ? slotFace(ctx, rec) : undefined),
                     steps: x.hit !== undefined && x.dmg ? ['Попадание', 'Урон'] : undefined,
                 });
                 if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
@@ -3764,10 +3800,11 @@ export function useTail(ctx, flow, plain) {
     if (plain && !flow.querySelector('button'))
         (_a = ctx.useClose) === null || _a === void 0 ? void 0 : _a.call(ctx);
 }
+const atPicked = (ctx) => { const foe = pickedFoe(ctx); return foe ? { foe } : {}; };
 export function dmgEvent(ctx, base, ids) {
     var _a;
     const spell = ctx.rules.spells.has(base.with) ? base.with : undefined, cls = spell && ((_a = base.cls) !== null && _a !== void 0 ? _a : shotCls(ctx.hero.log, spell));
-    return { t: 'my-dmg', rolls: ids || [], with: base.with, ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
+    return { t: 'my-dmg', rolls: ids || [], with: base.with, ...atPicked(ctx), ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
 }
 function castEvents(ctx, r) {
     var _a;
@@ -3780,7 +3817,7 @@ function castEvents(ctx, r) {
     const dmg = rolls.filter((x) => x.kind === 'dmg').map((x) => x.id);
     const heal = rolls.filter((x) => x.kind === 'heal').map((x) => x.id);
     if (dmg.length)
-        out.push({ t: 'my-dmg', rolls: dmg, ...more });
+        out.push({ t: 'my-dmg', rolls: dmg, ...more, ...atPicked(ctx) });
     if (heal.length)
         out.push({ t: 'my-heal', rolls: heal, ...more });
     return out;
@@ -4444,7 +4481,7 @@ export function spellSheet(ctx, x, mode = {}) {
             });
             const flow = el('div', 'ft-flow');
             actsOf(box).append(...(who ? [who] : []), flow);
-            (_a = ctx.useFlow) === null || _a === void 0 ? void 0 : _a.call(ctx, flow, { name: rec.n, tile: useHead(tileOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp }), 'spell:' + rec.id) });
+            (_a = ctx.useFlow) === null || _a === void 0 ? void 0 : _a.call(ctx, flow, { name: rec.n, tile: useHead(tileOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp }), 'spell:' + rec.id, slotFace(ctx, rec)) });
             useMark(flow, true);
             const cast = () => castButtons(ctx, flow, rec, sp, (r, cmd) => {
                 var _a, _b, _c, _d, _e, _f;
@@ -4492,7 +4529,7 @@ function wayPool(ctx, a, pool) {
 }
 const WAY_WORDS = { action: 'Действием', bonus: 'Бонусным', reaction: 'Реакцией' };
 export function actSheet(ctx, a, note, done, me, did) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     if (itemCast(a)) {
         itemSpellSheet(ctx, a, note, me);
         return;
@@ -4530,13 +4567,14 @@ export function actSheet(ctx, a, note, done, me, did) {
     const def = ((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || {};
     const pw = done ? null : powerCard(ctx, a);
     const stock = pw ? [] : spendOf(ctx, a), marks = pw ? [] : marksOf(ctx, { kind: 'act', act: a });
-    const left = stock.some((c) => c.id === a.res) ? marks.find((m) => m.k === 'left') : undefined;
+    const ownRes = (_d = a.res) !== null && _d !== void 0 ? _d : (_e = tileOf(ctx, { kind: 'act', act: a }).res) === null || _e === void 0 ? void 0 : _e.id;
+    const left = stock.some((c) => c.id === ownRes) ? marks.find((m) => m.k === 'left') : undefined;
     const stockV = (c) => {
-        const v = el('span', 'fact-res', `${c.r.left} из ${c.r.max}`), sign = c.id === a.res ? left === null || left === void 0 ? void 0 : left.mark() : null;
-        if (sign) {
-            sign.setAttribute('aria-hidden', 'true');
-            v.prepend(sign);
-        }
+        var _a;
+        const v = el('span', 'fact-res', c.r.free ? 'без счёта' : `${c.r.left} из ${c.r.max}`), sign = resPipsEl(c.id, c.r, 4);
+        (_a = sign.querySelector('b')) === null || _a === void 0 ? void 0 : _a.remove();
+        sign.setAttribute('aria-hidden', 'true');
+        v.prepend(sign);
         return v;
     };
     ctx.drawer.push({
@@ -4559,7 +4597,7 @@ export function actSheet(ctx, a, note, done, me, did) {
                 box.append(settle(ways), partHead(actN(a), { s: true }));
             }
             if (stock.length)
-                box.append(factBox([...stock.map((c) => ([c.id === a.res || !c.r.n ? 'Осталось' : c.r.n, stockV(c)])), ['Кость', stock[0].r.die ? `к${stock[0].r.die}` : ''], ['Вернётся', backShort(stock[0].r)]]));
+                box.append(factBox([...stock.map((c) => ([stock.length === 1 || c.id === a.res || !c.r.n ? 'Осталось' : c.r.n, stockV(c)])), ['Кость', stock[0].r.die ? `к${stock[0].r.die}` : ''], ['Вернётся', backShort(stock[0].r)]]));
             const og = pw ? null : originBox(ctx, actOrigin(ctx, a, actN(a)), actN(a), true);
             if (og)
                 box.append(og);
@@ -4766,7 +4804,8 @@ export function actRollWords(ctx, r) {
         delete sum.dmg;
         return ` Атаки: ${line}. Урон — только у попавших.` + Object.entries(sum).map(([k, v]) => ` ${ROLL_KIND[k]} ${v}.`).join('') + tableWords(ctx, r);
     }
-    const parts = Object.entries(sum).map(([k, v]) => ` ${ROLL_KIND[k]} ${v}.`);
+    const two = (r.out.use.rows || []).length > 1 ? ids.map((id) => logOf(ctx, id)).filter((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'die').map((e) => e.total) : [];
+    const parts = Object.entries(sum).map(([k, v]) => ` ${ROLL_KIND[k]} ${k === 'die' && two.length > 1 ? two.join(' и ') : v}.`);
     return parts.join('') + tableWords(ctx, r) + rollsLine(ctx, { out: { cast: r.out.cast, dmg: r.out.dmg } });
 }
 export function tableWords(ctx, r) {

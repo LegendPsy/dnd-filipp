@@ -60,7 +60,12 @@ export function attackCost(hero, rules, a) {
         return a.cost || 'action';
     if (a.kind !== 'spell')
         return 'action';
-    return ((_c = rules.spells.get(a.with)) === null || _c === void 0 ? void 0 : _c.time) || 'action';
+    return a.cost || ((_c = rules.spells.get(a.with)) === null || _c === void 0 ? void 0 : _c.time) || 'action';
+}
+export function atkLeft(hero, a) {
+    var _a;
+    const t = (_a = hero.state) === null || _a === void 0 ? void 0 : _a.turn, u = t === null || t === void 0 ? void 0 : t.used;
+    return !!(t === null || t === void 0 ? void 0 : t.me) && a.kind !== 'spell' && (u === null || u === void 0 ? void 0 : u.atk) > 0 && (!u.per || u.per === a.uid) && !(a.one && (u.one || []).includes(a.uid));
 }
 export function fightAttacks(hero, sheet) {
     const form = formOf(hero, sheet);

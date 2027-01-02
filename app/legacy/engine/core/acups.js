@@ -26,6 +26,7 @@ const IF_WORDS = {
     'armor:none|light & !shield': 'без доспеха или в лёгком, без щита',
     'wield:dual': 'когда в каждой руке по рукопашному оружию',
     conc: 'пока держите концентрацию',
+    'wield:double-bladed-scimitar & wield:two': 'когда держите двухклинковый скимитар двумя руками',
 };
 export function acUps(hero, rules, sheet = derive(hero, rules)) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;

@@ -6,11 +6,12 @@ import { CANNON } from '../../core/artificer.js';
 import { gunName, isCannon } from '../own.js';
 import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
-import { CONDITIONS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
+import { CONDITIONS, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { offered } from '../../format/allow.js';
 import { textsOf } from '../texts.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
-import { signed, roman, spellFacts } from '../words.js';
+import { signed, roman, spellFacts, kindWords } from '../words.js';
+import { partHead } from '../heads.js';
 import { el, useBtn, say, sayMarked, vals, modeRow } from './parts.js';
 import { throwCard } from '../throw-card.js';
 import { spendMarkOf, spellReady } from './charges.js';
@@ -22,7 +23,7 @@ import {
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
-import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
+import { rollTile, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
 import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
 import { strikeInto, strikeWays } from './strike.js';
@@ -437,7 +438,7 @@ export function rollPart(ctx, box, x, st) {
   const out = el('div', 'ft-note');
   const advOpt = adv ? { adv } : {};
   // спасброски
-  box.append(el('h3', 'ft-h3', 'Спасбросок'));
+  box.append(partHead('Спасброски', { s: true, cls: 'sm-rh' }));
   if (s.props?.magicRes) {
     const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
     box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
@@ -461,7 +462,7 @@ export function rollPart(ctx, box, x, st) {
     box.append(out);
     return;
   }
-  box.append(el('h3', 'ft-h3', 'Проверка'));
+  box.append(partHead('Проверки', { s: true, cls: 'sm-rh' }));
   const chips = el('div', 'k-rolls');
   /** @param {string} label @param {number} v @param {any} cmd @param {string} what @param {string} [sub] каким чувством */
   const chip = (label, v, cmd, what, sub) => {
@@ -481,7 +482,7 @@ export function rollPart(ctx, box, x, st) {
   for (const k of skills) {
     const sk = SKILLS[/** @type {keyof typeof SKILLS} */ (k)];
     if (!sk) continue;
-    const v = s.skills?.[k] ?? s.mod?.[sk.ab] ?? 0;
+    const v = s.skills?.[k] ?? (s.mod?.[sk.ab] ?? 0) + (s.every || 0);
     chip(sk.n, v, { skill: k }, sk.n);
     if (k === 'perception') for (const sense of keen) chip(sk.n, v, { skill: k, sense }, `${sk.n} ${SENSE_BY[sense] || sense}`, SENSE_BY[sense] || sense);
   }
@@ -491,14 +492,13 @@ export function rollPart(ctx, box, x, st) {
   for (const t of s.traits || []) if (!t.prop && /преимуществ|помех/i.test(t.note || '') && !/острые/i.test(t.n)) box.append(el('p', 'drawer-foot sm-why', `${t.n}: ${t.note}.`));
   const checks = el('div', 'k-rolls');
   for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
-    const b = rollTile('check', n, s.mod?.[ab] ?? 0, () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
+    const b = rollTile('check', n, (s.mod?.[ab] ?? 0) + (s.every || 0), () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
       again(`Проверка ${abWord(ab)}: ${r.out.check.total}. Сравните со Сл, которую назовёт мастер.`);
     }, () => again('')));
     b.dataset.check = ab;
     checks.append(b);
   }
   box.append(checks, out);
-  requestAnimationFrame(() => fitRolls(box));
 }
 
 /** «сопротивление: огонь; иммунитет: яд». @param {any} s */
@@ -533,12 +533,14 @@ function condPart(ctx, box, x) {
       draw();
     }, { on: on.has(id), changed: on.has(id) !== had.has(id), no: never(id), warn: never(id) })));
     hint.classList.toggle('is-no', !!last && never(last));
-    hint.textContent = !last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, красный «i»: этого у него не бывает.'
+    hint.textContent = !last ? '«i»: правило целиком, красный «i»: этого у него не бывает.'
       : never(last) ? `${word(last)}: у него иммунитет, это состояние на него не действует.` : `${word(last)}: ${textsOf(ctx.rules).cond(last)?.s || ''}`;
     const add = ids.filter((id) => on.has(id) && !had.has(id)).map(word);
     const off = ids.filter((id) => !on.has(id) && had.has(id)).map(word);
-    sum.textContent = [add.length ? `Включится: ${add.join(', ')}.` : '', off.length ? `Снимется: ${off.join(', ')}.` : ''].filter(Boolean).join(' ') || 'Отметьте состояния, затем «Применить».';
-    stick.classList.toggle('has-change', add.length + off.length > 0);
+    sum.textContent = [add.length ? `Включится: ${add.join(', ')}.` : '', off.length ? `Снимется: ${off.join(', ')}.` : ''].filter(Boolean).join(' ');
+    const change = add.length + off.length > 0;
+    stick.classList.toggle('has-change', change);
+    go.disabled = !change;
   };
   const go = deedBtn('Применить', () => {
     const cmds = [...ids.filter((id) => !on.has(id) && had.has(id)).map((id) => ({ t: 'summon.cond', uid: s.uid, id, off: true })), ...ids.filter((id) => on.has(id) && !had.has(id)).map((id) => ({ t: 'summon.cond', uid: s.uid, id }))];
@@ -562,8 +564,7 @@ function infoPart(ctx, box, x) {
   const fact = (k, v) => addFact(facts, k, v);
   /** Перечень: каждое значение отдельной меткой. @param {string} k @param {string[]} v */
   const factList = (k, v) => { if (v.length) addFact(facts, k, vals('', v)); };
-  fact('Существо', s.made ? `${SIZES[/** @type {keyof typeof SIZES} */ (s.size)] || ''} ${ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения'}`.trim()
-    : [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
+  fact('Существо', s.made ? kindWords(s.size, '', ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения') : kindWords(s.size, s.type));
   // чем призван: нажимается, описание заклинания или умения (Алексей 2026-12-18: источник всегда можно почитать)
   const viaN = ctx.rules.spells.get(s.via)?.n || ctx.sheet.acts.find((/** @type {any} */ a) => a.id === s.via)?.n || ctx.rules.acts.get(s.via)?.a?.n;
   if (viaN) {
@@ -597,7 +598,7 @@ function infoPart(ctx, box, x) {
   const own = ctx.rules.creatures.get(s.id)?.note || s.note;
   if (own) say(box, `${own[0].toUpperCase()}${own.slice(1)}${/[.!?]$/.test(own) ? '' : '.'}`);
   const ab = el('div', 'sm-abs');
-  for (const [k, n] of [['str', 'Сил'], ['dex', 'Лов'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {
+  for (const [k, n] of Object.entries(ABILITY_NAMES)) {
     const score = s.scores?.[k], mod = Math.floor(((score ?? 10) - 10) / 2), save = s.saves?.[k] ?? mod;
     // спасбросок пишем, когда он не равен прибавке: иначе одно число стояло бы дважды
     ab.append(numTile({ n, v: `${score ?? '—'}`, mod: signed(mod), note: save !== mod ? `спас ${signed(save)}` : undefined, sm: true }, null, 'sm-ab'));
