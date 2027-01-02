@@ -2705,7 +2705,8 @@ function sameNext(ctx, flow, a, base) {
     const b = softBtn(`Ударить второго: ${a.n}`, () => {
       const fight = !!ctx.hero.state?.turn;
       if (fight) {
-        const r = ctx.play({ t: 'use', act: x.id });
+        // сам удар ещё впереди: окно не закрывается, его место займёт карточка второго удара
+        const r = ctx.stay('второй удар ещё впереди', () => ctx.play({ t: 'use', act: x.id }));
         if (r.no) { noLine(ctx, out, r.no, () => {}); return; }
         ctx.redraw();
       }
