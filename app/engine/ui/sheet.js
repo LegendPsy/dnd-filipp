@@ -73,7 +73,8 @@ import { covered } from './covers.js';
  * @property {any} hero       герой сейчас
  * @property {any} rules      собранные правила
  * @property {number} adv     режим броска: 1 преимущество, −1 помеха, 0 обычный
- * @property {(adv: number) => void} setAdv
+ * @property {(adv: number, from?: 'side') => void} setAdv выбор рукой; side — сделан в левой шторке, иначе в открытой карточке
+ * @property {() => void} advSweep окно закрылось: погасить выбор, который в нём сделали и не бросили
  * @property {(cmd: any, onRedo?: (r: any) => void) => {events: any[], out: any, no?: any}} play   шаг игры через ядро;
  *   onRedo — к броску в лотке применили умение до броска, бросок прошёл заново: показать новый итог
  * @property {(cmds: any[], on?: any[]) => {no?: any, events?: any[], spec?: any}} peek  что полетит, если нажать: лист не меняется (throw-card.js)
@@ -183,6 +184,14 @@ export function mountSheet(root, opts) {
   let rules = opts.rules;
   let j = opts.journal || journal(opts.hero);
   let adv = 0;
+  /**
+   * Где выбрали режим: 'side' — левая шторка, число — карточка (drawer.page). Выбор живёт, пока открыто это окно, и на
+   * броски из других окон не переходит: закрыли, не бросив, — его больше нет (Алексей 2027-01-02: нажал «Помеху» в
+   * «Огненном снаряде», закрыл, а «с помехой» стояло потом у Харизмы). @type {'side' | 'back' | number} back — бросок
+   * отменяют, карточка сейчас откроется заново (advBack, advSeat)
+   */
+  let advAt = 0;
+  const advNow = () => (adv && (advAt === 'back' || (advAt === 'side' ? side.isOpen : drawer.holds(advAt))) ? adv : 0);
   let tab = TABS.some((t) => t.id === opts.tab) ? /** @type {string} */ (opts.tab) : 'char';
 
   root.replaceChildren();
@@ -395,6 +404,8 @@ export function mountSheet(root, opts) {
   // бросок отменён): применение ушло вместе с ней — окно уходит без вопросов
   drawer.watch((what) => {
     roll2?.endUse();
+    // зовётся до перемены: карточка, в которой выбрали режим, уйдёт следом
+    if (adv) queueMicrotask(advSweep);
     if (what !== 'hide') return;
     useRun = null;
     noteUse();
@@ -547,6 +558,14 @@ export function mountSheet(root, opts) {
     adv = v;
     modeRefresh(document);
   };
+  const advSweep = () => { if (adv && !advNow()) advAuto(0); };
+  /** Бросок отменён: режим снова тот, что был до него. @param {number} v */
+  const advBack = (v) => { if (advAt !== 'side') advAt = 'back'; advAuto(v); };
+  /** Лист после отмены встал: режим держится за карточку, которая теперь открыта (нет никакой — гаснет). */
+  const advSeat = () => {
+    if (adv && advAt !== 'side') advAt = drawer.page;
+    advSweep();
+  };
 
   /** Команды до броска на копии героя: что полетит. @param {any} from журнал, от которого считать @param {any[]} cmds @param {any[]} on */
   function peekFrom(from, cmds, on) {
@@ -577,9 +596,10 @@ export function mountSheet(root, opts) {
     get hero() { return j.hero; },
     get rules() { return rules; },
     get unfinished() { return roll2?.isOpen ? 'roll' : ctx.levelBegun() ? 'level' : j.hero.state?.surge ? 'surge' : undefined; },
-    get adv() { return adv; },
+    get adv() { return advNow(); },
+    advSweep,
     drawer,
-    setAdv(v) { adv = v; draw(); },
+    setAdv(v, from) { adv = v; advAt = from || drawer.page; draw(); },
     play(cmd, onRedo) {
       const before = j;
       const stepsBefore = steps;
@@ -588,7 +608,7 @@ export function mountSheet(root, opts) {
       const card = drawer.open && !roll2?.isOpen ? drawer.spec : null;
       // окно бросков открыто: команда продолжает его (атака, «Попал», урон; лучи по одному) — счёт бросков идёт дальше
       const cont = roll2?.isOpen && sess ? sess : null;
-      const adv0 = adv;
+      const adv0 = advNow();
       const ord0 = cont ? cont.ord : new Map();
       const now = Date.now();
       let r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont?.facts), ord0, now);
@@ -1257,13 +1277,14 @@ export function mountSheet(root, opts) {
       j = caught(u.base);
       steps = u.steps;
       sheet = know();
-      advAuto(u.adv0 ?? adv);
+      advBack(u.adv0 ?? adv);
       keep();
       magic?.refresh();
     }
     const undone = u ? useInfo.get(u.flow)?.undone : undefined;
-    if (undone) { draw(); undone(); return; }
+    if (undone) { draw(); undone(); advSeat(); return; }
     drawer.hide();
+    advSeat();
     draw();
   }
 
@@ -1287,11 +1308,12 @@ export function mountSheet(root, opts) {
     j = caught(s.base);
     steps = s.steps;
     sheet = know();
-    advAuto(s.adv0 ?? adv);
+    advBack(s.adv0 ?? adv);
     keep();
     magic?.refresh();
     if (s.onRedo) s.onRedo({ no: { n: 'Бросок отменён' }, events: [], out: {}, cancelled: true, back: true });
     else { drawer.hide(); draw(); }
+    advSeat();
   }
 
   /**
@@ -1311,11 +1333,12 @@ export function mountSheet(root, opts) {
     j = caught(p.base);
     steps = p.steps;
     sheet = know();
-    advAuto(p.adv0 ?? adv);
+    advBack(p.adv0 ?? adv);
     keep();
     magic?.refresh();
     if (p.onRedo) p.onRedo({ no: { n: 'Бросок отменён' }, events: [], out: {}, cancelled: true });
     else { drawer.hide(); draw(); }
+    advSeat();
   }
 
   /**
@@ -1425,14 +1448,14 @@ export function mountSheet(root, opts) {
       j = caught(x.base);
       steps = [];
       sheet = know();
-      advAuto(x.adv);
+      advBack(x.adv);
       keep();
       magic.refresh();
       draw();
     };
     ask.append(quitCard(`Приложение закрылось, пока шло «${x.n}». Что сделать?`, ['Продолжить', 'Откроется с начала, но кубики, что уже выпали, лягут теми же числами'], {
-      stay: () => { back(); openCmd(ctx, x.cmd); },
-      undo: back,
+      stay: () => { back(); openCmd(ctx, x.cmd); advSeat(); },
+      undo: () => { back(); advSeat(); },
       drop: () => { ask.remove(); left?.clear(); },
     }));
     app.append(ask);
