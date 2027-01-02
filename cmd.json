@@ -1,1 +1,1 @@
-{"n":1,"to":["iphone","iphone-17"],"steps":["iphone","hero sorc5","js [innerWidth,innerHeight,getComputedStyle(document.documentElement).fontSize]","shot"]}
+{"n":2,"to":["iphone","iphone-17"],"steps":["hero sorc5","js [innerWidth,document.querySelector('.tab').getBoundingClientRect().height,getComputedStyle(document.querySelector('.tab')).fontSize]","shot","font huge","reopen","hero sorc5","js [innerWidth,document.querySelector('.tab').getBoundingClientRect().height,getComputedStyle(document.querySelector('.tab')).fontSize]","shot","tap Бой","shot","audit"]}
