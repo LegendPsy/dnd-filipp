@@ -44,10 +44,10 @@ import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
-import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
+import { offers, selfCare, AFTER_ROLL, slotTo } from '../../core/offers.js';
 import { thingName } from '../../core/spend.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
-import { attackItems, afterItems, inspItems } from '../tray-boost.js';
+import { attackItems, afterItems, inspItems, slotSwitch } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore, surpOpen } from '../../core/time.js';
 import { anchorNext, forgetTap } from '../cards.js';
@@ -3238,6 +3238,7 @@ function addPicker(flow, o) {
       if (x.auto) card.classList.add('is-auto');
       card.dataset.add = x.id;
       flow.append(card);
+      if (x.can && !x.auto && x.slots?.length > 1) flow.append(slotSwitch(x.slots, (s) => { x.cmd = slotTo(x.cmd, s); }));
     }
     for (const p of o.plus || []) flow.append(el('p', 'drawer-foot', `${p.n}: +${p.v} к урону по этой цели, само.`));
   }

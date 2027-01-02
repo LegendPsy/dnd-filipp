@@ -6,7 +6,7 @@
 // ресурс, заряды, компонент), изменить героя, бросить кости, выдать события.
 
 import { ammoFire, ammoNock } from './ammo.js';
-import { compFor } from './comp.js';
+import { compFor, compSelf } from './comp.js';
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { alwaysPrepared, castOf, maxSpellLvl, walkHero } from '../format/hero.js';
@@ -1485,6 +1485,8 @@ export function cast(c, cmd) {
     if (rec.time !== 'action') c.no('ready-time', `Подготовить можно заклинание, которое накладывается одним действием. «${rec.n}» наложите в свой ход как обычно`);
     if ((cmd.meta || []).length || (cmd.opts?.with || []).length) c.no('ready-meta', 'Подготовьте заклинание без метамагии и добавок: их выберете, когда будете накладывать обычно');
   }
+  // сразу после попадания (кары 2024 года): накладывает сам удар, вместе с уроном (blowCast)
+  if (rec.when === 'my-hit' && !c.moment) c.no('after-hit', `«${rec.n}» накладывают сразу после попадания. Атакуйте: когда попадёте, заклинание будет среди того, что можно добавить к урону`, { go: 'attack' });
   const sh = c.sheet();
   // без метамагии и добавок время известно сразу: чужой ход, потраченное действие и заклинание на час говорятся до вопросов
   const plain = rec;
@@ -1812,7 +1814,7 @@ export function cast(c, cmd) {
     const items = c.h.bag?.items || [];
     // вещь, отмеченная компонентом этого заклинания, берётся сама; иначе вопрос: подходящее из сумки (from), остальное
     // отдельно (rest) — его берут, только если разрешил мастер; 'gm' — мастер разрешил обойтись без компонента
-    const uid = opts.comp ?? items.find((/** @type {any} */ x) => x.comp === rec.id)?.uid;
+    const uid = opts.comp ?? compSelf(rec, items, c.rules);
     if (uid === undefined) {
       const { fit, rest } = compFor(rec, items, c.rules);
       c.no('need', `Нужен компонент: ${rec.mat.what || 'вещь'} не дешевле ${rec.mat.gp} зм`, { need: { field: c.hold ? 'innerComp' : 'comp', n: `Компонент не дешевле ${rec.mat.gp} зм`, spell: rec.id, from: [...fit, 'gm'], rest }, go: 'bag' });
@@ -3486,6 +3488,29 @@ function missDmg(c, row, cmd) {
 const saysOnly = (raw) => raw.cost === 'auto' && !raw.dmg && !raw.next && !raw.crit;
 
 /**
+ * Заклинание, которое накладывают сразу после своего попадания (when: 'my-hit'; кары 2024 года): бонусное действие и ячейка
+ * уходят этим же ударом, а его «следующее попадание» (Act.next) — сам этот удар. К какому попаданию подходит, говорит if.
+ * @param {Ctx} c @param {{spell: string, slot?: number, via?: string, cls?: string, opts?: any}} x @param {any} row @param {boolean} crit
+ * @param {string|undefined} foe @param {string} ev
+ */
+function blowCast(c, x, row, crit, foe, ev) {
+  const rec = c.rules.spells.get(x.spell);
+  if (rec?.when !== 'my-hit') c.no('bad', 'Выберите добавку к попаданию из списка');
+  if (ev !== 'my-hit') c.no('not-this', `«${rec.n}» — не к промаху`);
+  const fit = fitIf(rec.if, { ...rowCtx(row), ...(foe ? foeCtx(c.st, foe) : {}) });
+  if (!fit.ok) c.no('not-this', `«${rec.n}» к этой атаке не подходит: нужна ${condsText(fit.roll.length ? fit.roll : fit.bad).join(', ')}`);
+  const was = c.out.cast;
+  c.moment = true;
+  try {
+    cast(c, { t: 'cast', spell: x.spell, ...(x.slot ? { slot: x.slot } : {}), ...(x.via ? { via: x.via } : {}), ...(x.cls ? { cls: x.cls } : {}), ...(x.opts ? { opts: x.opts } : {}) });
+  } finally {
+    c.moment = false;
+  }
+  c.out.blow = [...(c.out.blow || []), { spell: x.spell, ...(c.out.cast?.slot ? { slot: c.out.cast.slot } : {}) }];
+  if (was) c.out.cast = was; else delete c.out.cast;
+}
+
+/**
  * После попадания одним шагом (тред Б2): к урону атаки — добавки, которые выбрал игрок (attack {add: [{act, opts?}]}),
  * и те, что срабатывают сами (Улучшенная божественная кара). Каждая платит свою цену (ячейка, ресурс, «раз в ход»)
  * той же командой use; на крите их кости тоже удваиваются. Итог — out.sum {total, by: {вид урона: сколько}}.
@@ -3503,6 +3528,12 @@ const saysOnly = (raw) => raw.cost === 'auto' && !raw.dmg && !raw.next && !raw.c
  * swap — урон добавки вместо урона оружия.
  */
 function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
+  // заклинания этого попадания — первыми: их урон срабатывает тем же ударом, как у всякого «следующего попадания»
+  const blows = add.filter((/** @type {any} */ x) => x?.spell);
+  if (blows.length) {
+    add = add.filter((/** @type {any} */ x) => !x?.spell);
+    for (const x of blows) blowCast(c, x, row, crit, foe, ev);
+  }
   const sh = c.sheet();
   /** @type {import('./mods.js').RollCtx & {full?: boolean}} */
   const ctx = { ...rowCtx(row), ...(foe ? foeCtx(c.st, foe) : {}) };

@@ -768,7 +768,7 @@ function doPart(r, path, o, ctx) {
       if (!shape(r, p, d, ['d', 't'], ['apart', 'half', 'crit', 'up', 'both', 'hurt', 'miss', 'more'])) return;
       num(r, p + '.d', d.d, ctx);
       // выпало on — ещё одна такая же кость, всего не больше max (Чародейский всплеск)
-      if (d.more !== undefined && shape(r, p + '.more', d.more, ['on', 'max'])) {
+      if (d.more !== undefined && shape(r, p + '.more', d.more, ['on', 'max'], [])) {
         if (!isInt(d.more.on) || d.more.on < 1) r.add(p + '.more.on', 'число на кости');
         num(r, p + '.more.max', d.more.max, ctx);
       }
@@ -1734,7 +1734,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'rangeUp', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'if', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'rangeUp', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1788,13 +1788,16 @@ function spellRec(r, s, ctx) {
   time(r, path + '.time', s.time);
   if (s.time === 'reaction' && !s.when) r.add(path, 'реакции нужно when');
   if (s.when !== undefined) trigger(r, path + '.when', s.when);
+  // к какому попаданию: только у заклинания, которое накладывают сразу после него (кары 2024 года)
+  if (s.if !== undefined) { if (s.when !== 'my-hit') r.add(path + '.if', "только вместе с when: 'my-hit'"); cond(r, path + '.if', s.if, ctx); }
   if (typeof s.comp !== 'string' || !/^V?S?M?$/.test(s.comp) || !s.comp) r.add(path + '.comp', "компоненты: 'V', 'VS', 'VSM', 'SM' …");
   if (s.royal !== undefined) num(r, path + '.royal', s.royal, ctx);
   if (s.mat !== undefined) {
     if (!String(s.comp).includes('M')) r.add(path + '.mat', 'материал без компонента M');
-    if (shape(r, path + '.mat', s.mat, [], ['gp', 'eat', 'what'])) {
+    if (shape(r, path + '.mat', s.mat, [], ['gp', 'eat', 'what', 'by'])) {
       if (s.mat.gp !== undefined && !(typeof s.mat.gp === 'number' && s.mat.gp > 0)) r.add(path + '.mat.gp', 'цена в зм');
       if (s.mat.eat !== undefined && s.mat.eat !== true) r.add(path + '.mat.eat', 'только true');
+      if (s.mat.by !== undefined && !(s.mat.gp && typeof s.mat.by === 'string' && s.mat.by)) r.add(path + '.mat.by', "какая вещь правил подходит: 'focus:holy' или id вещи; вместе с gp");
       if (s.mat.eat && !s.mat.gp) r.add(path + '.mat', 'расходуется только платный компонент');
       if (s.mat.what !== undefined && !(typeof s.mat.what === 'string' && s.mat.what)) r.add(path + '.mat.what', 'что это за компонент, словами');
     }

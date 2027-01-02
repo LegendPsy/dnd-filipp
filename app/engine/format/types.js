@@ -476,7 +476,7 @@ export {};
  * @typedef {Base & Do & {
  *   lvl: number, school: string, ritual?: boolean,
  *   time: Time, when?: string,
- *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string}, royal?: number|string,
+ *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string, by?:string}, royal?: number|string,
  *   dur: Dur, conc?: boolean,
  *   lists: Id[], listsOpt?: Id[], listsWas?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>,
