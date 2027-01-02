@@ -651,3 +651,16 @@ test('версия карточки: растёт с каждым шагом, п
   assert.deepEqual(seen, [...seen].sort((x, y) => x - y));
   assert.equal(new Set(seen).size, seen.length);
 });
+
+test('просмотр: меняли здесь, а тем временем сыграли на другом устройстве; «сохранить» не затирает тот лист, о нём спросят', async () => {
+  const { live4, a, b } = await pair();
+  Object.assign(b.env, { onFork: () => {} });
+  b.s.choose('view');
+  hit(b.s, 3);
+  hit(a.s, 5);
+  await live4(PUSH_MS + 500);
+  assert.deepEqual([hp(b.s), b.s.saved().state.hp.cur], [8, 6], 'на экране своё, записано новое');
+  b.s.choose('play', { keep: true });
+  assert.equal(hp(b.s), 8);
+  assert.equal(b.s.other()?.hero.state.hp.cur, 6, 'второй лист не пропал');
+});

@@ -27,18 +27,20 @@ import { heroLine, mainClass } from './hero-words.js';
 import { sureAsk } from './ask-box.js';
 import { askTwo } from './two-heroes.js';
 import { saveWords } from './settings.js';
+import { bare, same } from '../core/journal.js';
 import { askFresh } from '../shell/fresh.js';
 import { refit, PIC_HEAVY } from './portrait.js';
 
 /** Где лежит герой: телефон и сервер. @param {import('../store/session.js').Env['onChange']} [onChange] */
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: heroCloud(localStorage), onChange });
 
-/** Герой для «Настроек»: где сохранён. @param {import('../store/session.js').Session} s @returns {import('./settings.js').SaveInfo} */
-const saveOf = (s) => ({
+/** Герой для «Настроек»: где сохранён. @param {import('../store/session.js').Session} s @param {() => void} play @returns {import('./settings.js').SaveInfo} */
+const saveOf = (s, play) => ({
   id: s.id,
   account: () => !!me(localStorage),
-  status: () => s.status(),
+  status: () => (s.mode === 'play' || s.readonly ? s.status() : { ...s.status(), server: 'view' }),
   flush: () => s.flush(),
+  play,
 });
 
 /** Не вошёл, а герой только здесь. */
@@ -166,6 +168,50 @@ export async function openSheet(root, id, party) {
     root.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit, own) } } }));
   }
 
+  /**
+   * ПРОСМОТР НИЧЕГО НЕ ТЕРЯЕТ МОЛЧА. «Просто посмотреть» не сохраняет нажатия, а лист при этом даёт и уровень взять целиком: через
+   * перезагрузку его нет, и герой снова прежний (2027-01-02). Поэтому первое же изменение спрашивает, сохранить ли его; ответили
+   * «просто смотрю» — дальше спрашивает только то, что меняет самого героя (уровень, решение мастера). Броски не в счёт.
+   */
+  let seen = s.journal.hero, asked = false, asking = false;
+  function tellView() {
+    if (!s || s.mode === 'play' || !s.viewChanged || asking) return;
+    const { hero } = s.journal, grew = hero.build !== seen.build && !same(hero.build, seen.build);
+    if (!grew && (asked || same(bare(hero), bare(seen)))) return;
+    if (same(bare(hero), bare(s.saved()))) return; // отменили своё же
+    asking = true;
+    const ask = () => {
+      const at = root.querySelector('.hero-top');
+      if (!at || !env.calm()) { setTimeout(ask, 400); return; }
+      asking = false;
+      if (s.mode === 'play') return;
+      asked = true;
+      seen = s.journal.hero;
+      if (s.readonly) { // запись новее приложения: сохранить отсюда нельзя
+        root.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords('old') } } }));
+        return;
+      }
+      sureAsk(/** @type {HTMLElement} */ (at), {
+        title: 'Сохранить изменения?', ...(grew ? { sub: heroLine(s.journal.hero) } : {}), yes: 'Играю, сохранить', no: 'Просто смотрю',
+        text: 'Вы открыли лист, чтобы посмотреть. Если не сохранить, изменения пропадут, когда лист закроется.',
+        run: () => { s.choose('play', { keep: true }); show(sheet?.tab); tellLost(); },
+      });
+    };
+    ask();
+  }
+  /** Из просмотра в игру: изменённое в просмотре не выбрасываем без спроса. @param {string} [tab] */
+  function toPlay(tab = sheet?.tab) {
+    if (!s) return;
+    const go = (/** @type {boolean} */ keep) => { s.choose('play', { keep }); show(tab); tellLost(); };
+    const at = root.querySelector('.hero-top'), from = s.saved();
+    if (!at || !s.viewChanged || same(bare(s.journal.hero), bare(from))) { go(false); return; }
+    sureAsk(/** @type {HTMLElement} */ (at), {
+      title: 'Оставить изменения?', ...(same(s.journal.hero.build, from.build) ? {} : { sub: heroLine(s.journal.hero) }), yes: 'Оставить', no: 'Вернуть как было',
+      text: 'Вы меняли лист, пока просто смотрели его.',
+      run: () => go(true), stop: () => go(false),
+    });
+  }
+
   /** Героем играли в двух местах сразу, и листы разошлись: спросить, какой оставить, когда на листе спокойно (СД-6). */
   function askWhich() {
     const two = s && sheet && s.mode === 'play' && !learn?.busy ? s.other() : null;
@@ -212,12 +258,12 @@ export async function openSheet(root, id, party) {
     sheet = mountSheet(root, {
       ...(born ? { born } : {}),
       // прошлые шаги лежат вместе с героем: «↶» возвращает и то, что сделали до перезапуска (СД-7), айфон выгружает приложение сам
-      hero, rules, ...(learn ? { learn } : {}), journal: s.journal, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
+      hero, rules, ...(learn ? { learn } : {}), journal: s.journal, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); tellView(); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
       party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
-        ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
+        ...(s.readonly || s.mode === 'play' ? {} : { play: () => toPlay('party') }) },
       // «Настройки» → дверь героя: сохранён ли он на сервере
-      save: saveOf(s),
+      save: saveOf(s, () => toPlay()),
       onHome: () => {
         // копия на сервер уходит сейчас, потом главная
         s.flush().catch(() => {}).finally(() => location.assign(location.pathname));
