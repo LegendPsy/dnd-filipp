@@ -391,8 +391,6 @@
   --m-coin-turn: radial-gradient(circle at 50% 50%, rgba(18, 16, 40, .2) 40%, rgba(150, 112, 255, .5)), url('../../skins/sorcerer/img/slab.webp') center / 120px;
   --m-coin-wait: url('../../skins/sorcerer/img/slab.webp') center / 120px;
   --ask-bg: var(--drawer-bg);
-  --mk-lit: brightness(1.5);
-  --mk-out: .28;
   --c-step-done: rgb(255, 244, 222);
   --step-edge: 0 0 2px rgb(14, 8, 40), 0 0 3px rgb(14, 8, 40), 0 1px 1px rgb(14, 8, 40);
   --p-ab-1: url('../../skins/sorcerer/img/ab-1.webp') 0 fill / 0 / 1px 3px 3px;

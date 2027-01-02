@@ -118,7 +118,7 @@
   --m-prof: radial-gradient(circle at 34% 28%, rgb(255, 250, 226), rgb(240, 208, 146) 45%, rgb(176, 124, 58)); /* владение: точка и щиток */
   --m-dp-ok: var(--m-cost-act); --m-dp-fail: conic-gradient(rgb(238, 142, 98) 25%, rgb(142, 48, 32) 0 50%, rgb(196, 84, 58) 0 75%, rgb(255, 198, 168) 0); /* спасбросок от смерти: успех, провал */
   --m-slot: linear-gradient(135deg, rgb(232, 253, 255), rgb(112, 224, 244)) center / 46% 46% no-repeat, conic-gradient(from -45deg, rgb(170, 242, 255) 25%, rgb(52, 176, 206) 0 50%, rgb(20, 112, 146) 0 75%, rgb(98, 214, 236) 0); /* ячейка заклинаний */
-  --m-res-relief: url('../../skins/cut/img/res-relief-d9f6b1f5.webp'); /* свет и тень запасному знаку, у которого ещё нет клетки на --art-res (делает tools/relief.js) */
+  --m-res-relief: url('../../skins/cut/img/res-relief-26056a56.webp'); /* свет и тень запасному знаку, у которого ещё нет клетки на --art-res (делает tools/relief.js) */
   /* кости псионики: горит, потрачена, уйдёт сейчас */
   --i-psi-d6-on: url('../../skins/cut/img/psi-d6-on.webp'); --i-psi-d6-off: url('../../skins/cut/img/psi-d6-off.svg'); --i-psi-d6-go: url('../../skins/cut/img/psi-d6-go.svg');
   --i-psi-d8-on: url('../../skins/cut/img/psi-d8-on.webp'); --i-psi-d8-off: url('../../skins/cut/img/psi-d8-off.svg'); --i-psi-d8-go: url('../../skins/cut/img/psi-d8-go.svg');
@@ -189,7 +189,8 @@
   --m-line-gold: linear-gradient(90deg, rgba(var(--s-gold), .42), rgba(var(--s-gold), 0)); /* черта заголовка */
   --m-row-on: linear-gradient(rgba(var(--s-gold), .12), rgba(var(--s-gold), .12)), var(--num-bg); /* строка выбранная */
   --m-face: radial-gradient(circle at 38% 26%, rgb(92, 76, 122), rgb(44, 36, 58) 62%, rgb(28, 23, 38)); /* кружок лица */
-  --mk-lit: none; --mk-out: 1; /* знак расы на плитке рисунком: свет, пока раз есть, и сколько видно потраченного */
+  --art-marks: url('../../skins/cut/img/marks.webp'); --vec-mark: 0; --mk-stone: initial; --mk-figures: none; --mk-signs: none; /* знаки на месте запаса: раса, «Книга», «Облики», волна, враги и земли */
+  --mk-glow: none; --mk-lit: none; --mk-out: .28; /* знак расы на плитке рисунком: свет, пока раз есть, и сколько видно потраченного */
   --c-step-done: rgb(var(--t-bark-24)); --step-edge: none; /* число и знак пройденного шага; тёмная кромка букв, если кружок рисунком */
   --m-steps: linear-gradient(180deg, rgb(var(--s-gold-95)), rgb(var(--s-gold-77)) 60%, rgb(var(--s-gold-60))); /* дорожка шагов */
   --m-level: radial-gradient(110% 34% at 78% 0%, rgba(var(--s-gold), .1), transparent 72%), linear-gradient(180deg, rgb(var(--s-night-27)), rgb(var(--s-night-21))); /* окно нового уровня */

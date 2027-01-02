@@ -318,6 +318,7 @@
   --pic-ring: 0 4px 12px rgba(0, 0, 0, .5);
   --art-signs: url('../../skins/carnival/img/signs.webp');
   --art-figures: url('../../skins/carnival/img/figures.webp');
+  --mk-stone: none; --mk-figures: var(--art-figures); --mk-signs: var(--art-signs); --mk-glow: drop-shadow(0 0 3px color-mix(in srgb, var(--c-accent) 55%, transparent));
   --mk-lit: brightness(1.75); --mk-out: .28;
   --art-res: url('../../skins/carnival/img/res.webp');
   --vec-art: 0;

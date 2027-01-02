@@ -124,6 +124,8 @@ const BY_TYPE = {
 /** Имя знака существа. @param {string} id @param {string} [type] */
 export const beingSign = (id, type) => BY_ID.find(([, re]) => re.test(id))?.[0] || BY_TYPE[type || ''] || 'paw-print';
 
+/** Знак вида врага на месте запаса («Враги и земли» следопыта). @param {string} type */
+export const enemyGlyph = (type) => `<svg${artAttr(`being-${beingSign('', type)}`, `enemy-${beingSign('', type)}`)} viewBox="0 0 512 512" aria-hidden="true">${GLYPH[beingSign('', type)]}</svg>`;
 /** SVG-знак существа. @param {string} id @param {string} [type] */
 export const beingGlyph = (id, type) => `<svg${artAttr(`being-${beingSign(id, type)}`)} viewBox="0 0 512 512" aria-hidden="true">${GLYPH[beingSign(id, type)]}</svg>`;
 

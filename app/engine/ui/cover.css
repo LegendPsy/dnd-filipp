@@ -251,6 +251,13 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on svg[data-art='signs'], .skin-on .bg-ic[data-art='signs'] { background-image: var(--art-signs); background-size: 1600% 1600%; }
 .skin-on svg[data-art='figures'] { background-image: var(--art-figures); background-size: 1000% 1000%; }
 .skin-on svg[data-art] > * { opacity: var(--vec-art); }
+/* знаки на месте запаса (раса, «Книга», «Облики», волна, враги и земли): свой рисунок в одном стиле с запасами, --art-marks.
+   Скин, у которого расы и враги нарисованы по-своему, снимает общие (--mk-stone: none) и называет свои картинки: --mk-figures, --mk-signs */
+.skin-on svg[data-mk] { background: var(--art-marks) var(--mk-x) var(--mk-y) / 800% 700% no-repeat; }
+.skin-on svg[data-mk][data-art='figures'] { background: var(--mk-stone, var(--art-marks)) var(--mk-x) var(--mk-y) / 800% 700% no-repeat, var(--mk-figures) var(--sg-x) var(--sg-y) / 1000% 1000% no-repeat; }
+.skin-on svg[data-mk][data-art='signs'] { background: var(--mk-stone, var(--art-marks)) var(--mk-x) var(--mk-y) / 800% 700% no-repeat, var(--mk-signs) var(--sg-x) var(--sg-y) / 1600% 1600% no-repeat; }
+.skin-on svg[data-mk] > * { opacity: var(--vec-mark); }
+.skin-on .tk-mk-race.is-on { filter: var(--mk-glow); }
 /* бесплатный раз от расы: рисунок не красится словом, поэтому «есть» и «потрачен» различает свет */
 .skin-on .tk-mk-race > svg[data-art] { opacity: var(--mk-out); }
 .skin-on .tk-mk-race.is-on > svg[data-art] { opacity: 1; filter: var(--mk-lit); }

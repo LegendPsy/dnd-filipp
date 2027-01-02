@@ -7,6 +7,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rules2014 } from '../../rules/2014/index.js';
+import { CELLS } from '../../engine/ui/sign-cells.js';
+import { beingSign } from '../../engine/ui/being-signs.js';
 import { ICON, GLYPH, COLORS } from '../../engine/ui/res-icons.js';
 import { iconKey, skinName } from '../../engine/ui/res.js';
 import { RELIEF, glyphSvg, reliefAt } from '../../engine/ui/res-relief.js';
@@ -166,6 +168,17 @@ test('у каждого запаса есть клетка на картинке
   // упало: новый запас. Взять готовый рисунок с теми же цветами из sign-cells.js или дорисовать знак в конец CELLS.res и в обе
   // картинки: skins/cut/img/res.webp и skins/carnival/img/res.webp (как рисовать: skins/README.md, «Картинка всех запасов»)
   assert.deepEqual(Object.entries(ICON).filter(([, look]) => !resArt(look)).map(([k, look]) => `${k}: ${look.join('_')}`), []);
+});
+
+test('знаки на месте запаса нарисованы вместе с запасами (Алексей 2027-01-02, «рога и волна в ресурсы не входят?»)', () => {
+  const ids = new Set(CELLS.marks.ids), src = (/** @type {string} */ f) => readFileSync(join(APP, 'engine/ui', f), 'utf8');
+  const races = [...src('race-signs.js').slice(src('race-signs.js').indexOf('BY =')).matchAll(/\['[\w-]+', '([\w-]+)'\]/g)].map((m) => `race-${m[1]}`);
+  const lands = [...src('foes-lands.js').matchAll(/^  (\w+): \['[^']+', '</gm)].map((m) => `land-${m[1]}`);
+  const foes = ['aberration', 'beast', 'celestial', 'construct', 'dragon', 'elemental', 'fey', 'fiend', 'giant', 'humanoid', 'monstrosity', 'ooze', 'plant', 'undead'].map((t) => `enemy-${beingSign('', t)}`);
+  assert.ok(races.length > 20 && lands.length === 8);
+  // упало: новая раса, земля или плитка. Дорисовать знак в конец CELLS.marks и skins/cut/img/marks.webp (skins/README.md)
+  assert.deepEqual([...races, ...lands, ...foes, 'wave', 'forge', 'eye', 'beasts', 'book', 'foe'].filter((i) => !ids.has(i)), []);
+  assert.ok(CELLS.marks.ids.length <= CELLS.marks.cols * CELLS.marks.rows && CELLS.res.ids.length <= CELLS.res.cols * CELLS.res.rows, 'сетка полна');
 });
 
 test('объём есть у каждого запасного знака: новый рисунок без граней не пройдёт (node tools/relief.js)', () => {
