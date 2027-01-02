@@ -101,7 +101,7 @@ export function condTile(id, onTap, o = {}) {
   t.dataset.cond = id;
   t.setAttribute('aria-pressed', String(!!o.on));
   for (const k of /** @type {const} */ (['on', 'held', 'changed', 'no'])) t.classList.toggle('is-' + k, !!o[k]);
-  t.append(el('b', 'cond-tile-n', n));
+  t.append(el('b', 'cond-tile-n', soft(n)));
   // знак «i» один: правило состояния; закрашен — перед отметкой это надо учесть (тогда правило открывается из объяснения)
   const i = infoEl({ must: o.warn, cls: 'cond-tile-i' + (o.no ? ' is-no' : '') });
   if (o.warn) i.setAttribute('aria-label', o.no ? `Не включится: ${n}` : `Что учесть: ${n}`);

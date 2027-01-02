@@ -171,3 +171,21 @@ test('погиб, стабилен, при смерти: шапка, окно «
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// Учебная тревога 2027-01-02: «Временные» могли записаться лечением, и ни одна проверка этого не замечала
+test('окно хитов: «Временные» пишутся временными хитами, а не лечением', async () => {
+  const ctx = await browser.newContext(PHONES[1].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await openHp(page, 'life');
+  const hp = () => page.evaluate(() => { const h = /** @type {any} */ (window).APP_SHEET.journal.hero.state.hp; return [h.cur, h.temp || 0]; });
+  const [cur, temp] = await hp();
+  await tab(page, 'Временные');
+  await page.locator('.drawer .hp-pane input').first().fill(String(temp + 7));
+  await page.locator('.drawer .hp-pane .go').click();
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  assert.deepEqual(await hp(), [cur, temp + 7]);
+  await page.locator('.vit-hp small', { hasText: `+${temp + 7}` }).waitFor({ timeout: 15000 }); // шапка: число встаёт, когда эффект долетел
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

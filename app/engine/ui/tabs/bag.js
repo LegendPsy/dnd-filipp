@@ -13,8 +13,9 @@ import { offered, onList } from '../../format/allow.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { storeOnItem } from './store-item.js';
 import { infuseOnItem } from './infuse.js';
-import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
+import { coins, coinsFor, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { itemName } from '../../core/item-name.js';
+import { acMore } from '../item-gist.js';
 import { compSelf } from '../../core/comp.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
@@ -33,7 +34,7 @@ import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from '
 import { chargeBlock, itemSpells, whenLine, daysBack } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
 import { partHead } from '../heads.js';
-import { findBox, stepRow, textField, textArea, stepLine } from '../fields.js';
+import { findBox, countRow, textField, textArea } from '../fields.js';
 import { keepDraft } from '../draft.js';
 import { pickRow, rowList } from '../rows.js';
 import { hideRow } from '../party-mates.js';
@@ -403,7 +404,7 @@ function missSheet(ctx, rec, done) {
       say(box, rec.mat.eat ? 'Заклинание его расходует: после наложения нужен новый.' : 'Заклинание его не тратит: он остаётся у вас.');
       if (!plan) say(box, 'Чтобы купить, денег не хватает. Если компонент уже есть, положите его в сумку.');
       const ok = (/** @type {boolean} */ yes) => { if (yes) { ctx.redraw(); done(); } };
-      const buy = softBtn(`Купить за ${coins(rec.mat.gp, 'gp')}`, () => ok(buyComp(ctx, rec)));
+      const buy = softBtn(`Купить за ${coinsFor(coins(rec.mat.gp, 'gp'))}`, () => ok(buyComp(ctx, rec)));
       buy.disabled = !plan;
       box.append(moreBtn(() => descSheet(ctx, 'spell:' + rec.id), { away: true }), deedBtn('Уже есть, положить в сумку', () => ok(putComp(ctx, rec))), buy);
     },
@@ -803,13 +804,12 @@ function acPart(box, { ctx, it, uid, o, show, out }, go) {
 function countPart(box, { ctx, it, rec, uid, show, out }) {
   if (it.eq !== undefined || rec?.cat === 'pack') return;
   const have = it.n ?? 1;
-  const step = rec?.qty && rec.qty > 1 ? Math.min(rec.qty, 10) : 1;
-  const by = (/** @type {number} */ d) => stepBtn(d, () => {
-    const r = ctx.play({ t: 'item.n', uid, n: have + d });
+  // стрелы и болты лежат пачками, а находят и теряют их по одной: те же шаги, что у монет (ВП-39)
+  box.append(countRow({ n: have, many: (rec?.qty || 1) > 1, line: 'Сколько штук', w: 'штук в сумке', set: (n) => {
+    const r = ctx.play({ t: 'item.n', uid, n });
     if (r.no) { out.textContent = r.no.n; return; }
     ctx.redraw(); show();
-  }, { off: have + d < 1, say: d < 0 ? 'Меньше' : 'Больше' });
-  box.append(stepLine('Сколько штук', [by(-step), by(step)], num(have), 'bg-count'));
+  } }));
 }
 
 /** Набор: разобрать на вещи. @param {HTMLElement} box @param {ItemParts} P */
@@ -1101,7 +1101,7 @@ function boxBlock(ctx, box, it, rec, show, out, part) {
 }
 
 /** Цифры вещи списком: цена, вес, урон, свойства, Класс Доспеха, что внутри. @param {any} ctx @param {any} it @param {any} rec */
-export function facts(ctx, it, rec) {
+export function facts(ctx, it, rec, more = acMore(rec)) {
   const dl = factBox();
   /** @param {string} k @param {string} v */
   const add = (k, v) => addFact(dl, k, v);
@@ -1138,12 +1138,12 @@ export function facts(ctx, it, rec) {
     }
     const ar = rec.armor;
     if (ar && rec.cat === 'armor') {
-      add('Класс Доспеха', `${ar.ac}${ar.dex === true ? ' + модификатор Ловкости' : ar.dex ? ' + модификатор Ловкости, не больше 2' : ''}`);
+      add('Класс Доспеха', `${ar.ac + more}${ar.dex === true ? ' + модификатор Ловкости' : ar.dex ? ' + модификатор Ловкости, не больше 2' : ''}`);
       add('Доспех', { light: 'лёгкий', medium: 'средний', heavy: 'тяжёлый' }[/** @type {'light'|'medium'|'heavy'} */ (ar.cat)] || '');
       if (ar.str) add('Сила', `нужна ${ar.str}, иначе скорость меньше на 10 футов`);
       if (ar.stealth === 'dis') add('Скрытность', 'с помехой');
     }
-    if (ar && rec.cat === 'shield') add('Класс Доспеха', '+2, пока щит в руке');
+    if (ar && rec.cat === 'shield') add('Класс Доспеха', `+${ar.ac + more}, пока щит в руке`);
     if (rec.cat === 'pack') {
       add('Внутри', rec.contains.map((/** @type {any} */ x) => {
         const one = ctx.rules.items.get(x.id);
@@ -1181,7 +1181,7 @@ function masteryFact(ctx, it, id) {
 /** Цифры волшебной вещи с основой: урон и Класс Доспеха — от основы. */
 function factsBase(ctx, it, rec, b, dl, add) {
   add('Основа', b.n);
-  const sub = facts(ctx, { ...it, id: b.id, base: undefined, hid: undefined }, b);
+  const sub = facts(ctx, { ...it, id: b.id, base: undefined, hid: undefined }, b, it.hid ? 0 : acMore(rec));
   const kids = [...sub.children];
   for (let i = 0; i + 1 < kids.length; i += 2) if (kids[i].textContent !== 'Цена') dl.append(kids[i], kids[i + 1]);
   if (rec.cost) add('Цена', costWords(rec.cost));
@@ -1282,26 +1282,26 @@ function priceSheet(ctx, uid, said) {
         /** @param {number} k @param {string} label @param {typeof deedBtn} make */
         const sell = (k, label, make) => {
           const b = make(label, () => sureAsk(b, {
-            title: `Продать за ${cpWords(sp.cp * k)}?`, sub: nameOf(ctx, it) + (n > 1 ? ` · ${num(k)} шт.` : ''), text: 'Деньги лягут в ваш кошелёк.', yes: 'Продать', no: 'Не продавать',
+            title: `Продать за ${coinsFor(cpWords(sp.cp * k))}?`, sub: nameOf(ctx, it) + (n > 1 ? ` · ${num(k)} шт.` : ''), text: 'Деньги лягут в ваш кошелёк.', yes: 'Продать', no: 'Не продавать',
             run: () => {
               const r = ctx.play({ t: 'item.sell', uid, n: k });
               if (r.no) { out.textContent = r.no.n; return; }
               ctx.redraw();
-              if (k < n) show(`Продано за ${cpWords(sp.cp * k)}.`); else ctx.drawer.hide();
+              if (k < n) show(`Продано за ${coinsFor(cpWords(sp.cp * k))}.`); else ctx.drawer.hide();
             },
           }));
           acts.append(b);
         };
-        if (n > 1) sell(1, `Продать одну за ${cpWords(sp.cp)}`, softBtn);
-        sell(n, n > 1 ? `Продать все ${num(n)} за ${cpWords(sp.cp * n)}` : `Продать за ${cpWords(sp.cp)}`, deedBtn);
+        if (n > 1) sell(1, `Продать одну за ${coinsFor(cpWords(sp.cp))}`, softBtn);
+        sell(n, n > 1 ? `Продать все ${num(n)} за ${coinsFor(cpWords(sp.cp * n))}` : `Продать за ${coinsFor(cpWords(sp.cp))}`, deedBtn);
       }
       if (buyable(it, rec)) {
         const cost = costCopper(rec.cost), pack = rec.qty > 1 ? rec.qty : 1;
         const plan = payPlan(ctx.hero.bag?.money || {}, cost);
-        const buy = softBtn(`Купить ещё ${pack > 1 ? num(pack) : 'одну'} за ${costWords(rec.cost)}`, () => {
+        const buy = softBtn(`Купить ещё ${pack > 1 ? num(pack) : 'одну'} за ${coinsFor(costWords(rec.cost))}`, () => {
           if (!plan || ctx.play({ t: 'money.add', ...plan }).no) return;
           ctx.play({ t: 'item.n', uid, n: n + pack });
-          ctx.redraw(); show(`Куплено за ${costWords(rec.cost)}.`);
+          ctx.redraw(); show(`Куплено за ${coinsFor(costWords(rec.cost))}.`);
         }, 'bg-buy');
         buy.disabled = !plan;
         acts.append(buy);
@@ -1436,8 +1436,7 @@ function ownSheet(ctx, name, hid = false) {
       let n = 1;
       const count = el('div');
       const paint = () => {
-        const by = (/** @type {number} */ d) => stepBtn(d, () => { n += d; paint(); }, { off: n + d < 1, say: d < 0 ? 'Меньше' : 'Больше' });
-        count.replaceChildren(stepLine('Сколько штук', [by(-1), by(1)], num(n), 'bg-count'));
+        count.replaceChildren(countRow({ n, line: 'Сколько штук', set: (to) => { n = to; paint(); } }));
       };
       paint();
       const out = el('p', 'drawer-foot');
@@ -1477,7 +1476,7 @@ function pickSheet(ctx, rec, baseId) {
       });
       const cost = costCopper(rec.cost);
       const plan = cost ? payPlan(ctx.hero.bag?.money || {}, cost) : null;
-      const buy = deedBtn(`Купить за ${costWords(rec.cost)}`, () => {
+      const buy = deedBtn(`Купить за ${coinsFor(costWords(rec.cost))}`, () => {
         if (!plan) return;
         if (ctx.play({ t: 'money.add', ...plan }).no) return;
         ctx.play({ t: 'item.add', id: rec.id, ...extra, ...(n > 1 ? { n } : {}) });

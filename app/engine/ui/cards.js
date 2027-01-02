@@ -62,11 +62,11 @@ const TAP_AGE = 1200;
 const TAP_SEL = 'button, [role="button"], [data-desc], [data-tip], [data-press], a[href], summary, label';
 
 /** @typedef {{ l: number, t: number, r: number, b: number }} Box */
-/** @typedef {{ el: Element|null, box: Box|null, x: number, y: number, at: number }} Tap */
+/** @typedef {{ el: Element|null, home: Element|null, box: Box|null, x: number, y: number, at: number }} Tap */
 /** @typedef {{ anchor: Box|null, el: Element|null, radius: string, side: ''|'up'|'down'|'left'|'right'|'free', full: boolean, top: number }} CardState */
 
 /** @type {Tap} */
-const tap = { el: null, box: null, x: 0, y: 0, at: 0 };
+const tap = { el: null, home: null, box: null, x: 0, y: 0, at: 0 };
 /** Якорь, заданный явно (подсказка → «Читать целиком»): сильнее последнего нажатия. @type {{ el: Element, at: number }|null} */
 let forced = null;
 
@@ -103,6 +103,7 @@ export function watchTaps(doc) {
     const t = e.target instanceof Element ? e.target.closest(TAP_SEL) : null;
     if (!t) return;
     tap.el = t;
+    tap.home = t.closest('.drawer-layer');
     tap.box = restBox(t);
     const p = /** @type {any} */ (e);
     if (typeof p.clientX === 'number' && (p.clientX || p.clientY)) { tap.x = p.clientX; tap.y = p.clientY; }
@@ -135,7 +136,8 @@ export function tapAnchor(layer) {
     return layer.contains(f.el) ? null : { el: f.el, box: restBox(f.el) };
   }
   if (!tap.el || !tap.box || Date.now() - tap.at > TAP_AGE) return null;
-  if (layer.contains(tap.el)) return null;
+  // нажали внутри карточки: кнопку могли уже перерисовать, и в слое её нет, но новой плиткой на листе она не стала (ВП-55)
+  if (tap.home === layer || layer.contains(tap.el)) return null;
   // плитку уже перерисовали — берём место, где она стояла в миг нажатия
   const box = tap.el.isConnected ? restBox(tap.el) : tap.box;
   if (box.r - box.l < 1 || box.b - box.t < 1) return null;

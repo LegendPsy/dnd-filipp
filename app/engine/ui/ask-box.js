@@ -7,6 +7,7 @@
 
 import { deedBtn, softBtn } from './buttons.js';
 import { placeAsk } from './cards.js';
+import { coverClass, lookNow } from './skin.js';
 
 /** @param {string} tag @param {string} cls @param {string} [text] */
 function el(tag, cls, text) {
@@ -56,7 +57,9 @@ export function notice(from, o) {
     || document.querySelector('.drawer-layer')?.parentElement || document.body);
   const open = /** @type {any} */ (host.querySelector(':scope > .app-notice:not(.is-off) > .app-notice-card'));
   if (open?.step) { open.step(o); return open; }
-  const layer = el('div', 'app-notice' + (host === document.body ? ' is-page' : ''));
+  // вне листа (главное меню) облик надевает само окошко: краски и заливка вопроса живут внутри облика, и без него карточка
+  // была прозрачной, а «Удалить героя?» лежало прямо на списке (ВП-37)
+  const layer = el('div', 'app-notice' + (host.closest('.skin-on') ? '' : ` is-out ${coverClass(lookNow())}`) + (host === document.body ? ' is-page' : ''));
   const card = /** @type {any} */ (el('div', 'app-notice-card'));
   card.setAttribute('role', 'alertdialog');
   let gone = false;

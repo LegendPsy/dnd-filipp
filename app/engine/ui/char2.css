@@ -15,6 +15,8 @@
 /* ── числа: общая плитка числа (nums.js numTile), здесь только сетка и высота ряда ── */
 .p2-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 5px; }
 .sheet .p2 :is(.p2-cell, .p2-st) { height: var(--p2-h); min-height: var(--p2-h); }
+/* экран увеличен в телефоне (ширина 320): подпись в две строки и число под ней входят в ту же высоту (ВП-56) */
+@media (max-width: 340px) { .sheet .p2-cell.num-t:not(.is-ab) { gap: 0; } .p2-cell.num-t:not(.is-ab) > .num-l { font-size: 11px; line-height: 1; } .p2-cell.num-t:not(.is-ab) > .num-v { font-size: 17px; line-height: 1; } }
 .p2-l { max-width: 100%; font: 500 11px/1.05 var(--f-text); color: var(--c-ink-soft); }
 
 /* ряд заклинаний и владений: первое место — подпись ряда без рамки (не кнопка), дальше числа теми же ячейками */

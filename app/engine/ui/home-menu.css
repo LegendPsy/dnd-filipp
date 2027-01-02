@@ -22,13 +22,13 @@ html:root body .hm .ft-gear[hidden] { display: none; }
 /* слова над героями: приглашение в партию или почему герой не открылся */
 .hm-says { display: grid; gap: 8px; margin: 0 16px; padding: 12px 16px; border-radius: 14px; background: var(--card-bg); box-shadow: var(--card-shadow); }
 .hm-say { margin: 0; font: 500 15px/1.35 var(--f-text); color: var(--c-ink); }
-.hm-slot { grid-area: 1 / 1; min-width: 0; display: grid; will-change: transform; }
+.hm-slot { grid-area: 1 / 1; min-width: 0; display: grid; align-items: center; /* высота карточки по своему герою, а не по самому длинному имени (ВП-43) */ will-change: transform; }
 html:root body .hm-slot > .hm-card { width: 100%; min-height: 78px; padding: 10px 18px 10px 12px; gap: 14px; background: var(--card-bg); box-shadow: var(--card-shadow); border-color: rgba(var(--l-gold-86), .55); transition: opacity .25s ease-out, transform .32s cubic-bezier(.34, 1.56, .64, 1); }
 html:root body .hm-slot.is-far > .hm-card { opacity: .5; }
 .hm-card.is-down { transform: scale(.97); transition: transform .06s ease-out; }
 .hm-card .face { width: 54px; height: 54px; }
 .hm-card .pk-row-t { gap: 4px; }
-.hm-card .pk-row-t > b { font: 700 21px/1.15 var(--f-home, Georgia), Georgia, serif; }
+.hm-card .pk-row-t > b { font: 700 clamp(18px, 5.4vw, 21px)/1.15 var(--f-home, Georgia), Georgia, serif; }
 .hm-card .pk-row-t > span { font-size: 14px; }
 /* точки: камешки героев, каждый цвета своего камня (--hm-c ставит menu.js) */
 .hm-dots { position: relative; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 11px; height: 14px; }

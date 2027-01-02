@@ -77,6 +77,16 @@ test('ячейки и ресурсы вручную, время вне боя', 
   await drawer(page, 'Отдых');
   await page.click('.drawer [data-modes="spans"] .mode-sw-b:has-text("10 мин")');
   await page.locator('.drawer .fx-time .gr-todo', { hasText: 'Прошло: 10 минут' }).waitFor();
+  // учебная тревога 2027-01-02: час мог отсчитаться минутой, и ни одна проверка этого не замечала
+  const ends = (/** @type {string} */ spell) => page.evaluate((id) => /** @type {any} */ (window).APP_SHEET.journal.hero.state.act.some((/** @type {any} */ a) => a.spell === id), spell);
+  await page.evaluate(() => { for (const spell of ['longstrider', 'mage-armor']) /** @type {any} */ (window).APP_SHEET.ctx.play({ t: 'eff.add', spell, by: 'Друг' }); });
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await page.click('.rest-moon');
+  await drawer(page, 'Отдых');
+  await page.click('.drawer [data-modes="spans"] .mode-sw-b:has-text("1 час")');
+  await page.waitForTimeout(500);
+  assert.equal(await ends('longstrider'), false, 'Скороход идёт час: кончился');
+  assert.equal(await ends('mage-armor'), true, 'Доспехи мага идут 8 часов: держатся');
   assert.deepEqual(errors, []);
   await page.close();
 });

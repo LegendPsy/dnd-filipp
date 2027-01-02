@@ -106,6 +106,12 @@ test('инвентарь: шторка вещи, число, набор, пок�
   await page.click('.it-care-f');
   await page.click('.bg-count .k-step:first-of-type');
   await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '10');
+  // по одной тоже: нашли или потеряли одну стрелу; меньше десяти осталось — минус один всё ещё работает (ВП-39)
+  await page.locator('.bg-count .k-step', { hasText: /^−1$/ }).click();
+  await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '9');
+  assert.deepEqual(await page.locator('.bg-count .k-step').evaluateAll((l) => l.map((b) => [b.textContent, /** @type {HTMLButtonElement} */ (b).disabled])), [['−10', true], ['−1', false], ['+1', false], ['+10', false]]);
+  await page.locator('.bg-count .k-step', { hasText: /^\+1$/ }).click();
+  await page.waitForFunction(() => document.querySelector('.bg-count .step-v')?.textContent === '10');
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
   await still(page);
@@ -190,6 +196,45 @@ test('инвентарь: находка «не изучено», опознан
   await closedItself(page);
   assert.ok(await page.$('.b2-it >> text=Рапира +1'));
   await page.screenshot({ path: join(OUT_DIR, 'bag-find-sold.png') });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// Учебная тревога 2027-01-02: «Продать все 5» могло продать одну, и ни одна проверка этого не замечала
+test('«Продать все 5» продаёт все пять, «Снять настройку» освобождает место, «+» и «−» в кошельке не перепутаны', async () => {
+  const ctx = await browser.newContext(PHONES[1].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, {
+    fmt: 1, id: 'stand-sell', edition: '2014', books: 'all', who: { name: 'Вэл' },
+    build: { gen: 'array', base: { str: 13, dex: 15, con: 14, int: 12, wis: 10, cha: 8 }, race: 'human', bg: 'acolyte', picks: {}, lv: [{ cls: 'rogue', hp: 'max', picks: {} }] },
+    state: { hp: { cur: 10, temp: 0 } }, bag: { money: { gp: 1 }, items: [{ uid: 'd', id: 'dagger', n: 5 }, { uid: 'r', id: 'ring-of-protection', eq: 'ring1', att: true }] },
+  });
+  await page.goto(url);
+  await waitReady(page);
+  const bag = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.bag);
+  await page.click('.b2-it[data-uid="d"]');
+  await page.click('.it-care-f');
+  await page.click('.it-price');
+  await page.click('.bg-sell .go:has-text("Продать все 5")');
+  await page.click('.app-notice .ask-yes');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  const b = await bag();
+  assert.ok(!b.items.some((/** @type {any} */ x) => x.uid === 'd'), 'кинжалов не осталось');
+  assert.equal(b.money.gp, 1 + 5, 'кинжал стоит 2 зм, продаётся за 1');
+  await page.click('.b2-it[data-uid="r"]');
+  await page.click('.it-care-f');
+  await page.click('.it-untune');
+  await page.waitForFunction(() => !/** @type {any} */ (window).APP_SHEET.journal.hero.bag.items.find((/** @type {any} */ x) => x.uid === 'r').att);
+  // кошель: «+10» прибавляет, «−1» убавляет
+  await page.waitForTimeout(400);
+  if (await page.locator('.drawer-layer.is-open').count()) { await page.locator('.drawer-layer.is-open .drawer-close').click(); await page.waitForSelector('.drawer-layer', { state: 'hidden' }); }
+  await page.click('.b2-money');
+  const gp = (/** @type {string} */ t) => page.locator('.drawer [data-coin="gp"] .k-step', { hasText: new RegExp(`^${t}$`) }).click();
+  await gp('\\+10');
+  assert.equal((await bag()).money.gp, 16);
+  await gp('−1');
+  assert.equal((await bag()).money.gp, 15);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

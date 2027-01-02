@@ -208,7 +208,7 @@ export function fitHints(grid) {
  */
 export function itemNames(n) {
   const at = [...n.matchAll(/[,:(]|\s(?:с|со|из|в|во|на|без|для|под|к|от|о|и|или|как|размером|весом|изображающ[а-яё]*)(?=\s)/g)].map((m) => /** @type {number} */ (m.index));
-  return at.reverse().map((i) => n.slice(0, i).trim()).filter((x) => x.length > 3);
+  return at.reverse().map((i) => n.slice(0, i).replace(/[\s,:(]+$/, '')).filter((x) => x.length > 3);
 }
 
 /**

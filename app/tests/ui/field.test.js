@@ -115,3 +115,40 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     await ctx.close();
   });
 }
+
+// Учебная тревога 2027-01-02: «Вылечился» мог ранить, а состояние врага не сниматься, и ни одна проверка этого не замечала
+test('поле боя: «Вылечился» прибавляет хиты врагу, состояние ставится и снимается вторым нажатием', async () => {
+  const ctx = await browser.newContext(PHONES[1].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url);
+  await waitReady(page);
+  await toField(page);
+  await page.click('.fd-add >> nth=0');
+  await page.fill('.drawer .fd-form input >> nth=0', 'Гоблин');
+  await page.fill('.drawer .fd-form input >> nth=1', '20');
+  await page.click('.drawer .go:has-text("Добавить")');
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  const foe = () => page.evaluate(() => { const f = /** @type {any} */ (window).APP_SHEET.journal.hero.state.foes[0]; return { hp: f.hp.cur, cond: f.cond || [] }; });
+  const open = async () => { if (!await page.locator('.drawer-layer.is-open').count()) await page.click('.fd-medal[data-foe="f1"]'); await page.waitForSelector('.drawer .fld-num'); };
+  const cond = () => page.click('.drawer [data-cond="prone"]');
+  await open();
+  await page.fill('.drawer .fld-num', '12');
+  await page.click('.drawer .go:has-text("Ранили")');
+  await closedItself(page);
+  assert.equal((await foe()).hp, 8);
+  await open();
+  await page.fill('.drawer .fld-num', '5');
+  await page.click('.drawer .go:has-text("Вылечился")');
+  await closedItself(page);
+  assert.equal((await foe()).hp, 13);
+  await open();
+  await cond();
+  assert.deepEqual((await foe()).cond, ['prone']);
+  await page.waitForTimeout(400);
+  await open();
+  await cond();
+  assert.deepEqual((await foe()).cond, []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

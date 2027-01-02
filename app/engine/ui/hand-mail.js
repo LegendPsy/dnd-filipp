@@ -50,12 +50,19 @@ export function gotNotice(app, ctx, list, seen, o) {
  */
 export function sentSec(ctx, list, waits, back) {
   const sec = el('section', 'party-sec party-sent');
-  sec.append(partHead('Вы передали'), rowList(list.map((x) => {
+  // полученное — одной строкой: ради хитов соратников «Партию» открывают в бою, и список их вниз не сдвигает (ВП-54)
+  const way = list.filter((x) => !x.got), got = list.filter((x) => x.got);
+  const rows = (got.length > 1 ? way : list).map((x) => {
     const n = manyOf(itemName(ctx, x.it), x.n);
     const b = softBtn('Вернуть', () => back?.(x), 'hand-back');
     const r = x.got ? pickRow(n, `${x.toN}: получено`, null, { cls: 'is-flat' }) : waits(x) ? pickRow(n, 'Возвращается к вам', null, { cls: 'is-flat' }) : workRow(n, x.lost ? `${x.toN}: больше не в партии, верните вещь себе` : `${x.toN}: ещё в пути`, back ? [b] : []);
     awaits(r, x.id);
     return r;
-  })));
+  });
+  if (got.length > 1) {
+    const by = [...new Set(got.map((x) => x.toN))].map((who) => `${who}: ${got.filter((x) => x.toN === who).map((x) => manyOf(itemName(ctx, x.it), x.n)).join(', ')}`);
+    rows.push(pickRow('Получено', by.join('; '), null, { cls: 'is-flat hand-done' }));
+  }
+  sec.append(partHead('Вы передали'), rowList(rows));
   return sec;
 }

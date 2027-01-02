@@ -175,6 +175,7 @@ function upTiles(ctx, list) {
   if (basic.length) {
     const grid = el('div', 'k-acts ac-ups');
     for (const u of basic) grid.append(cell(u, actTile({ id: u.id, n: u.n }, () => open(ctx, u), { cost: u.id === 'dodge' ? 'action' : 'free', spent: u.id === 'dodge' && !costOpen(ctx, 'action'), live: basicLive(ctx, u.id) })));
+    requestAnimationFrame(() => wholeWords(grid));
     out.push(grid);
   }
   return out;

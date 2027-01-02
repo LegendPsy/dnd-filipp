@@ -7,6 +7,7 @@ import { pickRow, facePic } from '../rows.js';
 import { classGlyph } from '../class-signs.js';
 import { goldBtn, softBtn } from '../buttons.js';
 import { gearBtn } from '../gear.js';
+import { soft } from '../tabs/parts.js';
 import { CLASS_N } from '../hero-words.js';
 import { stoneOn } from './stone.js';
 import { tint } from './gem.js';
@@ -38,7 +39,7 @@ export function homeMenu(root, o) {
   /** @type {ReturnType<typeof stoneOn>} */ let stone = null; /** @type {HTMLElement | null} */ let flat = null; // знак вместо камня
 
   const card = (/** @type {number} */ i) => {
-    const h = heroes[i], a = pickRow(h.name, h.line, null, { href: h.href, pic: facePic(h.face, h.name, classGlyph(h.cls)), cls: 'hm-card', go: true });
+    const h = heroes[i], a = pickRow(soft(h.name), h.line, null, { href: h.href, pic: facePic(h.face, h.name, classGlyph(h.cls)), cls: 'hm-card', go: true });
     a.setAttribute('aria-label', 'Открыть героя: ' + [h.name, h.line].filter(Boolean).join(', '));
     a.draggable = false;
     a.addEventListener('click', (e) => { if (a.closest('.is-far')) { e.preventDefault(); return; } stone?.enter(); });

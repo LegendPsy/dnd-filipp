@@ -82,3 +82,18 @@ test('Медленное падение: без кубика, число выч�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// Учебная тревога 2027-01-02: ответ «удался / провален» мог не дойти до счёта, и ни одна проверка этого не замечала
+test('Увёртливость: ответ про спасбросок доходит до счёта, удался — урона нет, провален — половина', async () => {
+  for (const [v, lost] of /** @type {[string, number][]} */ ([['ok', 0], ['fail', 7]])) {
+    const { ctx, page, errors } = await open(hero('rogue', 'swashbuckler', 7));
+    await page.locator('.drawer .hp-pane input').first().fill('15');
+    await page.locator('.drawer [data-modes="half"] .mode-sw-b').click();
+    await page.locator(`.drawer [data-modes="dex"] .mode-sw-b[data-mode="${v}"]`).click();
+    await page.locator('.drawer .hp-pane .go').click();
+    await closedItself(page);
+    assert.equal((await st(page)).hp, 24 - lost, `спасбросок: ${v}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});

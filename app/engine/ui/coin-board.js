@@ -17,7 +17,7 @@ import { COINS } from '../format/dict.js';
 import { el, btn } from './tabs/parts.js';
 import { softBtn } from './kit.js';
 import { stepRow } from './fields.js';
-import { coins, num, plural, pounds, COIN_WORDS } from './words.js';
+import { coins, coinsFor, num, plural, pounds, COIN_WORDS } from './words.js';
 import { stage, can, clamp, mix, inn, both, rnd, press, shove } from './live/kit.js';
 
 export const COIN_KINDS = ['pp', 'gp', 'ep', 'sp', 'cp'];
@@ -31,7 +31,7 @@ export const rate = (a, b) => (V[a] >= V[b] ? { give: 1, get: V[a] / V[b] } : { 
  * @returns {Record<string, number>} */
 export const minus = (now, was) => Object.fromEntries(COIN_KINDS.map((k) => [k, (now?.[k] || 0) - (was?.[k] || 0)]).filter(([, v]) => v));
 /** Кого меняли: «1 золотую», «15 золотых». @param {number} n @param {string} k */
-const whom = (n, k) => coins(n, k).replace(/ая$/, 'ую');
+const whom = (n, k) => coinsFor(coins(n, k));
 /** Сколько монет видно в руке: одну видно одной, сотню горстью. @param {number} n */
 const seen = (n) => (n <= 3 ? n : Math.min(9, Math.round(3 + (n - 3) ** .35)));
 
@@ -44,9 +44,11 @@ const seen = (n) => (n <= 3 ? n : Math.min(9, Math.round(3 + (n - 3) ** .35)));
  *   row?: string,
  *   off?: () => boolean,
  *   after?: () => void,
+ *   told?: () => string,
  *   hint: string,
  *   swap: (now: Record<string, number> | null, was: Record<string, number> | null) => string | undefined | Promise<string | undefined>,
  * }} o swap — вместо обмена was (null — его не было) сделать now (null — отменить); вернуть слова отказа, если нельзя;
+ *   told — что сказать вместо подсказки: отказ или «ждёт связи» (одно место на все слова о монетах, ВП-50);
  *   word — ещё строка под названием; row — класс строки; after — обмен доигран, окно, которое ждало, можно перерисовать
  * @returns {{el: HTMLElement, draw: () => void, forget: () => void, holds: () => boolean}} holds — монеты в руке или в воздухе,
  *   доску не трогать; forget — деньги поменяли не обменом, поправлять ползунком больше нечего
@@ -87,8 +89,14 @@ export function coinBoard(o) {
     for (const [k, x] of all) if (SHORT[k] && cut(x.w)) tight.add(k);
     put();
   }
-  const tell = (/** @type {string} */ t, no = false) => { say.textContent = t; say.classList.toggle('is-no', no); };
-  const calm = () => tell(o.off?.() ? '' : 'Потяните монеты на другой вид, и они обменяются по курсу.');
+  // длинным словам шрифт мельче: место под них одно, иначе монеты уезжают из-под пальца. Сколько влезает, решает ширина окна
+  const tell = (/** @type {string} */ t, no = false) => {
+    say.textContent = t;
+    say.classList.toggle('is-no', no);
+    say.classList.toggle('is-long', t.length > 76);
+    if (say.scrollHeight > say.clientHeight + 1) say.classList.add('is-long');
+  };
+  const calm = () => (o.told?.() ? tell(o.told(), true) : tell(o.off?.() ? '' : 'Потяните монеты на другой вид, и они обменяются по курсу.'));
 
   function draw() {
     rows.replaceChildren(...COIN_KINDS.map((k) => {

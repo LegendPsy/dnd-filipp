@@ -67,6 +67,7 @@ html:root body .pk-row.b2-comp { margin-bottom: 8px; }
 /* высота одна при любых словах: вырастет строка, и монеты съедут из-под пальца */
 .cb-say { height: 42px; margin: 0 0 4px; font: 400 15px/1.38 var(--f-text); color: var(--c-ink); }
 .cb-say.is-no { color: var(--c-accent); }
+.cb-say.is-long { font-size: 12px; line-height: 14px; }
 .cb .step-r { margin: 0; gap: 6px; }
 .cb .cb-coin {
   appearance: none; display: grid; grid-template-columns: 28px minmax(0, 80px); align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; margin: 0; padding: 3px 4px;

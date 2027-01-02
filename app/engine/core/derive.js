@@ -1655,6 +1655,7 @@ export function derive(hero, rulesIn, opt = {}) {
       far: farOf(s.id, ctxOf(s, rec)),
       dmg: dmg.map((/** @type {any} */ d) => d.d).join(' + ') || undefined,
       t: dmg.length === 1 ? dmg[0].t : dmg.map((/** @type {any} */ d) => d.t),
+      parts: dmg.length > 1 ? dmg : undefined, // урон двух видов: каждая часть со своим видом
       rep: rep ?? undefined,
       crit: rec.atk ? critOf({ spell: true, spellId: s.id, cls: s.cls, lvl: rec.lvl, school: rec.school, atk: new Set(range ? ['spell', range] : ['spell']), weapon: new Set() }, rec.critAt) : undefined,
     };
