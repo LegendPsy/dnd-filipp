@@ -44,6 +44,7 @@ import { mountTabOrder } from './tab-order.js';
 import { turnOver } from './turn-over.js';
 import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
+import { mountScene } from './scene.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive, soaked } from './live/live.js';
 import { makeUnfinished } from '../store/unfinished.js';
@@ -526,6 +527,9 @@ export function mountSheet(root, opts) {
     return t ? { n: t.n, icon: t.icon } : null;
   } });
 
+  // рисунок скина там, где на листе пусто (scene.js)
+  const scene = mountScene(app);
+
   // подписи вкладок одним размером: самая длинная («Призванные», «Экипировка») целиком внутри своей плитки
   const refit = fitLabels(bar, '.tab-n', '--tab-fit', (n) => {
     const t = /** @type {HTMLElement} */ (n.parentElement);
@@ -970,6 +974,7 @@ export function mountSheet(root, opts) {
       if (t.mount) t.mount(pane, ctx);
       else drawSoon(pane, t.n);
     }
+    scene.paint();
     if (turn || (fx?.look && !turnOwed)) {
       // сначала закрываются все окна: переворачивается чистый лист
       drawer.hide();

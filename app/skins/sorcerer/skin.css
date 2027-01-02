@@ -242,7 +242,9 @@
   --ab-light: none;
   --m-ab-on: none;
   --m-field: rgba(6, 7, 14, .6);
-  --panel-art: url('../../skins/sorcerer/img/storm.webp') 50% 100% / auto min(420px, 48vh, max(0px, (900px - 100vw) * 9)) no-repeat;
+  --panel-art: none;
+  --scene: url('../../skins/sorcerer/img/storm.webp');
+  --scene-fit: whole;
   --num-b-bg: linear-gradient(180deg, rgb(54, 60, 92), rgb(36, 40, 64) 48%, rgb(26, 29, 48));
   --half-hi: rgb(84, 74, 150);
   --half-lo: rgb(50, 44, 96);
