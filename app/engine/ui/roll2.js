@@ -158,6 +158,8 @@ export function mountRoll2(app, opts = {}) {
   layer.setAttribute('aria-label', 'Бросок');
   const veil = el('div', 'r2-veil');
   const pool = el('div', 'r2-pool');
+  // полоса скина над столом стоит вне `ui`: лист вздрагивает от кубика, она нет
+  const top = el('i', 'r2-top');
   const ui = el('div', 'r2-ui');
   const stage = el('div', 'r2-stage');
   const head = el('header', 'r2-head');
@@ -196,7 +198,7 @@ export function mountRoll2(app, opts = {}) {
   // вопрос «Применение не закончено» — поверх всего окна, и кубиков тоже
   const quit = el('div', 'r2-quit');
   quit.hidden = true;
-  layer.append(veil, pool, ui, cv, quit);
+  layer.append(veil, pool, top, ui, cv, quit);
   // пока бросок на стекле, его число в листе под ним спрятано; окно закрыли — оно на месте
   const hideSt = document.createElement('style');
   /** @param {any[]} rolls */

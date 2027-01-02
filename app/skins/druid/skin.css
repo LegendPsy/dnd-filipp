@@ -543,7 +543,8 @@
   --p-box: url('../../skins/druid/img/box.webp') 20 / 6.7px / 1px; --p-box-act: url('../../skins/druid/img/box-act.webp') 20 / 6.7px / 1px;
   --p-box-bon: url('../../skins/druid/img/box-bon.webp') 20 / 6.7px / 1px;
   --p-box-rea: url('../../skins/druid/img/box-rea.webp') 20 / 6.7px / 1px;
-  --art-roll: url('../../skins/druid/img/root.webp');
+  --art-roll: url('../../skins/druid/img/henge.webp');
+  --roll-top: block;
   --p-total: url('../../skins/druid/img/peb-on.webp') 0 fill / 0 / 16px 42px 3px;
   --tab-war: radial-gradient(60% 52% at 50% 50%, rgba(190, 44, 40, .5), transparent);
   --tab-war-line: transparent;

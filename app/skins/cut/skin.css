@@ -152,7 +152,7 @@
   --sign-act: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --sign-bon: polygon(50% 4%, 100% 96%, 0 96%); --sign-rea: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); --sign-coin: 38%;
   --slot-form: 2.5px; /* скругление ячейки */
   /* окно броска: рисунок над столом, табличка под числом и краска числа */
-  --art-roll: none;
+  --art-roll: none; --roll-top: none;
   --p-total: none;
   /* сколько точек от края занимает кромка рамы (бока, верх и низ): содержимое детали отступает сама не меньше этого */
   --safe-x-main: 0px; --safe-y-main: 0px; --safe-x-gold: 0px; --safe-y-gold: 0px; --safe-x-soft: 0px; --safe-y-soft: 0px; --safe-x-soft-on: 0px; --safe-y-soft-on: 0px;
