@@ -48,6 +48,14 @@ async function swipe(page, from, to) {
 }
 /** @param {string} sel @returns {(p: Page) => Promise<void>} */
 const tap = (sel) => async (p) => { await p.locator(sel).first().tap({ timeout: 9000 }); await p.waitForTimeout(700); };
+/** Отметить состояние и дождаться конца его сцены. @param {string} n @returns {(p: Page) => Promise<void>} */
+const cond = (n) => async (p) => {
+  await p.locator('.foot-cond').tap();
+  await p.locator('.cond-tile').filter({ hasText: n }).first().tap();
+  await p.locator('.drawer .go:not(.go-soft)').last().tap();
+  await p.locator('.foot-cond .foot-on').waitFor();
+  await p.waitForTimeout(4200);
+};
 /** @param {string} word @returns {(p: Page) => Promise<void>} */
 const tapWord = (word) => async (p) => { await p.locator('.is-open button').filter({ hasText: word }).first().tap({ timeout: 9000 }); await p.waitForTimeout(700); };
 const left = (/** @type {Page} */ p) => swipe(p, 60, (p.viewportSize()?.width || 390) - 40);
@@ -64,6 +72,8 @@ const SCREENS = [
   ['броски с преимуществом', '', 'fight', [left, tap('.side-layer .mode-sw-b >> nth=1')]],
   ['умения и магия', '', 'fight', [right]],
   ['«Состояния»', '', 'char', [tap('.foot-cond')]],
+  ['бросок с помехой', '', 'fight', [cond('Отравленный'), async (p) => p.locator('.ft-card').filter({ hasText: 'Огненный снаряд' }).first().tap(), async (p) => p.waitForTimeout(900)]],
+  ['«Броски» существа', 'familiar', 'summon', [tap('.foot-roll')]],
   ['«Запасы»', '', 'char', [tap('.foot-stocks')]],
   ['«Де/бафф»', '', 'char', [tap('.foot-onme')]],
   ['«Отдых»', '', 'char', [tap('.rest-moon')]],
@@ -117,5 +127,45 @@ test('слово не вошло: короче, но полное остаётс
   const care = small.find((w) => w.full === 'Уход за животными');
   assert.equal(care?.t, 'Уход за жив.');
   assert.ok(!small.some((w) => /…/.test(w.t)));
+  await ctx.close();
+});
+
+test('«Состояния»: любое включённое состояние и счёт «+4» внутри рамы', async () => {
+  for (const width of [320, 360, 390]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 740 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    await page.goto(`${server.appUrl}stand/sheet/?tab=char&skin=carnival`);
+    await waitReady(page);
+    const bad = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const { statesBtn } = await import(/** @type {any} */ (new URL('../../engine/ui/foot.js', location.href).href));
+      const { CONDITIONS } = await import(/** @type {any} */ (new URL('../../engine/format/dict.js', location.href).href));
+      /** @type {string[]} */ const out = [];
+      for (const n of [...Object.values(CONDITIONS).filter((x) => x !== 'Истощение'), 'Истощение 3']) for (const more of [0, 4]) {
+        const b = statesBtn([n, ...Array(more).fill('x')], () => {});
+        /** @type {Element} */ (document.querySelector('.foot-cond')).replaceWith(b);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const box = b.querySelector('.foot-t'), fy = parseFloat(getComputedStyle(b).getPropertyValue('--fy'));
+        const r = b.getBoundingClientRect(), t = box.getBoundingClientRect();
+        if (box.scrollWidth > box.clientWidth + .5 || t.top - r.top < fy - 1 || r.bottom - t.bottom < fy - 1) out.push(`${n} +${more}: ${b.innerText.replace(/\s+/g, ' ')}`);
+        if (more && !/\+4/.test(b.textContent)) out.push(`${n}: пропал счёт`);
+      }
+      return out;
+    });
+    assert.deepEqual(bad, [], `ширина ${width}`);
+    await ctx.close();
+  }
+});
+
+test('перевёрнутая вкладка показывает рисунок открытой стороны', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  await page.goto(`${server.appUrl}stand/sheet/?tab=char&skin=carnival`);
+  await waitReady(page);
+  const pics = () => page.evaluate(() => ['.tab-ic', '.tab-rev'].map((s) => getComputedStyle(/** @type {Element} */ (document.querySelector(`.tab[data-tab="char"] ${s}`))).backgroundImage.match(/tab-\w+/)?.[0]));
+  assert.deepEqual(await pics(), ['tab-char', 'tab-talk']);
+  await page.locator('.tab[data-tab="char"]').tap();
+  await page.waitForTimeout(900);
+  assert.deepEqual(await pics(), ['tab-talk', 'tab-char']);
   await ctx.close();
 });

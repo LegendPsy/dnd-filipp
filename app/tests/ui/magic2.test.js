@@ -298,7 +298,7 @@ test('запас без кнопок не висит пустым: у групп
   await ctx.close();
 });
 
-test('заголовок с запасом или ячейками нажимается: то же окно, что на «Персонаже», и правило ячеек; вид обычного заголовка', async () => {
+test('заголовок с запасом или ячейками нажимается: то же окно, что на «Персонаже» и «Бое», из него правило ячеек; вид обычного заголовка', async () => {
   const { ctx, page, errors } = await sheet(browser, PHONES[0]);
   await openRight(page);
   // «Чародейство» открывает своя плитка в группе: заголовок над ней не второй вход
@@ -317,6 +317,10 @@ test('заголовок с запасом или ячейками нажима�
   await waitReady(page);
   await openRight(page);
   await page.locator('.m2-group[data-group="c1"] button.m2-gh.is-quiet .m2-well').click();
+  // то же окно, что у полосы ячеек на «Бое»: поправить счёт; правило читают из него (подробно windows-same.test.js)
+  await page.locator('.drawer-layer.is-open .drawer-title', { hasText: /^Ячейки заклинаний$/ }).first().waitFor();
+  await page.locator('.drawer.is-in .mk-desc', { hasText: 'Ячейки' }).click();
+  await page.locator('text=Читать целиком >> visible=true').click();
   await page.locator('.drawer-layer.is-open .drawer', { hasText: 'тратит ячейку не ниже своего круга' }).first().waitFor();
   assert.deepEqual(errors, []);
   await ctx.close();

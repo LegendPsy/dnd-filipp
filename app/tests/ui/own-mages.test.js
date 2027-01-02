@@ -50,7 +50,8 @@ test('Знамение: полоса вместо плиток, число ст�
   assert.equal(await s.text('.drawer-title'), 'Знамение');
   await s.narrow();
   // не выбрали число: кнопка говорит, что сделать, и ничего не тратит
-  await s.tap(GO);
+  assert.equal(await s.text(GO), 'Выберите число');
+  assert.ok(await s.vis(GO).isDisabled(), 'и нажать её ещё нельзя: тусклая');
   assert.deepEqual((await s.state()).dice.portent, [17, 4]);
   await s.tap('.drawer .so-it:has-text("низкое")');
   assert.equal(await s.text(GO), 'Поставить 4 на мой бросок');

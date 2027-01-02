@@ -49,7 +49,8 @@ html:root body :is(.rs .part-h, .rp-cap) > .i-b { flex: none; display: inline-fl
 .rp-say { font-size: 13px; color: var(--c-ink-soft); }
 /* строка выбора на день: подпись, под ней слева плитка выбранного, справа что сделать; колонки те же, что у плиток отдыха */
 .rest-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 4px var(--nw-gap); margin-top: 10px; }
-.rest-pick > .nw-b { width: 100%; }
+.rest-pick > .nw-b { width: 100%; align-self: stretch; } /* вровень с плиткой рядом */
+.rest-pick.is-told > .rp-tags { grid-column: 1 / -1; }
 /* заклинания на день у двух классов: плитка на класс */
 .rp-many { display: grid; gap: 5px; }
 .rp-cap { grid-column: 1 / -1; margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }

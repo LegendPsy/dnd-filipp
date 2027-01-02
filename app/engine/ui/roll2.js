@@ -505,7 +505,7 @@ export function mountRoll2(app, opts = {}) {
   };
 
   /**
-   * Кнопка низа окна: дело — главная, остальное (выйти, отменить) — тихая.
+   * Кнопка низа окна: дело и «Готово» — главная, как в любом окне; остальное (отменить) — тихая.
    * @param {boolean} main @param {string} cls @param {string | [string, string]} text @param {() => void} go
    */
   const button = (main, cls, text, go) => (main ? deedBtn : softBtn)(text, (ev) => { ev.stopPropagation(); go(); }, cls);
@@ -541,7 +541,7 @@ export function mountRoll2(app, opts = {}) {
       b.setAttribute('aria-label', 'Назад: вернуться до броска, выпавшие кубики останутся теми же');
       foot.append(b);
     }
-    if (!answers?.length) foot.append(button(false, 'r2-btn r2-done', 'Готово', leave));
+    if (!answers?.length) foot.append(button(true, 'r2-btn r2-done', 'Готово', leave));
     for (const a of answers || []) {
       foot.append(button(!!a.main, 'r2-btn r2-ans', a.n, () => {
         const t0 = turn;
@@ -691,7 +691,7 @@ export function mountRoll2(app, opts = {}) {
         u.disabled = wait;
         foot.append(u);
       }
-      const b = button(false, 'r2-btn r2-done', 'Готово', () => { if (landed || foot.dataset.st !== 'wait') useEnd('done'); });
+      const b = button(true, 'r2-btn r2-done', 'Готово', () => { if (landed || foot.dataset.st !== 'wait') useEnd('done'); });
       b.disabled = wait;
       foot.append(b);
     }
