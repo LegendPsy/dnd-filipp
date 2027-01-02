@@ -264,6 +264,7 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on svg[data-ic='by-dm'] { --art-ic: var(--art-ic-dm); }
 .skin-on svg[data-ic='rolls'] { --art-ic: var(--art-ic-die); }
 .skin-on svg[data-ic='about'] { --art-ic: var(--art-ic-page); }
+.skin-on svg[data-ic='rules'] { --art-ic: var(--art-ic-rules); }
 .skin-on svg[data-ic='act-search'] { --art-ic: var(--art-ic-search); }
 .skin-on .lr-door-ic > svg[data-ic='tab-fight'] { --art-ic: var(--art-tab-fight); }
 .skin-on .lr-door-ic > svg[data-ic='tab-magic'] { --art-ic: var(--art-tab-magic); }
@@ -281,8 +282,8 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on svg[data-cls='warlock'] { --art-ic: var(--art-cls-warlock); }
 .skin-on svg[data-cls='wizard'] { --art-ic: var(--art-cls-wizard); }
 .skin-on svg[data-cls='artificer'] { --art-ic: var(--art-cls-artificer); }
-.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search'], [data-ic='rest-long']), .skin-on .lr-door-ic > svg[data-ic] { background: var(--art-ic) center / contain no-repeat; }
-.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search'], [data-ic='rest-long']) > *, .skin-on .lr-door-ic > svg[data-ic] > * { opacity: var(--vec-ic); }
+.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='rules'], [data-ic='act-search'], [data-ic='rest-long']), .skin-on .lr-door-ic > svg[data-ic] { background: var(--art-ic) center / contain no-repeat; }
+.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='rules'], [data-ic='act-search'], [data-ic='rest-long']) > *, .skin-on .lr-door-ic > svg[data-ic] > * { opacity: var(--vec-ic); }
 .skin-on .ft-fan svg { width: var(--cls-fan); height: var(--cls-fan); }
 .skin-on .tabbar .tab:not(.is-on) .tab-ic { filter: var(--tab-rest); }
 

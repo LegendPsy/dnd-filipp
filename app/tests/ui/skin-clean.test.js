@@ -97,6 +97,22 @@ test('скин класса: только имена «Огранки» и св�
   }
 });
 
+/** Чего цельный скин может не рисовать. У всех: кольцо щита и приглушение знаков нужны только видам без рисунков. */
+const MAY_SKIP = new Set(['--shield-ring', '--icon-filter', '--live-cut', '--art-res']); // --live-cut: плитка прямая; --art-res: запасы у всех одни
+
+test('цельный скин рисует всё, что умеет система: ни одного пустого имени', () => {
+  // Алексей 2027-01-02 про «Правила стола»: новый знак появился, а в «Карнавале» его не отрисовали. Теперь новое имя с none в
+  // «Огранке» сразу требует рисунка в каждом цельном скине. Цельный тот, кто прячет знаки кода (--vec-ic: 0).
+  /** @param {string} t @returns {Map<string, string>} */
+  const vals = (t) => new Map([...t.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;]*);/g)].map((m) => [m[1], m[2].trim()]));
+  const need = [...vals(read(BASE))].filter(([n, v]) => v === 'none' && !MAY_SKIP.has(n)).map(([n]) => n);
+  const whole = CLASS_SKINS.map((s) => ({ s, v: vals(read(`skins/${s}/skin.css`)) })).filter(({ v }) => v.get('--vec-ic') === '0');
+  assert.ok(whole.length >= 2 && need.includes('--art-ic-rules'));
+  /** @type {string[]} */ const bad = [];
+  for (const { s, v } of whole) for (const n of need) if (!v.has(n) || (/^--art-/.test(n) && v.get(n) === 'none')) bad.push(`${s}: ${n}`);
+  assert.deepEqual(bad, [], 'дорисуй: рецепт в skins/README.md, «Новая деталь»');
+});
+
 test('скин класса не трогает запасы: они у всех одни', () => {
   for (const s of CLASS_SKINS) {
     if (s === 'carnival') continue; // у него запасы нарисованы свои, одобрено отдельно
