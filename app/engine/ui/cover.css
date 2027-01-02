@@ -402,9 +402,10 @@ html:root .skin-on :is(.mk-dis, .num-t.is-under > .num-v, .tag.is-under b)::befo
 .skin-on .lv-gem { border-image: var(--p-gem); }
 .skin-on .lv-gem.is-spent { border-image: var(--p-gem-off); }
 /* подсказка «какая рамка что тратит»: те же рамы, что у плиток */
-.skin-on .ft-legend-i { border-image: var(--p-card-act); }
-.skin-on .ft-legend-i[data-cost='reaction'] { border-image: var(--p-card-rea); }
-.skin-on .ft-legend-i[data-cost='free'] { border-image: var(--p-card); }
+/* ярлычок цены в 22 точки: рама плитки на нём сжималась в кашу, у него рама ярлыка, а цену говорит цвет слова */
+.skin-on .ft-legend-i { border-image: var(--p-tag); color: var(--ca); }
+.skin-on .ft-legend-i[data-cost='reaction'] { border-image: var(--p-tag); color: var(--cr); }
+.skin-on .ft-legend-i[data-cost='free'] { border-image: var(--p-tag); color: var(--c-ink-soft); }
 /* коробки со строками внутри: общие запасы партии, истощение */
 .skin-on :is(.party-stock, .cond-exh) { border-style: solid; border-image: var(--p-card); }
 .skin-on .party-stock { border-width: 0; }
