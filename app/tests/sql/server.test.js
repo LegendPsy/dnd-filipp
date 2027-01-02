@@ -2,7 +2,7 @@
 // права, портреты отдельно, номер действия с общим, звонки «есть новое». Прежние схемы лежат рядом: before/1 — до портретов
 // отдельно, before/2 — до звонков, before/3 — до мест в партии и маленьких портретов,
 // before/4 — до пределов, before/5 — до нового кода партии и возврата героев,
-// before/6 — до аккаунтов (с неё переходит живой сервер). Аккаунты: account.test.js. Сами пределы: limits.test.js.
+// before/6 — до аккаунтов, before/7 — до вещей целиком и вещей другу (с неё переходит живой сервер). Аккаунты: account.test.js. Сами пределы: limits.test.js.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { makeCloud } from '../../engine/store/cloud.js';
 import { makeParty } from '../../engine/store/party.js';
 
 const schema = (/** @type {number} */ n) => [...(n > 4 ? ['app-limits.sql'] : []), ...(n > 6 ? ['app-account.sql'] : []), 'app-heroes.sql', 'app-party.sql'].map((f) => readFileSync(new URL(`./before/${n}/${f}`, import.meta.url), 'utf8')).join('\n');
-const old = schema(1), now2 = schema(2), now3 = schema(3), now4 = schema(4), now5 = schema(5), now6 = schema(6);
+const old = schema(1), now2 = schema(2), now3 = schema(3), now4 = schema(4), now5 = schema(5), now6 = schema(6), now7 = schema(7);
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32), D = 'd'.repeat(32);
 const pic = (/** @type {string} */ c, n = 200_000) => 'data:image/webp;base64,' + c.repeat(n);
 const mark = (/** @type {string} */ p) => createHash('sha256').update(p).digest('hex');
@@ -90,7 +90,7 @@ test('живая база (портреты уже отдельно): герои
   assert.deepEqual(await b.rows('select 1 from realtime.messages'), [], 'перевод никому не звонит');
 });
 
-for (const [was4, from] of [['со звонками', now3], ['до пределов', now4], ['до нового кода партии', now5], ['сейчас, до аккаунтов', now6]]) test(`живая база ${was4}: всё то же до знака, у каждого своё место, и второй запуск его не меняет`, { skip: noPg }, async () => {
+for (const [was4, from] of [['со звонками', now3], ['до пределов', now4], ['до нового кода партии', now5], ['до аккаунтов', now6], ['сейчас, до вещей другу', now7]]) test(`живая база ${was4}: всё то же до знака, у каждого своё место, и второй запуск его не меняет`, { skip: noPg }, async () => {
   const { b, code } = await lived(from);
   await b.rpc('app_party_join', { p_hero: B, p_code: code, p_card: { n: 'Арадия' } });
   const was = await all(b, true), chs = await b.rows('select ch from app_parties');
@@ -115,7 +115,7 @@ test('сбой посреди файла: на сервере всё как бы
 });
 
 test('права: anon зовёт только пятнадцать функций, вошедший ещё две, таблиц не видит; ночная копия видит все', { skip: noPg }, async () => {
-  for (const b of [await fresh(), (await lived()).b, (await lived(now2)).b, (await lived(now3)).b, (await lived(now4)).b, (await lived(now5)).b, (await lived(now6)).b]) {
+  for (const b of [await fresh(), (await lived()).b, (await lived(now2)).b, (await lived(now3)).b, (await lived(now4)).b, (await lived(now5)).b, (await lived(now6)).b, (await lived(now7)).b]) {
     await b.run(serverSql());
     const f = await b.rows(`select p.oid::regprocedure::text as f from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') order by 1`);
     assert.deepEqual(f.map((x) => x.f), ['app_door_put(text,text,text)', 'app_door_take(text)', 'app_hero_back(text)', 'app_hero_delete(text)', 'app_hero_load(text,bigint,text)', 'app_hero_save(text,jsonb,bigint,text)', 'app_party_change(text,jsonb,text)',
@@ -738,4 +738,12 @@ test('вещь другу: себе, чужому, без номера, слиш
   assert.deepEqual([no, n], ['way', 41]);
   assert.equal((await ch(A, { fetch: op(100) }, 99)).no, undefined);
   assert.equal((await give(A, B, 200)).no, undefined, 'вернул одну — место есть');
+});
+
+test('спор двух устройств: сервер отдаёт запись, которую сменил, без портрета; без спора лишнего не шлёт', { skip: noPg }, async () => {
+  const { b } = await lived(now7), save = (/** @type {any} */ h, /** @type {number} */ base) => b.rpc('app_hero_save', { p_id: B, p_data: h, p_base: base });
+  await b.run(serverSql());
+  assert.equal('was' in (await save(hero('Арадия', { portrait: pic('B') }), 1)).data, false);
+  const r = (await save(hero('Арадия'), 1)).data;
+  assert.deepEqual([r.conflict, r.was.who.name, r.was.who.portrait ?? null], [true, 'Арадия', null]);
 });
