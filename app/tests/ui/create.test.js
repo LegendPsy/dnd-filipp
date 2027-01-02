@@ -134,7 +134,7 @@ test('создание: покупка очками, бросок один ра�
   assert.deepEqual(await page.locator('.mk-list .part-h-n').allTextContents(), ['Миры', 'Приключения']);
   await next(page);
 
-  // второй — с какого уровня: стоит 1, менять незачем (выше первого: raise.test.js)
+  // второй — с какого уровня: стоит 1, менять незачем (выше первого: now.test.js)
   assert.equal(await kindOf(page), 'level');
   assert.equal(await page.locator('.mk-lv.is-on').innerText(), '1');
   await next(page);

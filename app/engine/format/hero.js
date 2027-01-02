@@ -644,8 +644,11 @@ function walkRaw(hero, rules, r) {
   const gifted = new Set((Array.isArray(b.gain) ? b.gain : []).filter((/** @type {any} */ g) => g?.kind === 'feat').map((/** @type {any} */ g) => g.id));
   /** @param {Record<string, number>} need */
   const enough = (need) => Object.entries(need).every(([a, v]) => scores[a] + (gift[a] || 0) >= v);
-  /** Требование черты или мультикласса. @param {any} p */
-  const meets = (p) => {
+  /**
+   * Требование черты или мультикласса. self — сама черта: заклинания, которые даёт она же, её требования не выполняют
+   * («Ваятель рун» у воина сам себе разрешал себя). @param {any} p @param {string} [self]
+   */
+  const meets = (p, self) => {
     if (!p) return true;
     if (p.score && !enough(p.score)) return false;
     if (p.any && !p.any.some(enough)) return false;
@@ -656,10 +659,10 @@ function walkRaw(hero, rules, r) {
     if (p.cls && !p.cls.some((/** @type {string} */ c) => levels[c] > 0)) return false;
     if (p.lvl && Math.max(1, charLvl) < p.lvl) return false;
     if (p.has && !p.has.some((/** @type {string} */ id) => feats.includes(id) || gifted.has(id) || owned.some((o) => o.id === id))) return false;
-    if (p.cast && !(p.cast === 'class' ? classCasts() : canCast())) return false;
+    if (p.cast && !(p.cast === 'class' ? classCasts() : canCast(self))) return false;
     if (p.prof && !hasProf(p.prof)) return false;
     if (p.spell && !p.spell.some((/** @type {string} */ id) => knowsSpell(id))) return false;
-    if (p.or && !p.or.some((/** @type {any} */ x) => meets(x))) return false;
+    if (p.or && !p.or.some((/** @type {any} */ x) => meets(x, self))) return false;
     if (p.not && meets(p.not)) return false;
     return true;
   };
@@ -674,10 +677,10 @@ function walkRaw(hero, rules, r) {
   const checkPre = (path, f) => {
     if (f.solo && feats.some((id) => id !== f.id && rules.feats.get(id)?.solo === f.solo)) r.add(path, `черта «${f.id}»: похожая у героя уже есть, вторую взять нельзя`);
     if (preLater) preLater.push([path, f]);
-    else if (!meets(f.pre)) {
+    else if (!meets(f.pre, f.id)) {
       const words = `черта «${f.id}»: не выполнено требование`;
       // черту взяли по версии другого года, где требование другое: взятая остаётся, а новой её не предложат (r.soft)
-      if (rules.table?.pres(f.id).some((/** @type {any} */ p) => meets(p))) r.soft?.(path, words);
+      if (rules.table?.pres(f.id).some((/** @type {any} */ p) => meets(p, f.id))) r.soft?.(path, words);
       else r.add(path, words);
     }
   };
@@ -697,7 +700,8 @@ function walkRaw(hero, rules, r) {
       const cast = castOf(rules, id, subs[id]);
       return cast && k >= (cast.from || 1);
     });
-  const canCast = () => classCasts() || owned.some((o) => o.f.spells?.length);
+  /** @param {string} [self] */
+  const canCast = (self) => classCasts() || owned.some((o) => o.id !== self && o.f.spells?.length);
   /** @param {string} p 'armor.medium' */
   const hasProf = (p) => {
     if (gave(p)) return true;
@@ -1045,7 +1049,7 @@ function walkRaw(hero, rules, r) {
         continue;
       }
       // требование черты, взятой при создании: выполнено и до слова мастера — оно его уже не отменит
-      if (preLater) preLater = preLater.filter(([, f]) => !meets(f.pre));
+      if (preLater) preLater = preLater.filter(([, f]) => !meets(f.pre, f.id));
       const key = gmKey(g);
       if (g.k === 'ab') scores[g.id] = Math.max(1, Math.min(30, scores[g.id] + g.v - (said.get(key)?.v ?? 0)));
       said.set(key, g);
@@ -1334,7 +1338,7 @@ function walkRaw(hero, rules, r) {
 
   // мастер забрал то, на чём держалась черта: «требование черты больше не выполнено — пользоваться ею нельзя, пока не
   // выполнено снова» (PHB, гл. 6, «Черты»). Герой остаётся верным, об этом говорит окно «Мастер разрешил»
-  const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre)).map((o) => o.f) : [];
+  const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre, o.id)).map((o) => o.f) : [];
 
   // варианты, на которые у героя больше нет права (сменил дар договора — «Жаждущий клинок» не по нему): окно уровня просит
   // тут же выбрать другое. Запись от этого не портится: правило проверяют, когда вариант берут

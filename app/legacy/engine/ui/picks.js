@@ -14,9 +14,9 @@ export const FIND_FROM = 14;
 const TILE_WORDS = 34;
 const plain = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
 const wordsOf = (s) => s.split(/[^а-яa-z0-9]+/).filter(Boolean);
-function slips(a, b) {
-    const max = a.length < 4 ? 0 : a.length < 6 ? 1 : 2;
-    if (!max || a[0] !== b[0])
+function slips(a, b, near) {
+    const max = a.length < 3 || (a.length === 3 && !near) ? 0 : a.length < 6 ? 1 : 2;
+    if (!max || a[0].replace('э', 'е') !== b[0].replace('э', 'е'))
         return Infinity;
     let row = Array.from({ length: b.length + 1 }, (_, j) => j);
     for (let i = 1; i <= a.length; i++) {
@@ -47,13 +47,16 @@ export function findPicks(picks, v) {
     });
     if (out.size || !words.length)
         return out;
+    const bits = wordsOf(plain(v)), near = bits.length > 1;
+    if (!bits.length)
+        return out;
     let best = Infinity;
     picks.forEach((x, i) => {
         let sum = 0, say = '';
-        for (const w of words) {
-            let d = n0(plain(x.n), w);
+        for (const w of bits) {
+            let d = n0(plain(x.n), w, near);
             for (const y of x.more || []) {
-                const e = n0(plain(y.w), w);
+                const e = n0(plain(y.w), w, near);
                 if (e < d) {
                     d = e;
                     say = y.say || '';
@@ -71,7 +74,7 @@ export function findPicks(picks, v) {
     });
     return out;
 }
-const n0 = (s, w) => (s.includes(w) ? 0 : Math.min(Infinity, ...wordsOf(s).map((z) => slips(w, z))));
+const n0 = (s, w, near) => (s.includes(w) ? 0 : Math.min(Infinity, ...wordsOf(s).map((z) => slips(w, z, near))));
 export const OUT_GROUP = { key: 'out', title: 'Не из этого мира', fold: true };
 export const OUT_SAY = 'В вашем мире этого обычно нет: берите, если мастер разрешил.';
 export function tray(id, tiles = []) {
