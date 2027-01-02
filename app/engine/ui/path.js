@@ -12,7 +12,7 @@
 // Экран ничего не считает: что дала ступень, берётся из листа и записи героя. Опыт не ведём: уровень даёт мастер.
 // Вид — level.css, проверка tests/ui/path.test.js.
 
-import { ABILITY_NAMES } from '../format/dict.js';
+import { ABILITY_NAMES, optOn } from '../format/dict.js';
 import { textsOf } from './texts.js';
 import { el, btn } from './tabs/parts.js';
 import { settle, tray } from './picks.js';
@@ -201,7 +201,21 @@ function stairSheet(ctx, x) {
         box.append(b);
       }
       box.append(partHead('Хиты'), el('p', 'lv-note', `${hpText(ctx, x)}.`));
-      if (x.lvl === ctx.sheet.lvl && x.lvl > 1) box.append(el('p', 'lv-note', 'Ошиблись с выбором? Отмените этот уровень и возьмите снова: прежние выборы уже будут стоять, поправите нужный.'));
+      if (x.lvl === ctx.sheet.lvl && x.lvl > 1) {
+        // «взяла не тем классом» чинится там, где это видно, одним нажатием
+        const b = softBtn('Отдать другому классу', () => sureAsk(b, {
+          title: `Отдать ${x.lvl} уровень другому классу?`, text: 'Вы сразу выберете класс, его умения и заклинания. Прежние выборы этого уровня сохранятся: вернёте класс, и они на месте.', yes: 'Выбрать класс',
+          run: () => {
+            if (!optOn(ctx.hero.house, 'multi') && ctx.play({ t: 'house.set', opt: 'multi', on: true }).no) return;
+            if (ctx.play({ t: 'level.down' }).no) return;
+            ctx.levelUndone?.();
+            ctx.redraw();
+            ctx.level(null, 0, '');
+          },
+        }), 'pt-swap');
+        b.dataset.recls = String(x.lvl);
+        box.append(b, el('p', 'lv-note', 'Ошиблись с выбором? Отмените этот уровень и возьмите снова: прежние выборы уже будут стоять, поправите нужный.'));
+      }
     },
   });
 }

@@ -128,8 +128,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Спросить класс: классов больше одного или игрок сам захотел другой. */
   let askCls = false;
   /**
-   * Класс, который хотели взять, а его пока нельзя. Пока не решено, шаг «Чей уровень?» не сделан: раньше выбранным молча
-   * оставался свой класс, «Дальше» вело в него, и игрок был уверен, что взял барда (2027-01-02).
+   * Класс начатого уровня, который больше не взять: второй класс за столом выключили. Пока не решено, шаг «Чей уровень?»
+   * не сделан: свой класс молча не подставляется (2027-01-02: игрок был уверен, что взял барда, а записался следопыт).
    */
   let wish = '';
   /** Что сейчас читают под гнёздами: id варианта на этом шаге. @type {string | null} */
@@ -446,8 +446,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
 
   // ——— класс ———
   /**
-   * Чей это уровень: те же плитки классов, что при создании героя. Сначала свои, потом те, что можно начать; кого пока
-   * нельзя — видно, тускло, и сказано, чего не хватает. @param {HTMLElement} box
+   * Чей это уровень: те же плитки классов, что при создании героя. Сначала свои, потом остальные. НАЖАЛ — ВЫБРАЛ, любой:
+   * не хватает характеристик — это сказано на плитке и внизу, но решает мастер за столом, а не лист. Отдельного «разрешить»
+   * нет (Алексей 2027-01-02: «ужасно непонятно… даже я не могу въехать»). @param {HTMLElement} box
    */
   function classPage(box) {
     const opts = L.classes(hero());
@@ -455,19 +456,15 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const list = opts.filter((o) => own(o) || opts.off !== 'rule');
     const picks = list.map((o) => {
       const mine = own(o);
-      const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || (o.gm === 'gave' ? 'мастер разрешил' : classHints[/** @type {keyof typeof classHints} */ (o.id)] || '');
+      const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || (classHints[/** @type {keyof typeof classHints} */ (o.id)] || '');
       const b = tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist }), () => pickClass(o), { lit: true });
       b.dataset.id = o.id;
-      b.classList.toggle('is-off', !o.ok);
-      b.classList.toggle('is-calm', !o.ok && !o.lack);
-      if (!o.ok) b.setAttribute('aria-disabled', 'true');
       setPicked(b, !wish && dr.cls === o.id);
-      return { el: b, n: o.n, g: mine ? 'own' : o.ok ? 'new' : 'no' };
+      return { el: b, n: o.n, g: mine ? 'own' : 'new' };
     });
     box.append(pickList('lv.cls', picks, { groups: [
       { key: 'own', title: picks.filter((x) => x.g === 'own').length > 1 ? 'Ваши классы' : 'Ваш класс', bare: true },
-      { key: 'new', title: 'Начать новый', bare: true },
-      { key: 'no', title: 'Пока нельзя', bare: true, say: opts.ownWhy },
+      { key: 'new', title: 'Другой класс', bare: true },
     ] }));
     // правило выключили, а окно помнит, что спрашивали про другой класс
     if (opts.off === 'rule') {
@@ -485,47 +482,33 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }
     steps = stepsNow();
   }
-  /** Нажали на класс. Его пока нельзя: не выбран никакой, пока не решат. @param {Option} o */
+  /** Нажали на класс: он и выбран. @param {Option} o */
   function pickClass(o) {
     look = o.id;
-    if (o.ok) turnTo(o.id);
-    else { wish = o.id; steps = stepsNow(); }
+    turnTo(o.id);
     save();
-    mark(body, o.ok ? [o.id] : []);
+    mark(body, [o.id]);
     drawHead();
     drawDock();
   }
   /**
-   * Характеристик меньше, чем просит книга, а мастер не против: его слово записывают прямо здесь, как и прочие разрешения
-   * на листах уровня. Где оно лежит и где его забрать — «Мастер разрешил» в «Настройках» (ui/gm.js). @param {Option} o
+   * Характеристик меньше, чем просит книга, а уровень берут: значит, мастер разрешил. Его слово пишется само, вместе с
+   * уровнем; видно его в «Мастер разрешил» (ui/gm.js). @returns {boolean} получилось ли
    */
-  function allowClass(o) {
-    const b = linkBtn('Мастер разрешает и так? Взять класс', () => {
-      if (ctx.play({ t: 'gm.set', k: 'cls', id: o.id, v: 1 }).no) return;
-      ctx.redraw();
-      pickClass({ ...o, ok: true });
-      // класс переехал из «Пока нельзя» в «Начать новый», выше по листу: он должен остаться перед глазами
-      body.querySelector(`[data-id="${o.id}"]`)?.scrollIntoView({ block: 'nearest' });
-    }, 'lv-link');
-    b.dataset.allow = 'cls';
-    return b;
-  }
-  /** Что даст уровень этого класса, а если его пока нельзя — чего не хватает и что с этим делать. */
+  const allowed = () => L.classes(hero()).find((o) => o.id === dr.cls)?.gm !== 'may' || !ctx.play({ t: 'gm.set', k: 'cls', id: dr.cls, v: 1 }).no;
+  /** Что даст уровень этого класса и, если характеристик не хватает, что об этом говорит книга. */
   function classDock() {
     const opts = L.classes(hero());
     const o = opts.find((x) => x.id === look) || opts.find((x) => x.id === dr.cls);
     if (!o) return;
     const ref = 'cls:' + o.id;
     const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
-    if (!o.ok) {
-      dock.append(sayCard({ n: o.n, s: o.gm ? `${o.why} Поднимите прибавкой к характеристикам, и класс откроется.` : o.why, onTap }));
-      if (o.gm === 'may') dock.append(allowClass(o));
-      return;
-    }
+    if (!takes(o)) { dock.append(sayCard({ n: o.n, s: o.why, onTap })); return; }
     // «Увеличение характеристик» тоже: из-за него часто и решают, чьим уровень взять
     const feats = (L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))?.feats || []).map((f) => f.n);
     dock.append(sayCard({ n: o.n, facts: `${o.v} уровень класса · кость хитов к${ctx.rules.classes.get(o.id).hd}`,
       s: feats.length ? `Даст: ${feats.join(', ')}.` : 'Растут числа, новых умений нет.', onTap }));
+    if (o.gm === 'may') dock.append(el('p', 'lv-note', `${o.why?.replace(/^Нужно:/, 'По книге нужно:')} Мастер разрешил? Тогда берите.`));
   }
 
   // ——— варианты ———
@@ -928,7 +911,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       const must = s.kind === 'end' && steps.every((x) => x === s || x.done) ? owed() : null;
       if (must) { go(must.id); return; }
       if (past && s.kind === 'end' && s.done) { trade(); return; }
-      if (!s.done && s.kind !== 'end') { drawDock(s.q?.bad || todo(s)); nudge(dock.querySelector('.lv-slots, .lv-gems, .lv-two, .lv-link[data-allow="cls"]') || dock.querySelector('.lv-acts')); return; }
+      if (!s.done && s.kind !== 'end') { drawDock(s.q?.bad || todo(s)); nudge(dock.querySelector('.lv-slots, .lv-gems, .lv-two') || dock.querySelector('.lv-acts')); return; }
       if (next && !(s.kind === 'end')) { go(next.id); return; }
       const left = steps.find((x) => !x.done);
       if (left) { go(left.id); return; }
@@ -1148,6 +1131,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
 
   // ——— взять ———
   function finish() {
+    if (!allowed()) return;
     const { entry, problems } = L.finish(hero(), dr);
     if (problems.length) {
       const s = steps.find((x) => problems[0].startsWith(x.title));
@@ -1252,7 +1236,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (begun && !was) kept.set(begun.dr.cls, begun.dr);
   }
   /** Можно ли ещё взять уровень этого класса: мастер мог передумать, а характеристики упасть. @param {string} cls */
-  const fits = (cls) => L.classes(hero()).some((o) => o.id === cls && o.ok);
+  const fits = (cls) => L.classes(hero()).some((o) => o.id === cls && takes(o));
+  /** Взять можно: по книге или по слову мастера. @param {Option} o */
+  const takes = (o) => o.ok || o.gm === 'may';
   /** Уровни подряд, «Назад» с первого шага: прошлый уровень снова не взят и стоит на своём итоге; раньше второго — создание. */
   function prev() {
     if (!raise || busy) return;
