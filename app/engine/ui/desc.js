@@ -24,6 +24,7 @@ import { liftText } from './lifts.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
 import { tagEl, factBox } from './nums.js';
+import { tableFoot } from './table.js';
 
 /** @typedef {{title: string, sub?: string, facts?: Array<[string, string]>, text: string, more?: string[], origin?: import('./origin.js').Origin}} Desc */
 
@@ -202,7 +203,13 @@ export function descSheet(ctx, ref, act) {
       const o = originBox(ctx, d.origin, d.title);
       if (o) box.append(o);
       if (d.facts?.length) box.append(factBox(d.facts));
-      sayMarked(box, d.text, { self: ref });
+      // у вещи две версии или стол о ней решил: выбор стоит тут же, а слова меняются вместе с ним
+      const text = document.createElement('div');
+      const say = () => { const t = descOf(ctx, ref); text.replaceChildren(); if (t) sayMarked(text, t.text, { self: ref }); };
+      const foot = tableFoot(ctx, ref, false, say);
+      if (!foot) { sayMarked(box, d.text, { self: ref }); return; }
+      say();
+      box.append(text, foot);
     },
   });
 }

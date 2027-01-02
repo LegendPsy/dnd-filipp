@@ -735,7 +735,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // посох бьёт как боевой посох (И9): владение боевым посохом годится
     // огнестрельным владеют отдельно: ни простое, ни воинское владение его не даёт (DMG, «Огнестрельное оружие»)
     return !!flag('weapon.prof', { uid: x.it.uid }) || profWeapon.has((x.weapon.props || []).includes('firearm') ? 'firearm' : x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (x.rec?.cat === 'staff' && profWeapon.has('quarterstaff'))
-      // мастер решил, что огнестрельное в его мире привычно («Правила мастера»)
+      // мастер решил, что огнестрельное в его мире привычно («Домашние правила»)
       || ((x.weapon.props || []).includes('firearm') && hero.house?.opt?.firearms === true && profWeapon.has('martial'))
       // солнечным клинком владеют и те, кто владеет коротким мечом
       || (x.rec?.base?.prof || []).some((/** @type {string} */ w) => profWeapon.has(w));

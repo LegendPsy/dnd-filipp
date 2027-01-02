@@ -5,6 +5,8 @@ import { rules2014 } from './2014/index.js';
 import { R24, TIED } from './2024/index.js';
 const BASE = '2014', NEXT = '2024';
 const YEARS = [BASE, NEXT];
+const INSP = 'rule:insp';
+const rerolls = (hero) => { var _a, _b; return ((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) === true; };
 export const KINDS = ({ cls: 'classes', sub: 'subclasses', feat: 'feats', spell: 'spells', race: 'races', bg: 'backgrounds', opt: 'options', item: 'items' });
 const PARTS = [...Object.keys(KINDS), 'cf'];
 const mixOf = (hero) => { var _a; return ((_a = hero.house) === null || _a === void 0 ? void 0 : _a.mix) || {}; };
@@ -117,6 +119,7 @@ export function makeTables() {
         const kinds = new Map(PARTS.map((k) => [k, new Map()]));
         const choices = new Set();
         const cf = (kinds.get('cf'));
+        const owners = new Map();
         for (const [kind, list] of Object.entries(KINDS))
             for (const r of b[list]) {
                 (_a = kinds.get(kind)) === null || _a === void 0 ? void 0 : _a.set(r.id, r);
@@ -125,11 +128,11 @@ export function makeTables() {
                         (_b = kinds.get(kind)) === null || _b === void 0 ? void 0 : _b.set(`${r.id}/${s.id}`, s);
                 const deep = (f) => { var _a; for (const c of f.choose || [])
                     for (const o of ((_a = c.from) === null || _a === void 0 ? void 0 : _a.opts) || []) {
-                        put(o);
+                        put(o, c);
                         deep(o);
                     } };
-                const put = (f) => { if (added(f, r))
-                    cf.set(`${r.id}:${f.id}`, f); };
+                const put = (f, c = {}) => { if (!added(f, r))
+                    return; cf.set(`${r.id}:${f.id}`, f); owners.set(`${r.id}:${f.id}`, { by: r.n, of: kind, from: c.n || '', ch: c.id || '' }); };
                 for (const own of [r, ...(r.subs || [])]) {
                     deep(own);
                     for (const f of Array.isArray(own.feats) ? own.feats : []) {
@@ -141,7 +144,7 @@ export function makeTables() {
         for (const set of [b, tableRules({ edition: NEXT })])
             for (const id of collectChoices(set).map.keys())
                 choices.add(id);
-        return (all = { kinds, choices });
+        return (all = { kinds, choices, owners });
     };
     const of = (hero) => {
         const key = tableKey(hero);
@@ -171,6 +174,14 @@ export function makeTables() {
         }
         const r = (_a = index().kinds.get(kind)) === null || _a === void 0 ? void 0 : _a.get(id);
         return !!r && r.opt !== 'swaps' && (YEARS.includes(v) ? versions(kind, id) : ['yes', 'no'].includes(v));
+    };
+    const itemOf = (kind, id, r) => {
+        var _a, _b;
+        return ({
+            k: `${kind}:${id}`, kind, id, n: r.n, ...(r.book ? { book: r.book } : {}), ...(typeof r.cls === 'string' ? { cls: r.cls } : {}),
+            ...(kind === 'spell' ? { lvl: r.lvl } : {}), ...(r.grp ? { grp: r.grp } : {}), ...(kind === 'cf' ? index().owners.get(id) : {}),
+            ...(kind === 'race' && id.includes('/') ? { by: (_b = (_a = index().kinds.get('race')) === null || _a === void 0 ? void 0 : _a.get(id.split('/')[0])) === null || _b === void 0 ? void 0 : _b.n } : {}),
+        });
     };
     const recOf = (k) => { var _a; const i = k.indexOf(':'); return (_a = index().kinds.get(k.slice(0, i))) === null || _a === void 0 ? void 0 : _a.get(k.slice(i + 1)); };
     const bookOf = (k) => { var _a; return (_a = recOf(k)) === null || _a === void 0 ? void 0 : _a.book; };
@@ -216,9 +227,12 @@ export function makeTables() {
         can,
         set: (hero, cmd) => {
             var _a;
-            const { mix: m0, opt: o0, ...rest } = hero.house || {};
+            const { mix: m0, opt: o0, rules: r0, ...rest } = hero.house || {};
+            const rules = { ...(r0 || {}) };
             const s = { edition: hero.edition, mix: { ...(m0 || {}) }, opt: { ...(o0 || {}) } };
             for (const x of cmd.list || [cmd]) {
+                if (x.k === '*' || x.k === INSP)
+                    delete rules.insp_any;
                 if (x.k === '*') {
                     if (s.opt.tce || s.mix['book:tce'] === 'yes' || s.mix['book:tce/cf'] === 'yes')
                         delete s.opt.swaps;
@@ -234,14 +248,14 @@ export function makeTables() {
                                 if (k !== x.k && mixOf(hero)[k] !== 'no')
                                     put(s, k, x.v);
             }
-            const house = { ...rest, ...(Object.keys(s.opt).length ? { opt: s.opt } : {}), ...(Object.keys(s.mix).length ? { mix: s.mix } : {}) };
+            const house = { ...rest, ...(Object.keys(rules).length ? { rules } : {}), ...(Object.keys(s.opt).length ? { opt: s.opt } : {}), ...(Object.keys(s.mix).length ? { mix: s.mix } : {}) };
             return Object.keys(house).length ? house : undefined;
         },
         now: (hero, k) => {
             var _a, _b, _c;
             const mix = mixOf(hero), kind = k.slice(0, k.indexOf(':')), id = k.slice(kind.length + 1);
             if (kind === 'rule')
-                return yearOf(hero, 'rule', id);
+                return k === INSP && rerolls(hero) ? NEXT : yearOf(hero, 'rule', id);
             if (kind !== 'book') {
                 const r = (_a = index().kinds.get(kind)) === null || _a === void 0 ? void 0 : _a.get(id), t = takes(mix, kind, id, r === null || r === void 0 ? void 0 : r.book);
                 return t === false || (t === undefined && !!(r === null || r === void 0 ? void 0 : r.opt) && ((_c = (_b = hero.house) === null || _b === void 0 ? void 0 : _b.opt) === null || _c === void 0 ? void 0 : _c[r.opt]) !== true) ? 'no' : versions(kind, id) ? yearOf(hero, kind, id) : 'yes';
@@ -258,6 +272,25 @@ export function makeTables() {
                     if (r.book && r.opt !== 'swaps' && !r.archive)
                         (books[_a = r.book] || (books[_a] = {}))[p] = (books[r.book][p] || 0) + 1;
             return { years: Object.entries(R24).flatMap(([kind, m]) => Object.keys(m).map((id) => `${kind}:${id}`)), books };
+        },
+        items: (o = {}) => [...index().kinds].filter(([p]) => !o.kind || p === o.kind)
+            .flatMap(([p, m]) => [...m].filter(([, r]) => (!o.book || r.book === o.book) && r.opt !== 'swaps' && !r.archive).map(([id, r]) => itemOf(p, id, r))),
+        item: (k) => { const i = k.indexOf(':'), r = recOf(k); return r && itemOf(k.slice(0, i), k.slice(i + 1), r); },
+        refs: (k) => {
+            if (!k.startsWith('rule:'))
+                return [k];
+            const x = R24.rule[k.slice(5)];
+            return x ? [...Object.keys(x.cond || {}).map((c) => `cond:${c}`), ...Object.keys(x.text || {}).map((t) => `rule:${t}`)] : [];
+        },
+        base: (hero) => hero.edition || BASE,
+        years: (k) => { const i = k.indexOf(':'); return versions(k.slice(0, i), k.slice(i + 1)) ? YEARS : []; },
+        said: (hero) => {
+            var _a, _b;
+            return ({
+                ...(((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) ? { 'book:tce/cf': 'yes', 'book:tce/opt': 'yes' } : {}),
+                ...(rerolls(hero) ? { [INSP]: NEXT } : {}),
+                ...mixOf(hero),
+            });
         },
         asked: (id) => index().choices.has(id),
     };

@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
 import { castOf, walkHero } from '../format/hero.js';
-import { onList } from '../format/allow.js';
+import { onList, tableOf } from '../format/allow.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -532,19 +532,16 @@ export function inspSet(c, cmd) {
 function used(c, house) {
     const before = new Report(), after = new Report();
     walkHero(c.h, c.rules, before);
-    walkHero({ ...c.h, house }, c.rules, after);
+    const next = { ...c.h, house };
+    walkHero(next, tableOf(c.rules, next), after);
     return after.errs.some((e) => !before.errs.includes(e));
 }
-export function houseSet(c, cmd) {
-    const [kind, k] = cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null];
-    if (!kind)
-        c.no('bad', 'Выберите правило из списка');
-    const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
-    if (!Object.hasOwn(dict, k))
-        c.no('bad', 'Такого правила нет');
-    const house = { ...(c.h.house || {}) };
+export function houseWith(hero, kind, k, on, table) {
+    var _a, _b;
+    const split = k === 'swaps' && !on && ((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) && table;
+    const house = { ...((split ? split.set(hero, { k: 'book:tce/cf', v: 'yes' }) : hero.house) || {}) };
     const part = { ...(house[kind] || {}) };
-    if (cmd.on)
+    if (on)
         part[k] = true;
     else
         delete part[k];
@@ -552,6 +549,16 @@ export function houseSet(c, cmd) {
         house[kind] = part;
     else
         delete house[kind];
+    return { house, split: !!split };
+}
+export function houseSet(c, cmd) {
+    const [kind, k] = (cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null]);
+    if (!kind)
+        c.no('bad', 'Выберите правило из списка');
+    const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
+    if (!Object.hasOwn(dict, k))
+        c.no('bad', 'Такого правила нет');
+    const { house, split } = houseWith(c.h, kind, k, !!cmd.on, c.rules.table);
     if (!cmd.on && used(c, house)) {
         const two = k === 'multi' ? [...new Set(c.h.build.lv.map((e) => { var _a; return ((_a = c.rules.classes.get(e.cls)) === null || _a === void 0 ? void 0 : _a.n) || e.cls; }))] : [];
         c.no('in-use', two.length > 1 ? `У героя уже не один класс: ${two.join(', ')}. Чтобы выключить правило, отмените в «Пути героя» уровни второго класса`
@@ -561,6 +568,10 @@ export function houseSet(c, cmd) {
         c.h.house = house;
     else
         delete c.h.house;
+    if (split) {
+        c.rules = tableOf(c.rules, c.h);
+        c._subst = null;
+    }
     c.dirty();
     c.emit('house', { k: `${kind}.${k}`, on: !!cmd.on });
 }

@@ -4,6 +4,7 @@
 //   node tools/ledger-2024.js left                     сколько ещё внести, по видам
 //   node tools/ledger-2024.js done <вид:id…>           запись внесена в набор 2024
 //   node tools/ledger-2024.js undo <вид:id…>           снять отметку
+//   node tools/ledger-2024.js words                    слова экрана «Правила стола» из поля diff: texts/ru/table.js
 //   node tools/ledger-2024.js check --src <папка>      всё ли из оглавлений книг есть в списке (папка та же, что у ledger.js)
 //
 // kind — вид, как в ключах tools/ledger.js (spell, feat, class, sub, race, bg, option, item, cond), и rule — общее правило.
@@ -82,7 +83,31 @@ function check(rows, src) {
   if (bad) process.exitCode = 1;
 }
 
-function main() {
+/** Вид вещи в ведомости → вид в ключах «Правил стола» (rules/table.js). */
+const AS = /** @type {Record<string, string>} */ ({ class: 'cls', option: 'opt', cond: 'rule' });
+const WORDS = fileURLToPath(new URL('../texts/ru/table.js', import.meta.url));
+
+/**
+ * Файл слов экрана: имя и отличие у каждой вещи, которая есть в двух версиях. Сама ведомость на телефон не едет.
+ * @param {string[]} keys ключи вещей с двумя версиями (makeTables().list().years) @param {Row2024[]} [rows]
+ */
+export function tableWords(keys, rows = read2024()) {
+  const by = new Map(rows.filter((r) => r.state === 'changed').map((r) => [`${AS[r.kind] || r.kind}:${r.id}`, r]));
+  const line = (/** @type {string} */ k) => {
+    const r = by.get(k);
+    if (!r?.diff) throw new Error(`У ${k} есть запись 2024 года, а в ведомости нет слов, чем она отличается (diff)`);
+    return `  '${k}': { n: ${JSON.stringify(r.n)}, diff: ${JSON.stringify(r.diff)} },`;
+  };
+  return `// Чем вещь другого года отличается, словами игрока: экран «Правила стола» (engine/ui/table.js).
+// Файл собран из ведомости rules/2024/ledger.json: node tools/ledger-2024.js words. Руками не править.
+/** @type {Record<string, {n: string, diff: string}>} */
+export const TABLE_WORDS = {
+${keys.map(line).join('\n')}
+};
+`;
+}
+
+async function main() {
   const args = process.argv.slice(2);
   /** @param {string} name */
   const opt = (name) => { const i = args.indexOf(`--${name}`); return i < 0 ? undefined : args.splice(i, 2)[1]; };
@@ -108,7 +133,10 @@ function main() {
     }
     writeFileSync(FILE, text2024(rows));
   } else if (cmd === 'check' && src) check(rows, src);
-  else console.log('Команды: list, left, done, undo, check --src <папка>. Подробно в начале файла.');
+  else if (cmd === 'words') {
+    const { makeTables } = await import('../rules/table.js');
+    writeFileSync(WORDS, tableWords(makeTables().list().years));
+  } else console.log('Команды: list, left, done, undo, words, check --src <папка>. Подробно в начале файла.');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

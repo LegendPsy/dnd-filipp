@@ -459,6 +459,20 @@ test('переброс проверки концентрации возвращ�
   assert.deepEqual(ev(re.events, 'conc.check')[0], { t: 'conc.check', dc: 15, ok: true });
 });
 
+test('«Аура жизни» держала максимум хитов при истощении: провал концентрации урезает и текущие, переброс возвращает и их (СМ-7)', () => {
+  const B = H().B;
+  B.house.rules.insp_any = true;
+  B.state.conc = { id: 'aura-of-life', slot: 4 };
+  B.state.act = B.state.act.map((/** @type {any} */ a) => (a.conc ? { ...a, id: 'aura-of-life', slot: 4, left: '10 min' } : a));
+  B.state.exh = 4;
+  const r = run(B, [{ t: 'hp.damage', n: 3 }], [1]);
+  assert.equal(r.hero.state.conc, null);
+  assert.equal(r.hero.state.hp.cur, 36, 'максимум 72 вдвое меньше');
+  const re = run(r.hero, [{ t: 'reroll', roll: r.out.conc.roll, via: 'insp' }], [19]);
+  assert.equal(re.hero.state.conc?.id, 'aura-of-life');
+  assert.equal(re.hero.state.hp.cur, 55, '58 − 3: хиты прежние');
+});
+
 test('вдохновение по книге: преимущество до броска; переброс — нельзя', () => {
   const B = H().B;
   const r = run(B, [{ t: 'roll.save', ab: 'wis', insp: true }], [3, 11]);

@@ -361,7 +361,7 @@ export function createDrawer(host) {
     dim.addEventListener('click', (e) => { if (e.detail < 2 || Date.now() - openedAt > 600)
         hide(); });
     const freshen = (p) => {
-        if (!p.spec || p.hero === (owner === null || owner === void 0 ? void 0 : owner.hero))
+        if (!p.spec || p.spec.self || p.hero === (owner === null || owner === void 0 ? void 0 : owner.hero))
             return;
         if ([...p.body.querySelectorAll('input, textarea')].some((n) => (n).value !== (n).defaultValue))
             return;

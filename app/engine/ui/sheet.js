@@ -103,6 +103,7 @@ import { covered } from './covers.js';
  * @property {(from?: HTMLElement | null, n?: number) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется; n — взятый уровень, на котором меняют выбранное
  * @property {Raise} [raise]  герой ещё создаётся: уровни идут подряд до выбранного (create/raise.js)
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
+ * @property {'roll' | 'level' | 'surge' | undefined} unfinished  что начато и ещё не кончено: правила стола при этом не меняют (table.js)
  * @property {() => void} levelUndone  уровень отменили в «Пути героя»: окно уровня начнёт с его выборов (они в записи героя)
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок; внутри урока его нет
@@ -565,6 +566,7 @@ export function mountSheet(root, opts) {
     get sheet() { return sheet; },
     get hero() { return j.hero; },
     get rules() { return rules; },
+    get unfinished() { return roll2?.isOpen ? 'roll' : ctx.levelBegun() ? 'level' : j.hero.state?.surge ? 'surge' : undefined; },
     get adv() { return adv; },
     drawer,
     setAdv(v) { adv = v; draw(); },

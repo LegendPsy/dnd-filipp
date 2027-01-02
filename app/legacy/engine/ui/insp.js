@@ -8,6 +8,7 @@ import { inspReroll } from '../core/derive.js';
 import { ROLL_NAMES } from './roll-meaning.js';
 import { linkBtn } from './buttons.js';
 import { actsOf } from './drawer.js';
+import { tableFoot } from './table.js';
 import { starSign } from './insp-star.js';
 import { landFx, coolFx } from './insp-fx.js';
 import { wayTile } from './tile.js';
@@ -60,11 +61,14 @@ export function inspSheet(ctx) {
     ctx.drawer.show({
         title: 'Вдохновение', sub: has ? 'сейчас есть' : 'сейчас нет',
         body: (box) => {
+            const table = tableFoot(ctx, 'rule:insp', true);
             if (!has) {
                 say(box, any
                     ? 'Награда мастера за хорошую игру. С ней после любого броска можно перебросить один его кубик.'
                     : 'Награда мастера за хорошую игру. С ней одну атаку, проверку или спасбросок бросают с преимуществом.');
                 actsOf(box).append(deed('Мастер дал вдохновение', () => setInsp(ctx, 1)));
+                if (table)
+                    box.append(table);
                 return;
             }
             say(box, any ? 'После любого броска можно перебросить один его кубик. Что выпало заново, то и берёте.'
@@ -72,6 +76,8 @@ export function inspSheet(ctx) {
                     : 'Одна атака, проверка или спасбросок с преимуществом. Нажмите и бросайте.');
             actsOf(box).append(any ? deed('Выбрать бросок', () => pickRoll(ctx))
                 : deed(ready ? 'Пока не тратить' : 'Бросить с вдохновением', () => { ctx.ui.insp = !ready; ctx.drawer.hide(); ctx.redraw(); }), linkBtn('Отдать другому или убрать', () => setInsp(ctx, 0), 'insp-off'));
+            if (table)
+                box.append(table);
         },
     });
 }
