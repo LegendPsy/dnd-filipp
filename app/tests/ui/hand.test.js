@@ -138,3 +138,25 @@ test('мешок уходит пустым: об этом сказано до т
   assert.equal((await mailOf(page))[0].it.name, 'Мешок');
   await done();
 });
+
+test('взял вещь из запасов внизу «Партии»: лист остаётся там, где был; открыл «Партию» заново: она сверху', async () => {
+  const { page, done } = await open('tab=party', { viewport: { width: 360, height: 640 } });
+  const top = () => page.evaluate(() => document.querySelector('.party-tab')?.scrollTop ?? -1);
+  const potion = page.locator('.party-stock .ft-card').first();
+  await potion.waitFor();
+  await page.evaluate(() => document.querySelector('.party-stock .ft-card')?.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(150);
+  const was = await top(), n = (await bag(page)).join();
+  assert.ok(was > 60, `прокручено ${was}`);
+  await potion.click();
+  await page.locator('.drawer .go', { hasText: 'Взять себе' }).click();
+  await page.waitForFunction((n) => /** @type {any} */ (window).APP_SHEET.ctx.hero.bag.items.map((/** @type {any} */ x) => `${x.name} ${x.n ?? 1}`).sort().join() !== n, n);
+  await still(page);
+  assert.ok(Math.abs(await top() - was) < 40, `было ${was}, стало ${await top()}`);
+  await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('fight'));
+  await page.waitForTimeout(400);
+  await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('party'));
+  await potion.waitFor();
+  assert.equal(await top(), 0);
+  await done();
+});
