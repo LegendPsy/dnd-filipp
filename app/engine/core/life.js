@@ -18,6 +18,7 @@ import { concPlus } from './rolls.js';
 import { rageSaw } from './rage.js';
 import { wardTakes } from './ward.js';
 import { itemDrop } from './things.js';
+import { basicAct } from '../format/basic.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -99,7 +100,9 @@ export function concCheck(c, dmg, cmd) {
   // «урон не прерывает концентрацию на таком заклинании» (Фокусированный вызов, Хватающие щупальца)
   const sp = c.rules.spells.get(st.conc.id);
   if (sp && c.sheet().changes.get('conc.keep', { spell: true, spellId: sp.id, school: sp.school }, c.sheet().hpOk).length) return;
-  const dc = Math.max(10, Math.floor(dmg / 2));
+  const top = c.rules.play.concMax;
+  const half = Math.max(10, Math.floor(dmg / 2));
+  const dc = top ? Math.min(top, half) : half;
   // урон уже нанесён, а кубик ещё не брошен: спасбросок ждёт своей командой (conc.check {due}). Так закрытое окно броска
   // или перезапуск приложения не уносит урон вместе с собой и не прощает спасбросок
   if (cmd?.later) {
@@ -161,6 +164,7 @@ export function concAfterRoll(c, e) {
     c.st.turn = { ...c.st.turn, init: e.total };
     c.dirty();
   }
+  if (e?.then?.k === 'deed') { deedRoll(c, e); return; }
   // то же для спасброска от смерти (Везунчик, переброс, кость союзника, Знамение): итог решается заново от счёта до броска
   if (e?.then?.k === 'death') {
     const st0 = c.st;
@@ -194,6 +198,26 @@ export function concAfterRoll(c, e) {
     if (over?.hp) st.hp.cur = Math.min(c.sheet().hp.max, st.hp.cur + over.hp);
   }
   c.emit('conc.check', { dc: e.dc, ok: !!e.ok });
+}
+
+/** Общее действие, у которого эффект решает проверка (rolls.eff), по меткам броска. @param {Ctx} c @param {string[]|undefined} tags */
+export const deedOf = (c, tags) => (tags || []).map((t) => basicAct(c.rules, t)).find((a) => a?.rolls?.eff);
+
+/**
+ * Проверка общего действия, от которой ложится его эффект («Засада» 2024: удалась, и вы невидимы). Действие уже оплачено командой use,
+ * эффект решает итог: хватило — лёг и помнит число (по нему вас ищут), не хватило — не лёг. Бросок помнит, что было до него
+ * (then.was): переброс, кость к броску и слово мастера решают заново.
+ * @param {Ctx} c @param {any} e запись броска
+ */
+export function deedRoll(c, e) {
+  const a = e.then?.k === 'deed' ? basicAct(c.rules, e.then.act) : deedOf(c, e.tags);
+  if (!a?.rolls?.eff) return;
+  const st = c.st;
+  const mine = (/** @type {any} */ x) => x.id === a.id && x.src === 'basic';
+  if (e.then?.k === 'deed') st.act = [...(st.act || []).filter((/** @type {any} */ x) => !mine(x)), ...(e.then.was ? [e.then.was] : [])];
+  else e.then = { k: 'deed', act: a.id, was: (st.act || []).find(mine) || null };
+  if (!e.fail && e.total >= a.rolls.dc) addAct(c, { id: a.id, src: 'basic', left: a.eff.dur, opts: { n: e.total } });
+  c.dirty();
 }
 
 /**

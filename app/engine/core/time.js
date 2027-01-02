@@ -127,8 +127,8 @@ export const surpOpen = (t) => !!t && !t.surp && !t.second && (t.round === 0 || 
 
 /**
  * fight.start {surp?}: начался бой; свой ход ещё не пришёл. Кубик не бросается.
- * surp — героя застигли врасплох (PHB гл. 9 «Внезапность»): в первый ход ни действий, ни передвижения, реакции нет до конца
- * этого хода. Кого нельзя застать врасплох (черта Бдительный, immune.surprised), того surp не касается: out.alert.
+ * surp — героя застигли врасплох. Что это значит, говорит play.surprise: 2014 (PHB гл. 9 «Внезапность») — в первый ход
+ * ни действий, ни передвижения, реакции нет до конца этого хода; 2024 — помеха на бросок инициативы. Кого нельзя застать врасплох (черта Бдительный, immune.surprised), того surp не касается: out.alert.
  * @param {Ctx} c @param {any} [cmd]
  */
 export function fightStart(c, cmd = {}) {
@@ -144,8 +144,9 @@ export function fightStart(c, cmd = {}) {
     // бой начинается броском инициативы: что возвращается с ней (Совершенство, Неутомимая душа), приходит, даже если кубик бросили не здесь
     recharge(c, ['init']);
   }
-  // play.surprise 'skip-turn' (2014): первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp
-  if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
+  // play.surprise 'skip-turn': первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp;
+  // 'init-dis': ход обычный, с помехой бросают инициативу (derive.js); уже брошенной второй кубик докидывает apply.js
+  if (cmd.surp) {
     if (c.sheet().defense.immune.includes('surprised')) c.out.alert = true;
     else {
       c.st.turn.surp = true;
@@ -203,7 +204,7 @@ export function turnStart(c, cmd = {}) {
   // был ли первый ход застигнутым врасплох: второго хода тогда нет
   const was = st.turn.surp ? { was: 'surp' } : {};
   st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {}, ...was };
-  if (st.turn.surp) c.out.surp = true; // застигнут врасплох: этот ход пропускается
+  if (st.turn.surp && c.rules.play.surprise === 'skip-turn') c.out.surp = true; // застигнут врасплох: этот ход пропускается
   c.emit('turn', { phase: 'start', round: st.turn.round });
   // кончилось в самом начале хода: «следующий ход» цели — этот, вялость после Ускорения уйдёт в его конце
   c.dawn = true;

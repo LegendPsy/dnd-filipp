@@ -17,8 +17,8 @@ import { mayTake, offered, onList, wasOnList } from '../../engine/format/allow.j
 const T = makeTables();
 /** Герой, от которого набору нужен только стол. @param {Record<string, string>} [mix] @param {any} [opt] @returns {any} */
 const at = (mix, opt) => ({ edition: '2014', house: { ...(mix ? { mix } : {}), ...(opt ? { opt } : {}) } });
-/** Все ключи записей 2024 года. */
-const YEARS = Object.entries(R24).flatMap(([kind, m]) => Object.keys(m).map((id) => `${kind}:${id}`));
+/** Все ключи записей 2024 года, о которых стол решает (small идут за основой). */
+const YEARS = Object.entries(R24).flatMap(([kind, m]) => Object.entries(m).filter(([, x]) => !(kind === 'rule' && /** @type {any} */ (x).small)).map(([id]) => `${kind}:${id}`));
 
 test('без исключений набор побайтно тот же, что rules2014()', () => {
   const was = JSON.stringify(rules2014());
@@ -164,7 +164,7 @@ test('экрану: вещи с именами, годы, решения; сло
   assert.deepEqual(T.years('feat:lucky'), ['2014', '2024']);
   assert.deepEqual(T.years('feat:alert-xxx'), []);
   assert.equal(T.item('sub:wild-magic')?.n, 'Дикая магия');
-  assert.deepEqual(T.refs('rule:longRest'), ['rule:long']);
+  assert.deepEqual(T.refs('rule:longRest'), ['rule:long', 'rule:hd']);
   const tce = T.items({ book: 'tce' });
   assert.equal(tce.length, Object.values(T.list().books.tce).reduce((a, b) => a + b, 0), 'список и счёт книги сходятся');
   assert.ok(tce.every((i) => i.n && T.can(i.k, 'no')), 'о каждой вещи из списка можно решить');

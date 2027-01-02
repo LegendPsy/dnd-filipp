@@ -16,6 +16,7 @@ import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
 import { mineRec, otherRec } from './onme.js';
 import { bestCast } from './whose.js';
+import { basicAct } from '../format/basic.js';
 
 /** Сколько бросков держит журнал героя (hero.log). Экран показывает последние 7, переброс ищет здесь. */
 export const LOG_MAX = 30;
@@ -61,7 +62,7 @@ export function durText(s) {
 export function actRec(rules, a) {
   if (a.src === 'spell') return mineRec(rules.spells.get(a.id), a);
   if (a.src === 'other') return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a, rules) : undefined;
-  if (a.src === 'basic') return D.BASIC_ACTS.find((x) => x.id === a.id);
+  if (a.src === 'basic') return basicAct(rules, a.id);
   return rules.acts.get(a.id)?.a;
 }
 
@@ -489,7 +490,7 @@ export class Ctx {
   /**
    * Потратить время хода. Вне боя ничего не считается.
    * @param {string} time action | bonus | reaction | free | auto | '1 min' …
-   * @param {{spell?: {lvl:number, time:string, cls?:string, id?:string}, what?: string, zero?: boolean, quit?: boolean}} [o] quit — закончить своё умение, которое и запретило действия; zero — реакция на «хиты опустились до 0»
+   * @param {{spell?: {lvl:number, time:string, cls?:string, id?:string, slot?:boolean}, what?: string, zero?: boolean, quit?: boolean}} [o] quit — закончить своё умение, которое и запретило действия; zero — реакция на «хиты опустились до 0»
    *   (Душа изобретения): она раньше беспамятства от этих нуля хитов, поэтому беспамятство ей не мешает
    */
   spend(time, o = {}) {
@@ -514,7 +515,7 @@ export class Ctx {
     // «Особое» — время не этого хода: срок назван в пометке умения (победа над элементалем, 80 часов чтения), в бою его и отмечают
     if (time === 'free' || time === 'auto' || time === 'special') return;
     // застигнут врасплох (Внезапность): в первый свой ход ничего, реакции до конца этого хода нет
-    if (t.surp && (time === 'action' || time === 'bonus' || time === 'reaction')) {
+    if (t.surp && this.rules.play.surprise === 'skip-turn' && (time === 'action' || time === 'bonus' || time === 'reaction')) {
       this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончите ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });
     }
     if (time === 'action' || time === 'bonus') {
@@ -540,6 +541,10 @@ export class Ctx {
         this.no('bonus-spell', 'Бонусным действием уже наложено заклинание: в этот ход можно ещё только заговор действием', { go: 'turn.end' });
       }
     }
+    // 'one-slot' (2024): за ход на заклинания уходит одна ячейка; заговоры и наложенное без ячейки не в счёт
+    if (o.spell?.slot && t.me && this.rules.play.spellsPerTurn === 'one-slot' && (u.spells || []).some((/** @type {any} */ p) => p.slot)) {
+      this.no('one-slot', 'В этот ход ячейка на заклинание уже потрачена, вторую можно в следующий ход. Заговоры и заклинания без ячейки можно и сейчас', { go: 'turn.end' });
+    }
     if (time === 'action') {
       if ((u.action || 0) >= 1 + (u.extra || 0)) {
         // ещё одно действие есть в запасе (Всплеск действий): звать заканчивать ход рано (ПВ-9)
@@ -555,7 +560,7 @@ export class Ctx {
       if (u.reaction) this.no('no-reaction', 'Реакция уже потрачена. Она вернётся в начале вашего хода', { go: 'turn.start' });
       u.reaction = 1;
     }
-    if (o.spell && t.me) u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
+    if (o.spell && t.me) u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}), ...(o.spell.slot && this.rules.play.spellsPerTurn === 'one-slot' ? { slot: true } : {}) }];
     if (time === 'action' || time === 'reaction') this.acted = true;
     if (time === 'action') this.deed = true;
     this.emit('cost', { what: time });

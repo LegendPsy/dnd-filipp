@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { rules2014 } from '../rules/2014/index.js';
 import { quick as advice } from '../rules/2014/create/quick.js';
 import { KINDS, makeTables, tableRules } from '../rules/table.js';
+import { rule as RULE24 } from '../rules/2024/rule.js';
 import { creator } from '../engine/create/create.js';
 import { tableLeveler } from '../engine/create/levelup.js';
 import { checkHero } from '../engine/format/hero.js';
@@ -175,6 +176,8 @@ function checkSet(house, t, log) {
   const said = Object.keys(mix);
   const bookSaid = new Set(said.filter((k) => k.startsWith('book:')).map((k) => k.slice(5).split('/')[0]));
   const innerSaid = said.some((k) => k.startsWith('cf:')) || [...bookSaid].some((b) => LIST.books[b]?.cf);
+  // общее правило, взятое из 2024, само меняет много вещей сразу (зелья бонусным действием): их прежняя запись — уже с этой правкой
+  const wide = said.filter((k) => k.startsWith('rule:') && mix[k] === '2024').map((k) => /** @type {Any} */ (RULE24)[k.slice(5)]?.items).filter(Boolean);
   for (const [kind, list] of Object.entries(KINDS)) {
     for (const r of set[list]) {
       const key = `${kind}:${r.id}`, was = JSON.parse(BASE_JSON.get(key)), year = mix[key] === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, OWN.has(key) ? undefined : was.book);
@@ -183,7 +186,7 @@ function checkSet(house, t, log) {
       if (say === 'yes' && r.opt) log.add(`${key}: стол берёт, а умение всё ещё ждёт согласия`, at);
       if (T.now({ edition: '2014', house }, key) === 'no' !== (r.off === 'new' || (!!r.opt && !house.opt?.[r.opt]))) log.add(`${key}: справочник и набор расходятся в «Не берём»`, at);
       // о вещи не сказано ничего — она слово в слово прежняя
-      if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(r) !== BASE_JSON.get(key)) log.add(`${key}: о ней не решали, а запись другая`, at);
+      if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(r) !== (kind === 'item' && wide.length ? J(wide.reduce((/** @type {Any} */ x, f) => f(x), mapOf(BUNDLE.items).get(r.id))) : BASE_JSON.get(key))) log.add(`${key}: о ней не решали, а запись другая`, at);
     }
     if (kind === 'bg' || kind === 'race') for (const r of set[list]) if (!r.off && !r.archive) deadEnds(kind, r, set, house, (w) => log.add(`${kind}:${r.id}: ${w}`, at));
     if (set[list].length !== BUNDLE[list].length) log.add(`${list}: записей ${set[list].length} вместо ${BUNDLE[list].length}`, at);
@@ -456,7 +459,12 @@ function swap(h, to, d, bad, log, fresh) {
   const u = /** @type {Any} */ (step(/** @type {Any} */ (step(journal(h), cmd, PLAIN)).journal, { t: 'undo' }, PLAIN));
   if (J(u.journal?.hero) !== J(h)) bad('«Отменить» после смены правил вернуло другого героя');
   const back = decide(g, way(g.house, h.house), d).r;
-  if (back.no) { bad(`назад к прежним правилам: отказ — ${back.no.n}`); return; }
+  if (back.no) {
+    // чем именно держит: у каждой причины своя строка находки
+    const { house: _was, ...rest } = g, old = h.house ? { ...rest, house: h.house } : rest;
+    bad(short(`назад к прежним правилам: отказ — ${back.no.n.split('.')[0]} (${checkHero(old, T.of(old)).join('; ')})`));
+    return;
+  }
   for (const e of sound(back.hero)) bad(short(`после дороги назад: ${e}`));
   if (fresh) { const diff = apart(h, back.hero); if (diff.length) bad(`дорога туда и обратно изменила лист: ${diff.join(', ')}`); }
   else {

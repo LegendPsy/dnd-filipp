@@ -77,7 +77,8 @@ function rollCheck(c, cmd) {
   if (cmd.skill) {
     const ab = sh.skills[cmd.skill].ab;
     if (ab !== cmd.ab) c.no('bad', 'Навык и характеристика не совпадают');
-    const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, advBy: advByOf(cmd, adv), of: cmd.skill, tags: cmd.tags, yes: cmd.yes, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill', fail });
+    const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, advBy: advByOf(cmd, adv), of: cmd.skill, tags: cmd.tags, yes: cmd.yes, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill', fail, dc: life.deedOf(c, cmd.tags)?.rolls.dc });
+    life.deedRoll(c, e);
     c.out.roll = e.id;
     return;
   }
@@ -218,8 +219,17 @@ function rollAdv(c, cmd) {
   if (e.luck) c.no('not-this', 'К этому броску уже добавлен к20 Везунчика: какой взять, выбираете вы');
   if (e.fate) c.no('not-this', 'Число этого броска задано заранее: преимущество и помеха его не меняют');
   if (e.then && log[log.length - 1] !== e) c.no('late', 'Поменять этот бросок можно было только сразу после него');
-  const W = 'слово мастера';
   const w = Math.sign(cmd.adv || 0);
+  e.word = w;
+  sway(c, e, 'слово мастера', w);
+  c.h.log = [...log];
+}
+
+/**
+ * Преимущество или помеха от W у лежащего броска к20: прежнее от него же снимается, второй кубик докидывается или уходит.
+ * @param {C} c @param {any} e @param {string} W от чего @param {number} w −1, 0 или 1
+ */
+function sway(c, e, W, w) {
   const adv = (e.why?.adv || []).filter((/** @type {string} */ n) => n !== W);
   const dis = (e.why?.dis || []).filter((/** @type {string} */ n) => n !== W);
   if (w > 0) adv.push(W);
@@ -234,13 +244,25 @@ function rollAdv(c, cmd) {
   if (spare.length) e.spare = spare; else delete e.spare;
   e.why = { ...(adv.length ? { adv } : {}), ...(dis.length ? { dis } : {}), ...(no ? { no } : {}) };
   if (!Object.keys(e.why).length) delete e.why;
-  e.word = w;
   e.re = (e.re || 0) + 1;
   d20Total(e);
   c.emitRoll(e, true);
   c.out.roll = e.id;
   life.concAfterRoll(c, e);
-  c.h.log = [...log];
+}
+
+/**
+ * fight.start: о внезапности мастер мог сказать уже после броска инициативы. Там, где она — помеха на этот бросок
+ * (play.surprise 'init-dis'), к брошенному докидывается второй кубик.
+ * @param {C} c @param {any} cmd
+ */
+function fightStart(c, cmd) {
+  time.fightStart(c, cmd);
+  if (!c.st.turn?.surp || c.st.turn.init === undefined || c.rules.play.surprise !== 'init-dis') return;
+  const e = [...(c.h.log || [])].reverse().find((/** @type {any} */ x) => x.kind === 'init');
+  if (!e?.dice.length || e.luck || e.fate || e.total !== c.st.turn.init) return;
+  sway(c, e, 'застали врасплох', -1);
+  c.h.log = [...c.h.log];
 }
 
 // ——— таблица команд ———
@@ -287,7 +309,7 @@ const RUN = {
   'exh.set': life.exhSet,
   'rest.short': time.restShort,
   'rest.long': time.restLong,
-  'fight.start': (c, cmd) => time.fightStart(c, cmd),
+  'fight.start': fightStart,
   'fight.end': (c) => time.fightEnd(c),
   'turn.start': (c, cmd) => time.turnStart(c, cmd),
   'turn.end': (c, cmd) => time.turnEnd(c, cmd),

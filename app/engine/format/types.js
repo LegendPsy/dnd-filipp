@@ -570,11 +570,13 @@ export {};
  * @typedef {Object} Play
  * @property {{max:number, death:number, longRest:number}} exhaustion
  * @property {{hd:'half'|'all', hdMin:number}} longRest
- * @property {'skip-turn'} surprise
- * @property {{escape:'contest', skills:string[]}} grapple
+ * @property {'skip-turn'|'init-dis'} surprise  застигнут врасплох: первый ход пропадает или помеха на инициативу
+ * @property {{how:'contest'|'save', escape:'contest'|'dc', skills:string[], opp:boolean}} grapple
  * @property {{melee:boolean, light:boolean, mainLight:boolean, dmgMod:boolean}} offhand
  * @property {'adv'|'reroll'} insp
- * @property {'bonus-cantrip'} spellsPerTurn
+ * @property {'bonus-cantrip'|'one-slot'} spellsPerTurn
+ * @property {'class'|'prepared'} ritual  ритуалом накладывает тот, кому дал класс, или любой, у кого заклинание готово
+ * @property {number} concMax  выше этого сложность спасброска концентрации не бывает; 0 — потолка нет
  * @property {'small-dis'} heavy
  * @property {'other'|'none'} profTwice  одно и то же владение из двух источников: берут другое того же рода или повтор пропадает
  */
