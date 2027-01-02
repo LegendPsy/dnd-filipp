@@ -1,5 +1,5 @@
 // Уроки: заклинания, что на мне сейчас, запасы и отдых.
-import { KEEP, PAY, SLOTS as slots, COIN, now, q, has, tile, btnOf, heart, text, foot, shown, wordsOf, field, around, col } from './find.js';
+import { KEEP, PAY, SLOTS as slots, COIN, now, q, has, tile, btnOf, heart, text, foot, shown, wordsOf, field, around, col, openOf } from './find.js';
 import { tap, read, backToSheet, shut, openLeft, openRight, open, press, toss, result, ready, answer, slot, any, spent, QUIET, USE } from './steps.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
@@ -120,9 +120,9 @@ export const STATE = [
     can: 'Отметили состояние один раз, и помеха, скорость и запреты учитываются в каждом броске.',
     steps: [
       QUIET,
-      tap('Мастер: «Ты отравлен». Нажмите «Состояния»', foot('Состояния')),
-      tap('Нажмите «Отравленный»', has('.cond-tile', 'Отравленный'), 'Буква i рядом расскажет, что это значит.'),
-      press('Применить', 'Нажмите «Применить»'),
+      tap('Мастер: «Ты отравлен». Нажмите «Состояния»', foot('Состояния'), '', { skip: () => !!openOf('conds') }),
+      tap(() => (openOf('conds') && !q('.drawer.is-in') ? 'Мастер: «Ты отравлен». Нажмите «Отравленный»' : 'Нажмите «Отравленный»'), has('.cond-tile', 'Отравленный'), 'Буква i рядом расскажет, что это значит.'),
+      { ...press('Применить', 'Нажмите «Применить»'), skip: () => !!openOf('conds') },
       read('Было пусто, теперь «Отравленный»', 'Эта строка будет напоминать, пока вы не вылечитесь.', now),
       openLeft('Проверим бросок. Проведите вправо'),
       tap('Нажмите «Атлетика»', has('.num-t.side-r.is-skill', 'Атлетика'), 'Или любой другой навык.', { or: any('.num-t.side-r.is-skill') }),
@@ -147,8 +147,8 @@ export const REST = [
   { id: 'stocks', n: 'Окно «Запасы»', s: 'Всё, что кончается, одним взглядом', set: (h) => { h.state.res = { ...h.state.res, 'sorcery-points': 2 }; },
     can: 'Перед боем и перед отдыхом загляните сюда: видно, что осталось и когда вернётся.',
     steps: [
-      tap('Нажмите «Запасы»', foot('Запасы')),
-      read('Горит: есть. Погасло: потрачено', 'Здесь кости хитов и всё, что считает ваш класс.', '.drawer.is-in .p2-stocks'),
+      tap('Нажмите «Запасы»', foot('Запасы'), '', { skip: () => !!openOf('stocks') }),
+      read('Горит: есть. Погасло: потрачено', 'Здесь кости хитов и всё, что считает ваш класс.', () => q('.drawer.is-in .p2-stocks') || openOf('stocks')),
       tap('Нажмите «Поток хаоса»', has('.p2-st', 'Поток хаоса')),
       read('Сказано, когда он вернётся', 'После короткого отдыха, после долгого или по слову мастера.', '.drawer.is-in .drawer-body .drawer-text'),
       shut('Закройте всё сразу'),

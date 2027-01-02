@@ -5,7 +5,7 @@ import { signed, ABILITY_OF } from '../words.js';
 import { heroRow } from '../foot.js';
 import { foeStock } from './foes.js';
 import { ownStocks, surgeStock, stockOpen } from './own.js';
-import { el, btn, say } from './parts.js';
+import { el, btn, say, soft } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resPipsEl, leftOf } from '../res.js';
 import { nameNode, fromLine } from '../desc.js';
@@ -280,7 +280,7 @@ function stockCell(r, onTap) {
     const b = btn('p2-st', onTap);
     b.dataset.res = r.id;
     b.setAttribute('aria-label', r.say || `${r.n}: ${leftOf(r.left, r.max)}`);
-    const l = el('span', 'p2-l', r.n);
+    const l = el('span', 'p2-l', soft(r.n));
     l.dataset.full = r.n;
     b.append(l);
     if (r.signs) {
@@ -301,8 +301,8 @@ function fitStockNames(box) {
             const full = l.dataset.full;
             if (!full)
                 continue;
-            if (l.textContent !== full)
-                l.textContent = full;
+            if (l.textContent !== soft(full))
+                l.textContent = soft(full);
             const lh = parseFloat(getComputedStyle(l).lineHeight) || 12;
             if (l.scrollWidth <= l.clientWidth + 1 && l.offsetHeight <= lh * 2 + 2)
                 continue;
@@ -315,16 +315,19 @@ function fitStockNames(box) {
     (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => requestAnimationFrame(fit));
 }
 export function stocksSheet(ctx) {
-    const deep = deeper(ctx), foes = foeStock(ctx);
+    const deep = deeper(ctx);
     ctx.drawer.show({
         title: 'Запасы', sub: 'кости хитов и умения героя',
         body: (box) => {
-            const grid = el('div', 'p2-grid p2-stocks');
-            const list = stockList(ctx), hd = list.filter((r) => /^hd/.test(r.id));
-            for (const r of [...hd, ...surgeStock(ctx), ...ownStocks(ctx), ...list.filter((r) => !hd.includes(r)), ...(foes ? [foes] : [])])
-                grid.append(stockCell(r, () => r.open(deep)));
-            box.append(grid);
-            fitStockNames(grid);
+            box.append(stocksGrid(ctx, deep));
         },
     });
+}
+export function stocksGrid(ctx, to = ctx) {
+    const grid = el('div', 'p2-grid p2-stocks'), foes = foeStock(ctx);
+    const list = stockList(ctx), hd = list.filter((r) => /^hd/.test(r.id));
+    for (const r of [...hd, ...surgeStock(ctx), ...ownStocks(ctx), ...list.filter((r) => !hd.includes(r)), ...(foes ? [foes] : [])])
+        grid.append(stockCell(r, () => r.open(to)));
+    fitStockNames(grid);
+    return grid;
 }
