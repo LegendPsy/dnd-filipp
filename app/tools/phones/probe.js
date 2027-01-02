@@ -57,6 +57,7 @@ export function probe() {
   /** Что лежит сверху в точке: сам элемент или его закрыли. @param {any} el @param {number} x @param {number} y */
   const cover = (el, x, y) => {
     const top = document.elementFromPoint(x, y);
+    if (top && !el.contains(top) && getComputedStyle(el).pointerEvents === 'none') return top; // погашен: палец проходит насквозь
     if (!top || top === el || el.contains(top) || top.contains(el)) return null;
     return top;
   };
@@ -87,7 +88,76 @@ export function probe() {
 
   const norm = (/** @type {string} */ s) => s.replace(/\s+/g, ' ').replace(/[«»"„“]/g, '').replace(/ё/g, 'е').trim().toLowerCase();
 
+  // ——— закон «нажал — значит выбрал» ———
+  const PICK = '[aria-pressed],[aria-checked],[role=radio][aria-selected]';
+  const isOn = (/** @type {any} */ el) => ['aria-pressed', 'aria-checked', 'aria-selected'].some((a) => el.getAttribute(a) === 'true');
+  const isOff = (/** @type {any} */ el) => !!el.disabled || el.getAttribute('aria-disabled') === 'true';
+  const shown = (/** @type {any} */ el) => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden'; };
+  /** Плитка выбора узнаётся и после перерисовки: по своему номеру, иначе по подписи. @param {any} el */
+  const name = (el) => (el.dataset && el.dataset.id) || label(el);
+  /**
+   * Соседи по выбору: ближайший общий ящик, где что-то уже выбрано. Не просто ближайшие плитки: тусклые часто лежат
+   * отдельной кучкой («Пока нельзя»), а выбранное в соседней. @param {any} el @returns {any[]}
+   */
+  const mates = (el) => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const l = Array.prototype.filter.call(p.querySelectorAll(PICK), (/** @type {any} */ x) => x.tagName === el.tagName && x.classList[0] === el.classList[0] && shown(x));
+      if (l.some((/** @type {any} */ x) => x !== el && isOn(x))) return l;
+    }
+    return [el];
+  };
+  /** Главная кнопка листа, что ведёт дальше, если она готова: самая нижняя из крупных, не тихая и не ждущая. @returns {any} */
+  const forward = () => {
+    let best = null, low = -1;
+    Array.prototype.forEach.call(document.querySelectorAll('button.go'), (/** @type {any} */ b) => {
+      if (isOff(b) || b.classList.contains('go-soft') || b.classList.contains('is-wait')) return;
+      const s = seen(b);
+      if (s && s.y > low && free(b, s)) { best = b; low = s.y; }
+    });
+    return best;
+  };
+  /** @type {{at: any, on: string[], was: boolean}|null} */ let held = null;
+  // состояние до нажатия: снимаем при касании, раньше, чем ответит приложение
+  window.addEventListener('click', (e) => {
+    const el = e.target && /** @type {any} */ (e.target).closest ? /** @type {any} */ (e.target).closest(PICK) : null;
+    held = el ? { at: el, on: mates(el).filter(isOn).map(name), was: isOn(el) } : null;
+  }, true);
+  /** Нажали одно, а выбранным молча осталось другое, и «Дальше» ведёт с этим другим. Пусто: всё честно. */
+  const swapped = () => {
+    if (!held || held.was || held.on.length !== 1) return '';
+    const mine = name(held.at);
+    const el = document.contains(held.at) ? held.at : Array.prototype.filter.call(document.querySelectorAll(PICK), (/** @type {any} */ x) => shown(x) && name(x) === mine)[0];
+    if (!el || !shown(el) || isOn(el)) return '';
+    // выбор накрыло окно броска или вопроса: главная кнопка теперь его, а не листа
+    const s = seen(el);
+    if (!s || !free(el, s)) return '';
+    const on = mates(el).filter(isOn), go = forward();
+    if (!go || on.length !== 1 || name(on[0]) !== held.on[0]) return '';
+    return 'НАЖАЛИ «' + label(el) + '», А ВЫБРАННЫМ МОЛЧА ОСТАЛОСЬ «' + label(on[0]) + '», и кнопка «' + label(go) + '» ведёт дальше с ним';
+  };
+
+  // ——— закон «ожидание кончается» ———
+  const WAITS = /^.{0,40}?(загружа|продолжаю|обновля|открываю|запускаю|провер|ищ[уе]|жд[уеё]|входим|сохраня|удаля|готов(лю|им)|подожди|соединя).*(…|\.\.\.)$/i;
+  /** Слова ожидания, что стоят на экране, и с какого мига. @type {Record<string, number>} */
+  let waits = {};
+  setInterval(() => {
+    /** @type {Record<string, number>} */ const now = {};
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const t = (walk.currentNode.nodeValue || '').replace(/\s+/g, ' ').trim(), el = /** @type {any} */ (walk.currentNode.parentElement);
+      if (t.length > 4 && t.length < 90 && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && WAITS.test(t) && shown(el)) now[t] = waits[t] || Date.now();
+    }
+    waits = now;
+  }, 1000);
+  /** Что экран обещает и не делает: слова ожидания старше стольких секунд. @param {number} sec */
+  const stuck = (sec) => Object.keys(waits).filter((t) => Date.now() - waits[t] > sec * 1000).map((t) => 'ЖДЁТ И НЕ ДОЖДЁТСЯ: «' + t + '» уже ' + Math.round((Date.now() - waits[t]) / 1000) + ' с');
+
   w.__phone = {
+    stuck: stuck,
+    /** Плитки выбора на листе, и те, что ниже края экрана: номер, подпись, выбрана ли, тусклая ли. */
+    picks: () => Array.prototype.filter.call(document.querySelectorAll(PICK), (/** @type {any} */ el) => shown(el)).map((/** @type {any} */ el) => ({ id: (el.dataset && el.dataset.id) || '', text: label(el), on: isOn(el), off: isOff(el) })),
+    swapped: swapped,
+    forward: () => { const b = forward(), s = b && seen(b), p = s && free(b, s); return p ? { text: label(b), x: p.x, y: p.y } : null; },
     /** Нажимаемое на экране: подпись, место, размер. */
     look: () => {
       const out = [];
@@ -186,7 +256,7 @@ export function probe() {
       return {
         touch: start ? { x: start.x, y: start.y, on: start.on, clicky: !!clicky(start.el) } : null,
         click: click ? { on: click.on, ms: start ? click.t - start.t : 0 } : null,
-        cancel: cancel, menu: menu, changes: changes - m.changes, errors: errors.slice(m.errors),
+        cancel: cancel, menu: menu, changes: changes - m.changes, errors: errors.slice(m.errors), swapped: click ? swapped() : '', stuck: stuck(20),
       };
     },
     /** Экран успокоился? Сколько перемен было и что ещё движется. */
