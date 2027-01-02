@@ -142,8 +142,8 @@ html:root .sheet[data-wide] > .sheet-pane.sheet-pane:has(> .sd-box) { position: 
 .op-b { min-width: 0; display: grid; gap: 7px; }
 .op-b > .part-h { margin: 0; }
 .op .p2-stocks { margin: 0; }
-.op-basics { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px; }
-.op-conds { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px; }
+.op-basics { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px 10px; }
+.op-conds { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px 10px; }
 .op-conds .cond-tile { padding-inline: max(11px, var(--cx, 0px) + 6px) max(24px, var(--cx, 0px) + 20px); }
 .op-conds .cond-tile.is-on { padding-left: max(19px, var(--cx, 0px) + 15px); }
 .op-conds .cond-tile-n { font-size: 12px; overflow-wrap: normal; }

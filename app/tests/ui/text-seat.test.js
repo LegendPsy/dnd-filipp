@@ -78,6 +78,30 @@ for (const skin of DRAWN) {
     assert.deepEqual([...new Set(bad)], []);
   });
 
+  // 2027-01-02, второе окно компьютера: каменные плитки касались боками, а третья строка чародея ложилась на светящийся край
+  test(`компьютер: плитки «Боя» не касаются, третья строка не на краю: ${skin}`, async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    await page.goto(`${server.appUrl}stand/sheet/?hero=sorcerer&tab=fight&skin=${skin}`);
+    await waitReady(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(600);
+    const got = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('.sheet-pane .ft-card')].map((e) => ({ e, r: e.getBoundingClientRect() })).filter((x) => x.r.width > 20);
+      /** @type {string[]} */ const bad = [];
+      for (const { e, r } of all) {
+        const name = e.querySelector('.ft-card-nm')?.textContent?.slice(0, 20), cs = getComputedStyle(e), h = e.querySelector('.ft-card-h:not(.is-gone)')?.getBoundingClientRect();
+        for (const q of all) if (q.r.left >= r.right - 1 && Math.abs(q.r.top - r.top) < 4 && q.r.left - r.right < 8) bad.push(`«${name}»: до соседа справа ${(q.r.left - r.right).toFixed(1)}`);
+        const need = (parseFloat(cs.getPropertyValue('--fy')) || 0) + (parseFloat(cs.getPropertyValue('--card-lip')) || 0) / 2 - 1.2;
+        if (h?.height && r.bottom - h.bottom < need) bad.push(`«${name}»: под третьей строкой ${(r.bottom - h.bottom).toFixed(1)} из ${need}`);
+      }
+      return { seen: all.length, bad };
+    });
+    assert.ok(got.seen > 10, 'плиток не нашлось');
+    assert.deepEqual(got.bad, []);
+    await ctx.close();
+  });
+
   // робот нашёл то, куда проверка не заходила (2027-01-02): в «Характеристиках» окна уровня пустая третья строка толкала слова вверх
   test(`окно уровня, каждый шаг посередине: ${skin}`, async () => {
     /** @type {string[]} */ const bad = [], tall = [], pale = [];

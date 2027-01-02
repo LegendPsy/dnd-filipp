@@ -165,7 +165,7 @@
   --p-total: none;
   /* сколько точек от края занимает кромка рамы (бока, верх и низ): содержимое детали отступает сама не меньше этого */
   --safe-x-main: 0px; --safe-y-main: 0px; --safe-x-gold: 0px; --safe-y-gold: 0px; --safe-x-soft: 0px; --safe-y-soft: 0px; --safe-x-soft-on: 0px; --safe-y-soft-on: 0px;
-  --safe-x-wait: 0px; --safe-y-wait: 0px; --safe-x-card: 0px; --safe-y-card: 0px; --safe-x-card-act: 0px; --safe-y-card-act: 0px; --safe-x-card-bon: 0px; --safe-y-card-bon: 0px;
+  --safe-x-wait: 0px; --safe-y-wait: 0px; --safe-x-card: 0px; --safe-y-card: 0px; --card-lip: 0px; --safe-x-card-act: 0px; --safe-y-card-act: 0px; --safe-x-card-bon: 0px; --safe-y-card-bon: 0px;
   --safe-x-card-rea: 0px; --safe-y-card-rea: 0px; --safe-x-card-on: 0px; --safe-y-card-on: 0px; --safe-x-warn: 0px; --safe-y-warn: 0px; --safe-x-free: 0px; --safe-y-free: 0px;
   --safe-x-num: 0px; --safe-y-num: 0px; --safe-x-num-on: 0px; --safe-y-num-on: 0px; --safe-x-fld: 0px; --safe-y-fld: 0px;
   --safe-x-half: 0px; --safe-y-half: 0px; --safe-x-now: 0px; --safe-y-now: 0px;

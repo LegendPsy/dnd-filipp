@@ -510,7 +510,7 @@
   --safe-x-now: 13px;
   --safe-y-now: 6px;
   --safe-x-card: 9px;
-  --safe-y-card: 4px;
+  --safe-y-card: 4px; --card-lip: 3px;
   --safe-x-card-act: 9px;
   --safe-y-card-act: 4px;
   --safe-x-card-bon: 9px;
