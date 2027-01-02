@@ -1,14 +1,15 @@
 // ОДИН ЗНАК — ОДИН РИСУНОК (Алексей 2026-12-28: «в бою у нас один рисунок для них, а в правой шторке другой»).
 // Скин может заменить знак кодом картинкой. Картинку он обязан класть на сам знак, а не на место, где знак стоит: правило на
 // место забывает соседей. Проверка same-buttons этого не видит: она ходит по «Огранке», где рисунков нет, и сверяет кнопки с
-// одной подписью, а у монет «Боя» и правой шторки подписи разные. Здесь лист надет в «Карнавале», единственном скине с нарисованными
-// знаками, и каждый знак обязан на всех экранах выглядеть одинаково.
+// одной подписью, а у монет «Боя» и правой шторки подписи разные. Здесь лист надет по очереди в каждый скин, нарисованный целиком,
+// и каждый знак обязан на всех экранах выглядеть одинаково.
 // Упало: перенести рисунок в cover.css с места (.окно svg) на сам знак (svg[data-ic], .cost-action).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch } from '../helpers/browser.js';
 import { openAt, play } from '../helpers/live.js';
+import { DRAWN } from '../helpers/skin-screens.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 import { CELLS } from '../../engine/ui/sign-cells.js';
 import { CLASS_SKINS } from '../../engine/ui/skin.js';
@@ -29,9 +30,9 @@ const read = (page) => page.evaluate(() => [...document.querySelectorAll('svg[da
     return /** @type {[string, string, string]} */ ([k, s.opacity === '0' ? 'погашен' : pic ? pic + (kid ? ' и код поверх' : '') : 'кодом', String(n.parentElement?.getAttribute('class')).split(' ')[0]]);
   }));
 
-test('«Карнавал»: один знак на всех экранах нарисован одинаково', async () => {
+for (const skin of DRAWN) test(`${skin}: один знак на всех экранах нарисован одинаково`, async () => {
   const { ctx, page, errors } = await openAt(browser, server, WIZ20, 'fight', { viewport: { width: 402, height: 874 } });
-  await page.evaluate(async () => { await (await import(new URL('../../engine/ui/skin.js', document.baseURI).href)).wearLook('carnival'); });
+  await page.evaluate(async (s) => { await (await import(new URL('../../engine/ui/skin.js', document.baseURI).href)).wearLook(s); }, skin);
   /** @type {Map<string, Map<string, string>>} */ const all = new Map();
   const look = async (/** @type {string} */ where) => {
     await page.waitForTimeout(350);
