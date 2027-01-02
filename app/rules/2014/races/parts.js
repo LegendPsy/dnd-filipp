@@ -66,6 +66,12 @@ export const toolDie = (id, n, tool) => ({
 /** Заклинание с ценным компонентом, которому он здесь не нужен («requiring no material component»). @param {any} g */
 export const noMat = (g) => ({ ...g, alter: [{ k: 'comp', v: 'ME' }] });
 
+/** «You don't need components»: ни слов, ни жестов, ни материалов. @param {any} g */
+export const noComp = (g) => ({ ...g, alter: [{ k: 'comp', v: 'VSM' }] });
+
+/** Особые условия, на которых это заклинание даёт именно эта раса или черта. @param {any} g @param {string} say */
+export const saying = (g, say) => ({ ...g, say });
+
 /** «+1 к двум (трём…) характеристикам на ваш выбор». @param {string} id @param {number} n @param {string[]} from */
 export const plus = (id, n, from = AB6) => ({ id, n: 'Увеличение характеристик на выбор', en: 'Ability Score Increase', asi: { from, n } });
 
@@ -144,14 +150,14 @@ const MASTER = [
  * @param {string} id @param {string} n @param {number} [times] сколько владений за отдых
  */
 export const dreamTool = (id, n, times = 1) => ({
-  id, n, cost: 'free', use: { n: times, on: 'long' }, tgt: { self: 'only' },
+  id, n, cost: 'free', when: 'rest-long', use: { n: times, on: 'long' }, tgt: { self: 'only' },
   eff: { id, dur: 'special', end: 'rest-long', ...(times > 1 ? { many: true } : {}), ask: 'каким оружием или инструментом?', pick: MASTER },
   note: `после продолжительного отдыха, до конца следующего: владение ${times > 1 ? 'двумя видами оружия или инструментов, которых у вас нет, по одному за нажатие' : 'одним видом оружия или инструментом'}`,
 });
 
 /** То же навыком. @param {string} id @param {string} n */
 export const dreamSkill = (id, n) => ({
-  id, n, cost: 'free', use: { n: 1, on: 'long' }, tgt: { self: 'only' },
+  id, n, cost: 'free', when: 'rest-long', use: { n: 1, on: 'long' }, tgt: { self: 'only' },
   eff: { id, dur: 'special', end: 'rest-long', ask: 'каким навыком?', pick: Object.entries(SKILLS).map(([s, k]) => ({ id: s, n: k.n, mods: [{ k: `skill.prof.${s}` }] })) },
   note: 'после продолжительного отдыха, до конца следующего: владение одним навыком на выбор',
 });

@@ -11,8 +11,12 @@
 
 import { can, playing } from './kit.js';
 
-/** Реакция, что приняла удар временными хитами («Гробница Левистуса»): своей командой её не нажимают, её берут в окне урона, а сцена у неё та же. @param {any} cmd @param {any} rules */
-const soaked = (cmd, rules) => (cmd.t === 'hp.damage' && cmd.dodge && rules.acts.get(cmd.by)?.a?.hook === 'soak-dmg' ? [{ t: 'use', act: cmd.by, soak: true }] : []);
+/** Реакция, которую берут в окне урона, а не своей командой: приняла удар временными хитами («Гробница Левистуса») или сняла его
+ * неуязвимостью («Первородный страж»). Ядро применяет её как обычное умение, и сцена у неё та же. @param {any} cmd @param {any} rules */
+export const soaked = (cmd, rules) => {
+  const a = cmd.t === 'hp.damage' && cmd.dodge && rules.acts.get(cmd.by)?.a;
+  return a?.eff && ['soak-dmg', 'void-dmg'].includes(a.hook) ? [{ t: 'use', act: cmd.by, soak: true }] : [];
+};
 
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг

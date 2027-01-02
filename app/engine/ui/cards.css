@@ -99,6 +99,10 @@ html:root .drawer-head, html:root .dghost-head { order: 0; margin-bottom: 8px; g
 html:root .drawer-head > div, html:root .dghost-head > div { min-width: 0; flex: 1 1 auto; }
 html:root .drawer-title, html:root .dghost-title { font-size: 21px; line-height: 1.12; }
 html:root .drawer-body, html:root .dghost-body { order: 1; flex: 1 1 auto; }
+/* над списком, не листается (drawer.js data-pin) */
+html:root :is(.drawer-pin, .dghost-pin) { order: 0; flex: none; margin: 0 0 8px; }
+html:root :is(.drawer-pin, .dghost-pin)[hidden] { display: none; }
+:is(.drawer-pin, .dghost-pin) > .mode-sw { margin: 0; }
 /* прокрутка режет всё, что вышло за её край: рамку выбора вокруг плиток, обводку нажатого, тень (Алексей 2026-12-23: справа у
    «Можно поставить» не было стороны рамки). Край прокрутки отодвинут к краю карточки, содержимое стоит где стояло. */
 html:root :is(.drawer-body, .dghost-body, .ft-pick-scroll) { margin-inline: -10px; padding-inline: 10px; }
@@ -191,7 +195,7 @@ html:root :is(.drawer, .dghost) .bg-own { margin-top: 12px; padding-top: 10px; b
 /* 3. СТРОКА УХОДА ЗА ВЕЩЬЮ (tabs/bag.js careBar): места постоянные, раскрыта одна часть */
 html:root .it-care { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }
 html:root .it-care-row { display: flex; flex-wrap: wrap; gap: 6px; }
-html:root body .it-care-row > .go.go-soft { flex: 1 1 auto; width: auto; min-width: 44px; margin: 0; padding: 3px 8px; gap: 5px; font-size: 14px !important; white-space: nowrap; }
+html:root body .it-care-row > .go.go-soft { flex: 1 1 auto; width: auto; min-width: 44px; margin: 0; padding: 3px max(8px, var(--fx) - 2px); gap: 5px; font-size: 14px !important; white-space: nowrap; }
 /* кнопок больше четырёх: по три в ряд, последние ряды по две — одиноких кнопок во всю ширину нет */
 html:root .it-care-row[data-n] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 html:root .it-care-row[data-n] > button { grid-column: span 2; }

@@ -15,6 +15,10 @@
   background: var(--m-slot);
   box-shadow: 0 0 2px color-mix(in srgb, var(--rs-slot) 55%, transparent), 0 0 7px 1px color-mix(in srgb, var(--rs-slot) 32%, transparent); }
 .pip.rs-slot.is-spent { box-shadow: none; background: color-mix(in srgb, var(--rs-slot) 60%, rgb(var(--s-sky-33))); }
+/* ячейка договора колдуна: та же ячейка с тёмной прорезью, «кошачий глаз». Вернётся уже после короткого отдыха, поэтому в любом
+   месте и в любом облике видна сразу; форму, краску и размер берёт у обычной ячейки */
+.pip.rs-pact { position: relative; }
+.pip.rs-pact::after { content: ''; position: absolute; inset: 10% 40%; border-radius: 50%; background: rgb(var(--s-night-13)); pointer-events: none; }
 /* единицы чародейства — розовая четырёхлучевая звезда */
 .pip.rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); background: var(--m-res-sorcery-points); }
 /* Поток хаоса — розовая восьмилучевая звезда */

@@ -43,7 +43,15 @@ async function fake(top = 50) {
     open: async (/** @type {string} */ u) => { await page.goto(u); },
     js: (/** @type {string} */ fn, /** @type {any[]} */ ...args) => page.evaluate(`(${fn}).apply(null, ${JSON.stringify(args)})`),
     tap: (/** @type {number} */ x, /** @type {number} */ y) => page.touchscreen.tap(x, y - top),
-    shot: async () => { await onShot?.(); png = await page.screenshot(); },
+    // настоящий телефон снимает экран своей командой, здесь его играет Chromium. После тяжёлой проверки зрения (WebGL без видеокарты) он
+    // иногда отвечает «Unable to capture»: кадра ещё нет. Это его ответ, а не то, что проверяем: ждём кадр и снимаем снова, не больше трёх раз
+    shot: async () => {
+      await onShot?.();
+      for (let n = 1; ; n++) {
+        try { png = await page.screenshot(); return; } catch (e) { if (n === 3 || !/Unable to capture screenshot/.test(String(e))) throw e; }
+        await page.evaluate(() => new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); }));
+      }
+    },
     pixels: async () => { const i = await decode(png), line = i.width * 4; return { ...i, data: Buffer.concat([Buffer.alloc(line * top), i.data, Buffer.alloc(line * top)]), height: i.height + top * 2 }; },
     logs: async () => [],
   };

@@ -44,16 +44,24 @@ export function spendable(rules, st) {
 }
 
 /**
+ * Как зовут то, что действует от вещи (ОЩ-128): «Зелье силы холмового великана», а не «Выпить». Вещь с несколькими
+ * разными эффектами (посох, лунный клинок) говорит именем кнопки, иначе их не различить: тогда ответ пустой.
+ * @param {any} rules @param {any} a запись state.act @returns {string}
+ */
+export function thingName(rules, a) {
+  const own = a.src === 'item' ? rules?.acts?.get?.(a.id) : undefined;
+  const it = own?.owner?.kind === 'item' ? rules.items?.get?.(own.owner.id) : undefined;
+  if (!it?.n) return '';
+  const gone = (own.a.pay || []).some((/** @type {any} */ p) => p.item !== undefined);
+  return gone || (it.acts || []).filter((/** @type {any} */ x) => x.eff && !x.spell).length < 2 ? it.n : '';
+}
+
+/**
  * Имя эффекта для экрана: «Вдохновение барда», «Указание», «Зелье преимущества» (у действия вещи — имя вещи).
  * @param {any} a @param {any} rec @param {any} [rules]
  */
 export function spendName(a, rec, rules) {
-  if (a.src === 'item' && rules) {
-    const own = rules.acts?.get?.(a.id)?.owner;
-    const it = own?.kind === 'item' ? rules.items?.get?.(own.id) : undefined;
-    if (it?.n) return it.n;
-  }
-  return rec?.n || String(a.n || '').replace(/\s*\([^)]*\)$/, '') || a.id;
+  return thingName(rules, a) || rec?.n || String(a.n || '').replace(/\s*\([^)]*\)$/, '') || a.id;
 }
 
 /** «+к8», «−к6», «+10» — что прибавит. @param {Array<{v: string|number}>} mods */

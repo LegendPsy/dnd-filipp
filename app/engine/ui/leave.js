@@ -40,7 +40,10 @@ export const AFTER = {
   attack: (_c, _r, dice) => dice || 'шаги атаки ведёт карточка',
   surge: LEAVE, 'surge.pick': LEAVE, 'row.pick': LEAVE,
   // хиты, состояния, эффекты
-  'hp.damage': (_c, r) => r?.out?.concDue === undefined || 'за этот урон ещё бросают спасбросок концентрации', 'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
+  'hp.damage': (_c, r) => (r?.out?.concDue !== undefined ? 'за этот урон ещё бросают спасбросок концентрации'
+    // хиты не те, что ждали: окно объясняет почему («Разноцветная роза» рассыпалась, умение оставило 1 хит)
+    : r?.out?.crumb || typeof r?.out?.kept === 'string' ? 'урон приняла вещь или умение: игрок читает, почему хиты такие' : LEAVE),
+  'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
   'conc.drop': LEAVE, 'act.end': LEAVE, 'act.leave': LEAVE, 'eff.add': LEAVE,
   'cond.on': LEAVE, 'cond.off': LEAVE, 'ill.on': LEAVE, 'ill.off': LEAVE, stand: LEAVE, 'exh.set': LEAVE,
   'insp.set': LEAVE, 'form.enter': LEAVE, 'form.leave': LEAVE, 'form.gear': LEAVE,
@@ -51,13 +54,14 @@ export const AFTER = {
   'res.set': STEPPER, 'slot.set': STEPPER, 'hd.set': STEPPER, 'item.n': STEPPER, 'item.charges': STEPPER, 'money.add': STEPPER,
   // вещи
   'item.add': LEAVE, 'item.write': LEAVE, 'item.sell': LEAVE, 'item.unpack': LEAVE, 'item.drop': LEAVE,
-  'item.wear': LEAVE, 'item.off': LEAVE, 'item.ready': LEAVE, 'item.pick': 'подняли оружие, и его карточка снова готова к удару', 'item.attune': LEAVE, 'item.put': LEAVE,
+  'item.wear': LEAVE, 'item.off': LEAVE, 'item.ready': LEAVE, 'ammo.pick': 'стрелы снова в сумке, окно оружия показывает новый счёт', 'item.pick': 'подняли оружие, и его карточка снова готова к удару', 'item.attune': LEAVE, 'item.put': LEAVE,
   'item.study': FOUND, 'item.curse': FOUND, 'item.uncurse': LEAVE, 'elixir.give': LEAVE, 'store.set': LEAVE, 'rune.set': LEAVE, 'book.copy': LEAVE,
   'item.price': 'цену записывают, чтобы тут же продать',
   // что лежит под рукой
   pin: LIST, 'onme.pin': LIST, 'fight.pick': LIST, 'loved.set': LIST,
   // призванные
-  'summon.add': LEAVE, 'summon.end': LEAVE, 'summon.hurt': LEAVE, 'summon.heal': LEAVE, 'summon.save': LEAVE, 'summon.check': LEAVE,
+  'summon.add': LEAVE, 'summon.end': LEAVE, 'summon.hurt': (_c, r) => (r?.out && ['burst', 'fort', 'hardy', 'absorb', 'frail'].some((k) => r.out[k] !== undefined) ? 'с существом случилось то, что надо прочесть: взрыв, стойкость, поглощение' : LEAVE),
+  'summon.heal': LEAVE, 'summon.save': LEAVE, 'summon.check': LEAVE,
   'summon.cond': LEAVE, 'summon.use': LEAVE, 'summon.ride': LEAVE, 'summon.away': LEAVE, 'summon.loose': LEAVE,
   'summon.order': LEAVE, 'summon.turn': LEAVE, 'summon.attack': (_c, _r, dice) => dice || 'шаги атаки ведёт карточка',
   // враги и союзники на поле боя

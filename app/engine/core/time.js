@@ -16,6 +16,7 @@ import { openPicks } from './repick.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
+import { restedGone, restKinds } from './rested.js';
 import { summonsOnTurn, summonsRecharge, summonsRested, summonsTick } from './summons.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -121,6 +122,9 @@ export function recharge(c, when) {
 
 // ——— бой и ходы ———
 
+/** Первый ход ещё не начат или в нём ничего не потрачено: «меня застали врасплох» сказать не поздно. @param {any} t state.turn */
+export const surpOpen = (t) => !!t && !t.surp && !t.second && (t.round === 0 || (t.round === 1 && !!t.me && !Object.values(t.used || {}).some((x) => (Array.isArray(x) ? x.length : x))));
+
 /**
  * fight.start {surp?}: начался бой; свой ход ещё не пришёл. Кубик не бросается.
  * surp — героя застигли врасплох (PHB гл. 9 «Внезапность»): в первый ход ни действий, ни передвижения, реакции нет до конца
@@ -128,14 +132,27 @@ export function recharge(c, when) {
  * @param {Ctx} c @param {any} [cmd]
  */
 export function fightStart(c, cmd = {}) {
-  if (c.st.turn) c.no('already', 'Бой уже идёт');
-  c.st.turn = { round: 0, me: false, used: {} };
-  delete c.st.did;
+  // «Начать бой» сразу открывает ход героя, а мастер говорит о внезапности следом: пока в первый ход ничего не сделано,
+  // отметить её ещё можно
+  const late = !!c.st.turn && !!cmd.surp && surpOpen(c.st.turn);
+  if (c.st.turn && !late) c.no('already', 'Бой уже идёт');
+  if (!late) {
+    c.st.turn = { round: 0, me: false, used: {} };
+    delete c.st.did;
+    restedGone(c);
+    delete c.st.shots; // стрелы прошлого боя остались там, где тот бой был
+    // бой начинается броском инициативы: что возвращается с ней (Совершенство, Неутомимая душа), приходит, даже если кубик бросили не здесь
+    recharge(c, ['init']);
+  }
   // play.surprise 'skip-turn' (2014): первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp
   if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
     if (c.sheet().defense.immune.includes('surprised')) c.out.alert = true;
-    else c.st.turn.surp = true;
+    else {
+      c.st.turn.surp = true;
+      if (c.st.turn.me) c.st.turn.was = 'surp';
+    }
   }
+  if (late) { c.dirty(); return; }
   summonsOnTurn(c, 'fight');
   c.emit('turn', { phase: 'fight', round: 0 });
 }
@@ -147,6 +164,7 @@ export function fightEnd(c) {
   rageFightEnd(c);
   delete c.st.rays; // лучи, которые не бросили, сгорают вместе с ходом
   delete c.st.shot;
+  delete c.st.thrown;
   delete c.st.ride;
   delete c.st.emp;
   delete c.st.blow; // и урон удара вещью, до которого не дошли
@@ -259,6 +277,8 @@ export function turnEnd(c, cmd = {}) {
   delete st.emp;
   delete st.slip;
   delete st.did;
+  // «в конце каждого вашего хода ещё 1к6» (Замедленный огненный шар): эффект сам считает ходы
+  for (const a of st.act || []) if (actRec(c.rules, a)?.eff?.tally) a.opts = { ...a.opts, n: (a.opts?.n ?? 0) + 1 };
   endOn(c, 'turn-end');
   // дальше чужие ходы: «раз в ход» (Скрытая атака, Убийца колоссов) можно снова — провоцированной атакой
   recharge(c, ['each-turn']);
@@ -274,6 +294,7 @@ export function timePass(c, cmd) {
   if (c.st.turn) c.no('fight', 'В бою время идёт ходами. Закончите бой, потом отмечайте время', { go: 'fight.end' });
   if (!(cmd.min > 0)) c.no('bad', 'Сколько минут прошло: число больше 0');
   delete c.st.did;
+  restedGone(c);
   tick(c, cmd.min * 60);
 }
 
@@ -288,16 +309,23 @@ function canRest(c) {
 }
 
 /**
- * rest.short {hd?}: короткий отдых (1 час). Кости хитов: каждая — бросок + модификатор Телосложения
- * (не меньше 0); тратятся сначала большие кости. Возвращаются ресурсы «короткий отдых».
+ * rest.short {hd?, dice?}: короткий отдых (1 час). Кости хитов: каждая — бросок + модификатор Телосложения
+ * (не меньше 0). hd — сколько всего (сначала большие), dice — сколько каких: {10: 1, 6: 2}. У героя двух классов кости
+ * разные, считаются порознь, и какие потратить, решает игрок (PHB, гл. 6 «Кости хитов»). Возвращаются ресурсы «короткий отдых».
  * @param {Ctx} c @param {any} cmd
  */
 export function restShort(c, cmd) {
   canRest(c);
-  const want = cmd.hd ?? 0;
   const sh = c.sheet();
-  const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: /** @type {any} */ (v).max - /** @type {any} */ (v).used })).sort((a, b) => b.d - a.d);
+  const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: /** @type {any} */ (v).max - /** @type {any} */ (v).used, n: 0 })).sort((a, b) => b.d - a.d);
   const have = left.reduce((s, x) => s + x.left, 0);
+  for (const [d, n] of Object.entries(cmd.dice || {})) {
+    const x = left.find((y) => y.d === Number(d));
+    if (!Number.isInteger(n) || n < 0 || (!x && n)) c.no('bad', `Костей хитов к${d} у героя нет: выберите из тех, что есть`);
+    if (x && n > x.left) c.no('no-hd', x.left ? `Костей к${d} осталось ${x.left}: потратьте не больше` : `Кости к${d} кончились. Возьмите другие или закончите отдых без них`);
+    if (x) x.n = n;
+  }
+  const want = cmd.dice ? left.reduce((s, x) => s + x.n, 0) : cmd.hd ?? 0;
   if (want < 0 || want > have) c.no('no-hd', have ? `Костей хитов осталось ${have}: потратьте не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
   delete c.st.did;
   tick(c, 3600);
@@ -305,14 +333,13 @@ export function restShort(c, cmd) {
   let need = want;
   const st = c.st;
   for (const x of left) {
-    while (need > 0 && x.left > 0) {
+    for (let k = cmd.dice ? x.n : Math.min(need, x.left); k > 0; k--) {
       const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short', ...(sh.hdMax ? { max: true } : {}), ...(sh.hdReroll ? { reroll: sh.hdReroll } : {}) });
       // «Стойкий»: не меньше удвоенного модификатора Телосложения;
       // медальон затягивающихся ран: кость хитов лечит вдвое больше
       const gain = Math.max(sh.hdHealMin ?? 0, 0, e.total) * (sh.hdHealMul ?? 1);
       healed += gain;
       st.hd = { ...(st.hd || {}), [x.d]: (st.hd?.[x.d] || 0) + 1 };
-      x.left--;
       need--;
     }
   }
@@ -333,7 +360,27 @@ export function restShort(c, cmd) {
   endOn(c, 'rest-short');
   recharge(c, ['short', 'rest-short']);
   openModes(c, ['short']);
+  restGifts(c, 'short', want);
   c.emit('rest', { kind: 'short' });
+}
+
+/**
+ * Отдых закончился: повод для умений «в конце отдыха» (rested.js). То, что по книге приходит само и не спрашивает (act.auto:
+ * Небесная стойкость, Песнь отдыха), герой получает тут же.
+ * @param {Ctx} c @param {string} k @param {number} hd сколько костей хитов потрачено
+ */
+function restGifts(c, k, hd) {
+  c.st.rest = { k, ...(hd ? { hd } : {}) };
+  const done = [];
+  for (const view of c.sheet().acts) {
+    const raw = c.rules.acts.get(view.id)?.a;
+    if (!raw?.auto || !restKinds(raw).includes(k) || (raw.restHd && !hd)) continue;
+    const e = c.dice(raw.heal ?? raw.thp, { kind: raw.heal ? 'heal' : 'thp', of: raw.id, owner: view.src });
+    if (raw.heal) healBy(c, e.total); else tempBy(c, e.total);
+    (c.out.gifts ??= []).push({ n: raw.n, v: e.total, temp: !raw.heal });
+    done.push(raw.id);
+  }
+  if (done.length) c.st.rest.done = done;
 }
 
 /**
@@ -477,6 +524,7 @@ export function restLong(c, cmd) {
       delete st.res.portent;
     }
   }
+  restGifts(c, 'long', 0);
   c.emit('rest', { kind: 'long' });
   c.dirty();
 }

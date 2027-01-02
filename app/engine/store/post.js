@@ -20,13 +20,15 @@
 import { apply } from '../core/apply.js';
 import { numsOf } from '../core/journal.js';
 import { makeRetry } from './retry.js';
+import { bare, faceOf } from './whole.js';
 
 /**
  * Что перешло к герою или от него.
  * @typedef {{m: Record<string, number>}
  *   | {in: {id?: string, name?: string, n?: number}}
  *   | {out: {uid: string, id?: string, name?: string, n: number}}
- *   | {back: {it: any, n: number}}} Move   m — монеты (+ герою); in — новая вещь; out — вещь ушла; back — та же вещь вернулась
+ *   | {back: {it: any, n: number}}
+ *   | {got: {it: any, n: number}}} Move   got — готовая вещь целиком; m — монеты (+ герою); in — новая вещь; out — вещь ушла; back — та же вещь вернулась
  *
  * @typedef {Object} Intent
  * @property {string} op              номер действия
@@ -97,6 +99,15 @@ export function moveOn(hero, move, rules) {
   if ('in' in move) {
     const r = by({ t: 'item.add', ...move.in });
     return r.no ? raw((bag) => put(bag, { ...move.in })) : r;
+  }
+  if ('got' in move) {
+    // готовая вещь ложится целиком: заклинание свитка, заряды, описание; такая же уже есть — в её стопку
+    const it = bare(move.got.it), { n } = move.got;
+    return raw((bag) => {
+      const pile = bag.items.find((/** @type {any} */ x) => x.eq === undefined && faceOf(x) === faceOf(it));
+      if (pile) pile.n = (pile.n ?? 1) + n;
+      else put(bag, { ...it, uid: 'i1', ...(n > 1 ? { n } : {}) });
+    });
   }
   if ('back' in move) {
     return raw((bag) => {

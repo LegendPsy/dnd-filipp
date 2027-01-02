@@ -33,7 +33,8 @@ function formulas(raw) {
 /** Кости при начальном круге (у заговора ступень 1). @param {any} s */
 function baseDice(s) {
   const v = s.lvl === 0 ? { tier: 1, slot: 1, 'spell.mod': 0 } : { slot: s.lvl, tier: 1, 'spell.mod': 0 };
-  return formulas(s).flatMap((f) => diceOf(f, v));
+  // эффект, который копит (tally, n — ваши закончившиеся ходы): кость за один ход текст тоже называет
+  return [...formulas(s).flatMap((f) => diceOf(f, { ...v, n: 0 })), ...(s.eff?.tally ? ['1к6'] : [])];
 }
 
 /** Все кости, которые текст «как растёт» вправе называть: ступени, круги выше и приросты. @param {any} s */

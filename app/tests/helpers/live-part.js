@@ -16,6 +16,9 @@ export const ready = (hero, cls, ids) => () => { const h = structuredClone(hero)
 /** Герой, у которого всё это выучено. @param {() => any} who @param {number} n уровень, где выбирают @param {string} key @param {string[]} ids */
 export const knows = (who, n, key, ids) => () => { const h = structuredClone(who()); h.build.lv[n].picks = { ...h.build.lv[n].picks, [key]: ids }; return h; };
 
+/** Тот же герой с деньгами: авторский сбор («Выверенная стрела») уходит из кошелька. @param {() => any} who @returns {() => any} */
+export const rich = (who) => () => { const h = structuredClone(who()); h.bag = { ...h.bag, money: { gp: 20 } }; return h; };
+
 /** Заклинание → герой, круг ячейки (0 — заговор), на кого. @typedef {[string, () => any, number, any?]} Cast */
 /** Концентрация из таблицы заклинаний: на листе играет вместе с кольцами. @param {Cast[]} casts @returns {import('./live.js').Play[]} */
 export const holdPlays = (casts) => casts.map(([id, who, slot, more]) => ['ties.focus', who, 'fight', [], [{ t: 'cast', spell: id, ...(slot ? { slot } : {}), ...more }]]);

@@ -27,9 +27,21 @@ test('двери: до каждого урока можно дойти, у ко�
   for (const cls of ['sorcerer', 'fighter']) {
     const doors = doorsFor([cls]);
     assert.equal(doors.length, 5, cls);
-    const all = new Set([...inside(doors), ...inside(CLASSES.map(classDoor))]);
+    assert.equal(doors.some((d) => d.id === 'two'), false, `${cls}: уроки двух классов ему ни к чему`);
+    const all = new Set([...inside(doors), ...inside(CLASSES.map(classDoor)), ...inside(doorsFor([cls, 'wizard']))]);
     assert.deepEqual(LESSONS.filter((l) => fits(l) && !all.has(l.id)).map((l) => l.id), [], cls);
   }
+});
+
+test('у героя двух классов дверь каждого класса и общая; как взять второй класс, видно и тому, у кого он один', () => {
+  const two = doorsFor(['paladin', 'cleric']), ids = two.map((d) => d.id);
+  assert.deepEqual(ids.slice(0, 3), ['cls-paladin', 'cls-cleric', 'two']);
+  assert.equal(two.length, 7);
+  assert.equal(doorOf('two')?.n, two[2].n, 'после урока возвращаемся за ту же дверь');
+  assert.equal(whereDone('two'), 'в разделе «Играть двумя классами»');
+  const lessons = (/** @type {import('../../engine/ui/learn/plan.js').Door} */ d) => d.topics.flatMap((t) => t.lessons.map((l) => l.id));
+  assert.ok(lessons(two[2]).includes('second') && lessons(two[2]).length >= 4);
+  assert.ok(doorsFor(['fighter']).some((d) => lessons(d).includes('second')), 'в теме «Уровень»');
 });
 
 test('за дверью класса его особенности и подклассы, общей магии там нет; урок один раз', () => {

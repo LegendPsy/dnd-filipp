@@ -34,7 +34,8 @@
 //  Ничего не мигает, не всплывает и не движется без руки. При «меньше движения» в системе всё встаёт сразу.
 
 import { el, btn, say } from './tabs/parts.js';
-import { magicOf, pips, featSheet } from './magic.js';
+import { magicOf, pips, featSheet, bookSheet } from './magic.js';
+import { bookWords, booksOf, spellBook } from './tabs/spell-book.js';
 import { openPinned, actLabel } from './tabs/fight.js';
 import { tileOf, tileEl, costSign, COST_WORDS } from './tile.js';
 import { markPlace, wholeWords, shortHint } from './place.js';
@@ -172,7 +173,7 @@ export function magicSections(ctx) {
     const pact = m.pact?.n > 0 ? m.pact : null;
     // ячейки договора колдуна — свой запас на все круги: одной строкой над кругами
     const slotsRead = { open: () => descSheet(ctx, 'rule:slots'), quiet: true };
-    if (pact) groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('slot')), ...slotsRead }, cells: [] });
+    if (pact) groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('pact')), ...slotsRead, open: () => descSheet(ctx, 'rule:pact') }, cells: [] });
     for (const lvl of [...new Set(m.spells.map((x) => x.rec.lvl))]) {
       const slot = m.slots.find((/** @type {any} */ x) => x.lvl === lvl);
       groups.push({
@@ -186,11 +187,19 @@ export function magicSections(ctx) {
         })),
       });
     }
+    // книга ритуалов от воззвания или черты: заклинание ищут среди заклинаний, там оно и стоит (ОЩ-141)
+    for (const cls of booksOf(ctx).filter((k) => s.tomes?.[k])) {
+      const had = new Set(m.spells.map((x) => x.rec.id));
+      const recs = s.book[cls].map((/** @type {string} */ id) => ctx.rules.spells.get(id)).filter((/** @type {any} */ r) => r && !had.has(r.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.lvl - b.lvl);
+      if (recs.length) groups.push({ key: `rites:${cls}`, head: { n: bookWords(ctx, cls).n, small: 'ритуалы', open: () => spellBook(ctx, cls), quiet: true },
+        cells: recs.map((/** @type {any} */ rec) => ({ t: tileOf(h, { kind: 'book', rec }), cls: 'm2-sp', tap: () => bookSheet(ctx, rec) })) });
+    }
     const cast = /** @type {any[]} */ (s.spellcasting || []);
+    // строка переносится только между частями («· »): «сложность 16» и имя класса с ней не разрываются
     const note = cast.map((sc) => [
-      cast.length > 1 ? `${ctx.rules.classes.get(sc.cls)?.n || ''}:` : '',
-      `сложность ${sc.dc}`, `атака ${signed(sc.atk)}`, sc.prep ? `подготовлено ${sc.prep.have} из ${sc.prep.max}` : '',
-    ].filter(Boolean).join(' · ').replace(': · ', ': ')).join('\n');
+      `${cast.length > 1 ? `${ctx.rules.classes.get(sc.cls)?.n || ''}: ` : ''}сложность ${sc.dc}`,
+      `атака ${signed(sc.atk)}`, sc.prep ? `подготовлено ${sc.prep.have} из ${sc.prep.max}` : '',
+    ].filter(Boolean).map((x) => x.replace(/ /g, '\u00a0')).join(' · ')).join('\n');
     out.push({ key: 'spells', title: 'Заклинания', tab: TAB_WORDS.spells, note: note ? note[0].toUpperCase() + note.slice(1) : '', groups });
   }
 
@@ -409,9 +418,12 @@ export function mountMagic2(app, ctx) {
     n.append(h.n);
     row.append(n);
     if (h.small) row.append(el('small', 'm2-gh-s', h.small));
+    // запас и стрелка держатся вместе: не вошли рядом с длинным именем — на вторую строку уходят оба
+    const end = el('span', 'm2-gh-end');
     const res = h.res?.();
-    if (res) { const well = el('span', 'm2-well'); well.append(res); row.append(well); }
-    if (h.open && !h.quiet) row.append(el('span', 'm2-gh-go', '›'));
+    if (res) { const well = el('span', 'm2-well'); well.append(res); end.append(well); }
+    if (h.open && !h.quiet) end.append(el('span', 'm2-gh-go', '›'));
+    if (end.childElementCount) row.append(end);
     return row;
   }
 

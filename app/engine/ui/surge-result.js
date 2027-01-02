@@ -56,7 +56,7 @@ export function surgeResult(ctx, box, s) {
   /** @type {SurgeFacts} */
   const x = {
     die: s.die ?? 0, dmg, sum: dmg.reduce((p, q) => p + q, 0), saved: s.saved, slot: s.slot, points: s.points, lost: s.lost, action: s.action,
-    dc: s.spell?.dc ?? (ctx.sheet.spellcasting.find((/** @type {any} */ c) => c.cls === cls) || ctx.sheet.spellcasting[0])?.dc,
+    dc: s.spell?.dc ?? ctx.sheet.spellcasting.find((/** @type {any} */ c) => c.cls === cls)?.dc,
     copy: 10 + (ctx.sheet.mod?.dex ?? 0),
     full: s.heal > 0 && !diff.some((d) => d.k === 'hp'),
   };

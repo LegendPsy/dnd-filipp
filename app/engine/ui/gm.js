@@ -278,7 +278,7 @@ function abPage(pg) {
       line('num', 'hp.max', (s) => s.hp.max, { min: 1, max: 999 }),
       line('num', 'ac', (s) => s.ac, { min: 1, max: 40 }),
       line('num', 'init', (s) => s.init, { min: -20, max: 40, say: signed }),
-      line('num', 'speed.walk.add', (s) => s.speed.walk, { step: D.GM_NUMS['speed.walk.add'].step, min: 0, max: 200 }),
+      line('num', 'speed.walk.add', (s) => s.speed.walk ?? 0, { step: D.GM_NUMS['speed.walk.add'].step, min: 0, max: 200 }),
     ]),
   );
 }

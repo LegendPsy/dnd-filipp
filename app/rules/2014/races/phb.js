@@ -4,7 +4,7 @@
 // Где в книге раса и её «другая версия» делят особенности, разновидность (subs) прибавляет своё к основе; где версия меняет
 // основу целиком (человек-вариант, тифлинг Фаэруна), она записана отдельной расой или выбором внутри расы.
 
-import { AB6, except, dark, resist, weapons, tools, skills, sp, once, d4, plus, anyLang, markSpells, noMat, wings } from './parts.js';
+import { AB6, except, dark, resist, weapons, tools, skills, sp, once, d4, plus, anyLang, markSpells, noMat, saying, wings } from './parts.js';
 
 const HUMANOID = { size: 'medium', type: 'humanoid' };
 
@@ -72,8 +72,8 @@ export const dwarf = {
         {
           id: 'duergar-magic', n: 'Дуэргарская магия', en: 'Duergar Magic',
           spells: [
-            { ...once('enlarge-reduce', 'int', 3), self: true },
-            { ...once('invisibility', 'int', 5), self: true },
+            saying(noMat({ ...once('enlarge-reduce', 'int', 3), self: true, way: 'enlarge' }), 'только на себя и только увеличить; не под прямым солнцем'),
+            saying(noMat({ ...once('invisibility', 'int', 5), self: true }), 'только на себя; не под прямым солнцем'),
           ],
           note: 'оба заклинания только на себя и без материальных компонентов, первое только увеличивает; нельзя накладывать, пока вы на прямом солнечном свету (сами заклинания от солнца не кончаются)',
         },
@@ -86,7 +86,7 @@ export const dwarf = {
         d4('warding-intuition', 'Интуиция надзирателя', "Warder's Intuition", 'проверка Интеллекта (Анализ) или проверка воровскими инструментами', ['investigation'], 'воровскими инструментами'),
         {
           id: 'wards-and-seals', n: 'Обереги и печати', en: 'Wards and Seals',
-          spells: [once('alarm', 'int', 1), once('mage-armor', 'int', 1), noMat(once('arcane-lock', 'int', 3))],
+          spells: [noMat(once('alarm', 'int', 1)), noMat(once('mage-armor', 'int', 1)), noMat(once('arcane-lock', 'int', 3))],
           note: 'без материальных компонентов, в том числе ценных',
         },
         markSpells('mark-of-warding', 'опека', 'warding'),
@@ -105,7 +105,7 @@ export const elf = {
     dark('elf'),
     skills('keen-senses', 'Обострённые чувства', 'Keen Senses', ['perception']),
     feyAncestry('elf'),
-    { id: 'trance', n: 'Транс', en: 'Trance', note: 'продолжительный отдых занимает 4 часа вместо 8' },
+    { id: 'trance', n: 'Транс', en: 'Trance', mods: [{ k: 'rest.long.h', v: 4 }], note: 'продолжительный отдых занимает 4 часа вместо 8' },
   ],
   subs: [
     {
@@ -200,7 +200,7 @@ export const elf = {
       id: 'pallid', n: 'Бледный эльф', en: 'Pallid Elf', book: 'egw', asi: { wis: 1 },
       feats: [
         { id: 'incisive-sense', n: 'Острый ум', en: 'Incisive Sense', mods: [{ k: 'adv.skill-investigation' }, { k: 'adv.skill-insight' }] },
-        { id: 'blessing-of-the-moonweaver', n: 'Благословение Лунного ткача', en: 'Blessing of the Moonweaver', spells: [sp('light', 'wis'), once('sleep', 'wis', 3), { ...once('invisibility', 'wis', 5), self: true }], note: 'заклинания без материальных компонентов; невидимость только на себя' },
+        { id: 'blessing-of-the-moonweaver', n: 'Благословение Лунного ткача', en: 'Blessing of the Moonweaver', spells: [noMat(sp('light', 'wis')), noMat(once('sleep', 'wis', 3)), saying(noMat({ ...once('invisibility', 'wis', 5), self: true }), 'только на себя')], note: 'заклинания без материальных компонентов; невидимость только на себя' },
       ],
     },
     {
@@ -245,7 +245,7 @@ export const halfling = {
     {
       id: 'lotusden', n: 'Лотосденский полурослик', en: 'Lotusden', book: 'egw', asi: { wis: 1 },
       feats: [
-        { id: 'child-of-the-wood', n: 'Дитя леса', en: 'Child of the Wood', spells: [sp('druidcraft', 'wis'), once('entangle', 'wis', 3), once('spike-growth', 'wis', 5)], note: 'без материальных компонентов' },
+        { id: 'child-of-the-wood', n: 'Дитя леса', en: 'Child of the Wood', spells: [sp('druidcraft', 'wis'), once('entangle', 'wis', 3), noMat(once('spike-growth', 'wis', 5))], note: 'без материальных компонентов' },
         { id: 'timberwalk', n: 'Блуждание по лесу', en: 'Timberwalk', note: 'проверки, чтобы выследить вас, с помехой; труднопроходимая местность из немагических растений и подлеска не замедляет вас' },
       ],
     },
@@ -309,7 +309,7 @@ export const humanVariants = [
     d4('wild-intuition', 'Дикая интуиция', 'Wild Intuition', 'проверка Мудрости (Уход за животными) или Интеллекта (Природа)', ['animals', 'nature']),
     {
       id: 'primal-connection', n: 'Первобытная связь', en: 'Primal Connection',
-      spells: [sp('animal-friendship', 'wis', { at: 1, use: 'short' }), sp('speak-with-animals', 'wis', { at: 1, use: 'short' })],
+      spells: [sp('animal-friendship', 'wis', { at: 1, use: 'short' }), sp('speak-with-animals', 'wis', { at: 1, use: 'short' })].map((g) => saying(noMat(g), 'с 3 уровня и на чудовищ с Интеллектом 3 и ниже')),
       note: 'без материальных компонентов; с 3 уровня заклинания действуют и на зверей, и на монстров с Интеллектом 3 и ниже; возвращаются после короткого или продолжительного отдыха',
     },
     markSpells('mark-handling', 'уход', 'handling'),
@@ -474,7 +474,7 @@ export const halfElfMarks = [
       d4('deductive-intuition', 'Дедуктивная интуиция', 'Deductive Intuition', 'проверка Интеллекта (Анализ) или Мудрости (Проницательность)', ['investigation', 'insight']),
       {
         id: 'magical-detection', n: 'Магическое обнаружение', en: 'Magical Detection',
-        spells: [once('detect-magic', 'wis', 1), once('detect-poison-and-disease', 'wis', 1), once('see-invisibility', 'wis', 3)],
+        spells: [once('detect-magic', 'wis', 1), once('detect-poison-and-disease', 'wis', 1), once('see-invisibility', 'wis', 3)].map(noMat),
         note: 'без материальных компонентов',
       },
       markSpells('mark-detection', 'обнаружение', 'detection'),

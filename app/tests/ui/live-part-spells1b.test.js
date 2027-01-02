@@ -1,7 +1,7 @@
 // ЧАСТЬ «ОСТАЛЬНЫЕ ЗАКЛИНАНИЯ 1 КРУГА» (engine/ui/live/parts/spells1b.js, spells1b-mats.js, spells1b-rolls.js): таблица своих дел.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { testPart } from '../helpers/live-part.js';
+import { rich, testPart } from '../helpers/live-part.js';
 import { past, play, openAt } from '../helpers/live.js';
 import { startServer } from '../helpers/server.js';
 import { launch, still } from '../helpers/browser.js';
@@ -28,7 +28,7 @@ testPart({
   scenes: { HOLDS: far(scenes.HOLDS), WAYS: far(scenes.WAYS) },
   casts: [['hail-of-thorns', ranger('hail-of-thorns'), 1], ['zephyr-strike', ranger('zephyr-strike'), 1], ['wrathful-smite', paladin('wrathful-smite'), 1], ['thunderous-smite', paladin('thunderous-smite'), 1]],
   uses: [
-    one('purify-food-and-drink', priest), one('find-familiar', mage, paid({ creature: 'cat', as: 'fey' })), one('grease', mage), one('jims-magic-missile', mage), one('gift-of-alacrity', mage, { opts: { self: true } }),
+    one('purify-food-and-drink', priest), one('find-familiar', mage, paid({ creature: 'cat', as: 'fey' })), one('grease', mage), one('jims-magic-missile', (id) => rich(mage(id))), one('gift-of-alacrity', mage, { opts: { self: true } }),
     one('magnify-gravity', mage), one('snare', ranger),
     one('ceremony', priest, paid({ self: true, way: 'wedding' })),
     ['zephyr-strike-hit', ['tile.deed', ranger('zephyr-strike'), 'fight', [cast('zephyr-strike')], [{ t: 'use', act: 'zephyr-strike-hit' }]]],

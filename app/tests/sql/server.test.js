@@ -632,3 +632,19 @@ test('СД-10: код меняют, а в этот миг берут из каз
   assert.equal(p.was.length, 6, 'двое сразу: код сменился один раз');
   assert.equal((await b.rows('select distinct code from app_party_members')).length, 1);
 });
+
+test('вещь в общих запасах лежит целиком: свиток с заклинанием, описание; слишком большая не ложится, прежние запасы целы', { skip: noPg }, async () => {
+  const { b } = await lived(now6), ask = (/** @type {any} */ p_ch) => b.rpc('app_party_change', { p_hero: A, p_ch });
+  await ask({ stock: { k: 'rope', name: 'Верёвка', d: 2 } });
+  await b.run(serverSql());
+  const it = { id: 'scroll', sp: 'fireball', note: 'ф'.repeat(2000) };
+  const r = await ask({ stock: { k: 'it:1', id: 'scroll', name: 'Свиток', d: 1, it } });
+  assert.equal(r.data.state.whole, true);
+  assert.deepEqual(r.data.state.stock, [{ k: 'rope', name: 'Верёвка', n: 2 }, { k: 'it:1', id: 'scroll', name: 'Свиток', n: 1, it }]);
+  assert.deepEqual((await ask({ stock: { k: 'it:1', d: 1 } })).data.state.stock[1], { k: 'it:1', id: 'scroll', name: 'Свиток', n: 2, it }, 'такая же — в ту же стопку');
+  assert.equal((await ask({ stock: { k: 'it:2', name: 'Глыба', d: 1, it: { note: 'ъ'.repeat(4500) } } })).ok, false);
+  let no = '';
+  for (let i = 0; i < 40 && !no; i++) no = (await ask({ stock: { k: `it:n${i}`, name: 'Книга', d: 1, it: { note: `${i}` + 'ю'.repeat(1900) } } })).data.no || '';
+  assert.equal(no, 'many', 'запасы не растут без предела');
+  assert.equal((await ask({ stock: { k: 'it:1', d: -1 } })).data.no, undefined, 'забрать можно и из полных');
+});

@@ -1,5 +1,5 @@
 // Жрецы всех доменов для эффектов (порция 5.6): один и тот же герой, меняются домен, уровень и умение 8 уровня.
-const KIT = [{ uid: 'c1', id: 'mace', eq: 'main', rdy: true }, { uid: 'c2', id: 'shield', eq: 'shield' }, { uid: 'c3', id: 'chain-mail', eq: 'armor' }, { uid: 'c4', id: 'light-crossbow', rdy: true }, { uid: 'c5', id: 'crossbow-bolts', n: 20 }];
+const KIT = [{ uid: 'c1', id: 'mace', eq: 'main', rdy: true }, { uid: 'c2', id: 'shield', eq: 'shield' }, { uid: 'c3', id: 'chain-mail', eq: 'armor' }, { uid: 'c4', id: 'light-crossbow', rdy: true }, { uid: 'c5', id: 'bolt', n: 20 }];
 /** Домены, у которых на 8 уровне Мощное колдовство, а не Божественный удар. */
 const POTENT = ['knowledge', 'light', 'arcana', 'grave', 'peace'];
 

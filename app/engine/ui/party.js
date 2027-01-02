@@ -11,11 +11,13 @@ import { modeSwitch } from './modes.js';
 import { tileOf, tileEl } from './tile.js';
 import { wholeWords, markPlace } from './place.js';
 import { coins, num } from './words.js';
+import { coinBoard, minus } from './coin-board.js';
 import { findExact, NOTE_STAYS } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
-import { normCode, showCode, cardOf, PARTY_MAX } from '../store/party.js';
+import { normCode, showCode, cardOf, stockOf, stockIn, PARTY_MAX } from '../store/party.js';
 import { inviteText } from '../store/party-code.js';
-import { makePost } from '../store/post.js';
+import { makePost, moveOn } from '../store/post.js';
+import { stockOf as wholeOf, lossOf } from '../store/whole.js';
 import { makePartySync } from '../store/party-sync.js';
 import { makePartyPics } from '../store/party-pics.js';
 import { numTile } from './nums.js';
@@ -28,9 +30,6 @@ import { sureAsk } from './ask-box.js';
 import { edgeMelt } from './melt.js';
 import { actsOf } from './drawer.js';
 
-/** Монеты казны по старшинству. */
-const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
-const COIN_NAME = /** @type {Record<string, string>} */ ({ pp: 'Платина', gp: 'Золото', ep: 'Электрум', sp: 'Серебро', cp: 'Медь' });
 /** Что чаще всего кладут в общие запасы: вещи из правил. */
 const QUICK = ['potion-of-healing', 'potion-of-greater-healing', 'antitoxin', 'holy-water', 'rations', 'torch'];
 
@@ -366,12 +365,20 @@ export function mountParty(app, ctx, link, lay) {
    * @param {any} it @param {number} n @param {() => void} then @returns {Promise<string>} '' или почему не вышло
    */
   const give = (it, n, then) => {
-    const name = it.id !== undefined ? ctx.rules.items?.get?.(it.id)?.n || it.id : it.name;
     const what = it.id !== undefined ? { id: it.id } : { name: it.name };
-    const k = it.id ?? 'n:' + String(name).toLowerCase();
+    // свиток, начатая палочка и вещь с описанием едут целиком (store/whole.js). Прежний сервер вещь целиком не хранит:
+    // ему заклинание, заряды и основу дописывают к ключу (store/party.js), а остальное пропало бы, и такую вещь не отдаём
+    const { k: coded, name } = stockOf(it, ctx.rules);
+    const made = (/** @type {any} */ as) => { const r = moveOn({ bag: { items: [], money: {} } }, { in: as }, ctx.rules); return r.no ? as : r.hero.bag.items[0]; };
+    const plain = it.id ?? 'n:' + String(it.name).toLowerCase(), { k, it: whole } = party?.whole ? wholeOf(it, made(what), plain) : { k: coded, it: undefined };
+    if (!party?.whole && lossOf(it, made(it.id !== undefined ? stockIn({ id: it.id, k }, ctx.rules) : what)) === 'all') {
+      note = `«${name}» пока не отдать в запасы: по дороге пропало бы то, что на ней записано или потрачено. Вещь осталась у вас.`;
+      paint();
+      return Promise.resolve(note);
+    }
     return act('give', {
       key: `stock:${k}`, n: `${name}${n > 1 ? ` × ${n}` : ''} — из своей сумки в запасы`,
-      ch: { stock: { k, ...(it.id !== undefined ? { id: it.id } : {}), name, d: n }, note: `${name}${n > 1 ? ` × ${n}` : ''} — из своей сумки в запасы` },
+      ch: { stock: { k, ...(it.id !== undefined ? { id: it.id } : {}), name, d: n, ...(whole ? { it: whole } : {}) }, note: `${name}${n > 1 ? ` × ${n}` : ''} — из своей сумки в запасы` },
       lose: { out: { uid: it.uid, ...what, n } }, back: { back: { it: structuredClone(it), n } },
     }, then);
   };
@@ -562,14 +569,14 @@ export function mountParty(app, ctx, link, lay) {
 
   /**
    * Вещи плитками, как в сумке (tile.js, вид item): по две в ряд.
-   * @param {Array<{it: {id?: string, name?: string, n?: number}, k: string, tap: () => void}>} list
+   * @param {Array<{it: {id?: string, name?: string, n?: number, it?: any}, k: string, tap: () => void}>} list
    */
   function things(list) {
     const box = el('div', 'ft-new party-things');
     const grid = markPlace(el('div', 'm2-grid'), 'party.things');
     for (const { it, k, tap } of list) {
       const known = it.id !== undefined && ctx.rules.items?.has?.(it.id);
-      const b = tileEl(tileOf(ctx, { kind: 'item', it: { ...(known ? { id: it.id } : { name: it.name }), n: it.n ?? 1 } }), tap, { cls: 'b2-it' });
+      const b = tileEl(tileOf(ctx, { kind: 'item', it: { ...(it.it || (known ? stockIn({ id: it.id, k }, ctx.rules) : { name: it.name })), n: it.n ?? 1 } }), tap, { cls: 'b2-it' });
       b.dataset.k = k;
       grid.append(b);
     }
@@ -593,18 +600,37 @@ export function mountParty(app, ctx, link, lay) {
 
   // ── шаги ──
 
-  /** Взять одну вещь из запасов себе в сумку. @param {{k: string, id?: string, name: string}} x */
+  /** Взять одну вещь из запасов себе в сумку. @param {{k: string, id?: string, name: string, it?: any}} x */
   function takeItem(x) {
     const known = x.id && ctx.rules.items?.has?.(x.id);
     const n = `${x.name} — себе в сумку`;
     // взял — карточка закрылась, как после любого дела
-    act('take', { key: `stock:${x.k}`, n, ch: { stock: { k: x.k, d: -1 }, note: n }, own: { in: known ? { id: x.id } : { name: x.name } } }, () => ctx.drawer.hide());
+    act('take', { key: `stock:${x.k}`, n, ch: { stock: { k: x.k, d: -1 }, note: n }, own: x.it ? { got: { it: x.it, n: 1 } } : { in: known ? stockIn(x, ctx.rules) : { name: x.name } } }, () => ctx.drawer.hide());
   }
 
   /** Казна: пять монет, «−» и «+» по 1 и 10; монеты перекладываются из своего кошелька или «нашли / потратили». */
   function moneySheet() {
     let fromBag = true;
-    const paint = () => ctx.drawer.show({
+    const swapKey = 'money:swap', off = () => !!link?.readonly || post.has(swapKey);
+    /** Кого на что обменяли. @param {Record<string, number>} m */
+    const kinds = (m) => { const [a, b] = Object.keys(m).sort((x, y) => m[x] - m[y]); return `${coins(-m[a], a)} на ${coins(m[b], b)}`; };
+    // доска одна, пока открыто окно: сервер ответил, окно перерисовано, а монеты ещё летят
+    const board = coinBoard({
+      row: 'party-coin-row', off, after: () => paint(),
+      money: () => party?.money || {},
+      word: (k) => (fromBag ? `у вас ${num(ctx.hero.bag?.money?.[k] || 0)}` : ''),
+      hint: 'Обмен идёт внутри казны, ваш кошелёк не меняется.',
+      steps: (k) => {
+        const have = party?.money[k] || 0, mine = ctx.hero.bag?.money?.[k] || 0;
+        return [-10, -1, 1, 10].map((d) => stepBtn(d, () => { board.forget(); moveCoins(k, d, fromBag); }, { num: true, off: off() || post.has(`money:${k}`) || (d < 0 ? have < -d : fromBag && mine < d) }));
+      },
+      swap: async (now, was) => {
+        const why = await change(swapKey, now ? `${was ? 'обмен исправлен' : 'обмен в казне'}: ${kinds(now)}` : `обмен отменён: ${kinds(was || {})}`, { money: minus(now, was) });
+        note = ''; // отказ доска скажет сама
+        return why || (post.has(swapKey) ? 'Нет связи. Обмен дойдёт сам, нажимать ещё раз не нужно.' : undefined);
+      },
+    });
+    const paint = () => { if (board.holds()) return; ctx.drawer.show({
       party: true,
       title: 'Общая казна',
       sub: party ? `всего на ${num(Object.entries(party.money).reduce((s, [k, v]) => s + v * ({ pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 }[k] || 0), 0) / 100)} в золоте` : '',
@@ -618,18 +644,10 @@ export function mountParty(app, ctx, link, lay) {
           : '«+» — партия нашла деньги, «−» — партия потратила. Ваш кошелёк не меняется.');
         if (note) box.append(el('p', 'party-net', note));
         mail(box);
-        const rows = el('div', 'party-coin-rows');
-        for (const k of COIN_ORDER) {
-          const have = party.money[k] || 0;
-          const mine = ctx.hero.bag?.money?.[k] || 0;
-          const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => moveCoins(k, d, fromBag), { num: true, off: !!link?.readonly || post.has(`money:${k}`) || (d < 0 ? have < -d : fromBag && mine < d) })),
-            num(have), { w: COIN_NAME[k] + (fromBag ? ` · у вас ${num(mine)}` : ''), cls: 'party-coin-row' });
-          row.dataset.coin = k;
-          rows.append(row);
-        }
-        box.append(rows);
+        board.draw();
+        box.append(board.el);
       },
-    });
+    }); };
     redrawDrawer = Object.assign(paint, { live: shared });
     note = '';
     paint();
@@ -659,12 +677,13 @@ export function mountParty(app, ctx, link, lay) {
           if (note) box.append(el('p', 'party-net', note));
           mail(box);
           if (link?.readonly) { say(box, 'Вы просто смотрите лист: запасы меняют в режиме «Играю на сессии».'); return; }
-          say(box, '«+» и «−» — партия нашла или потратила. «Взять себе» кладёт одну в вашу сумку.');
+          if (x.it?.note) say(box, x.it.note);
+          say(box, x.it ? '«−» — партия потратила. «Взять себе» кладёт вещь в вашу сумку такой, какой её отдали.' : '«+» и «−» — партия нашла или потратила. «Взять себе» кладёт одну в вашу сумку.');
           const off = post.has(`stock:${x.k}`); // прошлое действие с этой вещью ждёт связи
           const by = (/** @type {number} */ d, /** @type {string} */ say) => stepBtn(d, () => change(`stock:${x.k}`, `партия ${d > 0 ? 'нашла' : 'потратила'}: ${x.name}`, { stock: { k: x.k, id: x.id, name: x.name, d } }), { say, off });
           const mine = deedBtn('Взять себе', () => takeItem(x), 'party-take');
           mine.disabled = off;
-          box.append(stepRow([by(-1, 'Партия потратила одну'), by(1, 'Партия нашла ещё одну')], num(x.n), { w: 'в общих запасах' }), mine);
+          box.append(stepRow([by(-1, 'Партия потратила одну'), ...(x.it ? [] : [by(1, 'Партия нашла ещё одну')])], num(x.n), { w: 'в общих запасах' }), mine);
         },
       });
     };
@@ -682,13 +701,13 @@ export function mountParty(app, ctx, link, lay) {
         if (note) box.append(el('p', 'party-net', note));
         mail(box);
         // своя сумка: вещь уходит от тебя в общие запасы
-        const mine = (ctx.hero.bag?.items || []).filter((/** @type {any} */ it) => !it.eq && !it.hid && !it.curse);
+        const mine = (ctx.hero.bag?.items || []).filter((/** @type {any} */ it) => !it.eq && !it.hid && !it.cu);
         const mark = chooseOne(actsOf(box), {
           wait: 'Выберите вещь', word: (/** @type {{n: string, run: () => void}} */ x) => ['Положить в запасы', x.n], run: (x) => x.run(),
         });
         if (mine.length) {
           box.append(partHead('Из своей сумки'));
-          if (mine.some((/** @type {any} */ it) => it.note)) say(box, NOTE_STAYS);
+          if (!party?.whole && mine.some((/** @type {any} */ it) => it.note)) say(box, NOTE_STAYS);
           box.append(pickList('party.bag', mine.map((/** @type {any} */ it) => {
             const name = it.id !== undefined ? ctx.rules.items?.get?.(it.id)?.n || it.id : it.name;
             const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => mark(t, { n: name, run: () => { give(it, 1, paint); } }), { cls: 'party-pick-b' });

@@ -113,8 +113,12 @@ export const held = (f, id) => {
   const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id);
   return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
-/** Заклинание или умение («Связь с иным планом»: провалил спасбросок) само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
-export const bleeds = (cmd, rules) => (cmd?.t === 'cast' ? !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts : cmd?.t === 'use' && !!PART_WAYS[cmd.act] && !!rules.acts.get(cmd.act)?.a?.hurts);
+/** Заклинание или умение само отнимает хиты у того, кто его творит («Связь с иным планом»: провалил спасбросок; «Защитная связь» и «Аура стража»:
+ * принял чужой урон, `takes`), и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
+export const bleeds = (cmd, rules) => {
+  const own = cmd?.t === 'cast' ? PART_WAYS[cmd.spell] && rules.spells.get(cmd.spell) : cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a;
+  return !!(own && (own.hurts || own.takes));
+};
 
 /** Метамагия на заклинании без кубиков: первая, у которой есть рисунок. То же, если на самом заклинании отметили умение или вещь, которые меняют не урон,
  * а само накладывание («Воплощение закона», «Сфера Скориуса»). @param {any} cmd @param {boolean} [dice] @returns {string} */

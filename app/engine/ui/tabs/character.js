@@ -2,6 +2,8 @@
 // Нажатие сначала показывает, что это и откуда цифра; действие — кнопкой из окна.
 
 import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
+import { rollInfo } from '../../core/rolls.js';
+import { condsText } from '../../core/when.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, plural } from '../words.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
@@ -16,6 +18,7 @@ import { leftOf } from '../res.js';
 import { noLine } from './fight.js';
 import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
+import { proneWords } from '../now.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
 import { stepRow } from '../fields.js';
 import { gmFoot } from '../gm.js';
@@ -50,10 +53,12 @@ export function magSheet(ctx, sc, more, part) {
  */
 export function vitList(ctx) {
   const s = ctx.sheet;
-  const feet = plural(s.speed.walk, 'фут', 'фута', 'футов');
+  // в облаке тумана ходьбы нет вовсе (остался полёт): на плитке это «0», а не пустое слово (ОЩ-118)
+  const walk = s.speed.walk ?? 0;
+  const feet = plural(walk, 'фут', 'фута', 'футов');
   const lvl = (ctx.hero.build?.levels || []).length || s.lvl;
   const own = ownSpeed(ctx);
-  const more0 = s.speed.walk - own.v;
+  const more0 = walk - own.v;
   return [
     { id: 'init', n: 'Инициатива', v: signed(s.init), unit: '', open: (more) => rollSheet(ctx, {
       title: 'Инициатива', sub: 'число героя',
@@ -62,9 +67,9 @@ export function vitList(ctx) {
       rows: [{ n: 'Бросить инициативу', v: s.init, cmd: { t: 'roll.init' } }],
       more,
     }) },
-    { id: 'speed', n: 'Скорость', v: `${s.speed.walk}`, unit: feet, open: (more) => numSheet(ctx, {
-      title: 'Скорость', tile: { n: 'Скорость', v: `${s.speed.walk}`, unit: feet },
-      from: `Откуда ${s.speed.walk}: ${own.n}${more0 ? ` ${own.v}, ${more0 > 0 ? 'прибавки' : 'помехи'} ${signed(more0)}` : ''}`,
+    { id: 'speed', n: 'Скорость', v: `${walk}`, unit: feet, open: (more) => numSheet(ctx, {
+      title: 'Скорость', tile: { n: 'Скорость', v: `${walk}`, unit: feet },
+      from: `Откуда ${walk}: ${own.n}${more0 ? ` ${own.v}, ${more0 > 0 ? 'прибавки' : 'помехи'} ${signed(more0)}` : ''}`,
       text: 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.',
       more: (b) => {
         // скорость меньше обычной из-за доспеха: сказать почему и что сделать (обход 2026-12-19: «15 футов» без объяснения)
@@ -92,10 +97,10 @@ export function vitList(ctx) {
 /** Скорость ходьбы самого тела: раса или облик. @param {any} ctx @returns {{n: string, v: number}} */
 function ownSpeed(ctx) {
   const f = formNow(ctx);
-  if (f) return { n: `облик «${f.n}»`, v: ctx.rules.creatures?.get?.(f.id)?.speed?.walk ?? ctx.sheet.speed.walk };
+  if (f) return { n: `облик «${f.n}»`, v: ctx.rules.creatures?.get?.(f.id)?.speed?.walk ?? ctx.sheet.speed.walk ?? 0 };
   const race = ctx.rules.races?.get?.(ctx.hero.build?.race);
   const sub = (race?.subs || []).find((/** @type {any} */ x) => x.id === ctx.hero.build?.sub);
-  return { n: 'раса героя', v: sub?.speed?.walk ?? race?.speed?.walk ?? ctx.sheet.speed.walk };
+  return { n: 'раса героя', v: sub?.speed?.walk ?? race?.speed?.walk ?? ctx.sheet.speed.walk ?? 0 };
 }
 
 /**
@@ -162,40 +167,63 @@ export function quietList(ctx) {
 /**
  * Защиты героя по родам: сопротивление, иммунитет, уязвимость; в каждом виды урона и состояния. Один список на оба вида вкладки.
  * @param {any} ctx
- * @returns {{n: string, what: string, text: string, xs: Array<{d?: string, c?: string, key: string}>}[]}
+ * @returns {{n: string, what: string, text: string, xs: Array<DefX>}[]}
  */
 export function defGroups(ctx) {
   const def = ctx.sheet.defense || {};
+  // защита от состояния с условием, которое знает только игрок («очаровать и испугать не могут феи и элементали»)
+  /** @type {Map<string, {c: string, w: string, key: string, src: any[]}>} */
+  const some = new Map();
+  for (const h of ctx.sheet.hints || []) {
+    const m = /^cimm\.(.+)$/.exec(h.k);
+    if (!m || !h.ask?.length || (def.cimm || []).includes(m[1])) continue;
+    const w = condsText(h.ask).join(', ');
+    some.set(`${m[1]}|${w}`, { c: m[1], w, key: `cimm.${m[1]}|${w}`, src: [h.src] });
+  }
   /** @type {any[]} */
   const groups = [];
-  /** @param {string} n @param {string} what @param {string} text @param {Array<{d?: string, c?: string, key: string}>} xs */
+  /** @param {string} n @param {string} what @param {string} text @param {Array<DefX>} xs */
   const group = (n, what, text, xs) => { if (xs.length) groups.push({ n, what, text, xs }); };
   group('Сопротивление', 'Сопротивление', 'Урон этих видов по вам уменьшается вдвое.', (def.res || []).map((/** @type {string} */ d) => ({ d, key: 'res.' + d })));
   group('Иммунитет', 'Иммунитет', 'Урон этих видов вас не ранит, а эти состояния на вас не действуют: что бы ни случилось, они не включаются.', [
     ...(def.imm || []).map((/** @type {string} */ d) => ({ d, key: 'imm.' + d })),
     ...(def.cimm || []).map((/** @type {string} */ c) => ({ c, key: 'cimm.' + c })),
+    ...[...new Set((def.immune || []).map((/** @type {string} */ i) => (i === 'sleep' ? 'sleep-magic' : i)))].filter((i) => IMMUNE_N[i]).map((i) => ({ t: IMMUNE_N[i], key: 'immune.' + i })),
+    ...some.values(),
   ]);
   group('Уязвимость', 'Уязвимость', 'Урон этих видов по вам удваивается.', (def.vuln || []).map((/** @type {string} */ d) => ({ d, key: 'vuln.' + d })));
   return groups;
 }
 
-/** Имя метки защиты: вид урона или состояние. @param {{d?: string, c?: string}} x */
-export const defName = (x) => (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[/** @type {string} */ (x.c)] || x.c || '');
+/** Чего ещё не боится герой: не вид урона и не состояние (defense.immune). @type {Record<string, string>} */
+export const IMMUNE_N = {
+  'sleep-magic': 'Магический сон', sleep: 'Магический сон', disease: 'Болезни', aging: 'Магическое старение', surprised: 'Внезапность',
+  'magic-slow': 'Магическое замедление', falling: 'Урон от падения', airless: 'Дыхание не нужно', gas: 'Ядовитые газы', alcohol: 'Опьянение',
+  divination: 'Магия прорицания', 'mind-read': 'Чтение мыслей', 'magic-missile': 'Волшебная стрела', crit: 'Критические удары',
+  'turn-undead': 'Изгнание нежити', illusion: 'Иллюзии', form: 'Смена облика против воли',
+};
+
+/** Одна защита: вид урона d, состояние c или слова t; w — при каком условии; src — откуда, если это не лежит в defense.src.
+ * @typedef {{d?: string, c?: string, t?: string, w?: string, key: string, src?: any[]}} DefX */
+
+/** Имя метки защиты: вид урона, состояние или слова. @param {{d?: string, c?: string, t?: string}} x */
+export const defName = (x) => x.t || (x.d ? DAMAGE[x.d] || x.d : CONDITIONS[/** @type {string} */ (x.c)] || x.c || '');
 
 /**
  * Метка вида урона или состояния: тот же цвет и значок, что в описаниях и на «Бое».
  * Метка нажимается и открывает описание вида урона или состояния.
- * @param {{d?: string, c?: string}} x
+ * @param {{d?: string, c?: string, t?: string, w?: string}} x
  */
 export function defTag(x) {
   const t = nameTag(defName(x), 'ch-qt');
-  if (x.d) dmgMark(t, x.d); else condMark(t);
+  if (x.w) t.append(el('span', 'ch-qt-w', ` · ${x.w}`));
+  if (x.d) dmgMark(t, x.d); else if (x.c) condMark(t);
   return t;
 }
 
 /**
  * Окно рода защиты: что он значит и откуда каждый вид.
- * @param {any} ctx @param {{n: string, what: string, text: string, xs: Array<{d?: string, c?: string, key: string}>}} g
+ * @param {any} ctx @param {{n: string, what: string, text: string, xs: Array<DefX>}} g
  * @param {(box: HTMLElement) => void} [more] что дописать в конце окна
  */
 export function defSheet(ctx, g, more) {
@@ -205,17 +233,17 @@ export function defSheet(ctx, g, more) {
     body: (x) => {
       say(x, g.text);
       // виды с одним и тем же «откуда» — одной строкой меток и одним «Откуда» (ярость медведя: всё, кроме психического)
-      /** @type {Map<string, Array<{d?: string, c?: string, key: string}>>} */
+      /** @type {Map<string, Array<DefX>>} */
       const bySrc = new Map();
       for (const v of g.xs) {
-        const k = JSON.stringify(src[v.key] || []);
+        const k = JSON.stringify(v.src || src[v.key] || []);
         bySrc.set(k, [...(bySrc.get(k) || []), v]);
       }
       for (const vs of bySrc.values()) {
         const tags = el('p', 'drawer-text ch-qtags');
         vs.forEach((v, i) => { tags.append(defTag(v)); if (i < vs.length - 1) tags.append(el('span', 'val-sep', ', ')); });
         x.append(tags);
-        const f = fromLine(ctx, src[vs[0].key] || []);
+        const f = fromLine(ctx, vs[0].src || src[vs[0].key] || []);
         if (f) x.append(f);
       }
       more?.(x);
@@ -286,6 +314,19 @@ export function profList(ctx) {
   return [{ id: 'weapons', n: 'Оружие', ...w }, { id: 'armor', n: 'Доспехи', v: a }, ...(tools.length ? [{ id: 'tools', n: 'Инструменты', ...count(tools) }] : [])];
 }
 
+/**
+ * Проверка инструментом: какой характеристикой, говорит мастер (взлом замка — Ловкость, оценить изделие — Интеллект), а
+ * бонус мастерства, компетентность и «Надёжный талант» прибавляет ядро (ОЩ-63). @param {any} ctx @param {string} id
+ */
+export function toolSheet(ctx, id) {
+  const s = ctx.sheet, n = ctx.rules.items.get(id)?.n || 'Инструмент';
+  rollSheet(ctx, {
+    title: n, sub: 'проверка инструментом', mode: true,
+    text: `Какую характеристику бросать, скажет мастер. ${s.prof.toolsExp?.includes(id) ? 'Бонус мастерства прибавлен дважды.' : 'Бонус мастерства уже прибавлен.'}`,
+    rows: Object.entries(ABILITY_NAMES).map(([ab, name]) => ({ n: name, v: rollInfo(s, { kind: 'check', ab, tool: id }).mod, prof: 1, cmd: { t: 'roll.check', ab, tool: id } })),
+  });
+}
+
 /** Окно одного рода владений: список целиком, каждое название нажимается, и что значит владеть. @param {any} ctx @param {string} kind «Оружие» */
 export function profsSheet(ctx, kind) {
   const [n, v, t] = /** @type {[string, string[], string]} */ (profGroups(ctx).find((g) => g[0] === kind));
@@ -294,6 +335,7 @@ export function profsSheet(ctx, kind) {
     body: (x) => {
       if (v.length) x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
       else say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
+      if (n === 'Инструменты') for (const id of ctx.sheet.prof?.tools || []) if (ctx.rules.items.get(id)) x.append(softBtn(`Бросить: ${ctx.rules.items.get(id).n}`, () => toolSheet(ctx, id)));
       const gm = gmFoot(ctx, n === 'Доспехи' ? 'armor' : n === 'Оружие' ? 'weapon' : 'tool');
       if (gm) x.append(gm);
     },
@@ -334,6 +376,9 @@ export function resList(ctx) {
       : 'Даёт мастер. Можно бросить с преимуществом один бросок атаки, проверку или спасбросок.' });
   return out;
 }
+
+/** Что значит состояние, с поправкой на умения героя («Атлетичный»: встать стоит 5 футов). @param {any} ctx @param {string} id */
+const condWords = (ctx, id) => { const t = conditionTexts[id]?.s || ''; return id === 'prone' ? proneWords(ctx.sheet, t) : t; };
 
 /** Что даёт каждая ступень истощения (PHB): эффекты складываются. */
 export const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
@@ -377,7 +422,7 @@ export function condSheet(ctx) {
       }
       const rule = el('p', 'drawer-text cond-why-rule');
       const nm = linkDesc(condMark(el('b', '', CONDITIONS[id])), 'cond:' + id);
-      rule.append(nm, `: ${conditionTexts[id]?.s || ''}`);
+      rule.append(nm, `: ${condWords(ctx, id)}`);
       box.append(rule);
     },
   });
@@ -417,7 +462,7 @@ export function condSheet(ctx) {
         hint.classList.toggle('is-no', !!(ln && ln.no && d.on.has(d.last)));
         hint.textContent = !d.last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, золотой «i»: что учесть.'
           : ln && d.on.has(d.last) ? `${CONDITIONS[d.last]}: ${ln.lines[0].t}${ln.lines.length > 1 ? ' Ещё под золотым «i».' : ''}`
-            : `${CONDITIONS[d.last]}: ${conditionTexts[d.last]?.s || ''}`;
+            : `${CONDITIONS[d.last]}: ${condWords(ctx, d.last)}`;
         exh.replaceChildren(exhRow(d, nowExh, draw));
         const add = ids.filter((id) => d.on.has(id) && !now.has(id) && !chk.skip.has(id)).map((id) => CONDITIONS[id]);
         const off = ids.filter((id) => !d.on.has(id) && now.has(id)).map((id) => CONDITIONS[id]);

@@ -122,9 +122,9 @@
 {"k":"creature:bestial-spirit-air","b":"tce","p":109,"w":["числа зависят от хозяина: сверить глазами"],"ok":"3927b9b040","m":"ЕЧУТР"}
 {"k":"creature:bestial-spirit-land","b":"tce","p":109,"w":["числа зависят от хозяина: сверить глазами"],"ok":"93158a9bac","m":"ЕЧУТР"}
 {"k":"creature:bestial-spirit-water","b":"tce","p":109,"w":["числа зависят от хозяина: сверить глазами"],"ok":"b520311ae5","m":"ЕЧУТР"}
-{"k":"creature:fey-spirit-fuming","b":"tce","p":112,"w":["числа зависят от хозяина: сверить глазами"],"ok":"96296eb9ca","m":"ЕЧУТР"}
-{"k":"creature:fey-spirit-mirthful","b":"tce","p":112,"w":["числа зависят от хозяина: сверить глазами"],"ok":"ac06070e80","m":"ЕЧУТР"}
-{"k":"creature:fey-spirit-tricksy","b":"tce","p":112,"w":["числа зависят от хозяина: сверить глазами"],"ok":"d3e490bc58","m":"ЕЧУТР"}
+{"k":"creature:fey-spirit-fuming","b":"tce","p":112,"w":["числа зависят от хозяина: сверить глазами"],"ok":"6cd3d4457d","m":"ЕЧУТР"}
+{"k":"creature:fey-spirit-mirthful","b":"tce","p":112,"w":["числа зависят от хозяина: сверить глазами"],"ok":"5800690fc0","m":"ЕЧУТР"}
+{"k":"creature:fey-spirit-tricksy","b":"tce","p":112,"w":["числа зависят от хозяина: сверить глазами"],"ok":"469909893b","m":"ЕЧУТР"}
 {"k":"creature:elemental-spirit-air","b":"tce","p":111,"w":["числа зависят от хозяина: сверить глазами"],"ok":"51f6488be0","m":"ЕЧУТР"}
 {"k":"creature:elemental-spirit-earth","b":"tce","p":111,"w":["числа зависят от хозяина: сверить глазами"],"ok":"955e0fb096","m":"ЕЧУТР"}
 {"k":"creature:elemental-spirit-fire","b":"tce","p":111,"w":["числа зависят от хозяина: сверить глазами"],"ok":"04cf34967f","m":"ЕЧУТР"}
@@ -144,7 +144,7 @@
 {"k":"creature:undead-spirit-putrid","b":"tce","p":114,"w":["числа зависят от хозяина: сверить глазами"],"ok":"a3b15c5e54","m":"ЕЧУТР"}
 {"k":"creature:undead-spirit-skeletal","b":"tce","p":114,"w":["числа зависят от хозяина: сверить глазами"],"ok":"7c7d905d72","m":"ЕЧУТР"}
 {"k":"creature:shadow-spirit-fury","b":"tce","p":114,"w":["числа зависят от хозяина: сверить глазами"],"ok":"6cb5a4f230","m":"ЕЧУТР"}
-{"k":"creature:shadow-spirit-despair","b":"tce","p":114,"w":["числа зависят от хозяина: сверить глазами"],"ok":"61d8346b1e","m":"ЕЧУТР"}
+{"k":"creature:shadow-spirit-despair","b":"tce","p":114,"w":["числа зависят от хозяина: сверить глазами"],"ok":"f09bc1e1c7","m":"ЕЧУТР"}
 {"k":"creature:shadow-spirit-fear","b":"tce","p":114,"w":["числа зависят от хозяина: сверить глазами"],"ok":"2de73e428c","m":"ЕЧУТР"}
 {"k":"creature:aberrant-spirit-eyes","b":"tce","p":109,"w":["числа зависят от хозяина: сверить глазами"],"ok":"47e04ec677","m":"ЕЧУТР"}
 {"k":"creature:aberrant-spirit-leaper","b":"tce","p":109,"w":["числа зависят от хозяина: сверить глазами"],"ok":"5d24edcef0","m":"ЕЧУТР"}
@@ -369,7 +369,7 @@
 {"k":"creature:firenewt-warrior","b":"vgm","p":142,"alt":["mpmm"],"ok":"796ede4939","m":"ЕЧУТР"}
 {"k":"creature:flail-snail","b":"vgm","p":144,"alt":["mpmm"],"s":["600 фт из книги нет"],"w":["спасбросок con не в данных"],"ok":"26e487be78","m":"ЕЧУТР"}
 {"k":"creature:frost-salamander","b":"mtf","p":223,"alt":["mpmm"],"ok":"8f61881137","m":"ЕЧУТР"}
-{"k":"creature:giant-strider","b":"vgm","p":143,"alt":["mpmm"],"ok":"e4cd277c83","m":"ЕЧУТР"}
+{"k":"creature:giant-strider","b":"vgm","p":143,"alt":["mpmm"],"ok":"5d0a5a721b","m":"ЕЧУТР"}
 {"k":"creature:hobgoblin-devastator","b":"vgm","p":161,"alt":["mpmm"],"s":["состояние incapacitated из книги нет"],"ok":"523e2eddaf","m":"ЕЧУТР"}
 {"k":"creature:hobgoblin-iron-shadow","b":"vgm","p":162,"alt":["mpmm"],"s":["атаки с +4 нет"],"ok":"737b09df94","m":"ЕЧУТР"}
 {"k":"creature:nilbog","b":"mpmm","p":195,"alt":["vgm"],"w":["состояние charmed только словами","спасбросок cha не в данных"],"ok":"a64c253cd3","m":"ЕЧУТР"}
@@ -388,19 +388,19 @@
 {"k":"creature:guardian-wolf","b":"egw","p":272,"w":["состояние incapacitated только словами"],"ok":"a17ad0f0b3","m":"ЕЧУТР"}
 {"k":"creature:hell-hound","b":"mm","p":182,"w":["состояние incapacitated только словами"],"ok":"c8fc698491","m":"ЕЧУТР"}
 {"k":"creature:roc","b":"mm","p":260,"ok":"00ea4f1a27","m":"ЕЧУТР"}
-{"k":"creature:clay-golem","b":"mm","p":168,"w":["спасбросок dex не в данных"],"ok":"67d0cdbdf1","m":"ЕЧУТР"}
-{"k":"creature:flesh-golem","b":"mm","p":169,"ok":"30b95406fa","m":"ЕЧУТР"}
-{"k":"creature:iron-golem","b":"mm","p":170,"ok":"93499cc16f","m":"ЕЧУТР"}
+{"k":"creature:clay-golem","b":"mm","p":168,"w":["спасбросок dex не в данных"],"ok":"0da13fe853","m":"ЕЧУТР"}
+{"k":"creature:flesh-golem","b":"mm","p":169,"ok":"2d0366dc88","m":"ЕЧУТР"}
+{"k":"creature:iron-golem","b":"mm","p":170,"ok":"dcdc736ef3","m":"ЕЧУТР"}
 {"k":"creature:stone-golem","b":"mm","p":170,"ok":"0e194f0813","m":"ЕЧУТР"}
 {"k":"creature:shield-guardian","b":"mm","p":271,"ok":"f3377ad41e","m":"ЕЧУТР"}
 {"k":"creature:orc-war-chief","b":"mm","p":246,"ok":"3f6bda2148","m":"ЕЧУТР"}
-{"k":"creature:swarm-of-rats","b":"mm","p":339,"s":["0 фт из книги нет"],"w":["временные хиты"],"ok":"bf01c9f0df","m":"ЕЧУТР"}
-{"k":"creature:swarm-of-bats","b":"mm","p":337,"w":["состояние deafened только словами","временные хиты"],"ok":"49c7e8de7f","m":"ЕЧУТР"}
+{"k":"creature:swarm-of-rats","b":"mm","p":339,"s":["0 фт из книги нет"],"w":["временные хиты"],"ok":"bbe3cd4eed","m":"ЕЧУТР"}
+{"k":"creature:swarm-of-bats","b":"mm","p":337,"w":["состояние deafened только словами","временные хиты"],"ok":"34b7be6bf5","m":"ЕЧУТР"}
 {"k":"creature:knight","b":"mm","p":347,"w":["состояние frightened только словами","состояние incapacitated только словами"],"ok":"cd30b94a45","m":"ЕЧУТР"}
 {"k":"creature:deck-defender","b":"bmt","p":72,"w":["числа зависят от хозяина: сверить глазами"],"ok":"73d80767a2","m":"ЕЧУТР"}
 {"k":"creature:mighty-servant","b":"tce","p":131,"ok":"9e1f82733c","m":"ЕЧУТР"}
 {"k":"creature:shadow","b":"mm","p":269,"ok":"e55f1f9958","m":"ЕЧУТР"}
-{"k":"creature:skitterwidget","b":"cm","p":136,"ok":"fbf58b9df7","m":"ЕЧУТР"}
+{"k":"creature:skitterwidget","b":"cm","p":136,"ok":"8779485f8f","m":"ЕЧУТР"}
 {"k":"creature:awakened-shrub","b":"mm","p":317,"ok":"8375c68d74","m":"ЕЧУТР"}
 {"k":"creature:awakened-tree","b":"mm","p":317,"ok":"274502059c","m":"ЕЧУТР"}
 {"k":"creature:dragonnel","b":"ftd","p":190,"ok":"82d364916d","m":"ЕЧУТР"}

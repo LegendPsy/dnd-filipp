@@ -25,7 +25,7 @@ import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
 import { campaignOf, campAllows } from './campaign.js';
 import { grown } from './grown.js';
-import { uselessOf } from './useless.js';
+import { uselessOf, wantsProf } from './useless.js';
 
 /** Отчёт пробного прохода формата: ошибки нужны, только чтобы понять, годится ли вариант. */
 class Sink {
@@ -40,15 +40,18 @@ class Sink {
 }
 
 /**
- * Вариант: ok — можно взять; why — почему нельзя (или что сейчас); lvl — круг заклинания; v — число сейчас.
- * @typedef {{id: string, n: string, ok: boolean, why?: string, lvl?: number, v?: number}} Option
+ * Вариант: ok — можно взять; why — почему нельзя (или что сейчас); lvl — круг заклинания; v — число сейчас;
+ * lack — то же «почему» двумя словами, на плитку («Мудрость 13, у вас 10»).
+ * @typedef {{id: string, n: string, ok: boolean, why?: string, lack?: string, lvl?: number, v?: number}} Option
+ * Чего не хватает до требования: характеристика словами, сколько нужно, сколько есть (у «Сила или Ловкость» — обе).
+ * @typedef {{n: string, v: number, has: number[]}} Lack
  * Вопрос. src — умение, которое задаёт этот вопрос (его имя и описание экран ставит под заголовок); bad — прежний ответ
- * больше не подходит (сменили другой ответ, от которого он зависел); auto — вариант один, ответ уже стоит, спрашивать не о чем.
+ * больше не подходит (сменили другой ответ, от которого он зависел); about — почему спрашивают, если умения нет; auto — вариант один, ответ уже стоит, спрашивать не о чем.
  * @typedef {{
  *   id: string, kind: 'hp'|'sub'|'pick'|'asi'|'plus'|'swap', title: string, n: number,
  *   options: Option[], value: any, rec: any, need: boolean, done: boolean, todo?: string,
  *   from?: Option[], feats?: Option[], cap?: Record<string, number>, die?: number, roll?: number|null,
- *   instead?: string, ofBook?: number[], src?: {id: string, n: string, owner: any}, bad?: string, auto?: boolean, data?: any
+ *   instead?: string, about?: string, ofBook?: number[], src?: {id: string, n: string, owner: any}, bad?: string, auto?: boolean, data?: any
  * }} Question
  * Черновик. hp: 'avg' — среднее, число — выпавшее (roll) или брошенное за столом (own).
  * @typedef {{
@@ -147,52 +150,61 @@ export function leveler(rules) {
 
   // ——— классы ———
   /**
-   * Какие классы можно взять новым уровнем. Свои классы — всегда; другой — если мастер разрешил мультикласс
-   * и хватает характеристик (формат проверяет требования и нового, и всех прежних классов).
+   * Чего характеристикам не хватает до требования класса (PHB, гл. 6, «Требования»): по строке на характеристику;
+   * «Сила или Ловкость 13» воина — одна строка. @param {Record<string, number>} scores @param {any} need @returns {Lack[]}
+   */
+  const lackOf = (scores, need) => {
+    /** @type {Lack[]} */
+    const out = [];
+    const name = (/** @type {string} */ a) => D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)];
+    for (const [ab, v] of Object.entries(need?.score || {})) if (scores[ab] < v) out.push({ n: name(ab), v, has: [scores[ab]] });
+    const any = /** @type {Record<string, number>[]} */ (need?.any || []);
+    if (any.length && !any.some((x) => Object.entries(x).every(([ab, v]) => scores[ab] >= v))) {
+      const abs = [...new Set(any.flatMap((x) => Object.keys(x)))];
+      out.push({ n: abs.map(name).join(' или '), v: Math.min(...any.flatMap((x) => Object.values(x))), has: abs.map((a) => scores[a]) });
+    }
+    return out;
+  };
+  /** «Ловкость 13 (у вас 10) и Мудрость 13 (у вас 12)». @param {Lack[]} list */
+  const lackWords = (list) => list.map((x) => `${x.n} ${x.v} (у вас ${x.has.join(' и ')})`).join(', ');
+  /** То же на плитку: одна характеристика — и сколько есть, несколько — только что нужно. @param {Lack[]} list */
+  const lackShort = (list) => (list.length === 1 && list[0].has.length === 1 ? `${list[0].n} ${list[0].v}, у вас ${list[0].has[0]}` : list.map((x) => `${x.n} ${x.v}`).join(' и '));
+
+  /**
+   * Какие классы можно взять новым уровнем. Свои классы — всегда; другой — если мастер разрешил второй класс и
+   * характеристик хватает и новому, и каждому прежнему. Почему нельзя, сказано у каждого (why), а общее для всех —
+   * у списка: off 'rule' — мастер ещё не разрешил, 'own' — свой же класс не дотягивает до 13 (ownWhy), 'max' — 20 уровней.
    * @param {any} hero
-   * @returns {Option[] & {multi?: boolean}}
+   * @returns {Option[] & {off?: 'rule'|'own'|'max', ownWhy?: string}}
    */
   const classes = (hero) => {
     const own = [...new Set(hero.build.lv.map((/** @type {any} */ e) => e.cls))];
-    /** @type {Option[]} */
+    /** @type {Option[] & {off?: 'rule'|'own'|'max', ownWhy?: string}} */
     const out = [];
     for (const id of own) {
       const c = R.classes.get(id);
       if (c) out.push({ id, n: c.n, ok: true, v: nextK(hero, id) });
     }
+    const { scores } = scoresNow(hero);
+    const short = own.map((id) => ({ c: R.classes.get(id), lack: lackOf(scores, R.classes.get(id)?.multi?.need) })).filter((x) => x.lack.length);
+    const ownNeed = short.map((x) => `«${x.c.n}»: ${lackWords(x.lack)}`).join('; ');
+    if (ownNeed) out.ownWhy = `Второй класс пока нельзя: требование есть и у своего класса. ${ownNeed}.`;
+    if (hero.build.lv.length >= 20) out.off = 'max';
+    else if (!opt(hero, 'multi')) out.off = 'rule';
+    else if (short.length) out.off = 'own';
     for (const c of R.classes.values()) {
       if (own.includes(c.id) || !allowed(hero, c)) continue;
+      const lack = lackOf(scores, c.multi?.need);
       /** @type {Option} */
-      const o = { id: c.id, n: c.n, ok: true, v: 1 };
-      if (!opt(hero, 'multi')) {
-        o.ok = false;
-        o.why = 'Второй класс берут, только если мастер разрешил мультикласс.';
-      } else {
-        const { errs, path } = walk(hero, { v: 1, cls: c.id, hp: 'avg', roll: null, sub: null, picks: {}, swap: {} });
-        const bad = errs.find((e) => e.startsWith(path + ':') && e.includes('мультикласс'));
-        if (bad) {
-          o.ok = false;
-          o.why = multiWhy(hero, c.id, own);
-        }
-      }
+      const o = { id: c.id, n: c.n, ok: !out.off && !lack.length, v: 1 };
+      if (out.off === 'max') o.why = 'Уже 20 уровень: выше герой не растёт.';
+      else if (out.off === 'rule') o.why = 'Второй класс берут, только если мастер разрешил.';
+      // не хватает и новому, и своему: сказать про оба, иначе поднял бы одно, а класс не открылся
+      else if (lack.length) { o.why = `Нужно: ${lackWords(lack)}${ownNeed ? `, а ещё требование своего класса. ${ownNeed}` : ''}.`; o.lack = lackShort(lack); }
+      else if (out.off) o.why = out.ownWhy;
       out.push(o);
     }
     return out;
-  };
-
-  /** Чего не хватает для мультикласса словами. @param {any} hero @param {string} id @param {string[]} own */
-  const multiWhy = (hero, id, own) => {
-    const { scores } = scoresNow(hero);
-    /** @type {string[]} */
-    const need = [];
-    for (const cid of [...own, id]) {
-      const req = R.classes.get(cid)?.multi?.need;
-      for (const [ab, v] of Object.entries(req?.score || {})) if (scores[ab] < /** @type {number} */ (v)) need.push(`${D.ABILITY_NAMES[ab]} ${v}`);
-      if (req?.any && !req.any.some((/** @type {any} */ x) => Object.entries(x).every(([ab, v]) => scores[ab] >= /** @type {number} */ (v)))) {
-        need.push(req.any.map((/** @type {any} */ x) => Object.entries(x).map(([ab, v]) => `${D.ABILITY_NAMES[ab]} ${v}`).join(' и ')).join(' или '));
-      }
-    }
-    return need.length ? `Не хватает характеристик: нужно ${[...new Set(need)].join(', ')}.` : 'Не хватает характеристик для второго класса.';
   };
 
   // ——— черновик ———
@@ -352,6 +364,17 @@ export function leveler(rules) {
   /** Что волшебник уже переписал в книгу сам — для выбора, который туда же и кладёт. @param {any} hero @param {LevelDraft} dr @param {any} d @returns {Set<string>} */
   const inBook = (hero, dr, d) => new Set(R.choices.get(d.id)?.c.how === 'book' ? hero.state?.book?.[d.cls || dr.cls] || [] : []);
 
+  /**
+   * Заклинания, которые у класса этого выбора есть и без него, насовсем (дал домен, взяты в «Тайнах магии»): второе такое же место ничего
+   * не даст, и при создании оно закрыто (create.js, blocked). Подготовленное на день, «раз до отдыха» и «только ритуалом» не в счёт:
+   * взять такое насовсем есть зачем. @param {any[]} spells строки листа @param {any} d @returns {Set<string>}
+   */
+  const twiceIn = (spells, d) => {
+    const ch = R.choices.get(d.id), cls = ch?.owner?.cls;
+    if (!cls || !d.from?.spells || ch?.c.use || ['innate', 'book'].includes(String(ch?.c.how))) return new Set();
+    return new Set(spells.filter((x) => x.cls === cls && x.by && x.how !== 'innate' && !x.res && x.ritual !== 'only').map((x) => x.id));
+  };
+
   /** Варианты выбора: что годится, что уже есть и почему нельзя. @param {any} hero @param {LevelDraft} dr @param {any} d @returns {Option[]} */
   const optionsOf = (hero, dr, d) => {
     const cands = candidates(hero, dr, d);
@@ -365,21 +388,25 @@ export function leveler(rules) {
     const no = useless(hero, dr, d, cands);
     // взятое этим же выбором раньше: заклинаний таких в списке нет, а навык, язык или приём стоит со словами почему
     const had = (/** @type {string} */ id) => !f.spells && !!bad.get(id)?.includes('уже выбрано');
-    let good = cands.filter((/** @type {any} */ c) => !bad.has(c.id) || had(c.id));
+    // вместо повторного владения берут новое: то, чем герой владеет, стоит тусклым, как и при создании
+    const own = (/** @type {string} */ id) => !!d.what && !!bad.get(id)?.includes('уже есть');
+    let good = cands.filter((/** @type {any} */ c) => !bad.has(c.id) || had(c.id) || own(c.id));
     // переписанное из свитка уже в книге: в списке новых ему делать нечего (если только в книге не всё, что бывает)
     const book = inBook(hero, dr, d);
     const fresh = good.filter((/** @type {any} */ c) => !book.has(c.id));
     if (fresh.length >= d.n) good = fresh;
+    const spells = f.spells ? (after(hero, without(dr, d.id)) || before(hero)).spells || [] : [];
+    const know = new Set(spells.map((/** @type {any} */ x) => x.id));
+    for (const id of twiceIn(spells, d)) no.set(id, 'у вас уже есть');
     // полезных не осталось (герой знает все языки): дубль не запрещён книгой, выбирать есть из чего
     const lack = good.filter((/** @type {any} */ c) => !no.has(c.id) && !had(c.id)).length < d.n;
-    const know = f.spells ? new Set((after(hero, without(dr, d.id)) || before(hero)).spells?.map((/** @type {any} */ x) => x.id)) : null;
     return good.map((/** @type {any} */ c) => {
       /** @type {Option} */
       const o = { ...c, ok: true };
       const why = had(c.id) ? 'уже взято' : book.has(c.id) ? 'уже в книге' : no.get(c.id);
       if (why) { o.why = why; if (!(lack || book.has(c.id)) || had(c.id)) o.ok = false; }
       // заклинание уже есть от расы, черты или другого класса: взять можно, но игрок должен это знать
-      else if (know?.has(c.id)) o.why = 'у вас уже есть';
+      else if (know.has(c.id)) o.why = 'у вас уже есть';
       if (o.ok && deadEnd(hero, dr, d, c.id)) { o.ok = false; o.why = 'сейчас выбирать не из чего'; }
       return o;
     });
@@ -424,6 +451,24 @@ export function leveler(rules) {
     return q;
   };
 
+  /**
+   * Порядок вопросов: «взамен повторного» — сразу после владений и до компетентности, её выбирают и из взятого взамен.
+   * @param {any[]} q выборы уровня, как их дал формат
+   */
+  const inOrder = (q) => {
+    const dup = q.filter((d) => d.what);
+    if (!dup.length) return q;
+    const rest = q.filter((d) => !d.what), at = rest.findIndex((d) => wantsProf(d.from));
+    return [...rest.slice(0, at < 0 ? rest.length : at), ...dup, ...(at < 0 ? [] : rest.slice(at))];
+  };
+  /** Почему спрашивают замену: что пришло второй раз. @param {any} d */
+  const twiceWords = (d) => {
+    const names = [...new Set(d.what)].map((id) => `«${nameOf(d.from, /** @type {string} */ (id))}»`).join(', ');
+    const [one, many, other] = d.from.skills ? ['Навык', 'Эти навыки', 'навык'] : ['Владение', 'Эти владения', 'инструмент'];
+    return d.what.length > 1 ? `${many} у вас уже есть: ${names}. По правилам вместо каждого повтора берут любой другой ${other}.`
+      : `${one} ${names} у вас уже есть. По правилам вместо повтора берут любой другой ${other}.`;
+  };
+
   /** Вопрос по выбору формата. @param {any} hero @param {LevelDraft} dr @param {any} d @param {any} wk @returns {Question} */
   const dueQuestion = (hero, dr, d, wk) => {
     const f = d.from;
@@ -437,6 +482,7 @@ export function leveler(rules) {
       todo: bad || (have === d.n ? undefined : d.n - have === 1 ? (d.n === 1 ? 'Выберите вариант.' : 'Выберите ещё один вариант.') : `Выберите ещё ${d.n - have}.`),
       src: srcOf(d.id), data: d,
       ...(bad ? { bad } : {}),
+      ...(d.what ? { about: twiceWords(d) } : {}),
       ...(!bad && onlyWay(hero, d) ? { auto: true } : {}),
       // выбор из своей книги заклинаний (Фирменное заклинание): экран скажет, что вписать в книгу, если выбирать не из чего
       ...(f.spells?.book ? { ofBook: Array.isArray(f.spells.lvl) ? f.spells.lvl : [] } : {}),
@@ -578,6 +624,7 @@ export function leveler(rules) {
         const no = d.from.spells ? new Map() : rejectedOne(hero, dr, 'swap', cands, (t, c) => { t.swap[key] = { out: outId, in: c.id }; });
         const know = d.from.spells ? new Set(before(hero).spells.map((/** @type {any} */ s) => s.id)) : null;
         const dull = useless(hero, { ...dr, swap: { ...dr.swap, [key]: { out: outId, in: '' } } }, d, cands);
+        for (const id of twiceIn(before(hero).spells, d)) dull.set(id, 'у вас уже есть');
         return cands.filter((/** @type {any} */ c) => !no.has(c.id)).map((/** @type {any} */ c) => ({ ...c, ok: !dull.has(c.id) && !deadEnd(hero, dr, d, c.id), ...(dull.has(c.id) ? { why: dull.get(c.id) } : know?.has(c.id) ? { why: 'у вас уже есть' } : {}) }));
       };
     }
@@ -643,7 +690,13 @@ export function leveler(rules) {
     /** Что у героя сейчас по выбору c, без того, что взяла сама эта замена. @param {string} c @param {any} sw */
     const later = (c, sw) => (end.picked.get(c) || []).filter((/** @type {string} */ x) => x !== sw?.in);
     /** @param {LevelDraft} dr */
-    const list = (dr) => questions(then, dr).filter((q) => (q.kind === 'swap' ? true : q.id !== 'hp' && q.kind !== 'sub' && q.kind !== 'asi' && q.kind !== 'plus' && !q.auto && e.picks?.[q.id] === undefined)).map((q) => {
+    const list = (dr) => questions(then, dr).filter((q) => (q.kind === 'swap' ? true : q.id !== 'hp' && q.kind !== 'sub' && q.kind !== 'asi' && q.kind !== 'plus' && !q.auto && (e.picks?.[q.id] === undefined || (/** @type {any} */ (q).about && !q.done)))).map((q) => {
+      // взамен повторного берут то, чего у героя нет и теперь: навык со следующих уровней второй раз не взять
+      if (q.kind !== 'swap' && /** @type {any} */ (q).about) {
+        const now = before(hero), own = asList(e.picks?.[q.id]), skills = !!(/** @type {any} */ (q).data.from.skills);
+        const has = (/** @type {string} */ id) => !own.includes(id) && (skills ? (now.skills?.[id]?.prof ?? 0) >= 1 : !!now.prof?.tools?.includes(id));
+        return lazy({ ...q }, 'options', () => q.options.map((o) => (o.ok && has(o.id) ? { ...o, ok: false, why: 'уже владеете' } : o)));
+      }
       if (q.kind !== 'swap' || !q.from) return q;
       const c = q.id.slice(5).split('@')[0];
       const old = (e.swap || []).find((/** @type {any} */ x) => x.c === c);
@@ -716,7 +769,7 @@ export function leveler(rules) {
       if (!dr.sub) return qs; // выборы подкласса появятся после выбора
     }
     const wk = walk(hero, dr);
-    const q = wk.w.plan[hero.build.lv.length + 1] || [];
+    const q = inOrder(wk.w.plan[hero.build.lv.length + 1] || []);
     for (const d of q) {
       if (d.from?.asi) qs.push(asiQuestion(hero, dr, d, wk));
       else {

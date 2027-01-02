@@ -68,7 +68,7 @@ wraps('plus-2-wraps-of-unarmed-prowess', 2);
 wraps('plus-3-wraps-of-unarmed-prowess', 3);
 wraps('insignia-of-claws', 1);
 put('eldritch-claw-tattoo', [{ k: 'atk.unarmed', v: 1 }, { k: 'dmg.unarmed', v: 1 }, { k: 'atk.magic', if: 'atk:unarmed' }], {
-  acts: [act('eldritch-claw-tattoo', 'Мистический молот', 'bonus', {
+  acts: [act('eldritch-claw-tattoo', 'Жуткая лапа', 'bonus', {
     use: DAWN,
     eff: { dur: '1 min', mods: [{ k: 'dmg.dice.melee-weapon', v: '1d6', t: 'force' }] },
     note: 'минуту рукопашные атаки оружием и безоружные удары достают цель в 15 футах и наносят ещё 1к6 урона силовым полем',

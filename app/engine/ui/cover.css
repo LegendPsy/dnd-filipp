@@ -287,44 +287,52 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 /* ══ РАМКИ, ПОЛЯ, КНОПКИ И МЕЛКИЕ ДЕТАЛИ РИСУНКОМ ══
    Скин может нарисовать раму каждой детали: имя --p-… это готовый border-image. Рама ложится на край плитки и чуть за него,
    места не занимает, поэтому ничего не двигается. Скин без рисунка (none) оставляет линию кода. Какая рама у детали сейчас,
-   говорит --pf: её меняют цена хода и состояние, сама деталь одна. */
+   говорит --pf: её меняют цена хода и состояние, сама деталь одна.
+   ОТСТУП ОТ КРОМКИ (Алексей 2027-01-01: «если используем не прямые углы, отступ больше делать»). Край рисунка съедает место
+   внутри детали: у овала с оправой больше, у прямой линии почти ничего. Сколько, знает только рисунок, поэтому рядом с
+   каждой рамой скин называет два числа: --safe-x-… с боков и --safe-y-… сверху и снизу. Вместе с рамой деталь получает
+   их в --fx и --fy и отступает не меньше: padding: max(своё, var(--fx)). Знаки, стоящие на плитке по месту, берут --cx и --cy.
+   Слова не вошли: мельче, потом короче (fit-words.js, place.js). Держит tests/ui/frame-safe.test.js. */
+.skin-on :is(.ft-card, .cond-tile) { --cx: var(--fx); --cy: var(--fy); }
+.skin-on .face { --fx: 0px; --fy: 0px; }
 .skin-on :is(.ft-card, .num-t:not(.is-ab), .roll, .ft-row, .bar-p, .purse, .tag-p, .cond-tile, .p2-st, .pk-row, .lr-door, .party-m, .ps-bar, .so-it, .so-free, .fo-it, .as-row, .vessel-b, .vessel-look, .lv-cell, .sb-field, .sb-row, .side-r:not(.is-ab), .dr-cat, .dr-opt, .ft-down, .fld, .foot-b, .ft-now, .ft-start, .k-step, .tag, .ft-field, .mode-sw-r, .bar-b, .st-seg, .fd-hp, .party-hp, .lr-door-bar, .sm2-bar, .ft-row-b, .ft-cls, .tk-lvl, .tk-slot b, .sb-row > b, .num-b, .mk-ta, .mk-tb, .mk-tr) { border-image: var(--pf) !important; }
 /* плитка дела: рама по цене хода */
-.skin-on :is(.ft-card, .cond-tile, .party-m, .ps-bar, .so-it, .fo-it, .as-row, .vessel-b, .vessel-look) { --pf: var(--p-card); }
-.skin-on button:not(.ft-gem):has(.cost-action) { --pf: var(--p-card-act); }
-.skin-on button:not(.ft-gem):has(.cost-bonus) { --pf: var(--p-card-bon); }
-.skin-on button:not(.ft-gem):has(.cost-reaction) { --pf: var(--p-card-rea); }
-.skin-on :is(.ft-card, .cond-tile, .ps-bar, .so-it, .fo-it, .as-row, .vessel-look):is(.is-on, .is-pick, .is-acting, [aria-pressed='true']), .skin-on .k-act.is-on > .ft-card { --pf: var(--p-card-on); }
-.skin-on :is(.ft-card.is-bad, .cond-tile.is-no, .ft-down) { --pf: var(--p-warn); }
-.skin-on :is(.ft-card.is-free, .so-free, .as-row.is-empty) { --pf: var(--p-free); }
+.skin-on :is(.ft-card, .cond-tile, .party-m, .ps-bar, .so-it, .fo-it, .as-row, .vessel-b, .vessel-look) { --pf: var(--p-card); --fx: var(--safe-x-card); --fy: var(--safe-y-card); }
+.skin-on button:not(.ft-gem):has(.cost-action) { --pf: var(--p-card-act); --fx: var(--safe-x-card-act); --fy: var(--safe-y-card-act); }
+.skin-on button:not(.ft-gem):has(.cost-bonus) { --pf: var(--p-card-bon); --fx: var(--safe-x-card-bon); --fy: var(--safe-y-card-bon); }
+.skin-on button:not(.ft-gem):has(.cost-reaction) { --pf: var(--p-card-rea); --fx: var(--safe-x-card-rea); --fy: var(--safe-y-card-rea); }
+.skin-on :is(.ft-card, .cond-tile, .ps-bar, .so-it, .fo-it, .as-row, .vessel-look):is(.is-on, .is-pick, .is-acting, [aria-pressed='true']), .skin-on .k-act.is-on > .ft-card { --pf: var(--p-card-on); --fx: var(--safe-x-card-on); --fy: var(--safe-y-card-on); }
+.skin-on :is(.ft-card.is-bad, .cond-tile.is-no, .ft-down) { --pf: var(--p-warn); --fx: var(--safe-x-warn); --fy: var(--safe-y-warn); }
+.skin-on :is(.ft-card.is-free, .so-free, .as-row.is-empty) { --pf: var(--p-free); --fx: var(--safe-x-free); --fy: var(--safe-y-free); }
 /* плитка числа, строка, дверь */
-.skin-on :is(.ft-row, .num-t, .roll, .bar-p, .purse, .tag-p, .p2-st, .pk-row, .lr-door, .lv-cell, .sb-field, .sb-row, .side-r, .dr-cat, .dr-opt, .num-b) { --pf: var(--p-num); }
-.skin-on :is(.num-t, .roll, .p2-st, .pk-row, .side-r, .dr-cat, .dr-opt):is(.is-on, .is-rolled, .is-picked, .is-pick, [aria-pressed='true']), .skin-on .sb-row.is-pick { --pf: var(--p-num-on); }
+.skin-on :is(.ft-row, .num-t, .roll, .bar-p, .purse, .tag-p, .p2-st, .pk-row, .lr-door, .lv-cell, .sb-field, .sb-row, .side-r, .dr-cat, .dr-opt, .num-b) { --pf: var(--p-num); --fx: var(--safe-x-num); --fy: var(--safe-y-num); }
+.skin-on :is(.num-t, .roll, .p2-st, .pk-row, .side-r, .dr-cat, .dr-opt):is(.is-on, .is-rolled, .is-picked, .is-pick, [aria-pressed='true']), .skin-on .sb-row.is-pick { --pf: var(--p-num-on); --fx: var(--safe-x-num-on); --fy: var(--safe-y-num-on); }
 /* поле ввода, желобок половинок и пластинка в нём */
-.skin-on .fld { --pf: var(--p-fld); }
-.skin-on .mode-sw-r { --pf: var(--p-groove); }
-.skin-on .ft-slotbar { --pf: var(--p-num); }
+.skin-on .fld { --pf: var(--p-fld); --fx: var(--safe-x-fld); --fy: var(--safe-y-fld); }
+.skin-on .mode-sw-r { --pf: var(--p-groove); --fx: 0px; --fy: 0px; }
+.skin-on .ft-slotbar { --pf: var(--p-num); --fx: var(--safe-x-num); --fy: var(--safe-y-num); }
 .skin-on .mode-sw-k::before, .skin-on .mode-sw-r.is-many > .mode-sw-b.is-on::before { border-image: var(--p-half); }
+.skin-on .mode-sw-b { --fx: var(--safe-x-half); --fy: var(--safe-y-half); }
 .skin-on .mode-sw-k.is-adv::before { border-image: var(--p-half-adv); }
 .skin-on .mode-sw-k.is-dis::before { border-image: var(--p-half-dis); }
 /* нижний ряд, «Держу», «Начать бой», минус и плюс */
-.skin-on .foot-b { --pf: var(--p-foot); }
-.skin-on .foot-b:is(.is-on, .has-on, .is-open, [aria-expanded='true'], [aria-pressed='true']) { --pf: var(--p-foot-on); }
-.skin-on .foot-b:disabled { --pf: var(--p-foot-off); }
-.skin-on .ft-now { --pf: var(--p-now); }
-.skin-on .ft-start { --pf: var(--p-start); }
-.skin-on .k-step { --pf: var(--p-step); }
-.skin-on .k-step:disabled { --pf: var(--p-step-off); }
+.skin-on .foot-b { --pf: var(--p-foot); --fx: var(--safe-x-foot); --fy: var(--safe-y-foot); }
+.skin-on .foot-b:is(.is-on, .has-on, .is-open, [aria-expanded='true'], [aria-pressed='true']) { --pf: var(--p-foot-on); --fx: var(--safe-x-foot-on); --fy: var(--safe-y-foot-on); }
+.skin-on .foot-b:disabled { --pf: var(--p-foot-off); --fx: var(--safe-x-foot-off); --fy: var(--safe-y-foot-off); }
+.skin-on .ft-now { --pf: var(--p-now); --fx: var(--safe-x-now); --fy: var(--safe-y-now); }
+.skin-on .ft-start { --pf: var(--p-start); --fx: var(--safe-x-start); --fy: var(--safe-y-start); }
+.skin-on .k-step { --pf: var(--p-step); --fx: var(--safe-x-step); --fy: var(--safe-y-step); }
+.skin-on .k-step:disabled { --pf: var(--p-step-off); --fx: var(--safe-x-step-off); --fy: var(--safe-y-step-off); }
 /* метка, цена словом, поле «Боя», круг заклинания */
-.skin-on :is(.tag, .mk-ta, .mk-tb, .mk-tr) { --pf: var(--p-tag); }
-.skin-on :is(.ft-field, .ft-cls) { --pf: var(--p-box); }
-.skin-on .ft-field.is-bonus { --pf: var(--p-box-bon); }
-.skin-on .ft-field.is-reaction { --pf: var(--p-box-rea); }
-.skin-on :is(.tk-lvl, .tk-slot b, .sb-row > b) { --pf: var(--p-lvl); }
-.skin-on .ft-card.is-on .tk-lvl { --pf: var(--p-lvl-on); }
-.skin-on .tk-slot.is-none b { --pf: none; }
+.skin-on :is(.tag, .mk-ta, .mk-tb, .mk-tr) { --pf: var(--p-tag); --fx: var(--safe-x-tag); --fy: var(--safe-y-tag); }
+.skin-on :is(.ft-field, .ft-cls) { --pf: var(--p-box); --fx: var(--safe-x-box); --fy: var(--safe-y-box); }
+.skin-on .ft-field.is-bonus { --pf: var(--p-box-bon); --fx: var(--safe-x-box-bon); --fy: var(--safe-y-box-bon); }
+.skin-on .ft-field.is-reaction { --pf: var(--p-box-rea); --fx: var(--safe-x-box-rea); --fy: var(--safe-y-box-rea); }
+.skin-on :is(.tk-lvl, .tk-slot b, .sb-row > b) { --pf: var(--p-lvl); --fx: var(--safe-x-lvl); --fy: var(--safe-y-lvl); }
+.skin-on .ft-card.is-on .tk-lvl { --pf: var(--p-lvl-on); --fx: var(--safe-x-lvl-on); --fy: var(--safe-y-lvl-on); }
+.skin-on .tk-slot.is-none b { --pf: none; --fx: 0px; --fy: 0px; }
 /* полоски: груз, хиты соратника, дорожка шагов */
-.skin-on :is(.bar-b, .st-seg, .fd-hp, .party-hp, .lr-door-bar, .sm2-bar, .ft-row-b) { --pf: var(--p-tube); }
+.skin-on :is(.bar-b, .st-seg, .fd-hp, .party-hp, .lr-door-bar, .sm2-bar, .ft-row-b) { --pf: var(--p-tube); --fx: 0px; --fy: 0px; }
 /* крестик, «i», «!» */
 .skin-on .x-b::before, .skin-on .x-b::after { opacity: var(--vec-x); }
 html:root body .skin-on .i-b { border-image: var(--p-i); color: var(--c-i, var(--c-ink)); }
@@ -360,9 +368,9 @@ html:root .skin-on :is(.mk-dis, .num-t.is-under > .num-v, .tag.is-under b)::befo
 /* желобок ячеек: рамы кодом у него нет, а рисунку нужен край */
 .sheet.skin-on button.tk-slots.ft-slotbar { border-style: solid !important; border-image: var(--pf) !important; }
 /* в поле бонусного и реакции плитка берёт раму своего поля */
-.skin-on .ft-field:not(.is-bonus, .is-reaction, .is-cls) .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-act); }
-.skin-on .ft-field.is-bonus .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-bon); }
-.skin-on .ft-field.is-reaction .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-rea); }
+.skin-on .ft-field:not(.is-bonus, .is-reaction, .is-cls) .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-act); --fx: var(--safe-x-card-act); --fy: var(--safe-y-card-act); }
+.skin-on .ft-field.is-bonus .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-bon); --fx: var(--safe-x-card-bon); --fy: var(--safe-y-card-bon); }
+.skin-on .ft-field.is-reaction .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-rea); --fx: var(--safe-x-card-rea); --fy: var(--safe-y-card-rea); }
 /* пушка изобретателя и камень руны: рисунок вместо линий, сама руна поверх камня остаётся */
 .skin-on .ow-gun { background: center / contain no-repeat; }
 .skin-on .ow-gun.is-flamethrower { background-image: var(--art-gun-fire); }

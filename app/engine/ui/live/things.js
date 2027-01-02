@@ -14,6 +14,7 @@
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { shot } from './shot.js';
 import { PART_WAYS } from './parts/index.js';
+import { COINS } from '../../format/dict.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {ReturnType<typeof holdParts>['list'][number]} Part */
@@ -147,8 +148,12 @@ const cash = (/** @type {any} */ h) => h.bag?.money || {};
 /** @type {import('./live.js').Effect} */
 export const money = {
   id: 'things.money', more: true,
-  when: ({ a, b, app }) => {
+  when: ({ a, b, cmds, app }) => {
+    // авторский сбор («Дар красноречия»): играет само заклинание, монеты уходят вместе с ним молча
+    if (cmds.some((c) => c.t === 'cast')) return null;
     const d = KIND.map((k) => ({ k, n: (cash(b.hero)[k] || 0) - (cash(a.hero)[k] || 0) })).filter((x) => x.n);
+    // обмен: монеты только что перевернулись в самом окне под пальцем, второй раз не сыплем
+    if (d.length > 1 && !d.reduce((s, x) => s + x.n * COINS[x.k], 0)) return null;
     // купили или продали вещь — деньги всё равно видны только на кошельке
     return d.length && seen(app, '.b2-money') ? d : null;
   },
@@ -249,7 +254,9 @@ export const found = {
 /** Взяли в руку, надели. @type {import('./live.js').Effect} */
 export const worn = {
   id: 'things.worn',
-  when: ({ a, b }) => {
+  when: ({ a, b, cmds }) => {
+    // «Оружие договора» само ложится в руку: играет сцена умения, а не «взяли в руку»
+    if (cmds.some((c) => c.t === 'use' && PART_WAYS[c.act])) return null;
     if ((a.hero.state?.form?.id || '') !== (b.hero.state?.form?.id || '')) return null;
     const was = new Map(items(a.hero).map((x) => [x.uid, x.eq || ''])), on = items(b.hero).filter((x) => x.eq && was.get(x.uid) !== x.eq).map((x) => x.uid);
     return on.length ? { on, ac: b.sheet.ac - a.sheet.ac } : null;
@@ -283,7 +290,8 @@ export const gone = {
     const now = new Map(items(b.hero).map((x) => [x.uid, x])), x = items(a.hero).find((y) => !now.has(y.uid) || y.eq && !now.get(y.uid).eq);
     // последнюю вещь бросили, выпили, прочитали: играет сцена самого дела (parts/items.js), а не «выбросили»
     // а компонент, который съело заклинание, не выбросили: играет само заклинание («Магический круг», Алексей 2026-12-29)
-    if (x && !now.has(x.uid) && cmds.some((c) => c.t === 'cast' || (c.t === 'use' && PART_WAYS[c.act]))) return null;
+    // и умение со своей сценой, которое вынуло из руки прежнее оружие («Оружие договора»), тоже играет само
+    if (x && cmds.some((c) => (c.t === 'cast' && !now.has(x.uid)) || (c.t === 'use' && PART_WAYS[c.act]))) return null;
     return x ? { uid: x.uid, lost: !now.has(x.uid), ac: b.sheet.ac - a.sheet.ac } : null;
   },
   pre: ({ app }, { uid }) => { const n = card(app, uid); return { parts: oldParts(app, PARTS), at: spots(app), pic: n && shot(n) }; },

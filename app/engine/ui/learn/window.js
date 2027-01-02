@@ -51,9 +51,9 @@ export function learnSheet(ctx, own) {
     title: 'Обучение',
     body: (/** @type {HTMLElement} */ box) => {
       const done = doneSet();
-      const all = doors(ctx).map((d) => ({ d, b: doorEl(d, done, () => doorSheet(ctx, d)) })), mine = all.filter((x) => x.d.cls).map((x) => x.b);
+      const all = doors(ctx).map((d) => ({ d, b: doorEl(d, done, () => doorSheet(ctx, d)) })), mine = all.filter((x) => x.d.cls || x.d.own).map((x) => x.b);
       if (mine.length) box.append(doorGrid(mine, ' is-own'));
-      box.append(doorGrid(all.filter((x) => !x.d.cls).map((x) => x.b)));
+      box.append(doorGrid(all.filter((x) => !x.d.cls && !x.d.own).map((x) => x.b)));
       const help = el('div', 'lr-help');
       help.dataset.stay = '';
       if (own) help.append(softBtn('Об этой вкладке', own));

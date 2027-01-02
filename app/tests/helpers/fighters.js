@@ -1,6 +1,6 @@
 // Воины всех архетипов: для проверок их эффектов и для страницы захода 3. Устройство героя: feature-heroes.js.
 const SWORD = [{ uid: 'w1', id: 'longsword', eq: 'main', rdy: true }, { uid: 'w2', id: 'shield', eq: 'shield' }, { uid: 'w3', id: 'handaxe', rdy: true, n: 2 }];
-const BOW = [{ uid: 'w1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'w2', id: 'arrows', n: 40 }, { uid: 'w3', id: 'shortsword', rdy: true }];
+const BOW = [{ uid: 'w1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'w2', id: 'arrow', n: 40 }, { uid: 'w3', id: 'shortsword', rdy: true }];
 /** Выбор внутри архетипа, по уровням. @type {Record<string, Record<number, any>>} */
 const OWN = {
   'battle-master': { 3: { maneuvers: ['precision-attack', 'trip-attack', 'riposte'] }, 7: { maneuvers: ['rally', 'parry'] }, 10: { maneuvers: ['menacing-attack', 'evasive-footwork'] }, 15: { maneuvers: ['disarming-attack', 'commanders-strike'] } },

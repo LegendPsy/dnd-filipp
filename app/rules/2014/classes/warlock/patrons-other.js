@@ -76,7 +76,7 @@ export const celestial = {
     {
       // после короткого или продолжительного отдыха: себе временные хиты уровень колдуна + Харизма; до пяти видимых — половина уровня + Харизма
       id: 'celestial-resilience', n: 'Небесная стойкость', en: 'Celestial Resilience',
-      acts: [{ id: 'celestial-resilience', n: 'Небесная стойкость', cost: 'free', when: ['rest-short', 'rest-long'], tgt: SELF, thp: 'clvl + mod.cha', note: 'ещё до пяти видимых существ получают по половине уровня колдуна (вниз) + модификатор Харизмы временных хитов' }],
+      acts: [{ id: 'celestial-resilience', n: 'Небесная стойкость', cost: 'free', when: ['rest-short', 'rest-long'], auto: true, tgt: SELF, thp: 'clvl + mod.cha', note: 'ещё до пяти видимых существ получают по половине уровня колдуна (вниз) + модификатор Харизмы временных хитов' }],
     },
     {
       // вместо спасброска от смерти в начале хода: половина максимума хитов, можно встать; существа на выбор в 30 футах — 2к8 + Харизма излучением и ослеплены до конца хода
@@ -109,7 +109,7 @@ export const hexblade = {
       // средние доспехи, щиты, воинское оружие; после продолжительного отдыха — одно оружие без «двуручного»: атака и урон им от Харизмы
       id: 'hex-warrior', n: 'Воин проклятий', en: 'Hex Warrior',
       mods: [{ k: 'prof.armor.medium' }, { k: 'prof.armor.shield' }, { k: 'prof.weapon.martial' }, ...CHA.flatMap((k) => [{ k, v: 'mod.cha', if: '!weapon:two-handed & !act:hex-warrior' }, { k, v: 'mod.cha', if: 'weapon:two-handed & own:pact-of-the-blade & !act:hex-warrior' }, { k, v: 'mod.cha', if: 'act:hex-warrior & item:pact & own:pact-of-the-blade' }])],
-      acts: [{ id: 'hex-warrior', n: 'Оружие проклятий', cost: 'free', range: 'touch', eff: { dur: 'special', end: 'rest-long', weapon: { not: 'two-handed' }, mods: CHA.map((k) => ({ k, v: 'mod.cha' })) }, note: 'после продолжительного отдыха: атака и урон этим оружием от Харизмы до конца следующего продолжительного отдыха; пока не выбрали, Харизма у любого одноручного' }],
+      acts: [{ id: 'hex-warrior', n: 'Оружие проклятий', cost: 'free', when: 'rest-long', range: 'touch', eff: { dur: 'special', end: 'rest-long', weapon: { not: 'two-handed' }, mods: CHA.map((k) => ({ k, v: 'mod.cha' })) }, note: 'после продолжительного отдыха: атака и урон этим оружием от Харизмы до конца следующего продолжительного отдыха; пока не выбрали, Харизма у любого одноручного' }],
       note: 'Харизма к атаке и урону — только выбранным после продолжительного отдыха оружием без свойства «двуручное» (с Договором клинка — любым оружием договора)',
     },
     {
