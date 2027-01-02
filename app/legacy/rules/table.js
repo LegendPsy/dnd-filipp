@@ -5,6 +5,7 @@ import { rules2014 } from './2014/index.js';
 import { R24, TIED } from './2024/index.js';
 const BASE = '2014', NEXT = '2024';
 const YEARS = [BASE, NEXT];
+const READY = [BASE];
 const INSP = 'rule:insp';
 const rerolls = (hero) => { var _a, _b; return ((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b.insp_any) === true; };
 export const KINDS = ({ cls: 'classes', sub: 'subclasses', feat: 'feats', spell: 'spells', race: 'races', bg: 'backgrounds', opt: 'options', item: 'items' });
@@ -308,6 +309,7 @@ export function makeTables() {
             return x ? [...Object.keys(x.cond || {}).map((c) => `cond:${c}`), ...Object.keys(x.text || {}).map((t) => `rule:${t}`)] : [];
         },
         base: (hero) => hero.edition || BASE,
+        ready: READY,
         years: (k) => { const i = k.indexOf(':'); return versions(k.slice(0, i), k.slice(i + 1)) ? YEARS : []; },
         said: (hero) => {
             var _a, _b;

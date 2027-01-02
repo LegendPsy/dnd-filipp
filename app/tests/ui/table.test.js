@@ -1,5 +1,6 @@
 // «ПРАВИЛА СТОЛА» («Настройки», ui/table.js) и первый вопрос создания героя.
-//  — год вещи меняется на её странице и на обычной карточке, и об этом сразу говорят плитка, раздел, окно и дверь;
+//  — год вещи меняется на её странице, и об этом сразу говорят плитка, раздел, окно и дверь;
+//  — выбирают один раз: на листе, в бою и в описаниях о годе не спрашивают и его не показывают;
 //  — книгу берут всю, по частям или не берут; вещи и копии вещей поштучно не показываются (закон «Находка»);
 //  — начатый бросок или уровень сначала заканчивают; отказ написан рядом с выбором, а выбор возвращается на место;
 //  — при создании о смеси правил не спрашивают, начатый свой набор цел;
@@ -7,6 +8,8 @@
 // Сам сборщик — tests/rules/table.test.js, команда ядра — tests/core/table.test.js.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { launch, waitReady, watchErrors } from '../helpers/browser.js';
 import { startServer } from '../helpers/server.js';
 import { PHONES } from '../helpers/phones.js';
@@ -119,25 +122,45 @@ test('«Котёл Таши» по частям; вещи и копии веще
   await ctx.close();
 });
 
-test('выбор стоит и на обычной карточке вещи, слова меняются вместе с ним; у части вещи — строка, которая ведёт к ней', async () => {
-  const { ctx, page, errors } = await open(sorc());
+/** Слова о выборе правил в открытом окне и на листе под ним. @param {import('playwright').Page} page */
+const asksYear = (page) => page.evaluate(() => [
+  ...[...document.querySelectorAll('[data-modes="table"]')].map(() => 'половинки года'),
+  ...(document.body.innerText.match(/На вашем столе|правил\S* 20[12]4|20[12]4 год/gi) || []),
+]);
+
+test('выбирают один раз: на листе, в бою и в описаниях о годе не спрашивают, а правила уже действуют', async () => {
+  const mix = { 'sub:wild-magic': '2024', 'rule:insp': '2024', 'rule:actions': '2024', 'rule:grapple': '2024', 'rule:hide': '2024', 'rule:conditions': '2024' };
+  const { ctx, page, errors } = await open(sorc({ mix }));
   await page.click('.who');
   await stands(page, 'Путь героя');
   await page.click(`${top} .pk-row:has-text("Дикая магия")`);
   await stands(page, 'Дикая магия');
-  const was = await page.innerText(top);
-  await page.click(`${top} [data-modes="table"] [data-mode="2024"]`);
-  assert.notEqual(await page.innerText(top), was);
+  assert.match(await page.innerText(top), /20/, 'слова карточки — того года, за который сел стол');
+  assert.deepEqual(await asksYear(page), [], 'описание подкласса');
   await page.click('.drawer-close');
   const at = await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.ctx.play({ t: 'surge', how: 'd20' }).events.find((/** @type {any} */ e) => e.t === 'roll')?.wave);
-  assert.equal(at, 20, 'следующий же бросок на волну идёт по новым правилам');
+  assert.equal(at, 20, 'бросок на волну идёт по правилам стола');
   await page.click('.insp-star');
   await stands(page, 'Вдохновение');
-  await page.click(`${top} .tb-row`);
-  await page.click(`${top} [data-modes="table"] [data-mode="2024"]`);
-  assert.deepEqual((await house(page)).mix, { 'sub:wild-magic': '2024', 'rule:insp': '2024' });
+  assert.deepEqual(await asksYear(page), [], 'вдохновение');
+  await page.click('.drawer-close');
+  await page.click('.tab[data-tab="fight"]');
+  for (const [id, n] of [['grapple', 'Захват'], ['hide', 'Засада'], ['influence', 'Влияние'], ['opportunity', 'Провоцированная атака']]) {
+    await page.click('.ft-basic');
+    await stands(page, 'Общие действия');
+    assert.deepEqual(await asksYear(page), [], 'общие действия');
+    await go(page, `[data-basic="${id}"] button`, n);
+    assert.deepEqual(await asksYear(page), [], n);
+    await page.click('.drawer-close');
+  }
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('экран выбора открывают только «Настройки», «Путь героя» и создание: в игру он не просится', () => {
+  const ui = fileURLToPath(new URL('../../engine/ui/', import.meta.url));
+  const who = readdirSync(ui, { recursive: true, encoding: 'utf8' }).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.js') && f !== 'table.js' && /from '(\.\/|\.\.\/)table\.js'/.test(readFileSync(ui + f, 'utf8')));
+  assert.deepEqual(who.filter((f) => !/^create\//.test(f)).sort(), ['path.js', 'settings.js']);
 });
 
 test('новое правило просит выбрать: вопрос открывается сам, ответ уходит вместе с решением', async () => {

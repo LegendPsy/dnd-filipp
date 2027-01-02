@@ -1354,12 +1354,12 @@ const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note
 /** Год издания правил. Какие бывают, знает сборщик набора (rules/table.js). */
 export const YEAR = /^\d{4}$/;
 /**
- * Свои слова записи: s — одна строка на карточке, f — описание целиком. У записей 2014 года они лежат в texts/ru по id.
+ * Свои слова записи: s — одна строка на карточке, f — описание целиком, g — два слова на плитку. У записей 2014 года они лежат в texts/ru по id.
  * @param {Report} r @param {string} path @param {any} t
  */
 function words(r, path, t) {
-  if (t === undefined) return;
-  if (shape(r, path + '.text', t, ['s'], ['f', 'about'])) for (const [k, v] of Object.entries(t)) if (typeof v !== 'string' || !v.trim()) r.add(`${path}.text.${k}`, 'слова строкой');
+  if (t === undefined || typeof t === 'function') return; // правка прежних слов: (t) => t, её итог читает экран (ui/texts.js)
+  if (shape(r, path + '.text', t, ['s'], ['f', 'about', 'g'])) for (const [k, v] of Object.entries(t)) if (typeof v !== 'string' || !v.trim()) r.add(`${path}.text.${k}`, 'слова строкой');
 }
 
 /**
@@ -2162,11 +2162,13 @@ function creatureRec(r, x, ctx) {
 export const PLAY_SHAPE = {
   exhaustion: { max: 'int', death: 'int', longRest: 'int' },
   longRest: { hd: ['half', 'all'], hdMin: 'int' },
-  surprise: ['skip-turn'],
-  grapple: { escape: ['contest'], skills: 'skills' },
+  surprise: ['skip-turn', 'init-dis'],
+  grapple: { how: ['contest', 'save'], escape: ['contest', 'dc'], skills: 'skills', opp: 'bool' },
   offhand: { melee: 'bool', light: 'bool', mainLight: 'bool', dmgMod: 'bool', swap: 'bool' },
   insp: ['adv', 'reroll'],
-  spellsPerTurn: ['bonus-cantrip'],
+  spellsPerTurn: ['bonus-cantrip', 'one-slot'],
+  ritual: ['class', 'prepared'],
+  concMax: 'int',
   heavy: ['small-dis', 'score-13'],
   shieldNoProf: ['as-armor', 'no-ac'],
   toolSkill: ['none', 'adv'],
@@ -2272,6 +2274,17 @@ export function checkRules(bundle) {
   for (const f of bundle.conditions || []) {
     feature(r, `condition ${f.id}`, f, ctx, { book: true });
     if (!(f.id in D.CONDITIONS)) r.add(`condition ${f.id}`, 'нет в dict.CONDITIONS');
+  }
+  // общие действия боя этого стола: те же поля, что у умений, и своё — какой проверкой делается (rolls), что ещё им же делают (twins)
+  for (const { rolls, twins, mine, text, ...a } of /** @type {any} */ (bundle).basic || []) {
+    const p = `basic ${a.id}`;
+    act(r, p, a, ctx);
+    if (rolls && shape(r, p + '.rolls', rolls, ['skills'], ['dc', 'eff'])) {
+      for (const s of rolls.skills) if (!(s in D.SKILLS)) r.add(p + '.rolls', `навыка «${s}» нет`);
+      if (rolls.eff && !(a.eff && isInt(rolls.dc))) r.add(p + '.rolls', 'eff: true — нужен сам эффект eff и сложность dc');
+    }
+    for (const id of twins || []) if (!rules.acts.has(id)) r.add(p + '.twins', `умения «${id}» нет`);
+    if (mine !== undefined && mine !== 'prof') r.add(p + '.mine', "только 'prof'");
   }
   for (const s of bundle.spells || []) spellRec(r, s, ctx);
   for (const x of bundle.items || []) itemRec(r, x, ctx);

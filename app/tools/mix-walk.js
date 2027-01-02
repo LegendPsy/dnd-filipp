@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { rules2014 } from '../rules/2014/index.js';
 import { quick as advice } from '../rules/2014/create/quick.js';
 import { KINDS, makeTables, tableRules } from '../rules/table.js';
+import { rule as RULE24 } from '../rules/2024/rule.js';
 import { creator } from '../engine/create/create.js';
 import { tableLeveler } from '../engine/create/levelup.js';
 import { checkHero } from '../engine/format/hero.js';
@@ -170,7 +171,7 @@ function deadEnds(kind, r, set, house, bad) {
 }
 
 /**
- * Запись без того, что в неё положили общие правила: мастерство оружия и слова тяжёлого оружия. Остаток обязан быть прежним.
+ * Класс без того, что положило в него мастерство оружия. Остаток обязан быть прежним. Вещи сверяет `wide` ниже.
  * Для записи, которой раньше не было (fresh), — от взятого ли она правила.
  * @param {Any} mix @param {string} kind @param {Any} r @param {boolean} [fresh]
  */
@@ -178,12 +179,10 @@ function ruled(mix, kind, r, fresh) {
   const on = (/** @type {string} */ k) => mix[`rule:${k}`] === '2024';
   if (fresh) return kind === 'opt' && on('mastery') && /mastery$/.test(r.grp);
   let x = r;
-  if (on('mastery') && kind === 'item' && x.weapon) { const { mastery, like, ...weapon } = x.weapon; x = { ...x, weapon }; }
   if (on('mastery') && kind === 'cls') {
     const no = (/** @type {Any} */ f) => (f.id ?? f) !== `${r.id}-weapon-mastery`;
     x = { ...x, levels: { ...x.levels, 1: x.levels[1].filter(no) }, feats: x.feats.filter(no) };
   }
-  if (on('heavy') && kind === 'item' && x.text && x.weapon?.props?.includes('heavy')) { const { text, ...rest } = x; x = rest; }
   return x;
 }
 
@@ -195,6 +194,8 @@ function checkSet(house, t, log) {
   const yearOf = (/** @type {string} */ kind, /** @type {string} */ key) => mix[key] ?? (kind === 'item' && T.years(key).length ? mix['rule:items'] : undefined);
   const bookSaid = new Set(said.filter((k) => k.startsWith('book:')).map((k) => k.slice(5).split('/')[0]));
   const innerSaid = said.some((k) => k.startsWith('cf:')) || [...bookSaid].some((b) => LIST.books[b]?.cf);
+  // общее правило, взятое из 2024, само меняет много вещей сразу (зелья бонусным действием): их прежняя запись — уже с этой правкой
+  const wide = Object.entries(RULE24).filter(([id]) => mix[`rule:${id}`] === '2024').map(([, x]) => /** @type {Any} */ (x).items).filter(Boolean);
   for (const [kind, list] of Object.entries(KINDS)) {
     for (const r of set[list]) {
       const key = `${kind}:${r.id}`;
@@ -205,7 +206,7 @@ function checkSet(house, t, log) {
       if (say === 'yes' && r.opt) log.add(`${key}: стол берёт, а умение всё ещё ждёт согласия`, at);
       if (T.now({ edition: '2014', house }, key) === 'no' !== (r.off === 'new' || (!!r.opt && !house.opt?.[r.opt]))) log.add(`${key}: справочник и набор расходятся в «Не берём»`, at);
       // о вещи не сказано ничего — она слово в слово прежняя
-      if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(ruled(mix, kind, r)) !== BASE_JSON.get(key)) log.add(`${key}: о ней не решали, а запись другая`, at);
+      if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(ruled(mix, kind, r)) !== (kind === 'item' && wide.length ? J(wide.reduce((/** @type {Any} */ x, f) => f(x), mapOf(BUNDLE.items).get(r.id))) : BASE_JSON.get(key))) log.add(`${key}: о ней не решали, а запись другая`, at);
     }
     if (kind === 'bg' || kind === 'race') for (const r of set[list]) if (!r.off && !r.archive) deadEnds(kind, r, set, house, (w) => log.add(`${kind}:${r.id}: ${w}`, at));
     const old = set[list].filter((/** @type {Any} */ r) => BASE_JSON.has(`${kind}:${r.id}`));
@@ -479,7 +480,12 @@ function swap(h, to, d, bad, log, fresh) {
   const u = /** @type {Any} */ (step(/** @type {Any} */ (step(journal(h), cmd, PLAIN)).journal, { t: 'undo' }, PLAIN));
   if (J(u.journal?.hero) !== J(h)) bad('«Отменить» после смены правил вернуло другого героя');
   const back = decide(g, way(g.house, h.house), d).r;
-  if (back.no) { bad(`назад к прежним правилам: отказ — ${back.no.n}`); return; }
+  if (back.no) {
+    // чем именно держит: у каждой причины своя строка находки
+    const { house: _was, ...rest } = g, old = h.house ? { ...rest, house: h.house } : rest;
+    bad(short(`назад к прежним правилам: отказ — ${back.no.n.split('.')[0]} (${checkHero(old, T.of(old)).join('; ')})`));
+    return;
+  }
   for (const e of sound(back.hero)) bad(short(`после дороги назад: ${e}`));
   if (fresh) { const diff = apart(h, back.hero); if (diff.length) bad(`дорога туда и обратно изменила лист: ${diff.join(', ')}`); }
   else {

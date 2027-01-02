@@ -4,7 +4,8 @@
 // Экран ничего не решает и года не знает: что выбрано, что бывает и как зовётся, говорит справочник столов (rules.table,
 // собирает его rules/table.js), меняет выбор одна команда ядра table.set. Слова «чем отличается» — texts/ru/table.js.
 //
-// ОДИН БЛОК «На вашем столе» (tableBlock) стоит на странице вещи и на её обычной карточке (descFoot): выбор живёт у самой вещи.
+// ВЫБИРАЮТ ОДИН РАЗ И ТОЛЬКО ЗДЕСЬ: блок «На вашем столе» (tableBlock) стоит на странице вещи в «Правилах стола» и больше нигде.
+// На листе, в бою и в описаниях о годе не спрашивают и его не показывают (Алексей 2027-01-02): там правила уже действуют.
 // НОВОЕ РЕШЕНИЕ видно сразу везде: всё, что на экране говорит о выборе, записано в shown и перерисовывается после команды.
 // Вещи книги (мечи, посохи) списком не показываются никогда: их берут или не берут все вместе (закон «Находка», picks.js).
 // Вид — sheet.css, «Правила стола»; проверка tests/ui/table.test.js.
@@ -23,7 +24,7 @@ import { tileEl, tileOf } from './tile.js';
 import { partHead } from './heads.js';
 import { modeSwitch, modeShow } from './modes.js';
 import { sureAsk } from './ask-box.js';
-import { descOf } from './desc.js';
+import { descOf, descSheet } from './desc.js';
 import { textsOf } from './texts.js';
 import { plural } from './words.js';
 
@@ -152,14 +153,16 @@ function askPage(ctx, cmd, tell) {
 
 /** @param {Ctx} ctx @param {string} k */
 const nameOf = (ctx, k) => TABLE_WORDS[k]?.n || T(ctx).item(k)?.n || k;
-/** Слова о вещи: её карточка в справке; у варианта выбора слова лежат при самом выборе. @param {Ctx} ctx @param {string} k @returns {{ref: string, text: string} | undefined} */
+/** Слова о вещи: её карточка в справке; у варианта выбора слова лежат при самом выборе. @param {Ctx} ctx @param {string} k @returns {{ref: string, text: string, n?: string} | undefined} */
 function textOf(ctx, k) {
   const i = T(ctx).item(k), [own, id] = (i?.id || '').split(':');
   const refs = i?.of === 'race' ? [`rf:${own}:${id}`] : i?.of && i.of !== 'cls' && i.of !== 'sub' ? [`own:${i.of}:${id}`] : T(ctx).refs(k);
-  for (const ref of refs) { const d = descOf(ctx, ref); if (d) return { ref, text: d.text }; }
+  for (const ref of refs) { const d = descOf(ctx, ref); if (d) return { ref, text: d.text, n: d.title }; }
   const t = i?.ch ? textsOf(ctx.rules).pick(i.ch, { id }) : undefined;
   return t ? { ref: k, text: t.f || t.s || '' } : undefined;
 }
+/** Остальные карточки справки, слова которых меняет общее правило. @param {Ctx} ctx @param {string} k @param {string} [first] уже показанная @returns {{ref: string, n: string}[]} */
+const alsoOf = (ctx, k, first) => (k.startsWith('rule:') ? T(ctx).refs(k) : []).filter((ref) => ref !== first).map((ref) => ({ ref, n: descOf(ctx, ref)?.title || '' })).filter((x) => x.n);
 const baseSay = (/** @type {Ctx} */ ctx) => `правила ${T(ctx).base(ctx.hero)} года`;
 /** Чем отличается вторая версия. @param {Ctx} ctx @param {string} k */
 const diffSay = (ctx, k) => { const w = TABLE_WORDS[k]; return w ? `В правилах ${T(ctx).years(k).at(-1)} года: ${w.diff}.` : ''; };
@@ -180,9 +183,9 @@ function mineSay(ctx, k) {
 
 /**
  * Блок «На вашем столе»: половинки года или «берём / не берём», под ними словами, что это значит.
- * @param {Ctx} ctx @param {string} k @param {() => void} [text] перерисовать описание рядом
+ * @param {Ctx} ctx @param {string} k
  */
-export function tableBlock(ctx, k, text) {
+function tableBlock(ctx, k) {
   const wrap = el('div', 'set-way tb-way'), years = T(ctx).years(k), line = answerLine();
   const NO = { v: 'no', n: 'Не берём' };
   const parts = years.length ? [...years.map((y) => ({ v: y, n: y })), ...(T(ctx).can(k, 'no') ? [NO] : [])] : [{ v: 'yes', n: 'Берём' }, NO];
@@ -190,8 +193,6 @@ export function tableBlock(ctx, k, text) {
   const say = el('p', 'set-say'), mine = el('p', 'set-say tb-mine');
   mine.setAttribute('role', 'status');
   wrap.append(partHead('На вашем столе', { s: true }), sw, line.el, say, mine);
-  /** @type {string | undefined} */
-  let was;
   return keep(wrap, () => {
     const v = now(ctx, k);
     modeShow(sw, v);
@@ -200,8 +201,6 @@ export function tableBlock(ctx, k, text) {
       : years.length ? diffSay(ctx, k) : inside ? 'Есть у всех, кому его даёт книга.' : 'Есть в выборах.';
     mine.textContent = mineSay(ctx, k);
     mine.hidden = !mine.textContent;
-    if (was !== undefined && was !== v) text?.();
-    was = v;
   });
 }
 
@@ -213,56 +212,18 @@ export function thingPage(ctx, k) {
     body: (/** @type {HTMLElement} */ box) => {
       const text = el('div', 'tb-text');
       box.append(tableBlock(ctx, k), keep(text, () => {
-        const d = textOf(ctx, k);
-        if (text.dataset.was === d?.text) return;
-        text.dataset.was = d?.text || '';
+        const d = textOf(ctx, k), more = alsoOf(ctx, k, d?.ref), was = [d?.text, ...more.map((x) => x.ref)].join();
+        if (text.dataset.was === was) return;
+        text.dataset.was = was;
         text.replaceChildren();
+        // карточек несколько, и первая не тёзка правила («Состояния» начинаются со «Схваченного»): назвать и её
+        if (more.length && d?.n && d.n !== nameOf(ctx, k)) text.append(partHead(d.n, { s: true }));
         if (d) sayMarked(text, d.text, { self: d.ref });
+        // правило меняет ещё и другие карточки справки (пять состояний, пять действий): они тут же строками
+        if (more.length) text.append(partHead('О чём ещё это правило', { s: true }), rowList(more.map((x) => pickRow(x.n, '', () => descSheet(ctx, x.ref), { go: true }))));
       }));
     },
   });
-}
-
-// ——— строка и блок на обычных карточках ———
-
-/** О чём из «Правил стола» эта карточка: self — о самой вещи, иначе о её части. @param {Ctx} ctx @param {string} ref @returns {{k: string, self: boolean} | null} */
-function keyOfRef(ctx, ref) {
-  const [kind, a = '', b = ''] = ref.split(':'), t = T(ctx);
-  if (kind === 'rule' || kind === 'cond') {
-    const k = t.list().years.find((x) => x.startsWith('rule:') && t.refs(x).includes(ref));
-    return k ? { k, self: true } : null;
-  }
-  if (kind === 'own') return a === 'feat' ? { k: `feat:${b}`, self: true } : null;
-  if (kind === 'cf') {
-    const own = ['sub', 'cls'].map((x) => `${x}:${a}`).find((x) => t.years(x).length);
-    return t.item(ref) ? { k: ref, self: true } : own ? { k: own, self: false } : null;
-  }
-  return t.item(ref) ? { k: ref, self: true } : null;
-}
-
-/**
- * Низ обычной карточки: у вещи две версии или о ней уже решили — тут же и выбор. Карточка о части вещи (волна дикой магии) —
- * строка, которая ведёт к ней. Выбирать нечего — ничего.
- * @param {Ctx} ctx @param {string | undefined} ref ссылка справки (desc.js) @param {boolean} [row] только строкой
- * @param {() => void} [text] перерисовать слова карточки: у другого года они другие @returns {HTMLElement | null}
- */
-export function tableFoot(ctx, ref, row, text) {
-  const x = ref && hasTable(ctx) ? keyOfRef(ctx, ref) : null;
-  if (!x || !(T(ctx).years(x.k).length || Object.hasOwn(said(ctx), x.k))) return null;
-  if (x.self && !row) return tableBlock(ctx, x.k, text);
-  const r = pickRow('', '', () => thingPage(ctx, x.k), { go: true, cls: 'tb-row' });
-  return keep(r, () => r.querySelector('.pk-row-t')?.replaceChildren(el('b', '', 'На вашем столе'), el('span', '', `${nameOf(ctx, x.k)}: ${valueSay(ctx, x.k)}`)));
-}
-
-/**
- * То же для карточки умения («Бой»): оно дано чертой или подклассом, у которых есть выбор.
- * @param {Ctx} ctx @param {{kind?: string, id?: string} | undefined} src хозяин умения (Owner)
- */
-export function ownFoot(ctx, src) {
-  if (!src?.id || !hasTable(ctx)) return null;
-  if (src.kind === 'feat') return tableFoot(ctx, `feat:${src.id}`, true);
-  const f = (ctx.sheet?.feats || []).find((/** @type {any} */ x) => x.id === src.id);
-  return f?.from ? tableFoot(ctx, `cf:${f.from}:${f.id}`, true) : null;
 }
 
 /** Слово на плитке. @param {Ctx} ctx @param {string} k */

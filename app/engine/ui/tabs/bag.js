@@ -664,7 +664,7 @@ function curseBlock(ctx, box, it, rec, show, out) {
 /** Какие тексты вещей уже развёрнуты «Читать целиком» (id вещи): после перерисовки шторки остаются развёрнутыми. */
 const OPEN_TEXT = new Set();
 /** Текст длиннее этого прячется за «Читать целиком», чтобы кнопки вещи не уезжали далеко вниз. */
-const TEXT_ROOM = 420;
+export const TEXT_ROOM = 420;
 
 /** Абзацы своего текста вещи: строка «ТАБЛИЦА …» становится заголовком таблицы, остальное с разметкой важного. @param {HTMLElement} box @param {string} text */
 function sayItem(box, text) {

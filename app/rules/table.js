@@ -15,6 +15,7 @@
 //                      Он же лежит в каждом собранном наборе полем table: ядро берёт правила героя через tableOf (format/allow.js)
 
 import { makeRules, collectChoices } from '../engine/format/check.js';
+import { BASIC_ACTS } from '../engine/format/dict.js';
 import { rules2014 } from './2014/index.js';
 import { R24, TIED } from './2024/index.js';
 
@@ -81,14 +82,16 @@ const OVER = new Map(Object.entries(R24.rule).flatMap(([id, x]) => (x.years ? [[
 
 /** Какого года вещь: своё решение, затем общее о её виде, иначе основа; второй версии нет — всегда первая. @param {Who} hero @param {string} kind @param {string} id */
 function yearOf(hero, kind, id) {
-  if (!versions(kind, id)) return BASE;
-  const own = mixOf(hero)[`${kind}:${id}`];
+  if (!Object.hasOwn(/** @type {any} */ (R24)[kind] || {}, id)) return BASE;
+  const own = versions(kind, id) ? mixOf(hero)[`${kind}:${id}`] : '';
   return YEARS.includes(own) ? own : yearsBase(hero.edition, mixOf(hero), kind);
 }
 /** Год вещи, о которой самой не решали. @param {string | undefined} edition @param {Mix} mix @param {string} kind */
 const yearsBase = (edition, mix, kind) => mix[OVER.get(kind) || ''] ?? edition ?? BASE;
-/** Есть ли у вещи две версии. @param {string} kind @param {string} id */
-const versions = (kind, id) => Object.hasOwn(/** @type {any} */ (R24)[kind] || {}, id);
+/** Общие правила, о которых стол решает: мелкие (small) идут за основой, и строки на экране у них нет. @param {string} id */
+const asked24 = (id) => Object.hasOwn(R24.rule, id) && !R24.rule[id].small;
+/** Есть ли у вещи две версии на выбор. @param {string} kind @param {string} id */
+const versions = (kind, id) => (kind === 'rule' ? asked24(id) : Object.hasOwn(/** @type {any} */ (R24)[kind] || {}, id));
 
 /** Список с правкой записей. Ничего не поменялось — тот же список: нетронутое в наборе остаётся общим. @template T @param {T[]|undefined} list @param {(x: T) => T} f */
 function each(list, f) {
@@ -162,6 +165,22 @@ function atClass(s, cls) {
   return { ...s, levels: { [cls.sub.at]: start, ...rest } };
 }
 
+/** Слова правил: записанные заменяют прежние, правка (t) => t ложится поверх — и на слова основы, и на другую правку. @param {Record<string, any>|undefined} was @param {Record<string, any>} more */
+function wordsPlus(was, more) {
+  const out = { ...was };
+  for (const [k, t] of Object.entries(more)) {
+    const w = out[k];
+    out[k] = typeof t !== 'function' || !w ? t : typeof w === 'function' ? (/** @type {any} */ x) => t(w(x)) : t(w);
+  }
+  return out;
+}
+
+/** Общие действия с правками: своё изменилось, новое — в конце. @param {any[]} list @param {Record<string, (a: any) => any>} fix */
+function basics(list, fix) {
+  const was = new Set(list.map((a) => a.id));
+  return [...list.map((a) => fix[a.id]?.(a) ?? a), ...Object.keys(fix).filter((id) => !was.has(id)).map((id) => ({ id, ...fix[id]({}) }))];
+}
+
 /**
  * Набор правил этого стола. Без исключений — точно rules2014().
  * @param {Who} [hero] @returns {any}
@@ -185,12 +204,13 @@ export function tableRules(hero = {}) {
   for (const [id, x] of Object.entries(R24.rule)) {
     if (yearOf(hero, 'rule', id) !== NEXT) continue;
     b.conditions = each(b.conditions, (/** @type {any} */ c) => (x.cond?.[c.id] ? { ...x.cond[c.id](c), year: NEXT } : c));
+    if (x.items) b.items = each(b.items, x.items);
+    if (x.basic) b.basic = basics(b.basic || BASIC_ACTS, x.basic);
     if (x.play) b.play = { ...b.play, ...x.play };
-    const { item, cls } = x;
-    if (item) b.items = each(b.items, item);
+    const { cls } = x;
     if (cls) b.classes = each(b.classes, (/** @type {any} */ c) => (cls[c.id] ? cls[c.id](c) : c));
     if (x.options) b.options = [...b.options, ...x.options(b.items).map((o) => ({ ...o, year: NEXT }))];
-    if (x.text) b.words = { ...b.words, ...x.text };
+    if (x.text) b.words = wordsPlus(b.words, x.text);
   }
   return b;
 }
@@ -345,7 +365,7 @@ export function makeTables() {
         const book = bookOf(`${p}:${x}`);
         if (book && r.opt !== 'swaps' && !r.archive) (books[book] ||= {})[p] = (books[book][p] || 0) + 1;
       }
-      return { years: Object.entries(R24).flatMap(([kind, m]) => Object.keys(m).map((id) => `${kind}:${id}`)), books };
+      return { years: Object.entries(R24).flatMap(([kind, m]) => Object.keys(m).filter((id) => versions(kind, id)).map((id) => `${kind}:${id}`)), books };
     },
     items: (o = {}) => [...index().kinds].filter(([p]) => !o.kind || p === o.kind)
       .flatMap(([p, m]) => [...m].filter(([id, r]) => (!o.book || bookOf(`${p}:${id}`) === o.book) && r.opt !== 'swaps' && !r.archive).map(([id, r]) => itemOf(p, id, r))),
@@ -353,7 +373,7 @@ export function makeTables() {
     refs: (k) => {
       if (!k.startsWith('rule:')) return [k];
       const x = R24.rule[k.slice(5)];
-      return x ? [...Object.keys(x.cond || {}).map((c) => `cond:${c}`), ...Object.keys(x.text || {}).map((t) => `rule:${t}`)] : [];
+      return x ? [...Object.keys(x.text || {}).map((t) => (t.includes(':') ? t : `rule:${t}`)), ...Object.keys(x.basic || {}).map((a) => `basic:${a}`), ...Object.keys(x.cond || {}).map((c) => `cond:${c}`)] : [];
     },
     base: (hero) => hero.edition || BASE,
     ready: READY,

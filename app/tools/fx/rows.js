@@ -17,7 +17,8 @@ import { BORROWED, beastKind } from './beasts.js';
 import { ENDS, glassOf } from './glass.js';
 import { WAIT } from './wait.js';
 import { appRows } from '../ledger/app.js';
-import { BASIC_ACTS, DAMAGE, TIME_NAMES, SCHOOLS } from '../../engine/format/dict.js';
+import { DAMAGE, TIME_NAMES, SCHOOLS } from '../../engine/format/dict.js';
+import { basicActs } from '../../engine/format/basic.js';
 import { GIFTS } from '../../engine/format/gifts.js';
 import { CATALOG } from '../../engine/ui/parts-list.js';
 
@@ -236,9 +237,10 @@ export function fxRows(bundle, rules) {
   const name = (/** @type {any} */ r) => (r.parent ? r.parent.n : '');
   for (const e of EVENT_ROWS) out.push(row({ sec: 'event', beats: [], ...e }));
   for (const e of ROLL_ROWS) out.push(row({ sec: 'roll', beats: [], ...e }));
-  for (const a of BASIC_ACTS) {
-    const own = liveOf(a.id) === 'basic' || !!DEEDS[a.id];
-    const other = /** @type {Record<string, string>} */ ({ search: 'это обычная проверка, хватает кубиков', 'use-object': 'играет сама вещь', opportunity: 'играет сам удар' })[a.id];
+  for (const a of basicActs(rules)) {
+    // рисунок дела живёт на кубиках окна броска: у захвата по сложности (rolls нет) бросает цель, и играть ему не на чем
+    const own = liveOf(a.id) === 'basic' || (!!DEEDS[a.id] && !!a.rolls);
+    const other = /** @type {Record<string, string>} */ ({ search: 'это обычная проверка, хватает кубиков', study: 'это обычная проверка, хватает кубиков', influence: 'это обычная проверка, хватает кубиков', 'use-object': 'играет сама вещь', opportunity: 'играет сам удар' })[a.id];
     if (other) { out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, beats: [], need: 'event', why: other })); continue; }
     out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, about: a.note, beats: [[a.eff ? 'on' : 'use', own ? 'own' : 'none']], need: 'own', draw: `basic:${a.n}`, glass: glassOf(a) }));
   }
