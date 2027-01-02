@@ -217,7 +217,7 @@ export function hold({ S, g, host, tile, h, d, rules, seat }) {
   // что вздрагивает от колец и где сам знак
   const home = () => seat?.n() || tile, sign = () => (seat ? /** @type {HTMLElement | null} */ (seat.n()?.querySelector(seat.sign) || null) : markOf(tile) || has);
   const GEM = from ? 250 : 0, scene = metaWay(d.meta, sceneOf(d.id, rules));
-  const cards = !scene ? [] : seat ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length), body = tile.closest('.mg2-body, .side-body');
+  const cards = !scene ? [] : seat ? tiles(S.app) : around(host), body = tile.closest('.mg2-body, .side-body');
   const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c });
   if (w) w.opts = d.opts;
   const play = scene && w ? scene(w) : null;
@@ -279,10 +279,28 @@ export function rampOf(pip) {
   return [[.2, c(1, .75)], [.6, c(1, .15)], [1, c(.6, 0)]];
 }
 
+/** Плитки, с которыми играет сцена: те, что видны рядом с нажатой. @param {HTMLElement} host */
+const around = (host) => /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
+
+/**
+ * По другим правилам это заклинание держат концентрацией, а здесь оно просто действует (кары, «Дубовая кора»). Дело то же, поэтому
+ * и рисунок тот же: его сцена без колец «держу». @param {string} id @param {any} rules
+ */
+function unheld(id, rules) {
+  const scene = rules?.spells?.get?.(id) && sceneOf(id, rules);
+  return scene ? { still: true, go({ S, host, tile, c, opts }) {
+    const body = tile.closest('.mg2-body, .side-body');
+    const w = world(S, { view: S.at(host), page: body && S.at(body), els: around(host), from: tile, me: tile, c });
+    w.opts = opts;
+    const end = start(w, scene(w), S.now);
+    return () => S.now < end;
+  } } : null;
+}
+
 /** Знак вбивается слева и остаётся: ждёт броска или действует. @param {Play} p */
-function settle({ S, g, host, tile, h, d }) {
+function settle({ S, g, host, tile, h, d, rules }) {
   const row = h.list.find((x) => x.n === tile), pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile);
-  const own = metaOwn(d.meta, OWN[d.id]) || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
+  const own = metaOwn(d.meta, OWN[d.id] || (d.kind === 'act' && unheld(d.id, rules)) || undefined) || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
   const to = { x: box.l + 14, y: box.y };
   const fly = pip && twin(S, pip);
   if (fly && from) {

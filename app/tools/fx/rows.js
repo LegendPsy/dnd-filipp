@@ -128,7 +128,8 @@ export function beatsOf(a, n, rules, spell = false) {
   else if (star) { /* зажгли созвездие: лист уже перевернулся */ }
   // включается самим ударом (защитный росчерк): удар и показывает, что включилось
   // включается, вмешавшись в бросок (Магическое отражение: спасбросок): своя сцена у самих кубиков
-  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', rolls && list(a.when).includes('my-hit') && rollNow(ids) === 'own' ? 'own' : HOOK_ADD.test(h) && giftNow(a.id) ? 'own' : tileNow(ids)]);
+  // заклинание, которое по другим правилам держат концентрацией, здесь просто действует: играет та же сцена (panel.js, unheld)
+  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', rolls && list(a.when).includes('my-hit') && rollNow(ids) === 'own' ? 'own' : HOOK_ADD.test(h) && giftNow(a.id) ? 'own' : spell ? holdNow(ids) : tileNow(ids)]);
   if (a.multi) b.push(['roll', 'common']);
   // атака без урона (облили маслом): попал, и рисунок играет на плитке, как у бросков без кубиков
   if (rolls) b.push(['roll', (a.atk || a.hit !== undefined) && list(a.dmg).length ? rollNow(ids) : rollOr(a.dmg)]);
