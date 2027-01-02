@@ -202,7 +202,9 @@ for (const [primal, id, being, gist] of /** @type {const} */ ([[true, 'primal-co
   test(`Спутник следопыта (${id}): хиты и КД посчитаны для героя, пустой опасности нет`, async () => {
     // на 390, как телефон Алексея: на самом узком плитка оставляет только то, что влезает в строку
     const s = await open(beastHero(primal), 'fight', 390);
-    await s.tap(act(id));
+    // нового зверя ищут 8 часов: на «Бое» ему не место (минута и час там не стоят), он в правой шторке (ПВ-5)
+    if (!primal) await openRight(s.page);
+    await s.tap(`${primal ? '' : '.mg2 '}${act(id)}`);
     if (!(await s.shown(`[data-creature="${being}"]`))) await s.tap('.use-btn');
     assert.match((await s.vis(`[data-creature="${being}"]`).innerText()).replace(/\u00ad/g, ''), gist);
     const all = await s.vis('.drawer').innerText();
