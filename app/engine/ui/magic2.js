@@ -52,6 +52,7 @@ import { partHead } from './heads.js';
 import { petOf, petOnOpen, petSections, petSwitch } from './tabs/drake.js';
 import { lineIcon } from './icons.js';
 import { WARD_HP, wardOf } from '../core/ward.js';
+import { itemCast } from '../core/ready.js';
 import { isDoor } from './own.js';
 
 /** Закладки шторки дрейка. @type {Record<string, () => Element>} */
@@ -113,7 +114,7 @@ export function magicSections(ctx) {
     ...(no === 'worn' ? { state: 'действует' } : { lit: false, t: { ...c.t, spent: true } }),
   });
   /** @param {any} a */
-  const actInfo = (a) => ({ n: actLabel(a), refs: a.spell && a.item ? [`spell:${a.spell}`, `item:${a.src?.id}`] : [`act:${a.id}`, ...(a.item ? [`item:${a.src?.id}`] : [])], note: a.note });
+  const actInfo = (a) => ({ n: actLabel(a), refs: itemCast(a) ? [`spell:${a.spell}`, `item:${a.src?.id}`] : [`act:${a.id}`, ...(a.item ? [`item:${a.src?.id}`] : [])], note: a.note });
   /** @type {Section[]} */
   const out = [];
   /** @param {any} a @param {string} [head] @returns {Cell} */

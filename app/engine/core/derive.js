@@ -1663,6 +1663,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const stowed = new Set(usesOf(hero, rules).filter((x) => !x.on).map((x) => x.it.uid));
   // кнопки ружья (перезарядить, очередь) — на «Бое», только пока оно взято к бою
   for (const a of attacks) if (a.mag && !a.ready) stowed.add(a.uid);
+  /** Заклинание из вещи, своё или открытое её эффектом (зуб, зелье): имя заклинания, Сл и атака вещи (без них — героя). @param {any} a */
+  const lent = (a) => ({ n: a.n ?? rules.spells.get(a.spell)?.n, ...(a.dc !== undefined ? { dc: a.dc } : {}), ...(a.hit !== undefined ? { hit: a.hit } : {}), ...(a.slot !== undefined ? { slot: a.slot } : {}) });
   for (const x of items) {
     const list = itemActs(x);
     if (!itemOn(x) && !list.length) {
@@ -1672,8 +1674,7 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const a of list) {
       if (!kinFits(a, x.it) || barred(a, { kind: 'item', id: x.rec.id })) continue;
       const v = { ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: itemName(rules, x.it) }), item: x.it.uid, ...(stowed.has(x.it.uid) ? { stow: true } : {}) };
-      // заклинание из вещи: имя — имя заклинания, своя Сл и атака вещи (без них — героя)
-      if (a.spell) Object.assign(v, { n: a.n ?? rules.spells.get(a.spell)?.n, ...(a.dc !== undefined ? { dc: a.dc } : {}), ...(a.hit !== undefined ? { hit: a.hit } : {}), ...(a.slot !== undefined ? { slot: a.slot } : {}) });
+      if (a.spell) Object.assign(v, lent(a));
       acts.push(v);
     }
   }
@@ -1700,10 +1701,12 @@ export function derive(hero, rulesIn, opt = {}) {
       if (barred(a, e.owner, true)) continue;
       // счёт кнопки, которую дал эффект вещи: сама вещь могла уже кончиться (зелье огненного дыхания — три выдоха)
       if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
-      // эффект вещи платит её же зарядами (Шлем богов) или штуками (Снаряды Альтемоны): пока вещь при герое
-      const box = a.pay?.some((/** @type {any} */ p) => p.charges !== undefined || p.item !== undefined) && items.some((x) => x.it.uid === e.owner.uid) ? { item: e.owner.uid } : {};
+      // эффект вещи платит её же зарядами (Шлем богов) или штуками (Снаряды Альтемоны): пока вещь при герое.
+      // Заклинание эффекта вещи — такое же заклинание вещи: со своей Сл и в её карточке (Зубы Дальвер-Нара, ОЩ-208)
+      const sp = !!a.spell && e.owner.kind === 'item';
+      const box = (sp || a.pay?.some((/** @type {any} */ p) => p.charges !== undefined || p.item !== undefined)) && items.some((x) => x.it.uid === e.owner.uid) ? { item: e.owner.uid } : {};
       // первый раз — вместе с тем, что его дало, без действия; дальше по своей цене (Телепорт Всплеска дикости: бонусным действием)
-      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id, ...box, ...firstCost(a, e.a) });
+      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id, ...(sp ? lent(a) : {}), ...box, ...firstCost(a, e.a) });
     }
   }
   // эффект лежит на враге, на земле или на другом существе, а делает герой: удары, спасброски и урон каждый ход.

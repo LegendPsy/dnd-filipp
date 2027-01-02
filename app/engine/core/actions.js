@@ -77,6 +77,12 @@ function alive(c) {
   if ((st.hp.cur ?? 1) <= 0 && !st.form && !c.sheet().flags.zeroAwake) c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
 }
 
+/** Чей это эффект, по имени для отказа: вещь, заклинание или само умение (внутренний номер на экран не выходит). @param {any} rules @param {string} id */
+const ownerN = (rules, id) => {
+  const x = rules.acts.get(id), o = x?.owner;
+  return (o?.kind === 'item' ? rules.items.get(o.id)?.n : o?.n) ?? x?.a?.n ?? rules.spells.get(id)?.n ?? 'Другое умение';
+};
+
 /** Какая вещь накладывает заклинание (вид умения с листа), или undefined. @param {Ctx} c @param {any} view */
 function thingFrom(c, view) {
   if (!view?.item) return undefined;
@@ -1466,6 +1472,8 @@ export function cast(c, cmd) {
   const st = c.st;
   let rec = rules.spells.get(cmd.spell);
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
+  // вещь переносит без ошибки (sure): своей кости заклинания и кнопки «неудача» нет (Раковина телепортации, ОЩ-210)
+  if (c.viaAct?.sure) rec = { ...rec, roll: undefined, eff: undefined };
   alive(c);
   // Подготовка заклинания (PHB, гл. 9): накладывается сейчас, энергия держится концентрацией до условия
   const ready = cmd.ready !== undefined;
@@ -1660,7 +1668,7 @@ export function cast(c, cmd) {
   }
   if (metaActs.filter((m) => !m.raw.combo).length > 1) c.no('meta-one', 'К одному заклинанию — один вариант метамагии (Усиленное можно вместе с другим)');
   const lone = metaActs.length ? (st.act || []).find((/** @type {any} */ x) => { const e = actRec(rules, x)?.eff; return e?.alone && (e.alter || []).some((/** @type {any} */ al) => fits(al.if)); }) : undefined;
-  if (lone) c.no('alone', `«${rules.acts.get(lone.id)?.owner?.n ?? lone.id}» уже меняет это заклинание, вместе с метамагией нельзя. Уберите метамагию`);
+  if (lone) c.no('alone', `«${ownerN(rules, lone.id)}» уже меняет это заклинание, вместе с метамагией нельзя. Уберите метамагию`);
   for (const { raw } of metaActs) {
     for (const al of raw.alter || []) {
       if (al.k === 'time') time = al.v;
@@ -4139,7 +4147,7 @@ export function use(c, cmd, redo = false) {
   const gun = cannonFor(c, raw, opts);
   // одно заклинание меняет что-то одно из семьи (кристаллы разума)
   const alone = raw.eff?.alone && (st.act || []).find((/** @type {any} */ x) => x.id !== raw.id && actRec(c.rules, x)?.eff?.alone === raw.eff.alone);
-  if (alone) c.no('alone', `Одно заклинание меняет только один кристалл, а «${c.rules.acts.get(alone.id)?.owner?.n ?? alone.id}» уже ждёт. Сначала наложите заклинание или закончите его в «Действует сейчас»`, { go: 'act.end' });
+  if (alone) c.no('alone', `Одно заклинание меняет только один кристалл, а «${ownerN(c.rules, alone.id)}» уже ждёт. Сначала наложите заклинание или закончите его в «Действует сейчас»`, { go: 'act.end' });
   // мистическим делают доспех, который сейчас на герое
   if (raw.eff?.suit && !wornArmor(c.h)) c.no('need-armor', `«${name}» делают из доспеха, который на вас. Наденьте его в «Экипировке»`, { go: 'item.wear' });
   const joined = c.fight && st.turn.me && joinsAt(raw, sh, view) && raw.joins.includes(st.turn.used?.[byKey]);
@@ -4474,7 +4482,7 @@ export function use(c, cmd, redo = false) {
   if (raw.spell) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, cls: owner.cls, item: view?.item, ofItem: view?.src?.kind === 'item', thing: thingFrom(c, view), worn: raw.worn ? raw.id : undefined, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, cls: owner.cls, item: view?.item, ofItem: view?.src?.kind === 'item', thing: thingFrom(c, view), worn: raw.worn ? raw.id : undefined, sure: raw.sure, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
     // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
     // выбор, который сделала сама вещь (жаровня вызывает только огненного элементаля): raw.set
     cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });
