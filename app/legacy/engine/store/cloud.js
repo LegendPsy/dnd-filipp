@@ -98,11 +98,12 @@ export function makeCloud(o = {}) {
             return ({ ok: true, found: true, rev, hero: null, same: true, ...ch });
         if (!Number.isInteger(rev) || !r.data.data)
             return ({ ok: false, why: 'непонятный ответ сервера' });
-        return ({ ok: true, found: true, rev, hero: r.data.data, ...ch });
+        const at = Date.parse(r.data.updated_at) || 0;
+        return ({ ok: true, found: true, rev, hero: r.data.data, ...(at ? { at } : {}), ...ch });
     }
     return {
         async save(id, hero, base) {
-            var _a, _b, _c, _d, _e, _f;
+            var _a, _b, _c, _d, _e, _f, _g;
             if (!cloudId(id))
                 return { ok: false, why: 'герой только на этом устройстве', firm: true };
             const r = (_a = await light(id, hero, base)) !== null && _a !== void 0 ? _a : await rpc('app_hero_save', { p_id: id, p_data: hero, p_base: base || 0 });
@@ -113,7 +114,7 @@ export function makeCloud(o = {}) {
             const rev = Number((_c = r.data) === null || _c === void 0 ? void 0 : _c.rev);
             if (!Number.isInteger(rev))
                 return { ok: false, why: 'непонятный ответ сервера' };
-            return { ok: true, rev, conflict: !!((_d = r.data) === null || _d === void 0 ? void 0 : _d.conflict), ...(((_e = r.data) === null || _e === void 0 ? void 0 : _e.ch) ? { ch: r.data.ch } : {}), ...(((_f = r.data) === null || _f === void 0 ? void 0 : _f.gone) ? { gone: true } : {}) };
+            return { ok: true, rev, conflict: !!((_d = r.data) === null || _d === void 0 ? void 0 : _d.conflict), ...(((_e = r.data) === null || _e === void 0 ? void 0 : _e.ch) ? { ch: r.data.ch } : {}), ...(((_f = r.data) === null || _f === void 0 ? void 0 : _f.was) ? { was: r.data.was } : {}), ...(((_g = r.data) === null || _g === void 0 ? void 0 : _g.gone) ? { gone: true } : {}) };
         },
         async load(id, have) {
             if (!cloudId(id))

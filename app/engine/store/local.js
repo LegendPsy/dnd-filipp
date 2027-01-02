@@ -11,6 +11,7 @@
 //   app-gone, app-gone-hero:<id>  удалённые герои, которых ещё можно вернуть (gone.js)
 //   app-grow:<id>       начатые и не законченные уровни, у каждого свой черновик (окно engine/ui/level.js); выборы отменённых
 //                       уровней лежат не здесь, а в самом герое (prefs.back)
+//   app-fork:<id>       героем играли на двух устройствах сразу: второй вариант, пока его не разобрали (session.js)
 //   app-use:<id>        начатое и не законченное применение (unfinished.js): лист спросит о нём при открытии
 //   app-mine, app-account, app-login, app-door  герои аккаунта и вход (mine.js, account.js)
 //
@@ -26,6 +27,7 @@
 
 /**
  * @typedef {Object} Saved
+ * @property {string} [w]    кто и какой по счёту записью это сделал: соседняя закладка узнаёт чужую запись (markLocal)
  * @property {any} hero      герой
  * @property {any[]} past    прошлые герои для отмены (journal.past)
  * @property {number} rev    ревизия сервера, от которой эта запись (0 — сервер героя ещё не видел)
@@ -45,6 +47,7 @@ export const KEY = {
   list: 'app-heroes',
   grow: (/** @type {string} */ id) => 'app-grow:' + id,
   use: (/** @type {string} */ id) => 'app-use:' + id,
+  fork: (/** @type {string} */ id) => 'app-fork:' + id,
   gone: 'app-gone',
   mine: 'app-mine',
   goneHero: (/** @type {string} */ id) => 'app-gone-hero:' + id,
@@ -193,6 +196,37 @@ export function readLocal(kv, id) {
   };
 }
 
+/**
+ * Чья запись лежит на телефоне, не читая её целиком: знак w стоит в ней первым. '' — запись без знака (прежняя версия, главная);
+ * null — записи нет.
+ * @param {KV} kv @param {string} id
+ */
+export function markLocal(kv, id) {
+  const text = safeGet(kv, KEY.hero(id));
+  return text == null ? null : /^\{"w":"([^"]*)"/.exec(text)?.[1] ?? '';
+}
+
+/** Второй вариант героя, который ещё не разобрали: at — когда нашли, wrote и mine — когда сделаны он и здешний, tab — он из соседней вкладки.
+ * @typedef {{hero: any, at: number, wrote?: number, mine?: number, tab?: boolean}} Fork */
+
+/** @param {KV} kv @param {string} id @returns {Fork[]} */
+export function readForks(kv, id) {
+  try {
+    const v = JSON.parse(safeGet(kv, KEY.fork(id)) || '[]');
+    return Array.isArray(v) ? v.filter((x) => x?.hero) : [];
+  } catch {
+    return [];
+  }
+}
+/** @param {KV} kv @param {string} id @param {Fork[]} list */
+export function writeForks(kv, id, list) {
+  if (list.length) return putRoom(kv, KEY.fork(id), JSON.stringify(list), id);
+  try {
+    kv.removeItem(KEY.fork(id));
+  } catch {}
+  return true;
+}
+
 /** @param {KV} kv @param {string} k */
 function safeGet(kv, k) {
   try {
@@ -238,7 +272,7 @@ export function listLocal(kv) {
  * @param {KV} kv @param {string} id
  */
 export function removeLocal(kv, id) {
-  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id)]) {
+  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id), KEY.fork(id)]) {
     try {
       kv.removeItem(k);
     } catch {}

@@ -14,6 +14,7 @@ import { srcRef, hasDesc, onName, descSheet } from './desc.js';
 import { openStock } from './tabs/character2.js';
 import { originOfFeat } from './origin.js';
 import { heroCtx, offSheet } from './form.js';
+import { slotsSheet } from './fix.js';
 import { leafTabs, leafTab, markTab, fitTabs } from './leaf-tabs.js';
 import { partHead } from './heads.js';
 import { petOf, petOnOpen, petSections, petSwitch } from './tabs/drake.js';
@@ -99,9 +100,9 @@ export function magicSections(ctx) {
     if (m.spells.length) {
         const groups = [];
         const pact = ((_f = m.pact) === null || _f === void 0 ? void 0 : _f.n) > 0 ? m.pact : null;
-        const slotsRead = { open: () => descSheet(ctx, 'rule:slots'), quiet: true };
+        const slotsRead = { open: () => slotsSheet(ctx), quiet: true };
         if (pact)
-            groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('pact')), ...slotsRead, open: () => descSheet(ctx, 'rule:pact') }, cells: [] });
+            groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('pact')), ...slotsRead }, cells: [] });
         for (const lvl of [...new Set(m.spells.map((x) => x.rec.lvl))]) {
             const slot = m.slots.find((x) => x.lvl === lvl);
             groups.push({

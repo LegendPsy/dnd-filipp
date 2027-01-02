@@ -161,14 +161,43 @@ export function stockIn(x, rules) {
  * @typedef {{me: boolean, card: any, seat?: string, off?: string | null, pic?: string, ver?: number}} Member  seat — место в партии (прежний сервер
  *   его не знает); off — с каких пор нет связи; pic — отпечаток маленького портрета; ver — версия своей карточки (только у себя)
  * @typedef {{code: string, name: string, money: Record<string, number>, stock: Array<{k: string, id?: string, name: string, n: number, it?: any}>, whole?: boolean,
- *            log: Array<{who: string, what: string, at: string}>, rev: number, ch?: string, members: Member[]}} Party  rev — версия всего видимого; ch — канал звонков (live.js); stock[].it — вещь целиком, если она не такая, как новая (whole.js); whole — сервер умеет хранить такие
- * @typedef {{money?: Record<string, number>, stock?: {k: string, id?: string, name?: string, d: number, it?: any}, name?: string, note?: string, party?: string}} Change
+ *            log: Array<{who: string, what: string, at: string}>, rev: number, ch?: string, members: Member[], mail?: Mail[]}} Party  rev — версия всего видимого; ch — канал звонков (live.js); stock[].it — вещь целиком, если она не такая, как новая (whole.js); whole — сервер умеет хранить такие
+ * @typedef {{id: string, to: string, toN: string, by: string, byN: string, it: any, n: number, at: string, got?: boolean, lost?: boolean}} Mail  вещь от друга другу: видна
+ *   только им двоим; to, by — места в партии; got — уже у получателя; lost — друг вышел из партии и сам её не заберёт
+ * @typedef {{money?: Record<string, number>, stock?: {k: string, id?: string, name?: string, d: number, it?: any}, hand?: {to: string, it: any, n: number}, fetch?: string, name?: string, note?: string, party?: string}} Change
  * @typedef {{ok: true, party: Party | null, no?: string, dup?: boolean, same?: boolean, off?: (string | null)[]} | import('./cloud.js').Fail} PartyAnswer
  *   dup — действие с этим номером уже было; same — нового нет (party пуст), off — с каких пор каждый без связи (null — на связи)
  */
 
 /** @param {any} p @returns {p is Party} */
-const isParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string' && Array.isArray(p.members);
+const looksParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string' && Array.isArray(p.members);
+/** Партия ли это; карточки соратников заодно приводятся к своему виду. @param {any} p @returns {p is Party} */
+const isParty = (p) => {
+  if (!looksParty(p)) return false;
+  p.members = p.members.filter((m) => m && typeof m === 'object');
+  for (const m of p.members) m.card = cardIn(m.card);
+  return true;
+};
+
+const isStr = (/** @type {any} */ v) => typeof v === 'string', isNum = (/** @type {any} */ v) => Number.isFinite(v);
+const isHp = (/** @type {any} */ v) => Array.isArray(v) && v.length >= 2 && v.every(isNum);
+const strings = (/** @type {any} */ v) => Array.isArray(v) && v.every(isStr);
+/** Каким бывает поле карточки (cardOf). @type {Record<string, (v: any) => boolean>} */
+const CARD = {
+  n: isStr, cls: isStr, race: isStr, look: isStr, down: isStr, form: isStr, lvl: isNum, ac: isNum, hp: isHp, fhp: isHp,
+  cond: strings, langs: strings, hands: strings, worn: strings, conc: (v) => isStr(v) || v === 1 || v === true,
+  eff: (v) => Array.isArray(v) && v.every((x) => x && isStr(x.n)),
+  money: (v) => !!v && typeof v === 'object' && Object.values(v).every(isNum),
+};
+/**
+ * Карточка, пришедшая с сервера: он проверяет только размер. Поле не того вида выбрасываем, остальное показываем: одна испорченная
+ * карточка не должна закрывать партию всем (СД-12). Незнакомое поле (друг на более новой версии) не трогаем.
+ * @param {any} card
+ */
+export function cardIn(card) {
+  if (!card || typeof card !== 'object' || Array.isArray(card)) return {};
+  return Object.fromEntries(Object.entries(card).filter(([k, v]) => (CARD[k] ? CARD[k](v) : v !== null)));
+}
 
 /**
  * Связь с партией на сервере.

@@ -32,6 +32,7 @@ import { findBox, stepRow, textField, textArea, stepLine } from '../fields.js';
 import { keepDraft } from '../draft.js';
 import { pickRow, rowList } from '../rows.js';
 import { hideRow } from '../party-mates.js';
+import { giveSheet, canGive } from '../hand-over.js';
 import { itemKey } from '../../core/see.js';
 import { shownBy } from '../../core/says.js';
 import { modeSwitch } from '../modes.js';
@@ -282,7 +283,8 @@ export function loadSheet(ctx) {
         title: 'Груз', sub: `${pounds(have)} из ${pounds(max)}`,
         body: (box) => {
             box.append(barLine(max ? have / max : 0, 'is-top'));
-            say(box, `Нести можно до ${pounds(max)}: это Сила × 15. Больше нести нельзя.`);
+            const why = [...new Set(ctx.sheet.changes.get('carry.mul').map((e) => { var _a; return (_a = e.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean))];
+            say(box, `Нести можно до ${pounds(max)}: это Сила × ${num(ctx.sheet.scores.str ? Math.round((max / ctx.sheet.scores.str) * 10) / 10 : 15)}${why.length ? ` (обычно × 15, меняет: ${why.join(', ')})` : ''}. Больше нести нельзя.`);
             say(box, `Толкать или тащить волоком можно вдвое больше, ${pounds(max * 2)}, но скорость падает до 5 футов.`);
             const more = moreBtn(() => {
                 more.remove();
@@ -852,25 +854,12 @@ function dropPart(box, { ctx, it, uid, out }) {
     box.append(drop);
 }
 export const NOTE_STAYS = 'Описание вещи в запасы не перейдёт, только название.';
-function givePart(box, { ctx, it, show, out }) {
-    var _a, _b;
-    const give = (_a = ctx.partyGive) === null || _a === void 0 ? void 0 : _a.call(ctx);
-    if (!give || it.eq !== undefined || it.hid || it.cu)
+function givePart(box, { ctx, it }) {
+    var _a;
+    const hand = (_a = ctx.partyHand) === null || _a === void 0 ? void 0 : _a.call(ctx);
+    if (!hand || !canGive(it) || (it.hid && !hand.mates.length))
         return;
-    const n = (_b = it.n) !== null && _b !== void 0 ? _b : 1;
-    const row = pickRow('Отдать в запасы партии', '', () => {
-        var _a, _b;
-        const send = (k) => give(it, k, () => { if (k < n)
-            show();
-        else
-            ctx.drawer.hide(); })
-            .then((why) => { if (why)
-            out.textContent = why; });
-        const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: `Взять оттуда сможет любой из партии.${it.note && !((_a = ctx.partyWhole) === null || _a === void 0 ? void 0 : _a.call(ctx)) ? ' ' + NOTE_STAYS : ''}`, yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
-        if (n > 1)
-            (_b = card.querySelector('.ask-yes')) === null || _b === void 0 ? void 0 : _b.before(softBtn('Одну', () => card.run(() => send(1))));
-    }, { go: true, cls: 'it-give' });
-    box.append(row);
+    box.append(pickRow('Отдать', hand.mates.length ? 'другу или в запасы партии' : 'в запасы партии', () => giveSheet(ctx, it, hand), { go: true, cls: 'it-give' }));
 }
 function careBar(state) {
     const wrap = el('div', 'it-care');
@@ -1096,7 +1085,7 @@ export function facts(ctx, it, rec) {
             if (wp.rng)
                 add('Дальность', `${wp.rng[0]} / ${wp.rng[1]} футов`);
         }
-        if (!it.hid)
+        if (!it.hid && costWords(rec.cost))
             add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : ((_c = it.n) !== null && _c !== void 0 ? _c : 1) > 1 ? ' за штуку' : ''));
         const w = weightOf(ctx, it);
         add('Вес', w ? pounds(w) + (((_d = it.n) !== null && _d !== void 0 ? _d : 1) > 1 ? ` за ${num(it.n)} ${plural(it.n, 'штуку', 'штуки', 'штук')}` : '') : '');

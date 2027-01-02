@@ -1,9 +1,11 @@
 /* ПЛИТКА ДЕЙСТВУЕТ (Алексей 2026-12-26): под сплошным матовым стеклом живёт материал умения (live/glass.js), поверх стекла
    лежит всё, что на плитке было: круг, концентрация, имя, ресурс. Под именем сколько ещё действует. */
-html:root body .ft-card.is-lv { isolation: isolate; opacity: 1; filter: none; background: rgb(var(--s-night-18)); box-shadow: inset 0 0 0 1px rgba(var(--l-white), .14); }
+html:root body .ft-card.is-lv { isolation: isolate; opacity: 1; filter: none; background: var(--live-bed, rgb(var(--s-night-18))); box-shadow: var(--live-rim, inset 0 0 0 1px rgba(var(--l-white), .14)); }
 html:root body .ft-card.is-lv > .ft-card-n { opacity: 1; filter: none; }
 .ft-card.lv-gone, .ps-bar.lv-gone { isolation: isolate; position: relative; }
 .lv-gl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: 5px; pointer-events: none; }
+/* плитка не прямоугольная: вещество и стекло обрезаны по её форме (--live-cut), форму задаёт скин */
+.lv-gl, :is(.ft-card, .foot-b, .ps-bar).is-lv::after { clip-path: var(--live-cut); }
 .lv-sky { position: fixed; z-index: 40; pointer-events: none; }
 /* толщина стекла по краю, верхняя кромка ловит свет; стекло неподвижно */
 :is(.ft-card, .foot-b, .ps-bar).is-lv::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; pointer-events: none;
@@ -20,11 +22,11 @@ html:root body .ft-card.is-lv .ft-card-h.is-thin { font-weight: 400; }
 .ft-card.is-lv.has-res { --lv-r: rgba(var(--s-night-13), .62); }
 .ft-card.is-lv.has-res:has(.ft-res [data-at="1"]) { --lv-rh: 30px; }
 /* «Общие действия», пока подготовленное ждёт: то же стекло на самой кнопке */
-html:root body .foot-b.is-lv { position: relative; isolation: isolate; opacity: 1; background: rgb(var(--s-night-18)); }
+html:root body .foot-b.is-lv { position: relative; isolation: isolate; opacity: 1; background: var(--live-bed, rgb(var(--s-night-18))); }
 .foot-b.is-lv > .lv-gl, .foot-b.is-lv::after { border-radius: 999px; }
 html:root body .foot-b.is-lv :is(.foot-n, .foot-on, .foot-more, .foot-ic) { color: rgb(var(--t-white)); text-shadow: 0 0 2px rgba(var(--g-black), .8); }
 /* полоса на «Бое», пока её дело длится (всплеск варвара): то же стекло во всю полосу */
-html:root body .ps-bar.is-lv { position: relative; isolation: isolate; background: rgb(var(--s-night-18)); }
+html:root body .ps-bar.is-lv { position: relative; isolation: isolate; background: var(--live-bed, rgb(var(--s-night-18))); }
 .ps-bar > .lv-gl, .ps-bar.is-lv::after { border-radius: 9px; }
 html:root body .ps-bar.is-lv :is(.ps-bar-n, .as-st, .ps-bar-g) { color: rgb(var(--t-white)); text-shadow: 0 0 2px rgba(var(--g-black), .8); }
 /* телефон не дал рисовать: вещество неподвижное */

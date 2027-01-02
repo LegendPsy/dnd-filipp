@@ -20,12 +20,13 @@ const BEFORE = { 'primal-companion-revive': [{ t: 'use', act: 'primal-companion-
 /** Дело, архетип, какой герой. @typedef {[string, string, any?]} Row */
 /** Плитка стоит на «Бое». @type {Row[]} */
 const TILES = [
-  ['tireless', 'hunter', T], ['primeval-awareness', 'hunter'], ['natures-veil', 'hunter', T], ['vanish', 'hunter'], ['rangers-companion-call', 'beast-master'],
+  ['tireless', 'hunter', T], ['primeval-awareness', 'hunter'], ['natures-veil', 'hunter', T], ['vanish', 'hunter'],
   ['primal-companion-call', 'beast-master', T], ['primal-companion-revive', 'beast-master', T], ['detect-portal', 'horizon-walker'], ['planar-warrior', 'horizon-walker'],
   ['hunters-sense', 'monster-slayer'], ['slayers-prey', 'monster-slayer'], ['writhing-tide', 'swarmkeeper'], ['drake-companion', 'drakewarden'],
 ];
 /** На «Бое» им места нет: правая шторка, на компьютере страница «Умения». @type {Row[]} */
 const DRAWER = [
+  ['rangers-companion-call', 'beast-master'],
   ['favored-foe', 'hunter', T], ['hide-in-plain-sight', 'hunter'], ['foe-slayer', 'hunter', E], ['foe-slayer-dmg', 'hunter', E], ['stand-against-the-tide', 'hunter'],
   ['dread-ambusher', 'gloom-stalker'], ['stalkers-flurry', 'gloom-stalker'], ['shadowy-dodge', 'gloom-stalker'], ['magic-users-nemesis', 'monster-slayer'],
   ['beguiling-twist', 'fey-wanderer'], ['gathered-swarm-push', 'swarmkeeper'], ['gathered-swarm-move', 'swarmkeeper', { n: 10 }], ['gathered-swarm-cover', 'swarmkeeper'],

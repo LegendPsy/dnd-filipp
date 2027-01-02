@@ -343,7 +343,7 @@ export function condText(raw, nameOf = (/** @type {string} */ id) => id) {
     case 'tool': return `${not}проверка инструментом`;
     case 'skilled': return `${not}подходит навык, которым вы владеете`;
     case 'sense': return `${not}полагается на ${or((v) => ({ sight: 'зрение', hear: 'слух', smell: 'нюх' })[v] || v)}`;
-    case 'terrain': return `${not}${or((v) => ({ water: 'под водой', rocky: 'среди камней', snow: 'на снегу', climb: 'на скалах и деревьях', outdoors: 'под открытым небом', favored: 'на вашей местности' })[v] || v)}`;
+    case 'terrain': return `${not}${or((v) => ({ water: 'под водой', rocky: 'среди камней', snow: 'на снегу', undergrowth: 'в зарослях', grassland: 'в поле или степи', climb: 'на скалах и деревьях', outdoors: 'под открытым небом', favored: 'на вашей местности' })[v] || v)}`;
     case 'turn': return `${not}${or((v) => TURN_WORDS[v] || v)}`;
     case 'hp': return `${not}${or((v) => ({ half: 'осталось не больше половины хитов', under: 'осталось меньше половины хитов', zero: '0 хитов', temp: 'есть временные хиты' })[v] || v)}`;
     case 'align': return `мировоззрение: ${not}${or((v) => String(/** @type {any} */ (D.ALIGNMENTS)[v] || v).toLowerCase())}`;

@@ -16,7 +16,7 @@ export const champion = {
     {
       // половина бонуса мастерства (вверх) к проверкам Силы, Ловкости и Телосложения без владения; прыжок с разбега длиннее на модификатор Силы в футах
       id: 'remarkable-athlete', n: 'Выдающийся атлет', en: 'Remarkable Athlete',
-      mods: [{ k: 'check.half.up.str' }, { k: 'check.half.up.dex' }, { k: 'check.half.up.con' }],
+      mods: [{ k: 'check.half.up.str' }, { k: 'check.half.up.dex' }, { k: 'check.half.up.con' }, { k: 'jump.run', v: 'max(0, mod.str)' }],
       note: 'прыжок в длину с разбега дальше на модификатор Силы (футы)',
     },
     // второй боевой стиль (не тот же самый)

@@ -11,7 +11,7 @@ export const gloomStalker = {
         { id: 'gloom-stalker-magic', n: 'Магия сумрачного охотника', en: 'Gloom Stalker Magic', spells: archetypeSpells(['disguise-self', 'rope-trick', 'fear', 'greater-invisibility', 'seeming']) },
         {
             id: 'dread-ambusher', n: 'Угроза из засады', en: 'Dread Ambusher',
-            mods: [{ k: 'init', v: 'mod.wis' }, { k: 'speed.walk.add', v: 10, if: 'turn:first' }],
+            mods: [{ k: 'init', v: 'max(0, mod.wis)' }, { k: 'speed.walk.add', v: 10, if: 'turn:first' }],
             acts: [{ id: 'dread-ambusher', n: 'Угроза из засады', cost: 'free', afterAct: 'attack', if: 'turn:first', use: { n: 1, on: 'init' }, grant: { n: 1, part: true, only: 'weapon', dmg: [{ d: '1d8', t: 'weapon' }] }, note: 'только первый ход боя, когда вы уже атаковали действием «Атака»: ещё одна атака оружием в нём же, при попадании ей +1к8 урона вида оружия; скорость +10 футов в этот ход лист прибавляет сам' }],
         },
         {

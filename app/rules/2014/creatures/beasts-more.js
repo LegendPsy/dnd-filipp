@@ -390,7 +390,7 @@ export const beastsMore = [
     ab: { str: 14, dex: 12, con: 14, int: 2, wis: 10, cha: 5 }, senses: { pp: 10 }, cr: 0.125, xp: 25,
     traits: [
       { id: 'mountain-goat-charge', n: 'Натиск', prop: { charge: { a: ['mountain-goat-ram'], dmg: [{ d: '1d6', t: 'blunt' }], save: { ab: 'str', dc: 12 }, cond: ['prone'] } }, note: 'пробежал к цели не меньше 20 футов и попал: ещё 1к6 дробящего урона; цель спасается Силой Сл 12 или падает ничком' },
-      { id: 'mountain-goat-sure', n: 'Устойчивый', note: 'преимущество на спасбросок Силы и Ловкости против падения ничком' },
+      { id: 'mountain-goat-sure', n: 'Устойчивый', mods: [{ k: 'adv.save-str', if: 'vs:prone' }, { k: 'adv.save-dex', if: 'vs:prone' }], note: 'преимущество на спасбросок Силы и Ловкости против падения ничком' },
     ],
     actions: [
       { id: 'mountain-goat-ram', n: 'Таран', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '1d6 + 2', t: 'blunt' }] },
@@ -715,7 +715,7 @@ export const beastsMore = [
     ac: 10, hp: '1d6', hpAvg: 3, speed: { walk: 30 },
     ab: { str: 12, dex: 10, con: 11, int: 2, wis: 10, cha: 5 }, senses: { pp: 10 }, cr: 0, xp: 0,
     traits: [
-      { id: 'sheep-sure', n: 'Устойчивый', note: 'преимущество на спасбросок Силы и Ловкости против падения ничком' },
+      { id: 'sheep-sure', n: 'Устойчивый', mods: [{ k: 'adv.save-str', if: 'vs:prone' }, { k: 'adv.save-dex', if: 'vs:prone' }], note: 'преимущество на спасбросок Силы и Ловкости против падения ничком' },
     ],
   },
   {

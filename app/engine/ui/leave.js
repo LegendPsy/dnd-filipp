@@ -48,7 +48,9 @@ export const AFTER = {
   'cond.on': LEAVE, 'cond.off': LEAVE, 'ill.on': LEAVE, 'ill.off': LEAVE, stand: LEAVE, 'exh.set': LEAVE,
   'insp.set': LEAVE, 'form.enter': LEAVE, 'form.leave': LEAVE, 'form.gear': LEAVE,
   // ход, бой, время, отдых
-  'fight.start': LEAVE, 'fight.end': LEAVE, 'turn.start': LEAVE, 'turn.end': LEAVE, 'time.pass': LEAVE,
+  'fight.start': LEAVE, 'fight.end': LEAVE, 'turn.start': LEAVE, 'turn.end': LEAVE, 
+  // за это время что-то кончилось: окно называет, что именно
+  'time.pass': (_c, r) => (r?.events || []).some((/** @type {any} */ e) => ['act.off', 'cond.off', 'conc.break', 'form.out', 'summon.out'].includes(e.t)) ? 'игрок читает, что закончилось за это время' : LEAVE,
   'rest.short': LEAVE, 'rest.long': LEAVE, 'prep.set': LEAVE, 'mode.set': LEAVE, 'pick.set': LEAVE,
   // правка запасов рукой
   'res.set': STEPPER, 'slot.set': STEPPER, 'hd.set': STEPPER, 'item.n': STEPPER, 'item.charges': STEPPER, 'money.add': STEPPER,

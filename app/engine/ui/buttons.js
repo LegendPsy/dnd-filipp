@@ -113,7 +113,13 @@ export function footBtn(cls, icon, name, tap, on = '') {
   icon.classList.add('foot-ic');
   const t = span('foot-t', '');
   t.append(span('foot-n', name));
-  if (on) { b.classList.add('has-on'); t.append(span('foot-on', on)); }
+  if (on) {
+    b.classList.add('has-on');
+    // слово отдельно от счёта: короче становится только слово, «+4» остаётся
+    const [, w, more] = /** @type {RegExpMatchArray} */ (on.match(/^(.*?)((?: \d+)?(?:\u2009\+\d+)?)$/)), o = span('foot-on', '');
+    o.append(span('', w), more);
+    t.append(o);
+  }
   b.append(icon, t, span('foot-more', '›'));
   return keepFit(b);
 }

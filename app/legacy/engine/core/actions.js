@@ -1019,7 +1019,9 @@ export const HOOK_RUN = {
             if (opts.roll === undefined || !die)
                 return;
             const e = log.find((x) => x.id === opts.roll);
-            e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
+            const add = (opts.sign === -1 ? -1 : 1) * die.total;
+            e.mod += add;
+            e.parts = [...(e.parts || []), { n: a.n || a.id, v: add }];
             e.re = (e.re || 0) + 1;
             if (a.hitOne || a.check)
                 e.one = [...(e.one || []), a.id];
@@ -2453,7 +2455,7 @@ function makeIn(c, rec, id) {
     var _b, _c;
     copyOut(c, rec.id);
     const said = c.out.uid;
-    itemAdd(c, { id });
+    itemAdd(c, { id }, true);
     const { uid } = c.out;
     c.out.uid = said;
     c.h.bag.items.find((x) => x.uid === uid).via = rec.id;
@@ -2468,7 +2470,7 @@ function copyIn(c, rec, base) {
         c.no('need', `«${item.n}»: из чего она?`, { need: { field: 'base', n: ({ armor: 'Какой доспех', ammo: 'Какие боеприпасы' })[item.base.cat] || 'Какое оружие', from, words: Object.fromEntries(from.map((id) => [id, c.rules.items.get(id).n])) } });
     }
     copyOut(c, rec.id);
-    itemAdd(c, { id: item.id, ...(base !== undefined ? { base } : {}) });
+    itemAdd(c, { id: item.id, ...(base !== undefined ? { base } : {}) }, true);
     const it = c.h.bag.items.find((x) => x.uid === c.out.uid);
     it.via = rec.id;
     if (((_c = (_b = c.rules.items.get(it.id)) === null || _b === void 0 ? void 0 : _b.magic) === null || _c === void 0 ? void 0 : _c.attune) && attunedCount(c.h, c.rules) < Math.max(3, (_f = (_e = c.sheet().x) === null || _e === void 0 ? void 0 : _e.attune) !== null && _f !== void 0 ? _f : 0))
@@ -3751,7 +3753,7 @@ export function use(c, cmd, redo = false) {
         c.no('none', 'Такого умения у героя нет');
     if (view === null || view === void 0 ? void 0 : view.told)
         c.no('once', `«${view.n}» — один раз, и это уже было`);
-    if ((basic === null || basic === void 0 ? void 0 : basic.id) === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated'))
+    if ((basic === null || basic === void 0 ? void 0 : basic.id) === 'dodge' && rooted(sh) && !sh.cond.includes('incapacitated') && !sh.no.action)
         c.no('speed', 'Скорость 0: Уклонение сейчас ничего не даст. Сначала верните себе скорость', { go: 'cond' });
     if ((view === null || view === void 0 ? void 0 : view.recharge) && !view.recharge.ready)
         c.no('recharge', `«${view.n}» ещё не готово: в начале вашего хода бросается к6, на ${view.recharge.at}–6 оно вернётся. Короткий отдых возвращает его сразу`);

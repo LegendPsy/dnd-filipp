@@ -7,8 +7,8 @@ import { makeSubst } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
-import { endAct } from './life.js';
-import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
+import { breakConc, endAct } from './life.js';
+import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts, nowAct } from './strike.js';
 import { hardy, poolLeft, poolOf } from './being.js';
 const TURN_DEFAULT = 'after-me';
 const ORDER_DEFAULT = 'none';
@@ -227,7 +227,7 @@ export function summonRoll(c, sum, via, owner, more, meta) {
     c.dirty();
 }
 export function putSummons(c, o) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const x = c.rules.creatures.get(o.creature);
     if (!x)
         c.no('unknown', 'Такого существа нет в правилах');
@@ -279,7 +279,7 @@ export function putSummons(c, o) {
         try {
             hp = Math.floor(average(substOf(c, proto)(x.hp), c.vars(ownerOf(proto), { slot: (_g = proto.slot) !== null && _g !== void 0 ? _g : 0 })));
         }
-        catch (_l) {
+        catch (_m) {
             hp = 1;
         }
     }
@@ -297,6 +297,8 @@ export function putSummons(c, o) {
     for (let i = 0; i < ((_k = o.n) !== null && _k !== void 0 ? _k : 1); i++) {
         const uid = newUid(st.sum.map((s) => s.uid));
         const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: thp } };
+        if (c.fight && ((_l = st.turn) === null || _l === void 0 ? void 0 : _l.me) && turnOf(one) === 'my-turn')
+            Object.assign(one, { on: true, used: {} });
         st.sum.push(one);
         uids.push(uid);
         c.emit('summon.in', { uid, creature: x.id });
@@ -461,7 +463,7 @@ export function revived(c, via) {
     c.dirty();
 }
 function dropOne(c, uid, why) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const st = c.st, was = (st.sum || []).find((s) => s.uid === uid);
     if (was)
         fell(c, was);
@@ -475,11 +477,14 @@ function dropOne(c, uid, why) {
         if (a)
             endAct(c, a);
     }
+    if (was && !was.free && (why === 'zero' || why === 'gone') && ((_d = st.conc) === null || _d === void 0 ? void 0 : _d.id) === was.via && st.conc.src !== 'other' && ((_e = c.rules.spells.get(was.via)) === null || _e === void 0 ? void 0 : _e.summon)
+        && !((_f = st.sumRoll) === null || _f === void 0 ? void 0 : _f[was.via]) && !(st.sum || []).some((s) => s.via === was.via && !s.free))
+        breakConc(c, 'gone');
     const here = new Set((st.sum || []).flatMap((s) => [s.id, s.via]));
     for (const a of [...(st.act || [])]) {
-        const need = /(?:^|& )sum:([^ ]+)/.exec(String((_f = (_e = (_d = c.rules.acts.get(a.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.if) !== null && _f !== void 0 ? _f : ''));
+        const need = /(?:^|& )sum:([^ ]+)/.exec(String((_j = (_h = (_g = c.rules.acts.get(a.id)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.if) !== null && _j !== void 0 ? _j : ''));
         const sp = a.src === 'spell' ? c.rules.spells.get(a.id) : undefined;
-        if ((sp === null || sp === void 0 ? void 0 : sp.summon) && ((_g = sp.eff) === null || _g === void 0 ? void 0 : _g.dur) === 'special' && !here.has(a.id) && st.act.includes(a)) {
+        if ((sp === null || sp === void 0 ? void 0 : sp.summon) && ((_k = sp.eff) === null || _k === void 0 ? void 0 : _k.dur) === 'special' && !here.has(a.id) && st.act.includes(a)) {
             endAct(c, a);
             continue;
         }
@@ -1393,9 +1398,10 @@ export function summonAttack(c, cmd) {
     var _a, _b, _c;
     const s = find(c, cmd.uid);
     const x = c.rules.creatures.get(s.id);
-    const a = actOf(x, cmd.with);
-    if (!a || !a.atk)
+    const a0 = actOf(x, cmd.with);
+    if (!a0 || !a0.atk)
         c.no('bad', 'У него нет такой атаки');
+    const a = nowAct(a0, { cur: s.hp.cur, max: hpMaxOf(c, s) });
     const mode = (_a = cmd.mode) !== null && _a !== void 0 ? _a : 'hit';
     const p = propsOf(x);
     if (mode === 'dmg' || mode === 'crit') {

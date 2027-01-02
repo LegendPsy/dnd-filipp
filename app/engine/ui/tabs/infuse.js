@@ -132,13 +132,12 @@ export function infuseOne(ctx, o, part) {
     let pick = part && all.some((s) => s.part === part && !s.by) ? all.find((s) => s.part === part)?.key : solo ? '' : undefined;
     const f = foot('');
     const b = useBtn(() => {
-      if (pick === undefined) { out.textContent = 'Сначала отметьте вещь.'; return; }
       go(ctx, out, { t: 'use', act: aid, ...(pick ? { opts: { uid: pick } } : {}) }, { why: 'вливают подряд, в несколько вещей', stay: () => infuseSheet(ctx), again: () => infuseOne(ctx, o, part) });
     });
     const word = () => {
       const s = all.find((x) => x.key === pick);
       relabel(b, pick === undefined ? 'Выберите вещь' : pick === '' ? (o.id === HOMUNCULUS ? 'Создать гомункула' : 'Создать вещь')
-        : pick === 'other' ? 'Вложить в вещь друга' : `Вложить: ${low(s ? nOf(s) : on.loose)}`);
+        : pick === 'other' ? 'Вложить в вещь друга' : `Вложить: ${low(s ? nOf(s) : on.loose)}`, pick === undefined);
       const old = pick === undefined && list.length < max ? undefined : goesOut(ctx.hero, ctx.rules, ctx.sheet, aid, s?.part ? { uid: s.uid, part: s.part } : s ? { uid: s.uid } : undefined);
       f.textContent = old ? `Места для этой вещи заняты. Уйдёт самое старое: ${low(shortN(optOf(ctx, /** @type {any} */ (old).inf)))}.` : `Свободных мест: ${s?.part || !free ? max - list.length : free}. После долгого отдыха.`;
     };

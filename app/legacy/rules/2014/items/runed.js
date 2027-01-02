@@ -6,6 +6,7 @@ const WEAR = { cat: 'wondrous', when: 'worn' };
 const ARMOR = { cat: 'armor', base: { cat: 'armor' }, when: 'worn' };
 const SHIELD = { cat: 'shield', base: { cat: 'shield', of: ['shield'] }, when: 'worn' };
 const WEAPON = { cat: 'weapon', base: { cat: 'weapon' }, when: 'held' };
+const TWO_HANDED = ['double-bladed-scimitar', 'glaive', 'greataxe', 'greatclub', 'greatsword', 'halberd', 'hoopak', 'maul', 'pike'];
 const wind = (id) => ({
     ...WEAR,
     acts: [
@@ -30,7 +31,7 @@ export const runedItems = [
         ...SHIELD, mods: [{ k: 'ac', v: 1 }],
         acts: [{ id: 'skold-rune-shield-hold', n: 'Щитовой оберег', cost: 'auto', when: 'zero', use: { n: 1, on: 'long' }, hook: 'relentless', note: 'урон опустил бы вас до 0 хитов: остаётся 1' }],
     }),
-    runed('skold-rune-weapon', 'Оружие с руной Скёльд', 'Weapon of the Skold Rune', 234, 'uncommon', false, { ...WEAPON, mods: [{ k: 'ac', v: 1 }] }),
+    runed('skold-rune-weapon', 'Оружие с руной Скёльд', 'Weapon of the Skold Rune', 234, 'uncommon', false, { ...WEAPON, base: { cat: 'weapon', of: TWO_HANDED }, mods: [{ k: 'ac', v: 1 }] }),
     runed('uven-rune-weapon', 'Оружие с руной Увен', 'Weapon of the Uven Rune', 236, 'rare', true, {
         ...WEAPON, mods: [{ k: 'atk.weapon', v: 1 }, { k: 'dmg.weapon', v: 1 }, { k: 'atk.weapon', v: 2, if: 'with:uven-rune-weapon & target:rune-foe' }],
         acts: [{ id: 'uven-rune-weapon-foe', n: 'Враг руны', cost: 'free', when: 'my-hit', if: 'with:uven-rune-weapon & target:rune-foe', dmg: [{ d: '2', t: 'weapon' }], note: 'попали по существу того вида, который вы выбрали, перенося руну: бонус +3 вместо +1' }],

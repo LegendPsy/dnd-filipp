@@ -448,12 +448,17 @@ export function createDrawer(host) {
 
   /** @type {((what: 'show'|'push'|'back'|'hide') => void) | null} */
   let watcher = null;
+  /**
+   * Та же ли это страница: одно название и одно дело. Окно дела «Ячейки заклинаний» и правило «Ячейки заклинаний»
+   * зовутся одинаково, но это разные страницы: из правила возвращаются к делу. @param {Page} p @param {DrawerSpec} spec
+   */
+  const samePage = (p, spec) => p.spec?.title === spec.title && !!p.spec?.read === !!spec.read;
   const api = {
     /** Открыть шторку; открыта — следующая страница, если её открыло нажатие, иначе замена. @param {DrawerSpec} spec */
     show(spec) {
       // широкий экран: лист рядом живой, и вторая плитка сменяет карточку первой, а не ложится на неё
       const next = wide() && open ? tapAnchor(layer) : null;
-      if (!next && open && isStep() && top().spec?.title !== spec.title && !pages.some((p) => p.spec?.title === spec.title)) { api.push(spec); return; }
+      if (!next && open && isStep() && !samePage(top(), spec) && !pages.some((p) => samePage(p, spec))) { api.push(spec); return; }
       closeHint();
       watcher?.('show');
       if (next) {
@@ -472,7 +477,7 @@ export function createDrawer(host) {
       }
       // вернулись к шторке из стопки другой дорогой (после дела, «Назад к списку») — всё до неё уже не нужно
       // (карточки над ней падают, она выходит вперёд обновлённой)
-      const at = pages.slice(0, -1).findIndex((p) => p.spec?.title === spec.title);
+      const at = pages.slice(0, -1).findIndex((p) => samePage(p, spec));
       if (at >= 0) goTo(at, true);
       let p = top();
       const fresh = !p;
@@ -488,7 +493,7 @@ export function createDrawer(host) {
     push(spec) {
       if (wide() && open && tapAnchor(layer)) { api.show(spec); return; }
       const t = top();
-      if (!open || !t || t.spec?.title === spec.title || (!spec.read && pages.some((p) => p.spec?.title === spec.title))) { api.show(spec); return; }
+      if (!open || !t || samePage(t, spec) || (!spec.read && pages.some((p) => samePage(p, spec)))) { api.show(spec); return; }
       closeHint();
       watcher?.('push');
       sink(t); // прошлая сразу перестаёт быть «шторкой»: поиск и нажатия видят только новую

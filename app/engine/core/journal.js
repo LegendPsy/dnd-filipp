@@ -32,13 +32,13 @@ export function journal(hero) {
 }
 
 /** Герой без журнала бросков: в прошлом он не нужен (при отмене журнал бросков берётся текущий). @param {any} hero */
-function bare(hero) {
+export function bare(hero) {
   const { log, ...rest } = hero;
   return rest;
 }
 
 /** Одно и то же содержимое; нет поля и поле без значения — одно и то же. @param {any} a @param {any} b @returns {boolean} */
-function same(a, b) {
+export function same(a, b) {
   if (a === b) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
   if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
