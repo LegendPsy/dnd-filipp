@@ -36,6 +36,10 @@ class Sink {
   add(p, m) {
     this.errs.push(`${p}: ${m}`);
   }
+  /** Что у взятого терпят (требование черты другого года), новому не прощают. @param {string} p @param {string} m */
+  soft(p, m) {
+    this.add(p, m);
+  }
 }
 
 /**

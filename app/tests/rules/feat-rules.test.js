@@ -115,6 +115,14 @@ test('Посвящённый в магию: заклинание считают 
   }
 });
 
+test('одно заклинание от двух черт: у каждого свой запас, и оба можно поправить рукой', () => {
+  const h = hero('fey-touched', { ab: 'wis', picks: { 'fey-touched-spell': 'sleep' } });
+  h.build.gain.push({ kind: 'feat', id: 'magic-initiate', picks: { 'magic-initiate-class': 'magic-initiate-bard', 'magic-initiate-bard-cantrips': ['light', 'mending'], 'magic-initiate-bard-spell': 'sleep' } });
+  const two = Object.values(derive(h, rules).res).filter((/** @type {any} */ r) => r.id.startsWith('sleep'));
+  assert.equal(two.length, 2);
+  for (const r of /** @type {any[]} */ (two)) assert.equal(derive(run(h, [{ t: 'res.set', res: r.id, used: 1 }]).hero, rules).res[r.id].left, 0, r.id);
+});
+
 test('Мастер древкового оружия: удар другим концом — к4 дробящего с бонусами самого оружия', () => {
   const h = hero('polearm-master', { items: [['glaive', 'both']] });
   const g = row(h, 'glaive');

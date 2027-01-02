@@ -29,7 +29,7 @@ import { rules2014 } from '../rules/2014/index.js';
 import { quick as advice } from '../rules/2014/create/quick.js';
 import { KINDS, makeTables, tableRules } from '../rules/table.js';
 import { creator } from '../engine/create/create.js';
-import { tableLeveler } from '../engine/create/levelup.js';
+import { lateAnswer, tableAsks, tableLeveler } from '../engine/create/levelup.js';
 import { checkHero } from '../engine/format/hero.js';
 import { apply } from '../engine/core/apply.js';
 import { derive } from '../engine/core/derive.js';
@@ -462,13 +462,15 @@ function decide(h, list, d) {
   const r = /** @type {Any} */ (apply(h, cmd, PLAIN));
   if (r.no?.code !== 'ask') return { r, cmd };
   const house = T.set(h, { list });
-  for (let i = 0; i < 4; i++) {
-    const picks = cmd.picks || {};
-    const now = { ...h, house, build: { ...h.build, lv: h.build.lv.map((/** @type {Any} */ e, /** @type {number} */ k) => (picks[k + 1] ? { ...e, picks: { ...e.picks, ...picks[k + 1] } } : e)) } };
-    const due = tableLeveler(PLAIN).late(now);
-    if (!due.length) break;
-    cmd.picks = { ...picks };
-    for (const { lvl, qs } of due) for (const q of qs) { const v = answer(q, d, new Set(), {}); if (v !== undefined) cmd.picks[lvl] = { ...cmd.picks[lvl], [q.id]: v }; }
+  for (let i = 0; i < 40; i++) {
+    const due = tableAsks(PLAIN, h, house, cmd.picks);
+    cmd.picks = due.picks;
+    if (!due.late.length) break;
+    // по одному: ответ на первый вопрос меняет остальные (второй уровень того же выбора уже взятого не предложит)
+    const { lvl, qs: [q] } = due.late[0], v = answer(q, d, new Set(), {});
+    if (v === undefined) break;
+    const [id, val] = lateAnswer(q, q.kind === 'plus' ? Object.keys(v) : [v].flat());
+    cmd.picks = { ...cmd.picks, [lvl]: { ...cmd.picks[lvl], [id]: val } };
   }
   return { r: /** @type {Any} */ (apply(h, cmd, PLAIN)), cmd };
 }
@@ -495,14 +497,21 @@ function swap(h, to, d, bad, log, fresh) {
   // запас ушёл вместе с правилом — ушло и потраченное из него
   const had = derive(h, PLAIN).res, has = derive(g, PLAIN).res;
   for (const id of Object.keys(g.state.res || {})) if (had[id] && !has[id]) bad(`после смены правил запаса ${id} нет, а потраченное из него осталось в записи`);
-  // взятое не пропало: ответы на прежние вопросы те же
-  for (const [i, e] of h.build.lv.entries()) for (const [id, v] of Object.entries(e.picks || {})) if (J(g.build.lv[i].picks[id]) !== J(v)) bad(`смена правил изменила взятое: ${id}`);
+  // взятое не пропало: ответы на прежние вопросы те же. Заново отвечают только там, где прежний ответ в этих правилах не годится
+  let redone = false;
+  for (const [i, e] of h.build.lv.entries()) for (const [id, v] of Object.entries(e.picks || {})) {
+    if (J(g.build.lv[i].picks[id]) === J(v)) continue;
+    const mine = cmd.picks?.[i + 1]?.[id];
+    if (mine === undefined) bad(`смена правил изменила взятое: ${id}`);
+    // прибавка черты была другой (в 2014 «Знаток тяжёлых доспехов» поднимает только Силу) — назад вернётся новая
+    else if (mine?.feat !== (v?.feat ?? v) || v?.ab) redone = true;
+  }
   const u = /** @type {Any} */ (step(/** @type {Any} */ (step(journal(h), cmd, PLAIN)).journal, { t: 'undo' }, PLAIN));
   if (J(u.journal?.hero) !== J(h)) bad('«Отменить» после смены правил вернуло другого героя');
   const back = decide(g, way(g.house, h.house), d).r;
   if (back.no) { bad(`назад к прежним правилам: отказ — ${back.no.n}`); return; }
   for (const e of sound(back.hero)) bad(short(`после дороги назад: ${e}`));
-  if (fresh) { const diff = apart(h, back.hero); if (diff.length) bad(`дорога туда и обратно изменила лист: ${diff.join(', ')}`); }
+  if (fresh && !redone) { const diff = apart(h, back.hero); if (diff.length) bad(`дорога туда и обратно изменила лист: ${diff.join(', ')}`); }
   else {
     // игра за новым столом продолжается
     let y = act(g, { t: 'turn.end' }, d, bad);
@@ -520,7 +529,10 @@ function strangers(h, bad) {
   const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id));
   for (const k of TOPICS) {
     if (holds(h, k, spells)) continue;
-    const diff = apart(h, { ...h, house: T.set(h, { k, v: '2024' }) });
+    const house = T.set(h, { k, v: '2024' });
+    // вместе с вещью пришло общее правило («Мастер оружия» и мастерство): оно касается всех
+    if (Object.keys(house.mix).some((x) => x !== k && x.startsWith('rule:'))) continue;
+    const diff = apart(h, { ...h, house });
     if (diff.length) bad(`${k} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`);
   }
 }

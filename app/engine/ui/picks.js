@@ -19,6 +19,7 @@ import { deedBtn, setWords } from './buttons.js';
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
 import { tileEl, tileOf, allDmg, dmgTile } from './tile.js';
+import { numTile } from './nums.js';
 import { num, roman } from './words.js';
 import { partHead } from './heads.js';
 import { findBox } from './fields.js';
@@ -316,3 +317,27 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}
     ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }])] });
 }
 
+/**
+ * «+1 к чему» у черты: характеристики числами, выбранная сразу показывает, какой станет (новый уровень, смена правил стола).
+ * @param {{n: number, options: Array<{id: string, n: string, ok?: boolean, v?: any, why?: string}>}} p why — почему не вырастет (уже 20)
+ * @param {string[]} have выбранное @param {(next: string[]) => void} onPick @returns {HTMLElement}
+ */
+export function plusRow(p, have, onPick) {
+  const row = el('div', 'lv-plus1');
+  if (p.options.length <= p.n) {
+    // выбирать не из чего: только сказать, что вырастет
+    for (const o of p.options) row.append(el('span', 'lv-plus1-n', o.why ? `${o.n} ${o.why}, остальное от черты вы получите` : `${o.n} ${o.v} → ${Number(o.v) + 1}`));
+    return row;
+  }
+  row.classList.toggle('is-many', p.options.length > 3);
+  row.append(el('span', 'lv-plus1-n', p.n > 1 ? `+1 к ${p.n} характеристикам на выбор` : '+1 к характеристике на выбор'));
+  for (const o of p.options) {
+    const b = numTile({ n: o.n, v: have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`, note: o.why ? 'не вырастет' : undefined, sm: true },
+      () => onPick(have.includes(o.id) ? have.filter((x) => x !== o.id) : p.n > 1 ? [...have, o.id].slice(-p.n) : [o.id]), 'lv-p1');
+    b.dataset.ab = o.id;
+    /** @type {HTMLButtonElement} */ (b).disabled = o.ok === false;
+    setPicked(b, have.includes(o.id));
+    row.append(b);
+  }
+  return row;
+}

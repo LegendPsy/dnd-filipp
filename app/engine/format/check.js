@@ -200,6 +200,8 @@ class Report {
   add(path, msg) {
     this.errs.push(`${path}: ${msg}`);
   }
+  /** Терпимое у взятого (требование черты другого года): не ошибка. Новому его не прощают (Sink в create/). @param {string} _path @param {string} _msg */
+  soft(_path, _msg) {}
 }
 
 /** @param {any} v */

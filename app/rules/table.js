@@ -267,7 +267,7 @@ const KEEP = 4;
 export function makeTables() {
   /** @type {Map<string, any>} */
   const sets = new Map();
-  /** @type {{kinds: Map<string, Map<string, any>>, choices: Set<string>, homes: Map<string, string | undefined>, now: Map<string, {r: any, book: string | undefined}>, owners: Map<string, {by: string, of: string, from: string, ch: string}>} | null} */
+  /** @type {{kinds: Map<string, Map<string, any>>, choices: Set<string>, homes: Map<string, string | undefined>, now: Map<string, {r: any, book: string | undefined}>, owners: Map<string, {by: string, of: string, from: string, ch: string}>, pres: Map<string, any[]>} | null} */
   let all = null;
   /** Всё, о чём можно решать: вещи по видам (и умения внутри них), книги, которым они подчиняются, вопросы обеих версий. */
   const index = () => {
@@ -293,8 +293,14 @@ export function makeTables() {
       const put = (/** @type {any} */ f, /** @type {any} */ c = {}) => { if (!added(f, r)) return; add('cf', `${r.id}:${f.id}`, f, f.book); owners.set(`${r.id}:${f.id}`, { by: r.n, of: kind, from: c.n || '', ch: c.id || '' }); };
       for (const own of [r, ...(r.subs || [])]) { deep(own); for (const f of Array.isArray(own.feats) ? own.feats : []) { put(f); deep(f); } }
     }
-    for (const set of [b, tableRules({ edition: NEXT })]) for (const id of collectChoices(set).map.keys()) choices.add(id);
-    return (all = { kinds, choices, homes, now, owners });
+    const both = [b, tableRules({ edition: NEXT })];
+    /** @type {Map<string, any[]>} */
+    const pres = new Map(Object.keys(R24.feat).filter((id) => b.feats.some((/** @type {any} */ f) => f.id === id)).map((id) => [id, both.map((s) => s.feats.find((/** @type {any} */ f) => f.id === id)?.pre)]));
+    for (const set of both) {
+      for (const id of collectChoices(set).map.keys()) choices.add(id);
+      for (const f of set.feats) if (f.asi) choices.add(`plus:${f.id}`);
+    }
+    return (all = { kinds, choices, homes, now, owners, pres });
   };
 
   /** @param {Who} hero */
@@ -437,6 +443,7 @@ export function makeTables() {
       ...mixOf(hero),
     }),
     asked: (id) => index().choices.has(id),
+    pres: (id) => index().pres.get(id) || [],
   };
   return tables;
 }

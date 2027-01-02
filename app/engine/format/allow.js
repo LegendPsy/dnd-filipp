@@ -32,7 +32,8 @@ import { optOn } from './dict.js';
  * @property {(o?: {book?: string, kind?: string}) => TableItem[]} items  вещи, о которых решают: для списков экрана
  * @property {(k: string) => TableItem | undefined} item  одна вещь по ключу
  * @property {(k: string) => string[]} refs  где о вещи читают: ссылки справки (engine/ui/desc.js), у общего правила свои
- * @property {(id: string) => boolean} asked  есть ли такой вопрос (выбор) хоть в одной версии правил
+ * @property {(id: string) => boolean} asked  есть ли такой вопрос (выбор) хоть в одной версии правил; `plus:<черта>` — «+1 к чему»
+ * @property {(id: string) => any[]} pres  требования черты (Pre) во всех её версиях; версия одна — пусто
  */
 
 /**

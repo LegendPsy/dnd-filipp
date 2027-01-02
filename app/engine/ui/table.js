@@ -10,15 +10,16 @@
 // Вид — sheet.css, «Правила стола»; проверка tests/ui/table.test.js.
 
 import { BOOKS, optOn } from '../format/dict.js';
-import { tableLeveler } from '../create/levelup.js';
+import { lateAnswer, tableAsks } from '../create/levelup.js';
 import { TABLE_WORDS } from '../../texts/ru/table.js';
 import { el, sayMarked } from './tabs/parts.js';
 import { deedBtn, riskBtn, linkBtn, infoEl } from './kit.js';
+import { setWords } from './buttons.js';
 import { actsOf } from './drawer.js';
 import { doorBtn } from './door.js';
 import { lineIcon } from './icons.js';
 import { pickRow, rowList } from './rows.js';
-import { pickList, optionPicker, setHint, setPicked, lvlTitle } from './picks.js';
+import { pickList, optionPicker, plusRow, setHint, setPicked, lvlTitle } from './picks.js';
 import { tileEl, tileOf } from './tile.js';
 import { partHead } from './heads.js';
 import { modeSwitch, modeShow } from './modes.js';
@@ -97,52 +98,94 @@ function answerLine() {
 
 /**
  * Вопросы новых умений. Один выбор, который растёт с уровнем («Освоенное оружие»: три вида на 1 уровне, ещё один на 4), —
- * одним списком на все уровни: два одинаковых списка подряд дали бы взять одно и то же дважды.
+ * одним списком на все уровни: два одинаковых списка подряд дали бы взять одно и то же дважды. «+1 к чему» у каждой черты своё.
  * @param {Array<{lvl: number, qs: any[]}>} late @returns {Array<{id: string, q: any, n: number, parts: Array<{lvl: number, n: number}>}>}
  */
 export function joinAsks(late) {
   /** @type {Array<{id: string, q: any, n: number, parts: Array<{lvl: number, n: number}>, key: string}>} */
   const out = [];
   for (const { lvl, qs } of late) for (const q of qs) {
-    const key = `${q.id}|${q.options.filter((/** @type {any} */ o) => o.ok).map((/** @type {any} */ o) => o.id)}`, same = out.find((x) => x.key === key);
+    const key = `${q.kind === 'plus' ? lvl : ''}${q.id}|${q.options.filter((/** @type {any} */ o) => o.ok).map((/** @type {any} */ o) => o.id)}`, same = out.find((x) => x.key === key);
     if (same) { same.parts.push({ lvl, n: q.n }); same.n += q.n; } else out.push({ id: q.id, q, n: q.n, parts: [{ lvl, n: q.n }], key });
   }
   return out;
 }
-/** Ответы по уровням: первые взятые — нижнему. @param {ReturnType<typeof joinAsks>} asks @param {string[][]} got @returns {Record<string, Record<string, any>>} */
-export function splitAsks(asks, got) {
+/**
+ * Ответы по уровням: первые взятые — нижнему.
+ * @param {ReturnType<typeof joinAsks>} asks @param {string[][]} got @param {Record<string, any>} [was] уже отвеченное @returns {Record<string, Record<string, any>>}
+ */
+export function splitAsks(asks, got, was = {}) {
   /** @type {Record<string, Record<string, any>>} */
-  const picks = {};
+  const picks = { ...was };
   asks.forEach((a, i) => {
     let k = 0;
-    for (const { lvl, n } of a.parts) { const v = got[i].slice(k, (k += n)); (picks[lvl] ||= {})[a.id] = n === 1 ? v[0] : v; }
+    for (const { lvl, n } of a.parts) {
+      const [id, v] = lateAnswer({ ...a.q, n }, got[i].slice(k, (k += n)));
+      picks[lvl] = { ...picks[lvl], [id]: v };
+    }
   });
   return picks;
 }
 
-/** Что выбрать вместе с правилом. @param {Ctx} ctx @param {any} cmd @param {Tell} tell */
+/** Где это взято: «4 уровень», «1 и 4 уровни», «создание героя». @param {Array<{lvl: number}>} parts */
+function atSay(parts) {
+  const lv = parts.map((p) => p.lvl || 'создание героя');
+  return lv.length > 1 ? `${lv.slice(0, -1).join(', ')} и ${lv.at(-1)} уровни` : parts[0].lvl ? `${lv[0]} уровень` : String(lv[0]);
+}
+
+/**
+ * Что выбрать вместе с правилом. Ответ открыл новый вопрос (другой список «Посвящённого в магию» — его заговоры) — страница та же,
+ * кнопка ведёт дальше; последняя отдаёт всё вместе с решением.
+ * @param {Ctx} ctx @param {any} cmd @param {Tell} tell
+ */
 function askPage(ctx, cmd, tell) {
-  const then = { ...ctx.hero, house: T(ctx).set(ctx.hero, cmd) }, W = textsOf(T(ctx).of(then));
-  const asks = joinAsks(tableLeveler(ctx.rules).late(then));
-  /** @type {string[][]} */
-  const got = asks.map(() => []);
+  const house = T(ctx).set(ctx.hero, cmd);
+  const due = (/** @type {any} */ picks) => tableAsks(ctx.rules, ctx.hero, house, picks);
+  let now = due(cmd.picks);
+  // выбирать не из чего («Актёр»: только Харизма): ответы встали сами, спрашивать не о чем
+  if (!now.late.length) { if (cmd.picks !== now.picks) send(ctx, { ...cmd, picks: now.picks }, tell); return; }
   ctx.drawer.push({
     title: 'Выберите вместе с правилом', sub: 'его дают умения, которые у героя уже есть', self: true,
     body: (/** @type {HTMLElement} */ box) => {
-      const go = deedBtn('Взять', () => { if (send(ctx, { ...cmd, picks: splitAsks(asks, got) }, tell)) ctx.drawer.back(); });
-      const ready = () => { /** @type {HTMLButtonElement} */ (go).disabled = asks.some((a, i) => got[i].length < a.n); };
-      asks.forEach((a, i) => {
-        const lv = a.parts.map((p) => p.lvl), at = lv.length > 1 ? `${lv.slice(0, -1).join(', ')} и ${lv.at(-1)} уровни` : `${lv[0]} уровень`;
-        // что даёт вариант, теми же словами, что на новом уровне
-        const opts = a.q.options.map((/** @type {any} */ o) => ({ ...o, s: a.q.data?.from?.spells ? undefined : W.pick(a.id, { id: o.id }, a.q.data?.from)?.s }));
-        box.append(partHead(a.q.title, { note: `${at}${a.n > 1 ? `, выберите ${a.n}` : ''}` }), optionPicker(ctx, 'table.ask', opts, [], (id) => {
-          const have = got[i];
-          got[i] = have.includes(id) ? have.filter((x) => x !== id) : a.n === 1 ? [id] : [...have, id].slice(-a.n);
-          ready();
-          return got[i];
-        }));
+      const list = el('div', 'tb-asks');
+      /** Что станет с ответами этой страницы. @type {ReturnType<typeof due> | null} */
+      let next = null;
+      const go = deedBtn('Взять', () => {
+        if (!next) return;
+        if (next.late.length) { now = next; draw(); list.scrollIntoView?.({ block: 'start' }); } else if (send(ctx, { ...cmd, picks: next.picks }, tell)) ctx.drawer.back();
       });
-      ready();
+      const draw = () => {
+        const W = textsOf(T(ctx).of(now.then)), asks = joinAsks(now.late);
+        /** @type {string[][]} */
+        const got = asks.map(() => []);
+        const ready = () => {
+          next = asks.every((a, i) => got[i].length === a.n) ? due(splitAsks(asks, got, now.picks)) : null;
+          /** @type {HTMLButtonElement} */ (go).disabled = !next;
+          setWords(go, next?.late.length ? 'Дальше' : 'Взять');
+        };
+        list.replaceChildren();
+        asks.forEach((a, i) => {
+          list.append(partHead(a.q.title, { note: `${atSay(a.parts)}${a.n > 1 ? `, выберите ${a.n}` : ''}` }));
+          if (a.q.kind === 'plus') {
+            const row = el('div');
+            const put = (/** @type {string[]} */ v) => { got[i] = v; row.replaceChildren(plusRow(a.q, v, put)); ready(); };
+            list.append(row);
+            put([]);
+            return;
+          }
+          // что даёт вариант, теми же словами, что на новом уровне
+          const opts = a.q.options.map((/** @type {any} */ o) => ({ ...o, s: a.q.data?.from?.spells ? undefined : W.pick(a.id, { id: o.id }, a.q.data?.from)?.s }));
+          list.append(optionPicker(ctx, 'table.ask', opts, [], (id) => {
+            const have = got[i];
+            got[i] = have.includes(id) ? have.filter((x) => x !== id) : a.n === 1 ? [id] : [...have, id].slice(-a.n);
+            ready();
+            return got[i];
+          }));
+        });
+        ready();
+      };
+      box.append(list);
+      draw();
       actsOf(box).append(go);
     },
   });

@@ -265,8 +265,13 @@ export function walkHero(hero, rulesIn, r) {
   } else {
     /** @type {Array<[string, string]>} */
     const adds = [];
+    /** Терпимо: взятое остаётся, но новым такого не предлагают. @type {Array<[string, string]>} */
+    const softs = [];
     /** @type {any} */
-    const note = { add: (/** @type {string} */ path, /** @type {string} */ msg) => void adds.push([path, msg]) };
+    const note = {
+      add: (/** @type {string} */ path, /** @type {string} */ msg) => void adds.push([path, msg]),
+      soft: (/** @type {string} */ path, /** @type {string} */ msg) => void softs.push([path, msg]),
+    };
     let w;
     try {
       w = walkRaw(hero, rules, note);
@@ -278,19 +283,21 @@ export function walkHero(hero, rulesIn, r) {
     // в итог попали куски самой записи героя (ответ на выбор не строкой — запись с ошибкой): такой итог не запоминаем
     if (!plainWalk(w)) {
       for (const [path, msg] of adds) r.add(path, msg);
+      for (const [path, msg] of softs) r.soft?.(path, msg);
       return w;
     }
-    hit = { w, adds };
+    hit = { w, adds, softs };
     keep.set(key, hit);
     if (keep.size > WALKS_KEEP) keep.delete(/** @type {string} */ (keep.keys().next().value));
   }
   for (const [path, msg] of hit.adds) r.add(path, msg);
+  for (const [path, msg] of hit.softs) r.soft?.(path, msg);
   return copyWalk(hit.w);
 }
 
 /** Сколько разных сборок героя помнить на один набор правил (герой, его пробы на экранах создания и уровня). */
 const WALKS_KEEP = 32;
-/** Запомненные проходы: правила → (сборка героя → итог и ошибки). @type {WeakMap<object, Map<string, {w: ReturnType<typeof walkRaw>, adds: Array<[string, string]>}>>} */
+/** Запомненные проходы: правила → (сборка героя → итог и ошибки). @type {WeakMap<object, Map<string, {w: ReturnType<typeof walkRaw>, adds: Array<[string, string]>, softs: Array<[string, string]>}>>} */
 const walks = new WeakMap();
 
 /**
@@ -404,7 +411,8 @@ function walkRaw(hero, rules, r) {
 
   /**
    * Ответ спит: вопрос у этого умения есть, но стол сейчас играет без него или по версии другого года. Ответ не ошибка и не
-   * пропадает: вернут правило, и он снова действует. @param {string} id
+   * пропадает: вернут правило, и он снова действует. `plus:<черта>` — «+1 к чему», если в другой версии прибавка есть.
+   * @param {string} id
    */
   const rests = (id) => !!rules.table?.asked(id);
 
@@ -624,7 +632,12 @@ function walkRaw(hero, rules, r) {
   const checkPre = (path, f) => {
     if (f.solo && feats.some((id) => id !== f.id && rules.feats.get(id)?.solo === f.solo)) r.add(path, `черта «${f.id}»: похожая у героя уже есть, вторую взять нельзя`);
     if (preLater) preLater.push([path, f]);
-    else if (!meets(f.pre)) r.add(path, `черта «${f.id}»: не выполнено требование`);
+    else if (!meets(f.pre)) {
+      const words = `черта «${f.id}»: не выполнено требование`;
+      // черту взяли по версии другого года, где требование другое: взятая остаётся, а новой её не предложат (r.soft)
+      if (rules.table?.pres(f.id).some((/** @type {any} */ p) => meets(p))) r.soft?.(path, words);
+      else r.add(path, words);
+    }
   };
   const flushPre = () => {
     const list = preLater || [];
@@ -848,7 +861,7 @@ function walkRaw(hero, rules, r) {
         // подстановка $черта: какую характеристику подняли (Устойчивый — спасбросок, Касание фей — заклинания)
         picked.set(f.id, keys);
       }
-    } else if (ab !== undefined) r.add(path, `черта «${f.id}» не увеличивает характеристики`);
+    } else if (ab !== undefined && !rests(`plus:${f.id}`)) r.add(path, `черта «${f.id}» не увеличивает характеристики`);
   };
 
   /** @param {string} path @param {any} ab @param {number} [cap] @param {boolean} [soft] лишнее пропадает, это не ошибка */
@@ -1234,12 +1247,12 @@ function walkRaw(hero, rules, r) {
             addScores(p, g.ab, f.asi.max ?? 20, true);
             picked.set(f.id, keys);
           }
-        } else if (g.ab !== undefined) r.add(p, `черта «${f.id}» не увеличивает характеристики`);
+        } else if (g.ab !== undefined && !rests(`plus:${f.id}`)) r.add(p, `черта «${f.id}» не увеличивает характеристики`);
         /** @type {Due[]} */
         const q = [];
         for (const c of f.choose || []) q.push({ id: c.id, n: dueCount(c, 1, 1, true, undefined), from: c.from, k: charLvl });
         const used = resolve(p + '.picks', q, g.picks, { k: charLvl, kind: 'gain' });
-        for (const key of Object.keys(g.picks || {})) if (!used.has(key)) r.add(`${p}.picks.${key}`, 'лишний ответ');
+        for (const key of Object.keys(g.picks || {})) if (!used.has(key) && !rests(key)) r.add(`${p}.picks.${key}`, 'лишний ответ');
       }
     } else if (g.kind === 'ab') {
       if (!(g.id in D.ABILITY_NAMES) || !isInt(g.n)) r.add(p, 'характеристика и прибавка n');

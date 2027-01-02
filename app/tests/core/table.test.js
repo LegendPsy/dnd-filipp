@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { creator } from '../../engine/create/create.js';
 import { desksOf } from '../../engine/ui/create/desks.js';
-import { leveler, tableLeveler } from '../../engine/create/levelup.js';
+import { lateAnswer, leveler, tableAsks, tableLeveler } from '../../engine/create/levelup.js';
 import { quick } from '../../rules/2014/create/quick.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { makeTables } from '../../rules/table.js';
@@ -239,6 +239,74 @@ test('новое умение с вопросом: отказ говорит, ч
   assert.deepEqual(q.map((/** @type {any} */ x) => [x.lvl, x.qs.map((/** @type {any} */ y) => y.id)]), [[3, ['primal-knowledge-skill']]]);
   const g = done(h, { t: 'table.set', k: 'book:tce', v: 'yes', picks: { 3: { 'primal-knowledge-skill': q[0].qs[0].options.find((/** @type {any} */ o) => o.ok)?.id } } });
   assert.ok(derive(g, R).feats.some((/** @type {any} */ f) => f.id === 'primal-knowledge'));
+});
+
+/** Решение вместе с ответами: say — что выбрать на вопрос (по умолчанию первое годное). @param {any} h @param {any} cmd @param {(q: any) => string[] | undefined} [say] */
+function decided(h, cmd, say = () => undefined) {
+  /** @type {Record<string, any>} */
+  let picks = {};
+  /** @type {string[]} */
+  const asked = [];
+  for (let i = 0; i < 9; i++) {
+    const due = tableAsks(R, h, T.set(h, cmd), picks);
+    picks = due.picks;
+    if (!due.late.length) break;
+    const { lvl, qs: [q] } = due.late[0], [id, v] = lateAnswer(q, say(q) || q.options.filter((/** @type {any} */ o) => o.ok).slice(0, q.n).map((/** @type {any} */ o) => o.id));
+    asked.push(`${lvl} ${q.id}`);
+    picks = { ...picks, [lvl]: { ...picks[lvl], [id]: v } };
+  }
+  return { h: done(h, { t: 'table.set', ...cmd, ...(Object.keys(picks).length ? { picks } : {}) }), asked };
+}
+
+test('черта другого года поднимает характеристику: «+1 к чему» спрашивают вместе с решением, назад прибавка спит, а не пропадает', () => {
+  const h = withFeat(made('fighter', 5, { sub: 'champion' }), 'sentinel'), str = derive(h, R).scores.str;
+  const r = /** @type {any} */ (apply(h, { t: 'table.set', k: 'feat:sentinel', v: YEAR }, R));
+  assert.equal(r.no?.code, 'ask');
+  assert.match(r.no.n, /«Страж»: какая характеристика вырастет \(4 уровень\)/);
+  const on = decided(h, { k: 'feat:sentinel', v: YEAR }, () => ['str']);
+  assert.deepEqual(on.asked, ['4 plus:asi']);
+  assert.equal(derive(on.h, R).scores.str, str + 1);
+  const back = done(on.h, { t: 'table.set', k: 'feat:sentinel' });
+  assert.equal(derive(back, R).scores.str, str, 'по правилам 2014 года черта ничего не поднимает');
+  assert.deepEqual(back.build.lv[3].picks.asi, { feat: 'sentinel', ab: { str: 1 } });
+  assert.equal(derive(done(back, { t: 'table.set', k: 'feat:sentinel', v: YEAR }), R).scores.str, str + 1, 'второй раз не спрашивают: ответ цел');
+  // выбирать не из чего: встаёт само
+  const bow = decided(withFeat(made('fighter', 5, { sub: 'champion' }), 'crossbow-expert'), { k: 'feat:crossbow-expert', v: YEAR });
+  assert.deepEqual([bow.asked, bow.h.build.lv[3].picks.asi.ab], [[], { dex: 1 }]);
+});
+
+test('взятая черта остаётся, даже если её требование в правилах другого года герой не выполняет; новому её не предложат', () => {
+  const weak = withFeat(made('wizard', 5), 'sentinel');
+  Object.assign(weak.build, { gen: 'manual', base: { ...weak.build.base, str: 8, dex: 8 } });
+  const at = (/** @type {any} */ x) => Math.max(derive(x, R).scores.str, derive(x, R).scores.dex);
+  assert.ok(at(weak) < 13, `Сила и Ловкость ${at(weak)}`);
+  const g = decided(weak, { k: 'feat:sentinel', v: YEAR }).h;
+  assert.ok(derive(g, R).feats.some((/** @type {any} */ f) => f.id === 'sentinel'));
+  // новому такому же герою за этим столом «Стража» не предложат
+  const young = { ...g, build: { ...g.build, lv: g.build.lv.slice(0, 3) } }, TL = tableLeveler(R);
+  const asi = TL.questions(young, TL.start(young, 'wizard')).find((/** @type {any} */ q) => q.kind === 'asi');
+  assert.ok(asi?.feats?.length && !asi.feats.some((/** @type {any} */ f) => f.id === 'sentinel'));
+});
+
+test('«Посвящённый в магию» по списку, которого в 2024 году нет: другой список и его вопросы по очереди, прежние ответы целы', () => {
+  const old = { 'magic-initiate-class': 'magic-initiate-bard', 'magic-initiate-bard-cantrips': ['light', 'mending'], 'magic-initiate-bard-spell': 'sleep' };
+  const m = made('fighter', 4, { sub: 'champion' });
+  Object.assign(m.build.lv[3].picks, old);
+  const h = withFeat(m, 'magic-initiate');
+  const { h: g, asked } = decided(h, { k: 'feat:magic-initiate', v: YEAR }, (q) => (q.id === 'magic-initiate-class' ? ['magic-initiate-druid'] : undefined));
+  assert.equal(asked[0], '4 magic-initiate-class');
+  assert.ok(asked.length === 4 && asked.slice(1).every((x) => x.startsWith('4 magic-initiate-druid-')), asked.join(', '));
+  assert.deepEqual(g.build.lv[3].picks['magic-initiate-bard-cantrips'], old['magic-initiate-bard-cantrips'], 'ответы прежнего списка спят');
+});
+
+test('черта варианта человека взята при создании: о ней спрашивают там же', () => {
+  const h = newHero('fighter', { race: 'human-variant', house: { opt: { feats: true } } });
+  h.build.picks['variant-human-feat'] = 'sentinel';
+  assert.deepEqual(checkHero(h, R), []);
+  const g = decided(h, { k: 'feat:sentinel', v: YEAR }, () => ['dex']);
+  assert.deepEqual(g.asked, ['0 plus:variant-human-feat']);
+  assert.equal(derive(g.h, R).scores.dex, derive(h, R).scores.dex + 1);
+  assert.match(apply(h, { t: 'table.set', k: 'feat:sentinel', v: YEAR }, R).no?.n || '', /создание героя/);
 });
 
 test('замены при росте снимаются отдельно от умений «Котла Таши», хотя раньше их включали одной отметкой', () => {

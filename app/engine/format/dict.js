@@ -1021,7 +1021,7 @@ export const COMMANDS = {
   'ready.go': { n: 'подготовленное сработало', f: {} },
   // mode — удар вещью по шагам: 'hit' — цена и бросок атаки, 'dmg' — урон попавших (hits: по элементу на попадание, true — крит)
   use: { n: 'использовать умение (Act); meta — Усиленное заклинание к урону кнопки заклинания', f: { act: 'id', opts: 'obj?', meta: 'ids?', redice: 'list?', mode: 'str?', hits: 'list?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
-  'res.set': { n: 'поправить ресурс вручную', f: { res: 'id', used: 'int' } },
+  'res.set': { n: 'поправить ресурс вручную', f: { res: 'res', used: 'int' } },
   'slot.set': { n: 'поправить ячейки вручную', f: { lvl: 'int', used: 'int' } },
   'hd.set': { n: 'поправить кости хитов вручную', f: { die: 'int', used: 'int' } },
   // magic — удар магический (волшебное оружие, заклинание); weapon — урон от атаки оружием.
@@ -1243,8 +1243,8 @@ export const EVENTS = {
   'death.dead': { n: 'смерть', f: {} },
   'slot.spend': { n: 'потрачена ячейка', f: { lvl: 'int', extra: 'bool?' } },
   'slot.gain': { n: 'ячейка вернулась или создана', f: { lvl: 'int', extra: 'bool?' } },
-  'res.spend': { n: 'потрачен ресурс', f: { res: 'id', n: 'int' } },
-  'res.gain': { n: 'ресурс вернулся', f: { res: 'id', n: 'int' } },
+  'res.spend': { n: 'потрачен ресурс', f: { res: 'res', n: 'int' } },
+  'res.gain': { n: 'ресурс вернулся', f: { res: 'res', n: 'int' } },
   cast: { n: 'наложено заклинание', f: { spell: 'id', slot: 'int', school: 'str', type: 'dmg?' } },
   'conc.start': { n: 'началась концентрация', f: { id: 'id' } },
   'conc.check': { n: 'проверка концентрации', f: { dc: 'int', ok: 'bool' } },
