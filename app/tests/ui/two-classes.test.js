@@ -13,6 +13,7 @@ import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { openRight } from '../helpers/magic.js';
 import { openLevel, levelAt, walkLevel } from '../helpers/level.js';
+import { newHero } from '../helpers/new-hero.js';
 import { badTouch } from '../helpers/touch.js';
 import { trialHero } from '../../engine/ui/learn/heroes.js';
 import { classGlyph } from '../../engine/ui/class-signs.js';
@@ -55,6 +56,25 @@ test('новый уровень: сначала «чей», свои класс�
   assert.match(await words(page.locator('.lv-dock')), /^4 уровень класса · кость хитов к8 Жрец\. Даст: Увеличение характеристик/);
   assert.deepEqual(await badTouch(page), []);
   await done();
+});
+
+test('герой одного класса: «Чей это уровень» стоит первой строкой и ведёт к выбору; бард приносит свои заклинания', async () => {
+  for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    const { page, done } = await stand(newHero('warlock'), 'char', size);
+    await openLevel(page);
+    assert.match(await words(page.locator('.lv-page')), /^Чей это уровень Класс: Колдун Можно взять другой класс, если мастер разрешает Сменить /);
+    assert.equal(await page.locator('.lv-page [data-allow="multi"]').count(), 1, 'одно дело — одна кнопка');
+    assert.ok(await page.locator('.lv-whose').evaluate((e) => e.getBoundingClientRect().bottom <= /** @type {Element} */ (e.closest('.lv-body')).getBoundingClientRect().bottom), 'видна без прокрутки');
+    assert.deepEqual(await badTouch(page), []);
+    await page.locator('.lv-whose').click();
+    assert.equal((await levelAt(page)).title, 'Чей 2 уровень?');
+    assert.equal((await heroNow(page)).house.opt.multi, true);
+    await page.locator('.lv-page [data-id="bard"]').click();
+    assert.equal((await walkLevel(page)).no, '');
+    const { cls, picks } = (await heroNow(page)).build.lv[1];
+    assert.deepEqual([cls, picks['bard-cantrips'].length, picks['bard-spells'].length], ['bard', 2, 4]);
+    await done();
+  }
 });
 
 test('«Мастер разрешает и так?»: класс открывается на месте, отменили — лист спросит снова, в «Мастер разрешил» его забирают', async () => {
@@ -189,6 +209,7 @@ test('подготовка: половинки классов не уезжаю�
   h.state.prep = { paladin: ['cure-wounds', 'bless'], cleric: ['cure-wounds', 'guiding-bolt', 'healing-word', 'aid', 'spiritual-weapon'] };
   const { page, done } = await stand(h, 'fight');
   await page.locator('.rest-moon').first().click();
+  await page.locator(`${TOP} .rest-prep .ft-card-nm`).first().waitFor(); // окно отдыха приезжает не сразу
   assert.deepEqual(await page.locator(`${TOP} .rest-prep .ft-card-nm`).allInnerTexts(), ['Паладин: 2 из 3', 'Жрец: 5 из 6']);
   await page.locator(`${TOP} .rest-prep .nw-b`).click();
   const who = page.locator(`${TOP} .drawer-pin .mode-sw`), go = page.locator(`${TOP} .go`, { hasText: /Дальше|Отдохнуть с этими/ });

@@ -107,8 +107,12 @@ function fitNum(b) {
         fitRollWords([t]);
         const v = (b.querySelector('.num-v')), u = (v === null || v === void 0 ? void 0 : v.querySelector('.num-u')), cs = getComputedStyle(b);
         const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        if (v && u && !u.firstElementChild)
-            fitWord(u, () => v.scrollWidth > room + 0.5 || v.offsetWidth > room + 0.5);
+        if (!v || !u || u.firstElementChild)
+            return;
+        v.style.removeProperty('gap');
+        const cut = () => v.scrollWidth > room + 0.5 || v.offsetWidth > room + 0.5;
+        if (!fitWord(u, cut))
+            v.style.gap = '2px';
         return;
     }
     fitWord(t, () => t.scrollWidth > t.clientWidth + 0.5);
