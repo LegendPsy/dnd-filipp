@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { launch, waitReady, watchErrors } from '../helpers/browser.js';
 import { startServer } from '../helpers/server.js';
 import { PHONES } from '../helpers/phones.js';
+import { openRight } from '../helpers/magic.js';
 import { newHero } from '../helpers/new-hero.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -58,7 +59,7 @@ const say = (page, p) => page.innerText(`${top} .pk-row[data-gm="${p}"]`);
 
 test('разрешили и забрали: плитка, раздел и дверь говорят об этом; «Вернуть всё» возвращает книгу', async () => {
   const { ctx, page, errors } = await open(PHONES[2].options);
-  assert.equal((await page.innerText(top)).match(/По правилам/g)?.length, 7, 'у нового героя всё по книге');
+  assert.equal((await page.innerText(top)).match(/По правилам/g)?.length, 8, 'у нового героя всё по книге');
   assert.equal(await page.locator(`${top} .bg-drop`).count(), 0, 'возвращать нечего');
 
   await part(page, 'save');
@@ -99,7 +100,7 @@ test('разрешили и забрали: плитка, раздел и две
   await page.click(`${top} .bg-drop`);
   await page.click('.app-notice .ask-yes');
   await page.waitForFunction(() => !/** @type {any} */ (globalThis).APP_SHEET.journal.hero.build.gm);
-  assert.equal((await page.innerText(top)).match(/По правилам/g)?.length, 7);
+  assert.equal((await page.innerText(top)).match(/По правилам/g)?.length, 8);
   await back(page, '.lr-door');
   assert.match(await page.innerText('.lr-door[data-door="gm"]'), /Сейчас всё по правилам/);
   assert.deepEqual(errors, []);
@@ -204,3 +205,33 @@ for (const [name, options] of /** @type {[string, any][]} */ ([
     await ctx.close();
   });
 }
+
+test('заклинания: нашли, дали — стоит среди своих, в разделе названо, в шторке и накладывается ячейкой', async () => {
+  const { ctx, page, errors } = await open(PHONES[0].options, newHero('bard'));
+  await part(page, 'spell');
+  const find = page.locator(`${top} input`);
+  await find.fill('туман');
+  await tile(page, 'fog-cloud').click();
+  assert.match(await tile(page, 'fog-cloud').innerText(), /мастер разрешил/);
+  await find.fill('');
+  assert.match(await page.locator(`${top} .pk-sec`).first().innerText(), /У героя[\s\S]*Туманное облако/);
+  assert.deepEqual(await now(page), [{ k: 'spell', id: 'fog-cloud', v: 1, at: 1 }]);
+  await back(page);
+  assert.match(await say(page, 'spell'), /Разрешил: Туманное облако/);
+  while (await page.locator('.drawer-layer.is-open').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(450); }
+  await openRight(page);
+  await page.locator('.mg-layer .ft-card[data-spell="fog-cloud"]').first().click();
+  await page.locator(`${top} .k-deed, ${top} .go`).first().click();
+  await page.locator('button:visible', { hasText: /^I круг/ }).last().click();
+  await page.waitForFunction(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.slots?.used?.[1] === 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('заклинания: у героя без ячеек окно говорит, что будет работать', async () => {
+  const { ctx, page, errors } = await open(PHONES[0].options, newHero('fighter'));
+  await part(page, 'spell');
+  assert.match(await page.innerText(top), /Ячеек заклинаний у героя пока нет/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

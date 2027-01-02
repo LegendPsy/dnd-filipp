@@ -214,7 +214,7 @@ test('ловушка: своё название инструмента, книж
 
 test('чего нет, о том и решения нет', () => {
   const h = newHero('fighter');
-  for (const c of [gm('skill', 'flying', 1), gm('save', 'luck', 1), gm('armor', 'plate', 1), gm('weapon', 'lute', 1), gm('lang', 'java', 1), gm('num', 'pb', 1), gm('num', 'ac', 99), gm('spell', 'wish', 1), gm('save', 'str', 2), gm('skill', 'stealth', -1)]) {
+  for (const c of [gm('skill', 'flying', 1), gm('save', 'luck', 1), gm('armor', 'plate', 1), gm('weapon', 'lute', 1), gm('lang', 'java', 1), gm('num', 'pb', 1), gm('num', 'ac', 99), gm('spell', 'no-such', 1), gm('save', 'str', 2), gm('skill', 'stealth', -1)]) {
     const r = play(h, c);
     assert.ok(r.no, JSON.stringify(c));
     assert.equal(r.hero, h);
@@ -268,4 +268,48 @@ test('все 13 классов: мастер разрешил всё и забр
     assert.deepEqual(gmView(book, R).list, [], `${cls}: по правилам`);
     assert.ok(!D(book).prof.tools.includes('Волынка'), cls);
   }
+});
+
+test('заклинание от мастера: у любого класса, тем классом, в чьём списке оно есть; убрали — запись как была', () => {
+  for (const cls of Object.keys(CLASS_IDS)) {
+    const h0 = newHero(cls), can = ['vicious-mockery', 'fire-bolt', 'guidance'].find((id) => !D(h0).spells.some((/** @type {any} */ s) => s.id === id)) || '', own = D(h0).spellcasting[0]?.cls;
+    const h = go(h0, gm('spell', can, 1), gm('spell', 'fireball', 1));
+    const got = (/** @type {string} */ id) => D(h).spells.filter((/** @type {any} */ s) => s.id === id);
+    const cant = got(can), ball = got('fireball');
+    assert.deepEqual([cant.length, ball.length], [1, 1], cls);
+    assert.deepEqual([cant[0].cls, ball[0].cls], [own, own], cls);
+    assert.ok(cant[0].dc > 0 && ball[0].dc > 0, `${cls}: есть сложность`);
+    assert.deepEqual(D(h).gm.map((/** @type {any} */ x) => [x.k, x.id, x.now, x.was]), [['spell', can, 1, 0], ['spell', 'fireball', 1, 0]], cls);
+    // известных и подготовленных не занимает
+    assert.deepEqual(D(h).spellcasting.map((/** @type {any} */ s) => [s.cantrips, s.known, s.prep]), D(h0).spellcasting.map((/** @type {any} */ s) => [s.cantrips, s.known, s.prep]), cls);
+    assert.deepEqual(go(h, gm('spell', can, 0), gm('spell', 'fireball', 0)), h0, cls);
+    assert.deepEqual(go(h, { t: 'gm.reset' }), h0, cls);
+  }
+});
+
+test('заклинание от мастера у следопыта и барда: чужое берёт класс из списка, тратит ячейку, уровень отменяют и берут снова', () => {
+  const two = go({ ...newHero('ranger'), house: { opt: { multi: true } } }, gm('cls', 'bard', 1));
+  const { entry, no } = nextLevel(L, two, { id: '', cls: 'bard' });
+  assert.equal(no, undefined, no);
+  let h = go(two, { t: 'level.up', entry }, gm('spell', 'healing-word', 1), gm('spell', 'fireball', 1));
+  const one = (/** @type {string} */ id) => D(h).spells.find((/** @type {any} */ s) => s.id === id);
+  assert.equal(one('healing-word').cls, 'bard');
+  assert.equal(one('fireball').cls, 'bard', 'ни у кого в списке нет: единственный, кто колдует');
+  h = go(h, { t: 'cast', spell: 'healing-word', slot: 1, opts: { self: false } });
+  assert.equal(h.state.slots.used[1], 1);
+  h = go(h, { t: 'level.down' });
+  assert.ok(one('healing-word'), 'решение мастера от уровня не зависит');
+  h = go(h, { t: 'level.up', entry });
+  assert.ok(one('healing-word'));
+});
+
+test('заклинание забрали и вернули: своё у класса уходит с листа, подготовка того же не дублирует', () => {
+  const w = newHero('bard'), id = D(w).spells.find((/** @type {any} */ s) => s.how === 'known').id;
+  const off = go(w, gm('spell', id, 0));
+  assert.ok(!D(off).spells.some((/** @type {any} */ s) => s.id === id));
+  assert.deepEqual(go(off, gm('spell', id, 1)), w);
+  const c = newHero('cleric');
+  const pre = { ...c, state: { ...c.state, prep: { cleric: ['bless'] } } };
+  assert.equal(D(go({ ...c, state: { ...c.state, prep: {} } }, gm('spell', 'bless', 1))).spells.filter((/** @type {any} */ s) => s.id === 'bless').length, 1);
+  assert.deepEqual(go(pre, gm('spell', 'bless', 1)), pre, 'уже подготовлено: решать нечего');
 });
