@@ -25,7 +25,7 @@ import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
 import { typeBy } from './item-off.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven, hitNat, faceWords } from './when.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven, hitNat, faceWords, onBlow } from './when.js';
 import { OTHER, foesOf, markOn, markedBy, pickFoe, pickOther, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
@@ -1486,7 +1486,10 @@ export function cast(c, cmd) {
     if ((cmd.meta || []).length || (cmd.opts?.with || []).length) c.no('ready-meta', 'Подготовьте заклинание без метамагии и добавок: их выберете, когда будете накладывать обычно');
   }
   // сразу после попадания (кары 2024 года): накладывает сам удар, вместе с уроном (blowCast)
-  if (rec.when === 'my-hit' && !c.moment) c.no('after-hit', `«${rec.n}» накладывают сразу после попадания. Атакуйте: когда попадёте, заклинание будет среди того, что можно добавить к урону`, { go: 'attack' });
+  if (onBlow(rec) && !c.moment) {
+    const any = [].concat(rec.when).includes(/** @type {never} */ ('miss')); // и после промаха (Стрела-молния)
+    c.no('after-hit', `«${rec.n}» накладывают сразу после ${any ? 'своего выстрела, попали вы или нет' : 'попадания'}. Атакуйте: ${any ? 'когда станет ясно, попали ли вы' : 'когда попадёте'}, заклинание будет среди того, что можно добавить${any ? '' : ' к урону'}`, { go: 'attack' });
+  }
   const sh = c.sheet();
   // без метамагии и добавок время известно сразу: чужой ход, потраченное действие и заклинание на час говорятся до вопросов
   const plain = rec;
@@ -1530,8 +1533,10 @@ export function cast(c, cmd) {
   if (rec.hook && !SPELL_HOOKS.has(rec.hook)) c.no('later', `«${rec.n}» лист пока не считает сам: сыграйте по описанию, а ячейку поправьте вручную`);
   // вариант, который меняет само заклинание (Пиротехника: вспышка или дым; Глухота/слепота): спрашивается всегда, до оплаты
   // или даёт свои кнопки (Проклятие: лишняя 1к8)
+  // выбор, который что-то значит только со старшей ячейкой (pickAt; Голод Хадара: какой урон вырос): каким кругом накладывают, решается ниже
+  const later = rec.eff?.pickAt && opts.way === undefined ? rec : undefined;
   const side = sidePick(rec) && !wait
-    ? rec.eff.pick.find((/** @type {any} */ w) => w.id === (c.viaAct?.surge ? opts.way ?? rec.eff.pick[0].id : wayOf(c, rec, opts.way))) : undefined;
+    ? rec.eff.pick.find((/** @type {any} */ w) => w.id === (c.viaAct?.surge || later ? opts.way ?? rec.eff.pick[0].id : wayOf(c, rec, opts.way))) : undefined;
   // длящихся вариантов разом не больше числа many (Лепка земли: два): лишний не ложится, сначала закончить прежний
   if (side && side.dur !== 'inst' && typeof rec.eff.many === 'number' && (st.act || []).filter((/** @type {any} */ x) => x.id === rec.id && x.src === 'spell').length >= rec.eff.many) {
     c.no('many', `«${rec.n}»: уже держится ${rec.eff.many} длящихся эффекта, больше нельзя. Закончите один из них, в бою это действие`, { go: 'act.end' });
@@ -1634,6 +1639,7 @@ export function cast(c, cmd) {
   if (!c.viaAct && entry?.self) { opts.self = true; delete opts.allies; }
   if (!c.viaAct && entry?.way) opts.way = entry.way;
   const surge = via === 'surge';
+  if (later && side && !surge && !c.viaAct && slot >= later.eff.pickAt) wayOf(c, later, opts.way);
   const owner = { cls: entry?.cls, ab: entry && !entry.cls ? entry.ab : undefined };
   // заклинание знают два класса: чьим наложено, помнят лучи, сам бросок (урон бросят потом, после «Попал») и ответ экрану
   const whose = entry?.cls && ownersOf(sh, rec.id).length > 1 ? entry.cls : undefined;
@@ -1808,7 +1814,9 @@ export function cast(c, cmd) {
   // у заклинания-удара (Громовой клинок) компонент — само оружие в руке: его проверяет атака
   // дешевле золотой — это не драгоценность, а само оружие для взмаха (Удар стального ветра): лишь бы оно было
   if (rec.mat?.gp && rec.mat.gp < 1 && !c.viaAct && !rec.grant) {
-    if (!(c.h.bag?.items || []).some((/** @type {any} */ x) => c.rules.items.get(x.id ?? '')?.weapon?.range === 'melee')) c.no('need-weapon', `«${rec.n}» требует взмаха рукопашным оружием: добавьте его в сумку`, { go: 'item.add' });
+    // by 'weapon' — подойдёт и дальнобойное (Призыв шквала 2024 года)
+    const any = rec.mat.by === 'weapon';
+    if (!(c.h.bag?.items || []).some((/** @type {any} */ x) => { const w = c.rules.items.get(x.id ?? '')?.weapon; return any ? !!w : w?.range === 'melee'; })) c.no('need-weapon', `«${rec.n}» требует взмаха ${any ? 'оружием' : 'рукопашным оружием'}: добавьте его в сумку`, { go: 'item.add' });
   // «без материального компонента, если он не расходуется» (Псионическое чародейство, Подкрепление фей)
   } else if (rec.mat?.gp && !c.viaAct && !rec.grant && !(noMat && (!rec.mat.eat || noComp.includes('E')))) {
     const items = c.h.bag?.items || [];
@@ -3495,8 +3503,8 @@ const saysOnly = (raw) => raw.cost === 'auto' && !raw.dmg && !raw.next && !raw.c
  */
 function blowCast(c, x, row, crit, foe, ev) {
   const rec = c.rules.spells.get(x.spell);
-  if (rec?.when !== 'my-hit') c.no('bad', 'Выберите добавку к попаданию из списка');
-  if (ev !== 'my-hit') c.no('not-this', `«${rec.n}» — не к промаху`);
+  if (!rec || !onBlow(rec)) c.no('bad', 'Выберите добавку к попаданию из списка');
+  if (![].concat(rec.when).includes(/** @type {never} */ (ev))) c.no('not-this', `«${rec.n}» — не к промаху`);
   const fit = fitIf(rec.if, { ...rowCtx(row), ...(foe ? foeCtx(c.st, foe) : {}) });
   if (!fit.ok) c.no('not-this', `«${rec.n}» к этой атаке не подходит: нужна ${condsText(fit.roll.length ? fit.roll : fit.bad).join(', ')}`);
   const was = c.out.cast;

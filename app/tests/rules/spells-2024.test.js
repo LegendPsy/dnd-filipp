@@ -36,7 +36,7 @@ test('слова: коротко и целиком, кости те же, что
 });
 
 /** Провал значит только урон (или ничего, кроме состояния, которое лист говорит сам). */
-const ONLY_DMG = new Set(['acid-splash', 'inflict-wounds']);
+const ONLY_DMG = new Set(['acid-splash', 'inflict-wounds', 'conjure-animals', 'conjure-barrage', 'glyph-of-warding', 'wind-wall', 'spirit-guardians', 'hunger-of-hadar']);
 test('после броска: лист знает, что при провале; фраза без точки, попадание с точкой', () => {
   for (const s of all) {
     const t = W.after(s.id) || {};
@@ -102,7 +102,7 @@ test('каждое накладывается своей и старшей яч�
       const sh0 = /** @type {any} */ (derive(h, R14));
       const cell = s.lvl && sh0.slots.some((/** @type {any} */ x) => x.lvl === slot && x.max) ? { slot } : {};
       if (!calm) for (const c of FIGHT) h = go(h, c).hero;
-      if (s.when === 'my-hit') {
+      if ([].concat(s.when).includes(/** @type {never} */ ('my-hit'))) {
         if (/ranged/.test(s.if)) continue;
         h = go(h, hit('w0')).hero;
         const o = offers(h, { t: 'my-hit', with: 'w0' }, R14).list.filter((x) => x.kind === 'spell' && x.id.split(':')[0] === s.id);

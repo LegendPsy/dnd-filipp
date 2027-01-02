@@ -3057,17 +3057,21 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     const missPart = !!ctx.rules.spells.get(base.with)?.dmg?.some((/** @type {any} */ d) => d.miss);
     /** @type {string[]} */
     let around = [];
+    /** Что случилось и при промахе, словами. @param {any} r */
+    const said = (r) => {
+      if (r.out.sum?.total) note = `Мимо, но урон всё равно есть: ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
+      // урон, который случился и при промахе: на стекле итог ядра (половина), а не сумма всех кубиков; о тех, кто рядом, — строкой
+      if (r.out.sum?.total || r.out.apart) {
+        ctx.trayTotal?.({ total: r.out.sum?.total || 0, apart: r.out.apart?.rolls });
+        around = [...spellLines(ctx, r, base, true), ...addLines(ctx, r)];
+        if (!r.out.sum?.total) note = 'Мимо, но урон вокруг цели всё равно есть.';
+      } else around = addLines(ctx, r);
+    };
     if (auto.length || slip || missPart) {
       const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}) });
       ctx.redraw();
       if (!r.no && r.out.back) note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
-      if (!r.no && r.out.sum?.total) note = `Мимо, но урон всё равно есть: ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
-      // урон, который случился и при промахе: на стекле итог ядра (половина), а не сумма всех кубиков; о тех, кто рядом, — строкой
-      if (!r.no && (r.out.sum?.total || r.out.apart)) {
-        ctx.trayTotal?.({ total: r.out.sum?.total || 0, apart: r.out.apart?.rolls });
-        around = [...spellLines(ctx, r, base, true), ...addLines(ctx, r)];
-        if (!r.out.sum?.total) note = 'Мимо, но урон вокруг цели всё равно есть.';
-      } else if (!r.no) around = addLines(ctx, r);
+      if (!r.no) said(r);
       if (!r.no && slip) note += ` «${ctx.rules.spells.get(slip.id)?.n}» больше не держится.`;
     }
     flow.replaceChildren(el('p', 'ft-note', note), ...around.map((t) => el('p', 'ft-note', t)));
@@ -3111,9 +3115,29 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         flow.append(b, no);
       }
     }
+    // заклинание сразу после промаха (Стрела-молния 2024 года): та же карточка и выбор ячейки, что у добавок к попаданию
+    const blows = missOffers.list.filter((x) => x.kind === 'spell' && x.can);
+    if (blows.length && !again.length) flow.append(el('p', 'ft-note', 'После промаха можно'));
+    for (const o of blows) {
+      const no = el('div', 'ft-note');
+      const b = pickRow(offerName(o, true), offerSay(o, 'Только если'), (e) => {
+        if (onName(e)) return;
+        const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}), add: [o.cmd] });
+        if (r.no) { noLine(ctx, no, r.no, () => no.replaceChildren()); return; }
+        ctx.redraw();
+        said(r);
+        flow.replaceChildren(el('p', 'ft-note', note), ...around.map((t) => el('p', 'ft-note', t)));
+        useMark(flow, false);
+        edgeTiles(ctx, flow);
+        if (!base.opp && !base.ready) twfNext(ctx, flow, a);
+        useTail(ctx, flow, false);
+      }, { cls: 'ft-offer ft-add-o' });
+      b.dataset.add = o.id;
+      flow.append(b, ...(o.slots && o.slots.length > 1 ? [slotSwitch(o.slots, (s) => { o.cmd = slotTo(o.cmd, s); })] : []), no);
+    }
     edgeTiles(ctx, flow);
     if (!base.opp && !base.ready) twfNext(ctx, flow, a);
-    useTail(ctx, flow, !auto.length && !missPart && !again.length && !flow.querySelector('[data-more]'));
+    useTail(ctx, flow, !auto.length && !missPart && !again.length && !blows.length && !flow.querySelector('[data-more]'));
   });
   row.append(miss);
   flow.append(row);

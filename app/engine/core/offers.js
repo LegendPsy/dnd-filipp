@@ -15,7 +15,7 @@ import { Ctx, Refuse } from './ctx.js';
 import { DICE_V, foeSides, cast, use, anyRollOk, spellHas } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
-import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits, dieGiven, hitNat, faceWords } from './when.js';
+import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits, dieGiven, hitNat, faceWords, onBlow } from './when.js';
 import { OTHER, foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
@@ -275,7 +275,7 @@ export function offers(hero, ev, rulesIn) {
     judge(o, dry((c) => {
       c.moment = true;
       cast(c, { t: 'cast', ...cmd });
-      const act = c.sheet().acts.find((/** @type {any} */ a) => a.from === s.id && rules.acts.get(a.id)?.a?.next);
+      const act = c.sheet().acts.find((/** @type {any} */ a) => { const raw = rules.acts.get(a.id)?.a; return a.from === s.id && raw?.next && whenFits(raw, trig); });
       if (act?.dmg) o.dmg = act.dmg;
       if (act?.save) o.save = act.save;
     }));
@@ -291,7 +291,7 @@ export function offers(hero, ev, rulesIn) {
     if (!rec || !whenFits(rec, trig)) continue;
     spellSeen.add(s.id);
     // сразу после попадания (кары 2024 года): команда — добавка к урону, вариант («по нежити») — свой пункт
-    if (ev.t === 'my-hit') {
+    if (ev.t === 'my-hit' || (ev.t === 'miss' && onBlow(rec))) {
       if (!fitIf(rec.if, ctx).ok) continue;
       list.push(...blowOffers(rec, s));
       continue;
