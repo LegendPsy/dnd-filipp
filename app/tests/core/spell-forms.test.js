@@ -112,3 +112,27 @@ test('в призванное существо без показателя оп�
   const spirit = /** @type {any} */ ([...rules.creatures.values()].find((x) => x.type === 'beast' && x.cr === null));
   assert.equal(go(transmuter(), poly({ creature: spirit.id })).no?.code, 'form-type');
 });
+
+// ——— хиты облика обычными временными (form.thp: 'out'): свои хиты остаются, облик держится, пока есть временные ———
+
+test('form.thp out: хиты свои, хиты зверя временные; кончились они — кончилось и заклинание', () => {
+  const own = makeRules({ ...bundle, spells: bundle.spells.map((/** @type {any} */ s) => (s.id === 'polymorph' ? { ...s, form: { ...s.form, thp: 'out' } } : s)) });
+  const go2 = (/** @type {any} */ h, /** @type {any} */ cmd, v = 20) => {
+    const r = apply(h, cmd, own, { src: () => v - 1 });
+    assert.equal(r.no, undefined, r.no?.n);
+    assert.deepEqual(checkHero(r.hero, own), []);
+    return r;
+  };
+  const r = go2(transmuter(), poly({ creature: 'brown-bear' }));
+  const hp0 = r.hero.state.hp.cur;
+  assert.deepEqual(r.hero.state.form, { id: 'brown-bear', via: 'polymorph' });
+  assert.equal(r.hero.state.hp.temp, 34);
+  const half = go2(r.hero, { t: 'hp.damage', n: 30, type: 'slash' });
+  assert.deepEqual([half.hero.state.hp.temp, half.hero.state.form?.id], [4, 'brown-bear']);
+  const d = go2(half.hero, { t: 'hp.damage', n: 10, type: 'slash' });
+  assert.deepEqual([d.hero.state.hp.cur, d.hero.state.form, d.hero.state.conc], [hp0 - 6, null, null]);
+  // пришли другие временные хиты, больше прежних: облик держится на них
+  const more = go2(half.hero, { t: 'hp.temp', n: 12 });
+  const e = go2(more.hero, { t: 'hp.damage', n: 10, type: 'slash' });
+  assert.deepEqual([e.hero.state.hp.temp, e.hero.state.form?.id], [2, 'brown-bear']);
+});

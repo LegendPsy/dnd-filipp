@@ -17,13 +17,18 @@
 {"k":"play:exhaustion","b":"phb","pair":0,"ok":"71dccafb13","m":"ЕЧУТР"}
 {"k":"play:longRest","b":"phb","pair":0,"ok":"9a8e477c85","m":"ЕЧУТР"}
 {"k":"play:surprise","b":"phb","pair":0,"ok":"db8c4a5690","m":"ЕЧУТР"}
-{"k":"play:grapple","b":"phb","pair":0,"ok":"1a107d9f25","m":"ЕЧУТР"}
-{"k":"play:offhand","b":"phb","pair":0,"ok":"2b68970850","m":"ЕЧУТР"}
+{"k":"play:grapple","b":"phb","pair":0,"ok":"b147572181","m":"ЕЧУТР","n":"SRD 5.1: захват и толчок — состязание вместо атаки действием, реакцией только бросок атаки"}
+{"k":"play:offhand","b":"phb","pair":0,"ok":"db2bc3a0c7","m":"ЕЧУТР"}
 {"k":"play:insp","b":"phb","pair":0,"ok":"6d79e691ed","m":"ЕЧУТР"}
 {"k":"play:spellsPerTurn","b":"phb","pair":0,"ok":"9e002f3773","m":"ЕЧУТР"}
+{"k":"play:ritual","b":"phb","pair":0,"ok":"ad9f0a73d1","m":"ЕЧУТР","n":"SRD 5.1: ритуалом накладывает тот, кому это даёт умение класса или черта"}
+{"k":"play:concMax","b":"phb","pair":0,"ok":"d480f13618","m":"ЕЧУТР","n":"SRD 5.1: 10 или половина урона, верхнего предела нет"}
 {"k":"play:heavy","b":"phb","pair":0,"ok":"2a728320fa","m":"ЕЧУТР"}
+{"k":"play:shieldNoProf","b":"phb","pair":0,"ok":"c9d0a5c48c","m":"ЕЧУТР"}
+{"k":"play:toolSkill","b":"phb","pair":0,"ok":"9d913f8ef3","m":"ЕЧУТР"}
 {"k":"play:profTwice","b":"phb","pair":0,"ok":"52adb27b8e","m":"ЕЧУТР","n":"PHB 2014, гл. 4, «Proficiencies» (SRD 5.1 beyond-1st-level.md, Backgrounds): повтор навыка или инструмента — другое того же вида на выбор; в SRD 5.2.1 правила нет"}
 {"k":"form:wild","b":"phb","pair":0,"ok":"71680f393d","m":"ЕЧУТР"}
 {"k":"form:poly","b":"phb","pair":0,"ok":"a94e090221","m":"ЕЧУТР"}
 {"k":"form:shapes","b":"phb","pair":0,"ok":"e0ef61f122","m":"ЕЧУТР"}
 {"k":"form:shape","b":"phb","pair":0,"ok":"7907832cbb","m":"ЕЧУТР"}
+{"k":"form:mask","b":"phb","pair":0,"ok":"9960539496","m":"ЕЧУТР"}

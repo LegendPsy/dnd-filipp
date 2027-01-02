@@ -21,20 +21,22 @@ import { fitLevel } from './level-fit.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 /** @typedef {import('../format/gm.js').GmRow} GmRow */
-/** Кто дал владение и кто компетентность. @typedef {{prof: string[], exp: string[]}} GmBy */
+/** Кто дал владение и кто компетентность; up — кто даёт владение, а владеющему компетентность. @typedef {{prof: string[], exp: string[], up?: string[]}} GmBy */
 /** Чем герой отличается от книги: now — сейчас, was — по правилам (0 нет, 1 владеет, 2 компетентность или само число). @typedef {{k: string, id: string, now: number, was: number}} GmDiff */
 
 /** Хозяин прибавок мастера: так он назван в «из чего сложено». */
 export const GM_SRC = { kind: 'over', id: 'gm', n: 'Мастер разрешил' };
 
 /** Изменения, которые дают владение: prof.armor.light, skill.prof.stealth, skill.exp.stealth, save.prof.wis, lang.elvish. */
-const OWN_MOD = /^(?:prof\.(armor|weapon|tool)|(skill|save)\.prof|(skill)\.exp|(lang))\.(.+)$/;
+const OWN_MOD = /^(?:prof\.(armor|weapon|tool)|(skill|save)\.prof|(skill)\.exp|(lang)|(skill)\.up)\.(.+)$/;
 
 /** Ступень: 0 нет, 1 владеет, 2 компетентность. @param {string} k @param {GmBy|undefined} by @param {GmRow|undefined} [g] решение мастера */
 function levelOf(k, by, g) {
   const prof = (g?.v ?? 0) > 0 || !!by?.prof.some((s) => !gmTook(g, s));
   if (!prof) return 0;
-  return k === 'skill' && (g?.v === 2 || by?.exp.some((s) => !gmTook(g, s, true))) ? 2 : 1;
+  // «а если уже владеете — компетентность»: владение должно прийти ещё от кого-то
+  const more = by?.up?.some((s) => !gmTook(g, s, true)) && ((g?.v ?? 0) > 0 || by.prof.filter((s) => !gmTook(g, s)).length > 1);
+  return k === 'skill' && (g?.v === 2 || more || by?.exp.some((s) => !gmTook(g, s, true))) ? 2 : 1;
 }
 
 /**
@@ -61,7 +63,10 @@ export function gmLens(rows, ask = false) {
     /** То же про изменение умения. @param {string} mod ключ из dict.MODS @param {string} src */
     tookMod: (mod, src) => {
       const m = OWN_MOD.exec(mod);
-      return !!m && took(`${m[1] || m[2] || m[3] || m[4]}.${m[5]}`, src, !!m[3]);
+      if (!m) return false;
+      const key = `${m[1] || m[2] || m[3] || m[4] || m[5]}.${m[6]}`, gone = took(key, src, !!m[3]);
+      if (m[5]) { const s = /** @type {GmBy} */ (by.get(key)); (s.up ||= []).push(src); }
+      return gone;
     },
     /** Что мастер разрешил. @param {string} k @returns {string[]} */
     given: (k) => [...now.values()].filter((g) => g.k === k && g.v > 0).map((g) => g.id),
@@ -171,7 +176,7 @@ function settle(c, k, id, v) {
   /** @param {number} at @returns {GmRow} */
   const row = (at) => {
     if (gmIsNum(k)) return { k, id, v: k === 'num' ? v : (last?.v ?? 0) + v - view.state(k, id).now, at };
-    const from = v === 0 ? [...new Set([...by.prof, ...by.exp])] : v === 1 ? by.exp : [];
+    const from = v === 0 ? [...new Set([...by.prof, ...by.exp])] : v === 1 ? [...by.exp, ...(by.up || [])] : [];
     return { k, id, v, at, ...(from.length ? { from: [...from] } : {}) };
   };
   const tries = [rest];

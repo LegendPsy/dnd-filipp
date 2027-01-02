@@ -15,9 +15,10 @@ import { storeOnItem } from './store-item.js';
 import { infuseOnItem } from './infuse.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { itemName } from '../../core/item-name.js';
+import { compSelf } from '../../core/comp.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
-import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
+import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps, masteryWord } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { coinBoard, minus } from '../coin-board.js';
 import { tipRow } from '../tips.js';
@@ -86,6 +87,9 @@ export const PROP_TEXT = {
   reload: 'в магазине столько выстрелов, сколько зарядов у оружия; пустой перезаряжают действием или бонусным действием',
   burst: 'может вместо обычной атаки накрыть очередью куб 10 футов: 10 патронов, спасбросок Ловкости Сл 15 или обычный урон',
 };
+
+/** Слова свойства, которые зависят от правил стола: что говорит rules.play, то и пишем. @param {any} rules @param {string} p */
+const propSay = (rules, p) => (p === 'heavy' && rules.play.heavy === 'score-13' ? 'если Сила (у дальнобойного Ловкость) меньше 13, атакуют им с помехой' : PROP_TEXT[p]);
 
 /** Вид вещи словами. @type {Record<string,string>} */
 export const CAT_WORDS = {
@@ -345,7 +349,8 @@ export function compNeeds(ctx) {
     const rec = ctx.rules.spells.get(sp.id);
     // меньше золотой — это не компонент, а оружие для удара (Громовой клинок, Клинок зелёного пламени)
     if (!rec?.mat?.gp || rec.mat.gp < 1 || seen.has(rec.id)) continue;
-    const have = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.comp === rec.id);
+    const items = ctx.hero.bag?.items || [], uid = compSelf(rec, items, ctx.rules);
+    const have = uid && items.find((/** @type {any} */ x) => x.uid === uid);
     seen.set(rec.id, { rec, have });
   }
   return [...seen.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
@@ -661,7 +666,7 @@ function curseBlock(ctx, box, it, rec, show, out) {
 /** Какие тексты вещей уже развёрнуты «Читать целиком» (id вещи): после перерисовки шторки остаются развёрнутыми. */
 const OPEN_TEXT = new Set();
 /** Текст длиннее этого прячется за «Читать целиком», чтобы кнопки вещи не уезжали далеко вниз. */
-const TEXT_ROOM = 420;
+export const TEXT_ROOM = 420;
 
 /** Абзацы своего текста вещи: строка «ТАБЛИЦА …» становится заголовком таблицы, остальное с разметкой важного. @param {HTMLElement} box @param {string} text */
 function sayItem(box, text) {
@@ -709,7 +714,7 @@ function meanOf(ctx, it, rec) {
   const wp = rec?.weapon || (it?.base !== undefined ? ctx.rules.items.get(it.base)?.weapon : undefined);
   if (!wp) return [];
   const out = (wp.props || []).filter((/** @type {string} */ p) => PROP_TEXT[p])
-    .map((/** @type {string} */ p) => `${PROPS[p][0].toUpperCase()}${PROPS[p].slice(1)}: ${PROP_TEXT[p]}.`);
+    .map((/** @type {string} */ p) => `${PROPS[p][0].toUpperCase()}${PROPS[p].slice(1)}: ${propSay(ctx.rules, p)}.`);
   if (wp.rng) out.unshift(`Дальность: до ${wp.rng[0]} футов обычная атака, от ${wp.rng[0]} до ${wp.rng[1]} футов атака с помехой, дальше не достать.`);
   return out;
 }
@@ -1028,6 +1033,10 @@ function bodyV2(box, P, care) {
     const charged = chargePart(box, P);
     useBlock(ctx, box, it, rec, show, out, charged);
   }
+  // своя поделка (Ремесленник) живёт до следующего ночлега: вещь говорит об этом сама
+  if (it.via && ctx.rules.acts.get(it.via)?.a?.eff?.end === 'rest-long' && (ctx.hero.state?.act || []).some((/** @type {any} */ x) => x.id === it.via)) {
+    box.append(el('p', 'drawer-foot', 'Ваша поделка: развалится, когда закончите следующий долгий отдых.'));
+  }
   if (!it.hid) { storeOnItem(ctx, box, it); infuseOnItem(ctx, box, it); }
   if (!it.hid && rec?.id === 'spellbook') bookOnItem(ctx, box);
   else if (!it.hid) scrollToBook(ctx, box, it, out);
@@ -1125,6 +1134,7 @@ export function facts(ctx, it, rec) {
     if (wp) {
       add('Оружие', `${wp.cat === 'martial' ? 'воинское' : 'простое'}, ${wp.range === 'melee' ? 'рукопашное' : 'дальнобойное'}`);
       if (wp.props?.length) add('Свойства', wp.props.map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
+      if (wp.mastery) addFact(dl, 'Мастерство', masteryFact(ctx, it, wp.mastery));
     }
     const ar = rec.armor;
     if (ar && rec.cat === 'armor') {
@@ -1158,6 +1168,14 @@ function actPrice(a) {
     return `${times} ${on.includes('never') ? 'всего' : on.includes('days') ? 'за срок из описания' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
   }
   return 'сколько угодно';
+}
+
+/** Свойство мастерства вещи: у своего оружия сказано и то, освоил ли его герой. @param {any} ctx @param {any} it @param {string} id */
+function masteryFact(ctx, it, id) {
+  const row = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.kind === 'weapon' && a.uid === it.uid);
+  const n = document.createElement('span');
+  n.append(masteryWord(ctx, id), ...(row && !row.mastery ? [', не освоено'] : []));
+  return n;
 }
 
 /** Цифры волшебной вещи с основой: урон и Класс Доспеха — от основы. */

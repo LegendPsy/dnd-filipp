@@ -544,7 +544,7 @@
 {"k":"sub:inquisitive/eye-for-weakness","b":"xge","p":45,"ok":"e904a03459","m":"ЕЧУТР"}
 {"k":"sub:mastermind","b":"xge","p":46,"ok":"68ec65d58f","m":"ЕЧУТР"}
 {"k":"sub:mastermind/master-of-intrigue","b":"xge","p":46,"ok":"bfe73740d5","m":"ЕЧУТР"}
-{"k":"sub:mastermind/master-of-tactics","b":"xge","p":46,"w":["5 фт только словами","нет кнопки с ценой action"],"ok":"8fccf4b853","m":"ЕЧУТР"}
+{"k":"sub:mastermind/master-of-tactics","b":"xge","p":46,"w":["5 фт только словами","нет кнопки с ценой action"],"ok":"31bf270b51","m":"ЕЧУТР"}
 {"k":"sub:mastermind/insightful-manipulator","b":"xge","p":46,"ok":"6b628c7066","m":"ЕЧУТР"}
 {"k":"sub:mastermind/misdirection","b":"xge","p":46,"ok":"717fd4371c","m":"ЕЧУТР"}
 {"k":"sub:mastermind/soul-of-deceit","b":"xge","p":46,"ok":"1c377a5299","m":"ЕЧУТР","n":"ведёт мастер: телепатия, чтение мыслей, определение лжи"}

@@ -9,8 +9,8 @@
 //  — колдун с «Книгой древних секретов» — записанное в Книгу теней и известные заклинания колдуна (флаг ritual.book);
 //  — поле заклинания героя ritual: true — можно ЕЩЁ И ритуалом (Договор цепи: Поиск фамильяра);
 //    ritual: 'only' — ТОЛЬКО ритуалом (черта «Ритуальный заклинатель», тотемный воин): ни ячейкой, ни действием.
-// В наборе 2024 умение не нужно: любое подготовленное заклинание с пометкой — ритуалом (SRD 5.2.1 spells.md «Rituals»),
-// у волшебника — и неподготовленное из книги. Герои 2024 пока не создаются; для них у классов будет cast.ritual.
+// Там, где rules.play.ritual 'prepared' (2024, SRD 5.2.1 spells.md «Rituals»), умение не нужно: ритуалом идёт любое готовое
+// заклинание с пометкой, которое герой накладывает и ячейкой. Прежние способы остаются: волшебник и без подготовки, из книги.
 import { castOf } from '../format/hero.js';
 
 /** Заклинание, которое герой накладывает ячейкой: своё у класса или врождённое, которое по книге можно и ячейками. @param {any} s */
@@ -27,10 +27,11 @@ export function ritualsOf(sh, rules, rec, cls) {
   const cast = (/** @type {string|undefined} */ c) => (c ? castOf(rules, c, sh.subs?.[c]) : null);
   // «Книга древних секретов» касается только заклинаний колдуна
   const tome = (/** @type {string|undefined} */ c) => !!sh.flags?.ritualBook && cast(c)?.slots === 'pact';
+  const ready = rules.play?.ritual === 'prepared';
   /** @type {Array<{entry: any, book: boolean}>} */
   const out = [];
   const add = (/** @type {any} */ entry, /** @type {boolean} */ book) => { if ((cls === undefined || entry.cls === cls) && !out.some((x) => x.entry.cls === entry.cls)) out.push({ entry, book }); };
-  for (const s of sh.spells || []) if (s.id === rec.id && (s.ritual || (slotOwn(s) && (cast(s.cls)?.ritual || tome(s.cls))))) add(s, false);
+  for (const s of sh.spells || []) if (s.id === rec.id && (s.ritual || (slotOwn(s) && (ready || cast(s.cls)?.ritual || tome(s.cls))))) add(s, false);
   for (const x of sh.spellcasting || []) {
     if (sh.book?.[x.cls]?.includes(rec.id) && (cast(x.cls)?.ritual === 'book' || tome(x.cls))) add({ id: rec.id, cls: x.cls, how: 'book', ab: x.ab, dc: x.dc, atk: x.atk }, true);
   }
@@ -40,11 +41,15 @@ export function ritualsOf(sh, rules, rec, cls) {
 /** Ритуал по умолчанию: первый из способов. @param {any} sh @param {any} rules @param {any} rec @param {string} [cls] */
 export const ritualOf = (sh, rules, rec, cls) => ritualsOf(sh, rules, rec, cls)[0] || null;
 
-/** Умение «Быстрый ритуал» (Орден писцов): ритуал волшебника за обычное время, раз до продолжительного отдыха. */
-export const QUICK_RITUAL = 'awakened-ritual';
-
-/** Запас «Быстрого ритуала», если он подходит к этому ритуалу. @param {any} sh @param {{entry: any} | null} rit */
-export const quickRitual = (sh, rit) => (rit?.entry.cls === 'wizard' ? sh.res?.[QUICK_RITUAL] ?? null : null);
+/**
+ * «Быстрый ритуал»: за обычное время, раз до продолжительного отдыха. Их два, у каждого свой запас: awakened-ritual (Орден писцов) —
+ * ритуал волшебника, и прямо из книги; quick-ritual (Ритуальный заклинатель 2024 года) — любой подготовленный.
+ * @param {any} sh @param {{entry: any, book?: boolean} | null} rit @returns {any} запас, который подходит к этому ритуалу: сначала тот, где ещё есть
+ */
+export function quickRitual(sh, rit) {
+  const mine = [rit?.entry.cls === 'wizard' ? sh.res?.['awakened-ritual'] : null, rit && !rit.book ? sh.res?.['quick-ritual'] : null].filter(Boolean);
+  return mine.find((r) => r.left > 0) ?? mine[0] ?? null;
+}
 
 /**
  * Накладывается дольше действия: ритуал и заклинания в минутах и часах. Всё это время нужна концентрация, поэтому

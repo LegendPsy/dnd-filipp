@@ -73,6 +73,7 @@ export function tellOf(ctx, r, cmd = {}) {
   }
   // кости брошены как обычно, а кому-то из целей положено наибольшее (Круг смертности, Маяк надежды)
   if (r.out?.healBack) put(`Вы лечили другого и вылечились сами: ${r.out.healBack} ${hits(r.out.healBack, false)} (${(ctx.sheet.changes?.get('heal.back', undefined, ctx.sheet.hpOk) || []).map((/** @type {any} */ m) => m.src?.n).filter(Boolean).join(', ') || 'ваше умение'}).`, true);
+  if (r.out?.healMore) put(`Сверху ещё ${r.out.healMore.n} ${hits(r.out.healMore.n, false)}: «${r.out.healMore.by}».`);
   const full = r.out?.healFull;
   if (full) put(`Если лечите того, ${full.who.join(' или ')}, он получает сразу ${full.n} ${hits(full.n, false)}: кубики для него не считаются.`, true);
   // умения, которым есть что сказать об этом уроне или заклинании: Громовой удар, Неотвратимое разрушение, Гравитационный колодец

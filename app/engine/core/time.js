@@ -127,8 +127,8 @@ export const surpOpen = (t) => !!t && !t.surp && !t.second && (t.round === 0 || 
 
 /**
  * fight.start {surp?}: начался бой; свой ход ещё не пришёл. Кубик не бросается.
- * surp — героя застигли врасплох (PHB гл. 9 «Внезапность»): в первый ход ни действий, ни передвижения, реакции нет до конца
- * этого хода. Кого нельзя застать врасплох (черта Бдительный, immune.surprised), того surp не касается: out.alert.
+ * surp — героя застигли врасплох. Что это значит, говорит play.surprise: 2014 (PHB гл. 9 «Внезапность») — в первый ход
+ * ни действий, ни передвижения, реакции нет до конца этого хода; 2024 — помеха на бросок инициативы. Кого нельзя застать врасплох (черта Бдительный, immune.surprised), того surp не касается: out.alert.
  * @param {Ctx} c @param {any} [cmd]
  */
 export function fightStart(c, cmd = {}) {
@@ -144,8 +144,9 @@ export function fightStart(c, cmd = {}) {
     // бой начинается броском инициативы: что возвращается с ней (Совершенство, Неутомимая душа), приходит, даже если кубик бросили не здесь
     recharge(c, ['init']);
   }
-  // play.surprise 'skip-turn' (2014): первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp
-  if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
+  // play.surprise 'skip-turn': первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp;
+  // 'init-dis': ход обычный, с помехой бросают инициативу (derive.js); уже брошенной второй кубик докидывает apply.js
+  if (cmd.surp) {
     if (c.sheet().defense.immune.includes('surprised')) c.out.alert = true;
     else {
       c.st.turn.surp = true;
@@ -203,7 +204,7 @@ export function turnStart(c, cmd = {}) {
   // был ли первый ход застигнутым врасплох: второго хода тогда нет
   const was = st.turn.surp ? { was: 'surp' } : {};
   st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {}, ...was };
-  if (st.turn.surp) c.out.surp = true; // застигнут врасплох: этот ход пропускается
+  if (st.turn.surp && c.rules.play.surprise === 'skip-turn') c.out.surp = true; // застигнут врасплох: этот ход пропускается
   c.emit('turn', { phase: 'start', round: st.turn.round });
   // кончилось в самом начале хода: «следующий ход» цели — этот, вялость после Ускорения уйдёт в его конце
   c.dawn = true;
@@ -225,7 +226,7 @@ export function turnStart(c, cmd = {}) {
     const t = eff?.turn || eff?.pick?.find((/** @type {any} */ w) => w.id === a.opts?.way)?.turn;
     if (!t || !(st.act || []).includes(a)) continue;
     // временные хиты каждый ход (Героизм): не складываются, остаётся большее. Своё заклинание на другом героя не касается
-    if (t.thp !== undefined && (a.src === 'other' || a.opts?.self) && !st.death?.dead) {
+    if (t.thp !== undefined && (a.src === 'other' || a.opts?.self || (a.src === 'act' && a.opts?.self !== false)) && !st.death?.dead) {
       tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: a.opts?.cls }, { slot: a.slot }), eff.temp ? a.id : undefined);
     }
     if (t.heal !== undefined) {
@@ -242,7 +243,7 @@ export function turnStart(c, cmd = {}) {
     healBy(c, c.dice(a.heal, { kind: 'heal', of: a.id, owner: { cls: v.src?.cls }, ...(sh.healMax ? { max: true } : {}) }).total);
   }
   // медальон затягивающихся ран: умирая, в начале хода герой стабилизируется сам
-  if ((st.hp.cur ?? 1) <= 0 && !st.form && !st.death?.dead && !st.death?.stable && c.sheet().flags.autoStable) {
+  if ((st.hp.cur ?? 1) <= 0 && !st.form?.hp && !st.death?.dead && !st.death?.stable && c.sheet().flags.autoStable) {
     steady(c);
   }
 }
@@ -309,7 +310,7 @@ function canRest(c) {
 }
 
 /**
- * rest.short {hd?, dice?}: короткий отдых (1 час). Кости хитов: каждая — бросок + модификатор Телосложения
+ * rest.short {hd?, dice?, far?}: короткий отдых (1 час); far — дальше 10 миль от последнего ночлега (sheet.restSave не нужен). Кости хитов: каждая — бросок + модификатор Телосложения
  * (не меньше 0). hd — сколько всего (сначала большие), dice — сколько каких: {10: 1, 6: 2}. У героя двух классов кости
  * разные, считаются порознь, и какие потратить, решает игрок (PHB, гл. 6 «Кости хитов»). Возвращаются ресурсы «короткий отдых».
  * @param {Ctx} c @param {any} cmd
@@ -329,6 +330,18 @@ export function restShort(c, cmd) {
   if (want < 0 || want > have) c.no('no-hd', have ? `Костей хитов осталось ${have}: потратьте не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
   delete c.st.did;
   tick(c, 3600);
+  // «Ходок туманов»: рядом с местом последнего ночлега отдых даёт что-то, только если удался спасбросок. Час прошёл, кости хитов целы
+  if (sh.restSave && !cmd.far) {
+    const e = c.d20({ kind: 'save', ab: 'con' }, { dc: sh.restSave.dc, of: 'rest-short' });
+    c.out.restSave = { ok: !!e.ok, roll: e.id };
+    if (!e.ok) {
+      endOn(c, 'rest-end');
+      endOn(c, 'rest-short');
+      c.out.say = [...(c.out.say || []), { n: sh.restSave.n || 'Короткий отдых', v: 'отдых ничего не дал: земля вытянула силы. Кости хитов целы' }];
+      c.emit('rest', { kind: 'short', lost: true });
+      return;
+    }
+  }
   let healed = 0;
   let need = want;
   const st = c.st;

@@ -251,14 +251,15 @@ test('знак запаса один в любом скине: своя клет
   }, server.appUrl);
   assert.deepEqual(star, { had: true, on: true }, 'звезда на листе та же, что в облике');
   // знаки с обработанным краем (Алексей 2027-01-02) лежат в облике одной картинкой, клетка приходит к каждому сама; своя заливка облика заменяет и её
-  const flat = await page.evaluate(async () => {
+  const flat = await page.evaluate(async (base) => {
+    const { cols, rows } = (await import(base + 'engine/ui/sign-cells.js')).CELLS.res;
     const all = [...document.querySelectorAll('.pip.rs-ic:not(.rs-die)')], url = (/** @type {Element} */ p) => getComputedStyle(p).backgroundImage.match(/url\("([^"]*cut\/img\/res\.webp)"\)/)?.[1];
     const pic = new Image();
     pic.src = all.map(url).find(Boolean) || '';
     await pic.decode();
-    return { n: all.length, cells: pic.naturalWidth / 23 === pic.naturalHeight / 22, flat: all.filter((p) => !url(p) || getComputedStyle(p).maskImage !== 'none').map((p) => /** @type {HTMLElement} */ (p).dataset.k || p.className) };
-  });
-  assert.ok(flat.n > 500 && flat.cells, JSON.stringify(flat));
+    return { n: all.length, cells: pic.naturalWidth / cols === pic.naturalHeight / rows, size: all.every((p) => getComputedStyle(p).backgroundSize === `${cols * 100}% ${rows * 100}%`), flat: all.filter((p) => !url(p) || getComputedStyle(p).maskImage !== 'none').map((p) => /** @type {HTMLElement} */ (p).dataset.k || p.className) };
+  }, server.appUrl);
+  assert.ok(flat.n > 500 && flat.cells && flat.size, JSON.stringify(flat));
   assert.deepEqual(flat.flat, [], 'знак остался без своей клетки');
   // надели «Карнавал» и чародея: знаки те же самые (Алексей 2027-01-02)
   const same = await page.evaluate(async (base) => {

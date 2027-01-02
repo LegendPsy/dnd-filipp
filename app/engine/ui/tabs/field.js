@@ -8,7 +8,7 @@
 
 import { markedBy, moveCost } from '../../core/foes.js';
 import { CONDITIONS, DAMAGE, CREATURE_TYPES } from '../../format/dict.js';
-import { allyOffersOf, hitPlan, moments } from '../../core/offers.js';
+import { allyOffersOf, hitPlan, moments, zoneWhen } from '../../core/offers.js';
 import { allyView } from '../../core/allies.js';
 import { roman, signed } from '../words.js';
 import { dice } from './bag.js';
@@ -320,7 +320,7 @@ function foeNote(ctx, card, f) {
   for (const id of zone?.zone || []) {
     const rec = ctx.rules.spells.get(id);
     const z = el('div', 'fd-zone');
-    z.append(el('span', '', `${rec.n}: враг вошёл или начал ход в области`));
+    z.append(el('span', '', `${rec.n}: враг ${zoneWhen(rec).who}`));
     const out = el('span', 'fd-zone-out');
     /** @param {string|undefined} save */
     const hit = (save) => {

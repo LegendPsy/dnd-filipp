@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import { KIN_IDS, kinOf } from '../../engine/ui/live/star-kin.js';
 import { GAITS } from '../../engine/ui/live/gaits.js';
 import { LINES } from '../../engine/ui/live/star-lines.js';
-import { rules2014 } from '../../rules/2014/index.js';
+import { tableRules } from '../../rules/table.js';
 
 test('у каждого, кем можно стать, есть знак', () => {
-  const nobody = rules2014().creatures.filter((/** @type {any} */ x) => x.cr != null && !kinOf(x.id)).map((/** @type {any} */ x) => x.id); assert.deepEqual(nobody, [], 'в этих существ превращаются, а знака нет: добавьте строку в star-kin.js');
+  const nobody = tableRules().creatures.filter((/** @type {any} */ x) => x.cr != null && !kinOf(x.id)).map((/** @type {any} */ x) => x.id); assert.deepEqual(nobody, [], 'в этих существ превращаются, а знака нет: добавьте строку в star-kin.js');
 });
 
 test('у каждого зверя из правил есть знак', () => {
-  const beasts = rules2014().creatures.filter((/** @type {any} */ x) => x.type === 'beast').map((/** @type {any} */ x) => x.id), none = beasts.filter((/** @type {string} */ id) => !kinOf(id));
+  const beasts = tableRules().creatures.filter((/** @type {any} */ x) => x.type === 'beast').map((/** @type {any} */ x) => x.id), none = beasts.filter((/** @type {string} */ id) => !kinOf(id));
   assert.ok(beasts.length > 150, `зверей нашлось ${beasts.length}`);
   assert.deepEqual(none, [], 'этим зверям нечем показаться: добавьте строку в star-kin.js');
 });

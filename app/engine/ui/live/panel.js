@@ -30,6 +30,7 @@ import { kinOf } from './kin-way.js';
 import { put, stay } from './stay.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 import { ASTRAL } from '../../core/places.js';
+import { kinId } from '../../format/kin.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {{x: number, y: number, l: number, t: number, w: number, h: number}} Spot */
@@ -111,7 +112,7 @@ export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sh
  */
 export const held = (f, id) => {
   const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id);
-  return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
+  return who.length ? { ...o, creature: who.map((x) => kinId(x.id)), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
 /** Заклинание или умение само отнимает хиты у того, кто его творит («Связь с иным планом»: провалил спасбросок; «Защитная связь» и «Аура стража»:
  * принял чужой урон, `takes`), и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
@@ -125,6 +126,7 @@ export const bleeds = (cmd, rules) => {
 export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && [...(cmd.meta || []), ...(cmd.opts?.with || [])].find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
 /** Что случилось: одно, самое важное. Метамагия идёт вместе с заклинанием; были кубики, значит, она уже сыграла в окне броска. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} [dice] @returns {Deed | null} */
 export function deedOf(a, b, cmd, dice = false) {
+  if (cmd?.opts?.creature) cmd = { ...cmd, opts: { ...cmd.opts, creature: kinId(cmd.opts.creature) } }; // сцене всё равно, какой версии волк
   const d = happened(a, b, cmd); if (d && d.kind !== 'hold' && (QUIET.has(d.id) || (cmd.t === 'use' && QUIET.has(cmd.act)))) return null; // вещь без рисунка
   const meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
   // что выбрали для умения, отмеченного на заклинании (свойство камня), держит не заклинание, а само умение: берём из команды
@@ -217,7 +219,7 @@ export function hold({ S, g, host, tile, h, d, rules, seat }) {
   // что вздрагивает от колец и где сам знак
   const home = () => seat?.n() || tile, sign = () => (seat ? /** @type {HTMLElement | null} */ (seat.n()?.querySelector(seat.sign) || null) : markOf(tile) || has);
   const GEM = from ? 250 : 0, scene = metaWay(d.meta, sceneOf(d.id, rules));
-  const cards = !scene ? [] : seat ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length), body = tile.closest('.mg2-body, .side-body');
+  const cards = !scene ? [] : seat ? tiles(S.app) : around(host), body = tile.closest('.mg2-body, .side-body');
   const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c });
   if (w) w.opts = d.opts;
   const play = scene && w ? scene(w) : null;
@@ -279,10 +281,28 @@ export function rampOf(pip) {
   return [[.2, c(1, .75)], [.6, c(1, .15)], [1, c(.6, 0)]];
 }
 
+/** Плитки, с которыми играет сцена: те, что видны рядом с нажатой. @param {HTMLElement} host */
+const around = (host) => /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
+
+/**
+ * По другим правилам это заклинание держат концентрацией, а здесь оно просто действует (кары, «Дубовая кора»). Дело то же, поэтому
+ * и рисунок тот же: его сцена без колец «держу». @param {string} id @param {any} rules
+ */
+function unheld(id, rules) {
+  const scene = rules?.spells?.get?.(id) && sceneOf(id, rules);
+  return scene ? { still: true, go({ S, host, tile, c, opts }) {
+    const body = tile.closest('.mg2-body, .side-body');
+    const w = world(S, { view: S.at(host), page: body && S.at(body), els: around(host), from: tile, me: tile, c });
+    w.opts = opts;
+    const end = start(w, scene(w), S.now);
+    return () => S.now < end;
+  } } : null;
+}
+
 /** Знак вбивается слева и остаётся: ждёт броска или действует. @param {Play} p */
-function settle({ S, g, host, tile, h, d }) {
+function settle({ S, g, host, tile, h, d, rules }) {
   const row = h.list.find((x) => x.n === tile), pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile);
-  const own = metaOwn(d.meta, OWN[d.id]) || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
+  const own = metaOwn(d.meta, OWN[d.id] || (d.kind === 'act' && unheld(d.id, rules)) || undefined) || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
   const to = { x: box.l + 14, y: box.y };
   const fly = pip && twin(S, pip);
   if (fly && from) {

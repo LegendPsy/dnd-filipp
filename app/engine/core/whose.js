@@ -79,6 +79,13 @@ export function spellRow(sh, id, cls) {
 export const shotCls = (log, id) => [...(log || [])].reverse().find((/** @type {any} */ x) => x.kind === 'attack' && x.of === id)?.cls;
 
 /**
+ * Чем заплатили за последнюю атаку этого заклинания, если не ячейкой: свиток, свой запас, бесплатный раз (slots.js bySlot).
+ * Записано в самом броске, поэтому урон после «Попал» узнаёт это, откуда бы заклинание ни наложили.
+ * @param {any[]|undefined} log @param {string|undefined} id @returns {string|undefined}
+ */
+export const shotVia = (log, id) => [...(log || [])].reverse().find((/** @type {any} */ x) => x.kind === 'attack' && x.of === id)?.via;
+
+/**
  * Чьим классом идёт команда attack: сказано в ней самой, помнит луч (state.rays) или уже брошенная атака (урон, промах).
  * Одно место для ядра и для окна броска: число на кубике и его разбор берутся у одного и того же класса.
  * @param {any} hero @param {{with?: string, cls?: string, ray?: boolean, mode?: string}} cmd @returns {string|undefined}

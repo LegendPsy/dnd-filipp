@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rules2014 } from '../../rules/2014/index.js';
+import { tableRules } from '../../rules/table.js';
 import { makeRules } from '../../engine/format/check.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { apply } from '../../engine/core/apply.js';
@@ -545,6 +546,7 @@ test('условие словами игрока, а не пояснением �
     for (const v of Array.isArray(x) ? x : Object.values(x)) go2(v);
   };
   go2(real);
+  go2(tableRules({ edition: '2024' }));
   assert.ok(n > 500);
 });
 

@@ -18,6 +18,7 @@ import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
 import { enough, EVEN, mayTake, offered, shown, tableOf, campaignOf } from '../format/allow.js';
+import { beings } from '../format/kin.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
@@ -35,6 +36,10 @@ class Sink {
   /** @param {string} p @param {string} m */
   add(p, m) {
     this.errs.push(`${p}: ${m}`);
+  }
+  /** Что у взятого терпят (требование черты другого года), новому не прощают. @param {string} p @param {string} m */
+  soft(p, m) {
+    this.add(p, m);
   }
 }
 
@@ -271,7 +276,7 @@ function creating(rules, opt) {
     const f = d.from;
     // вариант со своей книгой (умение чужой предыстории) виден там же, где видна эта книга
     if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(dr, o, undefined, even)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
-    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
+    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}, o) && allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {
@@ -285,7 +290,7 @@ function creating(rules, opt) {
         .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x, undefined, even))
         .map((x) => ({ id: x.id, n: x.n }));
     }
-    if (f.creatures) return offered(rules.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
+    if (f.creatures) return beings(rules, f.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
     if (f.spells) {
       let lvls = Array.isArray(f.spells.lvl) ? f.spells.lvl : [];
       if (f.spells.lvl === 'slot' || f.spells.lvl === 'slot+0') {

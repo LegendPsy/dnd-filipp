@@ -6,7 +6,8 @@
 /** @param {any} r запись заклинания */
 export function wholeSpell(r) {
   if (!r) return r;
-  const acts = (r.eff?.acts || []).filter((/** @type {any} */ a) => !a.next);
+  // «следующее попадание» бросает удар, а не заклинание; кары 2024 года — сам этот удар и есть
+  const acts = (r.eff?.acts || []).filter((/** @type {any} */ a) => !a.next || [].concat(r.when).includes(/** @type {never} */ ('my-hit')));
   /** @param {any[]} rows */
   const uniq = (rows) => rows.filter((x, i) => rows.findIndex((y) => y.d === x.d && String(y.t) === String(x.t)) === i);
   // кости к своим ударам (Священное оружие) — изменение, а не урон заклинания: их проверяют отдельно

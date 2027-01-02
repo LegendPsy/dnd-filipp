@@ -12,12 +12,13 @@ import { fxStage } from '../../roll-fx/stage.js';
 import { plateGuard } from './items-b.js';
 import { fade } from './items-kit.js';
 import { TONES } from './items-tone.js';
+import { hpIn } from '../../../core/forms.js';
 
 /** Вещи, что принимают удар на себя: имя умения → вещь. Заполняет learnKin (../item-kin.js). @type {Map<string, import('./items-kit.js').Thing>} */
 export const SAVERS = new Map();
 /** @typedef {import('../live.js').Shot} Shot */
 /** @param {Shot} s */
-const hp = (s) => (s.hero.state?.form ? s.hero.state.form.hp : s.hero.state?.hp)?.cur || 0;
+const hp = (s) => hpIn(s.hero.state)?.cur || 0;
 /** @param {Shot} s @param {string} id */
 const spent = (s, id) => s.hero.state?.res?.[id] || 0;
 const FLY = 380, HIT = 760, SOAK = [900, 1650], STAY = 1050, END = 2300;

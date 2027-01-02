@@ -13,7 +13,7 @@ import { hold, once, ring, TAU } from './feats-kit.js';
 /** @typedef {import('../live.js').Shot} Shot */
 const ACT = 'relentless-endurance';
 /** @param {Shot} s */
-const hp = (s) => (s.hero.state?.form ? 0 : s.hero.state?.hp?.cur || 0);
+const hp = (s) => (s.hero.state?.form?.hp ? 0 : s.hero.state?.hp?.cur || 0);
 /** @param {Shot} s */
 const spent = (s) => s.hero.state?.res?.[ACT] || 0;
 const DRAIN = [90, 520], KNEEL = [380, 760], HARD = [1080, 1300], HEAVE = [[1340, 1560], [1700, 1920], [2060, 2260]], END = 2820;
