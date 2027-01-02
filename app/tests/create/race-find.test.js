@@ -32,6 +32,9 @@ test('поиск: описка, падеж, облик, разновидност
   assert.deepEqual(find('тефлинг'), ['tiefling']);
   assert.ok(find('драконорожденый').includes('dragonborn'));
   assert.ok(find('хоббит').includes('halfling'));
+  // нашёл робот-новичок (tools/robots/novice.js find): первая «е» вместо «э» и описка в имени через дефис
+  for (const [v, id] of [['ельф', 'elf'], ['еладрин', 'eladrin-2022'], ['шодар-кай', 'shadar-kai-2022'], ['юонь-ти', 'yuan-ti-2022']]) assert.ok(find(v).includes(id), v);
+  assert.equal(find('тре-крин').length, 1);
   assert.deepEqual(find('абвгд'), []);
   assert.equal(findPicks(picks, 'дроу').values().next().value, 'Тёмный эльф (дроу)');
 });
