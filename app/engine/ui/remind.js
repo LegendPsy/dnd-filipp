@@ -22,12 +22,12 @@ export const ofSpell = (rec, sp) => ({
 
 /**
  * Сама строка: имя (открывает описание) и слова. @param {any} ctx @param {string} when минута, по ней строку находят проверки
- * @param {any} src откуда @param {string} v слова без точки @param {string} [n] имя, когда источника нет
+ * @param {any} src откуда (или список) @param {string} v слова без точки @param {string} [n] имя, когда источника нет
  */
 export function sayLine(ctx, when, src, v, n = '') {
   const p = el('p', 'drawer-foot say-line');
   p.dataset.say = when;
-  p.append(src ? srcLinks(ctx, [src]) : n, `: ${v}.`);
+  p.append(src ? srcLinks(ctx, [src].flat()) : n, `: ${v}.`);
   return p;
 }
 
