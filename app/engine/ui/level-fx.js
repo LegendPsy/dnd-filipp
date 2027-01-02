@@ -215,26 +215,6 @@ async function strike(layer, win, head) {
 }
 
 /**
- * Уровень взят, а за ним сразу следующий (герой начинает не с первого, create/raise.js): окно остаётся, взятый ромб
- * едет на место прежнего, отсюда и пойдёт новая дорожка.
- * @param {{layer: HTMLElement, win: HTMLElement, head: HTMLElement, last: boolean, done: () => void}} o last — следующего нет: ромб остаётся на месте
- */
-export async function takeNext({ layer, win, head, last, done }) {
-  if (!can()) { done(); return; }
-  const { to, a, b, trash, pause, skipped, end } = await strike(layer, win, head);
-  await pause(last ? 620 : 380);
-  if (!last && !skipped()) {
-    head.querySelector('.lv-from')?.animate([{ opacity: .78 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
-    to.animate([{ transform: 'none' }, { transform: `translateX(${a.x - b.x}px) scale(${a.w / b.w})` }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-    await pause(300);
-  }
-  end();
-  for (const x of trash) x.remove();
-  layer.classList.remove('is-taking');
-  done();
-}
-
-/**
  * Уровень взят. Лист под окном уже новый; здесь только показано, как это случилось.
  * @param {{app: HTMLElement, layer: HTMLElement, win: HTMLElement, head: HTMLElement, lvl: number, plus: () => HTMLElement | null, grew: string[], done: () => void}} o
  */

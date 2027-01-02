@@ -13,7 +13,7 @@
 
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
+import { newOnList, walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
@@ -48,7 +48,7 @@ class Sink {
  * @typedef {{id: string, n: string, ok: boolean, why?: string, off?: boolean}} Option
  * @typedef {{
  *   id: string, step: import('./steps.js').StepId, kind: string, title: string, n: number,
- *   options: Option[], value: any, rec: any, need: boolean, done: boolean, ask?: string, todo?: string, about?: string, flex?: boolean, from?: any
+ *   options: Option[], value: any, rec: any, need: boolean, done: boolean, ask?: string, todo?: string, about?: string, flex?: boolean, from?: any, cls?: string, far?: Option[]
  * }} Question
  * Стол на выбор в первом вопросе: id, имя, слова; edition и house — его правила. Список даёт экран (ui/create/desks.js), без него вопроса нет.
  * @typedef {{id: string, n: string, s?: string, edition?: string, house: any}} Desk
@@ -59,8 +59,8 @@ class Sink {
  *   picks0: Record<string, any>, picks1: Record<string, any>,
  *   gear: {mode: 'kit'|'gold'|null, pick: Record<string, any>, gold: {dice:number[], gp:number}|null},
  *   name: string, portrait: string|null, vibe?: boolean|null, prep?: Record<string, string[]>,
- *   adv?: Record<string, 0|1>, lvl?: number, edition?: string
- * }} Draft adv — чей ответ: 1 поставил совет, 0 дал (или убрал) сам игрок; lvl — с какого уровня начинает (нет — с 1);
+ *   adv?: Record<string, 0|1>, lvl?: number, sum?: boolean, edition?: string
+ * }} Draft adv — чей ответ: 1 поставил совет, 0 дал (или убрал) сам игрок; lvl — с какого уровня начинает (нет — с 1); sum — вписанные числа уже готовые;
  *   edition — основа правил стола (нет — как у набора), исключения из неё лежат в house.mix
  */
 
@@ -85,7 +85,7 @@ export function creator(from, opt = {}) {
   const C = at({});
   /** @type {ReturnType<typeof creating>} */
   const out = { ...C, start: (o) => at(o || {}).start(o), rulesOf: (dr) => at(dr).rules };
-  for (const k of /** @type {const} */ (['questions', 'outside', 'advise', 'roll', 'status', 'stops', 'finish', 'preview'])) {
+  for (const k of /** @type {const} */ (['questions', 'outside', 'advise', 'roll', 'status', 'stops', 'finish', 'preview', 'heroOf'])) {
     /** @type {any} */ (out)[k] = (/** @type {Draft} */ dr, /** @type {any[]} */ ...a) => /** @type {any} */ (at(dr))[k](dr, ...a);
   }
   // новые правила: ответы, которых за этим столом больше нет, снимаются, советы пересматриваются
@@ -183,6 +183,8 @@ function creating(rules, opt) {
   const bgsOf = (dr) => offer(dr, [...rules.backgrounds.values()]);
 
   // ——— черновик → запись героя ———
+  /** Числа вписаны готовыми: в них уже есть и раса, и уровни (format/hero.js, inBase). @param {Draft} dr */
+  const ownNums = (dr) => dr.gen === 'manual' && !!dr.sum;
   /** @param {Draft} dr @param {boolean} [real] */
   const heroOf = (dr, real) => {
     /** @type {Record<string, number>} */
@@ -197,6 +199,7 @@ function creating(rules, opt) {
       race: dr.race || '', bg: dr.bg || '', picks: dr.picks0, lv: lv1 ? [lv1] : [],
     };
     if (dr.rsub) build.sub = dr.rsub;
+    if (ownNums(dr)) { build.now = dr.lvl ?? 1; build.sum = true; }
     /** @type {any} */
     const who = { name: dr.name || (real ? '' : 'черновик') };
     if (dr.portrait) who.portrait = dr.portrait;
@@ -298,8 +301,9 @@ function creating(rules, opt) {
         lvls = Array.from({ length: max }, (_, i) => i + 1);
         if (f.spells.lvl === 'slot+0') lvls.unshift(0);
       }
+      const h = heroOf(dr), listed = newOnList(h, rules, d, walkHero(h, rules, new Sink()));
       return [...rules.spells.values()]
-        .filter((s) => lvls.includes(s.lvl) && allowed(dr, s, undefined, even))
+        .filter((s) => lvls.includes(s.lvl) && allowed(dr, s, undefined, even) && listed(s))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
         .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
     }
@@ -489,7 +493,7 @@ function creating(rules, opt) {
     const value = d.from?.feats ? featId(raw) : raw;
     const have = asList(value).length;
     return {
-      id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
+      id: d.id, cls: d.cls, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
       rec: adviceFor(dr, d, opts), need: true, done: have === d.n,
       todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
       ...(cands.some((c) => recOf(d.from, c.id)?.off) ? { about: EVEN } : {}),
@@ -570,7 +574,7 @@ function creating(rules, opt) {
         options: [...rules.campaigns.values()].map((c) => ({ id: c.id, n: c.n, ok: true })),
       });
     }
-    // с какого уровня: обычно с первого, поэтому ответ уже стоит; остальные уровни берутся после создания (raise.js)
+    // с какого уровня: обычно с первого, поэтому ответ уже стоит; уровни выше спрашивают тут же (now.js)
     push({
       id: 'level', step: hasCamps ? 'world' : 'class', kind: 'level', title: 'Начальный уровень', ask: 'С какого уровня начинаете?', n: 1, value: dr.lvl ?? 1, rec: null, need: true,
       options: Array.from({ length: MAX_LVL }, (_, i) => ({ id: String(i + 1), n: String(i + 1), ok: true })),
@@ -589,6 +593,24 @@ function creating(rules, opt) {
       });
       qs.push(...picksOf('source'));
     }
+    /** Прибавки на выбор от расы. О них спрашивают после чисел: видно, что поднимаешь, а в готовых числах они уже есть. @type {Question[]} */
+    const later = [];
+    /** «+2 и +1 на выбор»: прибавки, которые раздаёт игрок. @param {any[]} feats умения расы */
+    const pluses = (feats) => {
+      for (const f of feats) {
+        if (!f.asi || ownNums(dr)) continue;
+        const v = dr.picks0[f.id];
+        const order = abOrder(dr);
+        const top = [...f.asi.from].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+        later.push({
+          id: `plus:${f.id}`, step: 'abilities', kind: 'plus', title: f.n, n: f.asi.n, value: v,
+          rec: Object.fromEntries(top.slice(0, f.asi.n).map((a) => [a, 1])), need: true,
+          options: f.asi.from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
+          flex: !!f.asi.flex,
+          done: !!v && (Object.keys(v).length === f.asi.n || (!!f.asi.flex && Object.keys(v).length === 2)),
+        });
+      }
+    };
     // 3 род
     push({
       id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
@@ -601,19 +623,7 @@ function creating(rules, opt) {
       });
     }
     const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
-    for (const f of [...(race?.feats || []), ...(rsub?.feats || [])]) {
-      if (!f.asi) continue;
-      const v = dr.picks0[f.id];
-      const order = abOrder(dr);
-      const recAb = [...f.asi.from].sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, f.asi.n);
-      push({
-        id: `plus:${f.id}`, step: 'race', kind: 'plus', title: f.n, n: f.asi.n, value: v,
-        rec: Object.fromEntries(recAb.map((a) => [a, 1])), need: true,
-        options: f.asi.from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
-        flex: !!f.asi.flex,
-        done: !!v && (Object.keys(v).length === f.asi.n || (!!f.asi.flex && Object.keys(v).length === 2)),
-      });
-    }
+    pluses([...(race?.feats || []), ...(rsub?.feats || [])]);
     qs.push(...picksOf('race'));
     // 4 характеристики
     push({
@@ -631,6 +641,7 @@ function creating(rules, opt) {
         done: !prob, todo: prob || undefined, about: dr.gen === 'roll' && !dr.rolls ? 'Бросьте кубики.' : undefined,
       });
     }
+    qs.push(...later);
     // 5 прошлое
     const qbg = quick[dr.cls || '']?.bg;
     push({
@@ -1025,10 +1036,13 @@ function creating(rules, opt) {
       case 'gen':
         if (dr.gen !== value) {
           dr.gen = none ? null : value;
+          // «числа уже есть» — по умолчанию готовые. У черновика, начатого раньше, пометки нет: его числа по-прежнему «до прибавок»
+          if (value === 'manual' && dr.sum === undefined) dr.sum = true;
           if (dr.base && scoresProblem(/** @type {string} */ (dr.gen), dr.base, dr.rolls || undefined)) dr.base = null;
         }
         break;
       case 'scores': dr.base = none ? null : { ...value }; break;
+      case 'sum': dr.sum = !!value; break; // вписанные числа: готовые или до прибавок
       case 'bg': dr.bg = none ? null : value; break;
       case 'gear-mode': dr.gear.mode = none ? null : value; break;
       case 'name': dr.name = String(value ?? '').trim().slice(0, 60); break;
@@ -1113,7 +1127,7 @@ function creating(rules, opt) {
     const cls = dr.cls ? rules.classes.get(dr.cls) : null;
     const steps = STEPS.map((s) => {
       const mine = qs.filter((q) => q.step === s.id);
-      const skip = (s.id === 'world' && !hasCamps) || (!!cls && !mine.length && (s.id === 'source' || s.id === 'magic'));
+      const skip = (s.id === 'world' && !hasCamps) || (s.id === 'grow' && (dr.lvl ?? 1) < 2) || (!!cls && !mine.length && (s.id === 'source' || s.id === 'magic'));
       const left = mine.filter((q) => q.need && !q.done);
       return { id: s.id, n: s.n, q: s.q, skip, done: skip || (mine.length > 0 && !left.length), left: left.map((q) => q.id) };
     });
@@ -1216,5 +1230,5 @@ function creating(rules, opt) {
   const table = (dr) => dr;
   /** Домашнее правило в черновике, как house.set. @type {(dr: Draft, kind: 'opt'|'rules', k: string, on: boolean) => Draft} */
   const house = (dr) => dr;
-  return { rules, rulesOf, table, house, start, questions, outside, answer, advise, roll, status, stops, finish, preview };
+  return { heroOf, rules, rulesOf, table, house, start, questions, outside, answer, advise, roll, status, stops, finish, preview };
 }

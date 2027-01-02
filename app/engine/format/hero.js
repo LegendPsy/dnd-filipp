@@ -7,7 +7,7 @@ import * as D from './dict.js';
 import { evaluate } from './formula.js';
 import { Report, isObj, isInt, shape, checkModList, rowsOf } from './check.js';
 import { gmBad, gmKey, gmTook } from './gm.js';
-import { offered, stopsTaken, tableOf, wasOnList } from './allow.js';
+import { offered, onList, stopsTaken, tableOf, wasOnList } from './allow.js';
 
 /** @typedef {import('./check.js').Rules} Rules */
 
@@ -93,6 +93,24 @@ function topSlot(rules, levels, subs) {
 export function ownLists(rules, levels, subs, lists) {
   const own = Object.entries(levels).filter(([id, n]) => n >= (castOf(rules, id, subs[id])?.from || 1)).map(([id]) => castOf(rules, id, subs[id])?.list);
   return lists.filter((l) => own.includes(l));
+}
+
+/**
+ * Какие заклинания предлагают НОВЫМ на выбор d: списки выбора и то, что к ним добавили умения (другой список — Божественная магия берёт
+ * из жреца; отдельные заклинания — покровитель колдуна, предыстория из академии). Проверка записи (validPick) терпимее: взятое раньше,
+ * чего стол больше не берёт, остаётся (wasOnList). Поэтому спрашивать о новом надо здесь, а не пробным проходом.
+ * @param {any} hero @param {Rules} rules @param {{id: string, from: any}} d @param {{owned: any[], levels: any, subs: any}} w проход героя
+ * @returns {(s: any) => boolean}
+ */
+export function newOnList(hero, rules, d, { owned, levels, subs }) {
+  const sp = d.from.spells;
+  if (!sp.lists) return () => true;
+  const lists = new Set(sp.own ? ownLists(rules, levels, subs, sp.lists) : sp.lists), more = new Set();
+  for (const o of owned) {
+    for (const m of o.f.mods || []) if (m.k === `pool.${d.id}`) lists.add(m.v);
+    for (const g of o.f.spells || []) if (g.how === 'list' && (!g.cls || lists.has(g.cls))) more.add(g.id);
+  }
+  return (s) => sp.also?.includes(s.id) || onList(hero, s, lists, more);
 }
 
 /**
@@ -457,6 +475,8 @@ function walkRaw(hero, rules, r) {
   /** @type {Map<string, Map<string, string>>} */
   const gswap = new Map();
   let charLvl = 0;
+  /** Числа build.base — уже итог этого уровня: прибавки расы, черт и уровней до него включительно в них есть. */
+  const inBase = () => b.sum === true && charLvl <= (b.now ?? 1);
 
   /**
    * Замена заклинания, которое даёт умение («Псионические заклинания», «Заводная магия»): LevelEntry.swap {c: id умения, out, in}.
@@ -820,7 +840,7 @@ function walkRaw(hero, rules, r) {
     if (a.feat === undefined) {
       if (!shape(r, path, a, ['ab'], [])) return [];
       const sum = Object.values(a.ab || {}).reduce((/** @type {number} */ s, /** @type {any} */ v) => s + v, 0);
-      if (sum !== 2 || !Object.values(a.ab).every((v) => v === 1 || v === 2)) r.add(path, 'увеличение характеристик: +2 к одной или +1 к двум');
+      if (!inBase() && (sum !== 2 || !Object.values(a.ab).every((v) => v === 1 || v === 2))) r.add(path, 'увеличение характеристик: +2 к одной или +1 к двум');
       addScores(path, a.ab);
       return [];
     }
@@ -889,6 +909,7 @@ function walkRaw(hero, rules, r) {
 
   /** @param {string} path @param {any} ab @param {number} [cap] @param {boolean} [soft] лишнее пропадает, это не ошибка */
   const addScores = (path, ab, cap = 20, soft = false) => {
+    if (inBase()) return;
     if (!isObj(ab)) return r.add(path, 'ждал {характеристика: прибавка}');
     for (const [k, v] of Object.entries(ab)) {
       if (!(k in D.ABILITY_NAMES) || !isInt(v)) {
@@ -997,7 +1018,7 @@ function walkRaw(hero, rules, r) {
     const plain = keys.length === o.f.asi.n && keys.every((k) => a[k] === 1);
     // flex: вместо n по +1 можно одну характеристику на +2 и другую на +1 («Котёл Таши» и книги после него)
     const flex = !!o.f.asi.flex && keys.length === 2 && keys.map((k) => a[k]).sort().join() === '1,2';
-    if (!fromOk || !(plain || flex)) r.add(`build.picks.${o.f.id}`, o.f.asi.flex ? `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')} или +2 к одной и +1 к другой` : `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')}`);
+    if (!inBase() && (!fromOk || !(plain || flex))) r.add(`build.picks.${o.f.id}`, o.f.asi.flex ? `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')} или +2 к одной и +1 к другой` : `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')}`);
     else addScores(`build.picks.${o.f.id}`, a, o.f.asi.max ?? 20, true);
   }
   preLater = [];
@@ -1404,7 +1425,7 @@ export function checkHero(hero, rulesIn) {
     }
   }
   const b = hero.build;
-  if (!shape(r, 'build', b, ['gen', 'base', 'race', 'bg', 'picks', 'lv'], ['sub', 'gain', 'gm'])) return r.errs;
+  if (!shape(r, 'build', b, ['gen', 'base', 'race', 'bg', 'picks', 'lv'], ['sub', 'gain', 'gm', 'now', 'sum'])) return r.errs;
   abilities(r, b);
   const w = walkHero(hero, rules, r);
   state(r, hero, rules, w);
@@ -1480,6 +1501,8 @@ export function checkHero(hero, rulesIn) {
 /** Значения характеристик при создании. @param {Report} r @param {any} b */
 function abilities(r, b) {
   const base = b.base;
+  if (b.now !== undefined && (!isInt(b.now) || b.now < 1 || b.now > 20)) r.add('build.now', 'уровень от 1 до 20');
+  if (b.sum !== undefined && (b.sum !== true || b.gen !== 'manual')) r.add('build.sum', "готовыми бывают только вписанные числа: true при gen 'manual'");
   if (!isObj(base) || !D.ABILITIES.every((a) => isInt(base[a]))) return r.add('build.base', 'шесть целых значений str … cha');
   const vals = D.ABILITIES.map((a) => base[a]);
   if (Object.keys(base).length !== 6) r.add('build.base', 'только шесть характеристик');

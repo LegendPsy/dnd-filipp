@@ -234,7 +234,7 @@ test('Б4 вариант человека-солдат, божественная
 test('Б5 тифлинг-шарлатан, штормовое колдовство, характеристики вручную', () => {
   const { hero, s } = make([
     ['class', 'sorcerer'], ['sub', 'storm-sorcery'], ['race', 'tiefling'], ['race-sub', 'standard'],
-    ['gen', 'manual'], ['scores', { str: 10, dex: 12, con: 14, int: 10, wis: 10, cha: 16 }],
+    ['gen', 'manual'], ['sum', false], ['scores', { str: 10, dex: 12, con: 14, int: 10, wis: 10, cha: 16 }],
     ['bg', 'charlatan'], ['sorcerer-skills', ['persuasion', 'insight']],
     ['sorcerer-cantrips', ['light', 'prestidigitation', 'ray-of-frost', 'shocking-grasp']], ['sorcerer-spells', ['shield', 'magic-missile']],
     ['gear-mode', 'kit'], ['gear:cls:0', '0'], ['gear:cls:1', '0'], ['gear:cls:2', '0'], ['gear:bg:2', '2'], ...NAME_VIBE,

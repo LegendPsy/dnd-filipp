@@ -147,11 +147,26 @@ test('создание: покупка очками, бросок один ра�
   await page.locator('.drawer-close').click();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.drawer-layer')).hidden);
 
-  // раса фэйри: +2 и +1 или три по +1
+  // раса фэйри: её прибавки (+2 и +1 или три по +1) спросят после чисел
   await reach(page, 'race');
   await page.locator('.mk-body .fld-q').fill('фэйри');
   assert.equal(await page.locator('.mk-opt[data-id="elf"]').isHidden(), true, 'поиск прячет остальное');
   await page.locator('.mk-opt[data-id="fairy"]').click();
+
+  // покупка очками
+  await reach(page, 'gen');
+  await page.locator('.mk-opt[data-id="buy"]').click();
+  await next(page);
+  assert.equal(await kindOf(page), 'scores');
+  assert.match(await page.locator('.mk-hint').textContent() || '', /Осталось очков: 0 из 27/);
+  const cha = page.locator('.mk-ab[data-ab="cha"]');
+  const was = Number(await cha.locator('.mk-ab-v').textContent());
+  await cha.locator('.k-step').first().click();
+  assert.equal(Number(await cha.locator('.mk-ab-v').textContent()), was - 1);
+  assert.doesNotMatch(await page.locator('.mk-hint').textContent() || '', /Осталось очков: 0/);
+  await page.screenshot({ path: join(OUT_DIR, 'create-buy.png') });
+
+  // прибавки расы спрашивают сразу за числами, к которым они идут
   await next(page);
   assert.equal(await kindOf(page), 'plus');
   // совет уже стоит (три по +1); снимаем и ставим +2 к Харизме и +1 к Ловкости
@@ -170,20 +185,9 @@ test('создание: покупка очками, бросок один ра�
   assert.match(await page.locator('.mk-todo').textContent() || '', /снимите/);
   await page.screenshot({ path: join(OUT_DIR, 'create-plus-flex.png') });
 
-  // покупка очками
-  await reach(page, 'gen');
-  await page.locator('.mk-opt[data-id="buy"]').click();
-  await next(page);
-  assert.equal(await kindOf(page), 'scores');
-  assert.match(await page.locator('.mk-hint').textContent() || '', /Осталось очков: 0 из 27/);
-  const cha = page.locator('.mk-ab[data-ab="cha"]');
-  const was = Number(await cha.locator('.mk-ab-v').textContent());
-  await cha.locator('.k-step').first().click();
-  assert.equal(Number(await cha.locator('.mk-ab-v').textContent()), was - 1);
-  assert.doesNotMatch(await page.locator('.mk-hint').textContent() || '', /Осталось очков: 0/);
-  await page.screenshot({ path: join(OUT_DIR, 'create-buy.png') });
-
   // бросок: один раз, кубики видны, младший отложен
+  await page.locator('.mk-back').click();
+  assert.equal(await kindOf(page), 'scores');
   await page.locator('.mk-back').click();
   await page.locator('.mk-opt[data-id="roll"]').click();
   await next(page);

@@ -49,8 +49,9 @@ function fill(d, own = {}) {
 /** @param {any} d @param {string} id */
 const q = (d, id) => C.questions(d).find((x) => x.id === id);
 
-test('мир и девять шагов героя; в начале спрашивают мир, уровень, класс, расу, способ, предысторию и имя', () => {
-  assert.equal(STEPS.length, 10);
+test('мир и шаги героя; в начале спрашивают мир, уровень, класс, расу, способ, предысторию и имя', () => {
+  assert.equal(STEPS.length, 11);
+  assert.equal(C.status(C.start()).steps.find((s) => s.id === 'grow')?.skip, true, 'герою 1 уровня расти ещё некуда');
   assert.equal(STEPS[0].id, 'world');
   const d = C.start();
   const ids = C.questions(d).map((x) => x.id);

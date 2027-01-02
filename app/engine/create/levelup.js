@@ -21,7 +21,7 @@ import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
 import { gmNow } from '../format/gm.js';
 import { withPicks } from '../core/table.js';
-import { walkHero, checkHero, slotTop, sharedSwap, grpFits, ownLists, asiFrom } from '../format/hero.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits, newOnList, asiFrom } from '../format/hero.js';
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
@@ -59,7 +59,7 @@ class Sink {
  *   id: string, kind: 'hp'|'sub'|'pick'|'asi'|'plus'|'swap', title: string, n: number,
  *   options: Option[], value: any, rec: any, need: boolean, done: boolean, todo?: string,
  *   from?: Option[], feats?: Option[], cap?: Record<string, number>, die?: number, roll?: number|null,
- *   instead?: string, about?: string, ofBook?: number[], src?: {id: string, n: string, owner: any}, bad?: string, auto?: boolean, data?: any, feat?: string
+ *   instead?: string, about?: string, ofBook?: number[], src?: {id: string, n: string, owner: any}, bad?: string, auto?: boolean, data?: any, feat?: string, counted?: boolean
  * }} Question
  * Черновик. hp: 'avg' — среднее, число — выпавшее (roll) или брошенное за столом (own).
  * @typedef {{
@@ -306,19 +306,11 @@ export function leveler(rules) {
         lvls = Array.from({ length: max }, (_, i) => i + 1);
         if (sp.lvl === 'slot+0') lvls.unshift(0);
       }
-      // список класса бывает шире написанного в выборе: умение добавляет к нему другой список (Божественная магия: список
-      // жреца) или отдельные заклинания (покровитель колдуна, предыстория из академии)
-      const { owned, levels, subs } = walk(hero, dr).w;
-      const lists = new Set(sp.own ? ownLists(R, levels, subs, sp.lists) : sp.lists || []);
-      const more = new Set();
-      if (sp.lists) for (const o of owned) {
-        for (const m of o.f.mods || []) if (m.k === `pool.${d.id}`) lists.add(m.v);
-        for (const g of o.f.spells || []) if (g.how === 'list' && (!g.cls || lists.has(g.cls))) more.add(g.id);
-      }
+      const listed = newOnList(hero, R, d, walk(hero, dr).w);
       return [...R.spells.values()]
         .filter((s) => allowed(hero, s, even) && (sp.also?.includes(s.id) || ((!lvls || lvls.includes(s.lvl))
           && (!sp.ids || sp.ids.includes(s.id))
-          && (!sp.lists || onList(hero, s, lists, more))
+          && listed(s)
           && (!sp.school || sp.school.includes(s.school))
           && (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time))))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
@@ -515,23 +507,27 @@ export function leveler(rules) {
   /** Характеристики записи до нового уровня (без вещей и эффектов: увеличение считается от них) и предел: 20, у эпического дара 30. @param {any} hero @param {number} [max] */
   const scoresNow = (hero, max = 20) => ({ scores: /** @type {Record<string, number>} */ (was(hero).scores), cap: Object.fromEntries(D.ABILITIES.map((a) => [a, max])) });
 
+  /** Прибавка этого уровня уже есть в числах, которые игрок вписал при создании (build.sum): уровень отменили и берут снова. @param {any} hero */
+  const inNums = (hero) => hero.build.sum === true && (hero.build.now ?? 1) > hero.build.lv.length;
+
   /** Вопрос «увеличение характеристик или черта». @param {any} hero @param {LevelDraft} dr @param {any} d @param {any} wk @returns {Question} */
   const asiQuestion = (hero, dr, d, wk) => {
     const { scores, cap } = scoresNow(hero);
     const v = dr.picks[d.id];
+    const counted = inNums(hero);
     let done = false;
     const bad = v?.feat ? badOf(hero, dr, d, wk) : undefined;
     if (v?.feat) done = !bad; // «+1 к чему» у полуторной черты — свой вопрос (plus)
     else if (v?.ab) {
       const sum = Object.values(v.ab).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x, 0);
-      done = sum === 2 && Object.entries(v.ab).every(([a, x]) => scores[a] + /** @type {number} */ (x) <= cap[a]);
+      done = counted || sum === 2 && Object.entries(v.ab).every(([a, x]) => scores[a] + /** @type {number} */ (x) <= cap[a]);
     }
     const left = 2 - Object.values(v?.ab || {}).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x, 0);
     /** @type {any} */
     const q = {
       id: d.id, kind: 'asi', title: 'Увеличение характеристик', n: 2, value: v, rec: null, need: true, done,
-      options: D.ABILITIES.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: scores[a] < cap[a], v: scores[a], why: scores[a] >= cap[a] ? `уже ${cap[a]}, выше нельзя` : undefined })),
-      cap, data: d, src: srcOf(d.id), ...(bad ? { bad } : {}),
+      options: D.ABILITIES.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: !counted && scores[a] < cap[a], v: scores[a], why: counted ? 'уже в ваших числах' : scores[a] >= cap[a] ? `уже ${cap[a]}, выше нельзя` : undefined })),
+      cap, data: d, src: srcOf(d.id), ...(bad ? { bad } : {}), ...(counted ? { counted } : {}),
       todo: done ? undefined : bad || (left === 1 ? 'Осталось ещё +1.' : `Раздайте +2: одной характеристике +2 или двум по +1${opt(hero, 'feats') ? '. Или возьмите черту.' : '.'}`),
     };
     return lazy(q, 'feats', () => {
@@ -914,6 +910,7 @@ export function leveler(rules) {
       for (const d of now) {
         const way = dr.picks[d.id] === undefined ? onlyWay(hero, d) : null;
         if (way) { dr.picks[d.id] = d.n === 1 ? way[0] : way; put = true; }
+        if (d.from?.asi && dr.picks[d.id] === undefined && !dr.born && inNums(hero)) { dr.picks[d.id] = { ab: {} }; put = true; }
         // черта другого года стала поднимать характеристику, и выбирать не из чего: «+1» встаёт сам
         const fid = d.from?.asi || d.from?.feats ? featOf(dr.picks[d.id]) : undefined, ab = fid && onlyAb(fid);
         if (ab && JSON.stringify(dr.picks[d.id]?.ab) !== JSON.stringify(ab)) { dr.picks[d.id] = { feat: fid, ab }; put = true; }

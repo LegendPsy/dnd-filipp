@@ -38,6 +38,12 @@ export function stairs(ctx) {
   const R = ctx.rules, L = levelerOf(R), hero = ctx.hero;
   /** @type {Record<string, number>} */
   const at = {};
+  /**
+   * Герой собран сразу на уровне now (create/now.js): замены уровней до него расставило приложение, чтобы запись сошлась с книгой.
+   * Игрок их не делал, поэтому вместо временного заклинания стоит то, которое он выбрал. @param {number} lvl @param {string} c выбор @param {string} id
+   */
+  const chosen = (lvl, c, id) => hero.build.lv.slice(lvl, now).reduce((/** @type {string} */ x, /** @type {any} */ e) => (e.swap || []).find((/** @type {any} */ s) => s.c === c && s.out === x)?.in || x, id);
+  const now = hero.build.now > 1 ? hero.build.now : 0;
   return hero.build.lv.map((/** @type {any} */ e, /** @type {number} */ i) => {
     const k = (at[e.cls] = (at[e.cls] || 0) + 1);
     const lvl = i + 1;
@@ -57,10 +63,10 @@ export function stairs(ctx) {
       // навыки класса выбирают при создании: своей записи у этого выбора нет
       if (!c && id === `${e.cls}-skills`) picks.push({ id, n: 'Навыки', xs: [v].flat().map((/** @type {any} */ x) => ({ id: x, n: name({ skills: 'any' }, x), ref: 'skill:' + x, spell: false })) });
       if (!c) continue;
-      const ids = /** @type {string[]} */ ([v].flat()).filter((x) => typeof x === 'string');
+      const ids = /** @type {string[]} */ ([v].flat()).filter((x) => typeof x === 'string').map((x) => chosen(lvl, id, x));
       if (ids.length) picks.push({ id, n: stepWords(/** @type {any} */ ({ title: c.n || '', n: ids.length, kind: 'pick', data: c })).title, xs: ids.map((x) => ({ id: x, n: name(c.from, x), ref: optionRef(c.from, x), spell: !!c.from?.spells })) });
     }
-    const swaps = (e.swap || []).map((/** @type {any} */ s) => { const c = R.choices.get(s.c)?.c; return { from: name(c?.from, s.out), to: name(c?.from, s.in) }; });
+    const swaps = (lvl <= now ? [] : e.swap || []).map((/** @type {any} */ s) => { const c = R.choices.get(s.c)?.c; return { from: name(c?.from, s.out), to: name(c?.from, s.in) }; });
     return { lvl, cls: e.cls, k, e, feats, picks: picks.filter((p) => p.xs.length), swaps };
   });
 }

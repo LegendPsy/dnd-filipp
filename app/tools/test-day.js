@@ -47,7 +47,7 @@ export const COMMON = [
 export const AREAS = [
   { what: 'обучение', re: /^engine\/ui\/learn\//, tests: [] }, // все learn-* добавит NIGHT
   { what: 'главное меню', re: /^engine\/ui\/(home\/|home\.js|home-sheet\.js|home-menu\.css)/, tests: T('ui', 'home home-parts account sweep-screens hero-safe hero-corners wide wide-keys drawer-back party-mates') },
-  { what: 'создание героя', re: /^engine\/ui\/create\//, tests: T('ui', 'create sweep-screens home raise repick path level level-all win-back hero-safe marks desc-audit tile-marks card-leave wide') },
+  { what: 'создание героя', re: /^engine\/ui\/create\//, tests: T('ui', 'create sweep-screens home now repick path level level-all win-back hero-safe marks desc-audit tile-marks card-leave wide') },
   { what: 'партия', re: /^engine\/(ui\/party(-mates)?\.(js|css)|store\/party)/, tests: T('ui', 'party party-mates party-live gaps tab-order tabbar2 summon2 sweep-drawers wide window-back') },
   { what: 'скины', re: /^skins\/(?!base\/|cut\/|fonts\/)[^/]+\//, tests: [...T('ui', 'dress frame-safe res-icons res side2 tabbar2 show one-sign'), ...T('shell', 'fresh update whole')] },
   { what: 'витрина', re: /^tools\/show\//, tests: T('ui', 'show'), bare: true },
@@ -97,7 +97,7 @@ const TIME = {
   'ui/fight-read': 0.8, 'ui/level': 0.8, 'ui/not-lost': 0.8, 'ui/own-artificer': 0.8, 'ui/own-item': 0.8, 'ui/party': 0.8, 'ui/soul-astral-foe': 0.8,
   'ui/fx-cost': 1.2, 'ui/twin-shot': 0.8, 'body/dice-stand': 0.7, 'ui/card-insides': 0.7, 'ui/create': 0.7, 'ui/drawer-acts': 0.7, 'ui/fight': 0.7, 'ui/hero-corners': 0.7,
   'ui/mode-once': 0.7, 'ui/roll-boost': 0.7, 'ui/tab-order': 0.7, 'shell/old-phones': 0.6, 'shell/virtual-phones': 0.6, 'ui/card-leave': 0.6,
-  'ui/consumables': 0.6, 'ui/dress': 0.6, 'ui/home': 0.6, 'ui/now-sheet-layout': 0.6, 'ui/path': 0.6, 'ui/rage-echo-ward-drake': 0.6, 'ui/raise': 0.6,
+  'ui/consumables': 0.6, 'ui/dress': 0.6, 'ui/home': 0.6, 'ui/now-sheet-layout': 0.6, 'ui/path': 0.6, 'ui/rage-echo-ward-drake': 0.6, 'ui/now': 0.8,
   'ui/surge-way': 0.6,
 };
 /** Все проверки без браузера одним запуском, по четыре файла сразу: у машины четыре ядра, скорость они не меряют. */

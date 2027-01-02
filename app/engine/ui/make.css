@@ -136,23 +136,8 @@ html:root body .mk-top > .go { width: auto; margin: 0; padding-inline: max(12px,
 /* с какого уровня: двадцать чисел на одном листе */
 .mk-lvls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 
-/* ── УРОВНИ ВНУТРИ СОЗДАНИЯ (create/raise.js): листа героя ещё нет, на экране только окно уровня ── */
-.is-raise > :is(.sheet-head, .sheet-pane, .side-layer, .party-layer, .w-hero, .w-right, .tabbar, .live-fx) { visibility: hidden !important; }
-.is-raise .lv-head { grid-template-columns: minmax(0, 1fr); padding-right: calc(var(--safe-r) + 11px); }
-.is-raise .lv-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.is-raise .lv-title > .step-h { flex: 1; min-width: 0; }
-.is-raise .lv-title > .mk-menu { flex: none; width: auto; margin-top: 0; }
-.lv-side { display: none; }
-.lv-layer.is-past > .lv { opacity: .35; pointer-events: none; }
-.lv-layer.is-past .lv-dock { visibility: hidden; }
-.lv-plan { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; }
-.lv-plan li { display: flex; align-items: baseline; gap: 8px; font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); }
-.lv-plan b { min-width: 22px; font: 600 18px/1 var(--f-num); text-align: right; }
-.lv-plan .is-now, .lv-plan .is-now b { color: var(--c-accent); }
-.lv-plan .is-done { color: var(--c-ink); }
-/* широкий экран: слева уровень, справа «Ваш герой»; описания и кости ложатся на правую страницу */
-.sheet.sheet.is-raise[data-wide] { --hx: calc(50% + var(--g) / 2); --hw: calc(50% - var(--g) * 1.5); --hb: var(--g); }
-.sheet.is-raise[data-wide] > .lv-layer { left: var(--g); right: var(--g); width: auto; border-radius: 0; overflow: visible; }
-.sheet.is-raise[data-wide] .lv { right: calc(50% + var(--g) / 2); border-radius: 18px; }
-.sheet.is-raise[data-wide] .lv-side { position: absolute; inset: 0 0 0 calc(50% + var(--g) / 2); display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .12); }
-.sheet.is-raise[data-wide] .lv-side > * { flex: none; }
+/* ── СРАЗУ НУЖНЫЙ УРОВЕНЬ (create/now.js): два класса, вписанные числа ── */
+.mk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.make .mk-num-in { width: 100%; min-width: 0; padding: 0 2px; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.make .mk-num-in::-webkit-inner-spin-button { display: none; }
+.mk-body:is([data-kind='scores'], [data-kind='mix'], [data-kind='hp-all'], [data-kind='level']) { overflow-y: auto; scrollbar-width: none; }
