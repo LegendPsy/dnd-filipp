@@ -4375,7 +4375,7 @@ function withPicked(cmd, p) {
  * Кнопки «наложить»: заговор — одна; заклинание круга — по одной на каждый круг с ячейками; раз до отдыха — своя.
  * @param {any} ctx @param {HTMLElement} box @param {any} rec @param {any} sp @param {(r: any, cmd: any, again?: boolean) => void} done again — тот же бросок, изменённый умением
  * @param {(cmd: any) => any} [more] поля, которые добавить к команде в миг нажатия (лучи «по одному»)
- * @param {{held?: boolean, bead?: boolean, prep?: string, roll?: boolean, book?: boolean, self?: boolean, by?: {uid: string, n: string}}} [mode] held — выпустить подготовленное или из бусины (ячейка уже потрачена);
+ * @param {{held?: boolean, bead?: boolean, prep?: string, roll?: boolean, book?: boolean, self?: boolean, by?: {uid: string, n: string}, pay?: string}} [mode] held — выпустить подготовленное или из бусины (ячейка уже потрачена);
  *   prep — подготовить по условию: ячейка сейчас, цели — потом, при выпуске;
  *   book — заклинание из книги, не подготовлено (только ритуалом);
  *   roll — у заклинания бросок атаки: режим броска (помеха, преимущество) из переключателя уходит в команду
@@ -5996,7 +5996,7 @@ const EMPTY_FIELD = 37;
 /**
  * Открыть закреплённое наверху листа (идея 1): шторку атаки, заклинания или умения, как с карточки «Боя».
  * Возвращает false, если такого у героя сейчас нет (заклинание забыто, умение ушло с уровнем).
- * @param {any} ctx @param {{k: string, id: string, cls?: string}} p cls — чьё заклинание, если его знают два класса @param {any} [mode] какая это атака: провоцированная, второй рукой…
+ * @param {any} ctx @param {{k: string, id: string, cls?: string, pay?: string}} p cls — чьё заклинание, если его знают два класса @param {any} [mode] какая это атака: провоцированная, второй рукой…
  */
 export function openPinned(ctx, p, mode) {
   const s = ctx.sheet;
