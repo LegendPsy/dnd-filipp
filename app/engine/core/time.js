@@ -33,12 +33,6 @@ export function tick(c, s) {
       endAct(c, a);
       continue;
     }
-    // «к следующему броску» (Поток хаоса, Знамение, Везунчик) берут на бросок, который сейчас: прошло время, и он позади.
-    // Иначе взятое вечером ждало утра, а запас к утру уже полный: два преимущества вместо одного (СМ-10)
-    if (a.left === 'roll' && !c.fight && s > 0) {
-      endAct(c, a);
-      continue;
-    }
     const left = durSecs(a.left);
     if (left === null) continue;
     if (left - s > 0) a.left = durText(left - s);

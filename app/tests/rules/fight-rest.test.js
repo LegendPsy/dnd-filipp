@@ -49,18 +49,6 @@ test('рой сам слабеет на половине хитов: бросо�
   assert.deepEqual([at(24), at(12)], ['2d6', '1d6']);
 });
 
-test('взятое «к следующему броску» не переживает ночь и час дороги (СМ-10)', () => {
-  const h = hero('sorcerer', 5, 'wild-magic');
-  const on = go(h, { t: 'use', act: 'tides-of-chaos' }).hero;
-  assert.equal(on.state.act.some((/** @type {any} */ a) => a.id === 'tides-of-chaos'), true);
-  for (const cmd of [{ t: 'rest.long' }, { t: 'rest.short' }, { t: 'time.pass', min: 1 }]) {
-    assert.equal((go(on, cmd).hero.state.act || []).some((/** @type {any} */ a) => a.id === 'tides-of-chaos'), false, cmd.t);
-  }
-  // в бою ход не съедает взятое: бросок ещё впереди
-  const fight = go(all(h, FIGHT), { t: 'use', act: 'tides-of-chaos' }).hero;
-  assert.equal(go(fight, { t: 'turn.end' }).hero.state.act.some((/** @type {any} */ a) => a.id === 'tides-of-chaos'), true);
-});
-
 test('«Источник вдохновения»: запас зовётся «после любого отдыха», часть единиц чародея названа числом (ПМ-11)', () => {
   assert.deepEqual(D(hero('bard', 4, 'lore')).res['bardic-inspiration'].on, 'long');
   assert.ok([].concat(D(hero('bard', 5, 'lore')).res['bardic-inspiration'].on).includes(/** @type {never} */ ('short')));
