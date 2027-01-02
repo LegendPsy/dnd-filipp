@@ -35,13 +35,14 @@ export function makeSteps(phone, o) {
     await phone.js(probe.toString());
     return phone.js(`function(name, args) { return window.__phone[name].apply(null, args); }`, name, args);
   };
-  const ready = async (ms = 60000) => {
+  /** Страница открылась. @param {number} [ms] @param {boolean} [eyes] ждём пробную страницу зрения; иначе она на экране ещё прежняя, и судить рано */
+  const ready = async (ms = 60000, eyes = false) => {
     const start = Date.now();
     let end = start + ms;
     const last = end + 140000; // первое открытие скачивает приложение целиком: пока качается, это не «не открылось»
     for (;;) {
       const s = await phone.js('function() { var d = document.documentElement.dataset; return (d.ready || "") + "|" + (document.getElementById("boot") ? (/Скачиваю/.test(document.getElementById("boot").textContent) ? "качает" : "") + "грузится" : ""); }').catch(() => '');
-      if (s && s !== '|' && !s.endsWith('грузится')) { await inPage('mark'); return s; }
+      if (s && s !== '|' && !s.endsWith('грузится') && s.startsWith('eyes') === eyes) { await inPage('mark'); return s; }
       if (s.endsWith('качаетгрузится')) end = Math.min(last, Math.max(end, Date.now() + 20000));
       if (Date.now() > end) return `не открылось за ${Math.round((Date.now() - start) / 1000)} с`;
       await wait(400);
@@ -141,7 +142,7 @@ export function makeSteps(phone, o) {
   const seal = async () => {
     if (sealed) return;
     await phone.open(chart);
-    await ready(40000);
+    await ready(40000, true);
     await phone.js(`function(url) {
       var n = window.__reach = { own: '', far: '' };
       fetch(location.href, { cache: 'no-store' }).then(function() { n.own = 'да'; }, function() { n.own = 'нет'; });
@@ -198,7 +199,7 @@ export function makeSteps(phone, o) {
     eyes: async () => {
       const back = url;
       await phone.open(chart);
-      const s = await ready(40000);
+      const s = await ready(40000, true);
       if (s !== 'eyes|') return 'ЗРЕНИЕ НЕ ПРОВЕРЕНО: пробная страница ' + s;
       if (!off.y) await calibrate();
       const size = await phone.size(), file = `${o.dir}/${String(++n).padStart(3, '0')}-зрение.${phone.kind === 'ios' ? 'jpg' : 'png'}`;

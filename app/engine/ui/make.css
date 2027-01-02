@@ -159,4 +159,4 @@ html:root body .mk-top > .go { width: auto; margin: 0; padding-inline: max(12px,
 /* карточка броска ждёт справа: окно уровня слева гаснет и молчит, как соседи на листе (wide.css). Иначе «Бросить» нажато,
    а «Взять 6 уровень» рядом берёт среднее, и бросок повисает до другого уровня (нашёл робот «Новичок», 2027-01-02) */
 .sheet.is-raise[data-wide]:has(> .r2-layer:not([hidden])) .lv { pointer-events: none; }
-.sheet.is-raise[data-wide]:has(> .r2-layer.is-open) .lv > * { opacity: .34; }
+.sheet.is-raise[data-wide]:has(> .r2-layer.is-open) .lv > :is(.lv-head, .lv-title, .lv-body, .lv-dock) { opacity: .34; }
