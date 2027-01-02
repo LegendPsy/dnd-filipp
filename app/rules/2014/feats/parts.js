@@ -88,3 +88,9 @@ export const weaponPick = (id, count, cats = ['simple', 'martial']) => ({
  * @param {string} id @param {string} cost @param {any} [more]
  */
 export const pbUses = (id, cost, more = {}) => ({ id, cost, use: { n: 'pb', on: 'long' }, ...more });
+
+/**
+ * Требование «умение „Использование заклинаний“ или „Магия договора“» (spellcasting or pact magic feature): заклинания от расы
+ * не в счёт. Не путать с { cast: true } — «способность накладывать хотя бы одно заклинание» (Боевой заклинатель).
+ */
+export const SPELL_FEATURE = ['artificer', 'bard', 'cleric', 'druid', 'paladin', 'ranger', 'sorcerer', 'wizard', 'ek', 'at'].map((x) => `spellcasting-${x}`).concat('pact-magic');

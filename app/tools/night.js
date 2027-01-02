@@ -48,12 +48,25 @@ function same(sha) {
   } catch { return false; }
 }
 
+/** @param {string} path @returns {Promise<any>} */
+async function ask(path) {
+  const token = process.env.GITHUB_TOKEN, where = `repos/${process.env.GITHUB_REPOSITORY || 'LegendPsy/dnd-filipp'}/${path}`;
+  // в облаке разговора с GitHub говорит только gh
+  if (!process.env.GITHUB_ACTIONS) try { return JSON.parse(execFileSync('gh', ['api', where], { encoding: 'utf8', maxBuffer: 2 ** 28, stdio: ['ignore', 'pipe', 'ignore'] })); } catch { /* gh нет: спросим сами */ }
+  const r = await fetch(`https://api.github.com/${where}`, { headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  if (!r.ok) throw new Error(`GitHub ответил ${r.status}`);
+  return r.json();
+}
+/** Что именно нашёл робот: слова его находок. @param {Run & {id?: number}} run @returns {Promise<string[]>} */
+async function found(run) {
+  const out = [];
+  for (const j of (await ask(`actions/runs/${run.id}/jobs`)).jobs) if (j.conclusion === 'failure') for (const a of await ask(`check-runs/${j.id}/annotations`)) if (/Новичок/.test(a.title || '')) out.push('  • ' + a.message);
+  return out;
+}
+
 /** @param {string} [flow] @returns {Promise<Run[]>} */
 async function load(flow = 'app.yml') {
-  const repo = process.env.GITHUB_REPOSITORY || 'LegendPsy/dnd-filipp', token = process.env.GITHUB_TOKEN;
-  const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${flow}/runs?branch=main&per_page=50`, { headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
-  if (!r.ok) throw new Error(`GitHub ответил ${r.status}`);
-  return /** @type {{workflow_runs: Run[]}} */ (await r.json()).workflow_runs;
+  return (await ask(`actions/workflows/${flow}/runs?branch=main&per_page=50`)).workflow_runs;
 }
 
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
@@ -63,7 +76,8 @@ if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).
   else if (arg === '--status') {
     const s = await load().then(status, (e) => ({ red: false, text: `Не удалось узнать про полную проверку: ${e.message}` }));
     console.log((s.red && process.env.GITHUB_ACTIONS ? '::warning title=Ночная проверка::' : '') + s.text);
-    const r = await load('robots.yml').then(robots, () => ({ red: false, text: '' }));
+    const walks = await load('robots.yml').catch(() => null), r = walks ? robots(walks) : { red: false, text: '' };
+    if (r.red && walks) r.text += (await found(fullRuns(walks)[0]).catch(() => [])).map((x) => (process.env.GITHUB_ACTIONS ? '%0A' : '\n') + x).join('');
     if (r.text) console.log((r.red && process.env.GITHUB_ACTIONS ? '::warning title=Робот «Новичок»::' : '') + r.text);
   } else { console.error('Как запускать: --needed или --status'); process.exit(1); }
 }

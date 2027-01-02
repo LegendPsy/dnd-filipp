@@ -3,7 +3,7 @@
 // Цифры сверены с английскими книгами, названия — dnd.su. Кампанийные требования («кампания Драконьего копья»,
 // «Плоскостей») держит выключатель книги hero.books.
 
-import { AB6, ALL_LISTS, half, abPick, sp, cantrip, spellPick, pbUses } from './parts.js';
+import { AB6, ALL_LISTS, half, abPick, sp, cantrip, spellPick, pbUses, SPELL_FEATURE } from './parts.js';
 
 /** Удары великанов: id, имя, англ., кость и вид урона, спасбросок, состояние, что ещё. @type {Array<[string,string,string,string,string,string,string|null,string]>} */
 const STRIKES = [
@@ -113,7 +113,7 @@ export const other = [
     note: '«Необнаружимость» — только на себя и без материального компонента' },
 
   // ——— Книга многих вещей ———
-  { id: 'cartomancer', n: 'Картомант', en: 'Cartomancer', book: 'bmt', page: 49, pre: { lvl: 4, cast: true },
+  { id: 'cartomancer', n: 'Картомант', en: 'Cartomancer', book: 'bmt', page: 49, pre: { lvl: 4, has: SPELL_FEATURE },
     spells: [cantrip('prestidigitation')],
     // «Туз в рукаве»: заклинание из списка своего класса, на который есть ячейки; список — по классам героя
     choose: [{
@@ -189,7 +189,7 @@ export const other = [
     acts: [{ id: 'bulwark', cost: 'reaction', when: 'pushed', note: 'эффект сдвигает вас на 5 футов и больше или сбивает с ног: вы остаётесь на месте и на ногах' }],
     mods: [{ k: 'hd.heal.add', v: 'mod.con + pb' }],
     note: 'съев еду на коротком отдыхе и потратив кости хитов, восстанавливаете ещё модификатор Телосложения + бонус мастерства' },
-  { id: 'rune-shaper', n: 'Ваятель рун', en: 'Rune Shaper', book: 'bgg', page: 18, pre: { or: [{ cast: true }, { bg: ['rune-carver'] }] },
+  { id: 'rune-shaper', n: 'Ваятель рун', en: 'Rune Shaper', book: 'bgg', page: 18, pre: { or: [{ has: SPELL_FEATURE }, { bg: ['rune-carver'] }] },
     choose: [
       abPick('rune-shaper-ab'),
       spellPick('rune-shaper-runes', 'Руна', { ids: RUNE_SPELLS, lvl: [1] }, { ab: '$rune-shaper-ab.ab', use: 'long', slots: true, total: 'pb / 2', swap: 'level' }),

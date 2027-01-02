@@ -171,12 +171,18 @@ test('ПГ-9: заговор, который уже есть с той же ха
 });
 
 test('ПГ-12: вопрос внутри черты идёт сразу за ней, на её шаге', () => {
-  const d = walk({ class: 'fighter', race: 'human-variant', 'variant-human-feat': 'rune-shaper' }, undefined, 'gen');
+  const d = walk({ class: 'wizard', race: 'human-variant', 'variant-human-feat': 'rune-shaper' }, undefined, 'gen');
   const ids = C.questions(d).map((x) => x.id);
   const at = ids.indexOf('variant-human-feat');
   const kid = C.questions(d)[at + 1];
   assert.equal(kid.step, 'race');
   assert.match(kid.title, /Характеристика заклинаний/);
+});
+
+test('черта не разрешает сама себя: её собственные заклинания требования «умеет колдовать» не выполняют', () => {
+  const feats = (/** @type {string} */ cls) => q(C.answer(C.answer(C.start(), 'class', cls), 'race', 'human-variant'), 'variant-human-feat').options.filter((/** @type {any} */ o) => o.ok !== false).map((/** @type {any} */ o) => o.id);
+  const fighter = feats('fighter'), wizard = feats('wizard');
+  for (const id of ['spell-sniper', 'war-caster', 'rune-shaper', 'eldritch-adept']) assert.deepEqual([fighter.includes(id), wizard.includes(id)], [false, true], id);
 });
 
 test('ПГ-15: имя пишут, а не выбирают', () => {

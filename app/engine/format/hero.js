@@ -556,8 +556,11 @@ function walkRaw(hero, rules, r) {
   for (const g of Array.isArray(b.gain) ? b.gain : []) if (g?.kind === 'ab' && isInt(g.n)) gift[g.id] = (gift[g.id] || 0) + g.n;
   /** @param {Record<string, number>} need */
   const enough = (need) => Object.entries(need).every(([a, v]) => scores[a] + (gift[a] || 0) >= v);
-  /** Требование черты или мультикласса. @param {any} p */
-  const meets = (p) => {
+  /**
+   * Требование черты или мультикласса. self — сама черта: заклинания, которые даёт она же, её требования не выполняют
+   * («Ваятель рун» у воина сам себе разрешал себя). @param {any} p @param {string} [self]
+   */
+  const meets = (p, self) => {
     if (!p) return true;
     if (p.score && !enough(p.score)) return false;
     if (p.any && !p.any.some(enough)) return false;
@@ -568,10 +571,10 @@ function walkRaw(hero, rules, r) {
     if (p.cls && !p.cls.some((/** @type {string} */ c) => levels[c] > 0)) return false;
     if (p.lvl && Math.max(1, charLvl) < p.lvl) return false;
     if (p.has && !p.has.some((/** @type {string} */ id) => feats.includes(id) || owned.some((o) => o.id === id))) return false;
-    if (p.cast && !canCast()) return false;
+    if (p.cast && !canCast(self)) return false;
     if (p.prof && !hasProf(p.prof)) return false;
     if (p.spell && !p.spell.some((/** @type {string} */ id) => knowsSpell(id))) return false;
-    if (p.or && !p.or.some((/** @type {any} */ x) => meets(x))) return false;
+    if (p.or && !p.or.some((/** @type {any} */ x) => meets(x, self))) return false;
     if (p.not && meets(p.not)) return false;
     return true;
   };
@@ -584,7 +587,7 @@ function walkRaw(hero, rules, r) {
   /** @param {string} path @param {any} f */
   const checkPre = (path, f) => {
     if (preLater) preLater.push([path, f]);
-    else if (!meets(f.pre)) r.add(path, `черта «${f.id}»: не выполнено требование`);
+    else if (!meets(f.pre, f.id)) r.add(path, `черта «${f.id}»: не выполнено требование`);
   };
   const flushPre = () => {
     const list = preLater || [];
@@ -594,11 +597,12 @@ function walkRaw(hero, rules, r) {
   /** Знает ли герой заклинание: выбрано на уровнях или дано умением (не «в список»). @param {string} id */
   const knowsSpell = (id) => [...picked.values()].some((l) => l.includes(id)) ||
     owned.some((o) => (o.f.spells || []).some((/** @type {any} */ g) => g.id === id && g.how !== 'list' && g.how !== 'book'));
-  const canCast = () =>
+  /** @param {string} [self] */
+  const canCast = (self) =>
     Object.entries(levels).some(([id, k]) => {
       const cast = castOf(rules, id, subs[id]);
       return cast && k >= (cast.from || 1);
-    }) || owned.some((o) => o.f.spells?.length);
+    }) || owned.some((o) => o.id !== self && o.f.spells?.length);
   /** @param {string} p 'armor.medium' */
   const hasProf = (p) => {
     if (gave(p)) return true;
@@ -938,7 +942,7 @@ function walkRaw(hero, rules, r) {
         continue;
       }
       // требование черты, взятой при создании: выполнено и до слова мастера — оно его уже не отменит
-      if (preLater) preLater = preLater.filter(([, f]) => !meets(f.pre));
+      if (preLater) preLater = preLater.filter(([, f]) => !meets(f.pre, f.id));
       const key = gmKey(g);
       if (g.k === 'ab') scores[g.id] = Math.max(1, Math.min(30, scores[g.id] + g.v - (said.get(key)?.v ?? 0)));
       said.set(key, g);
@@ -1222,7 +1226,7 @@ function walkRaw(hero, rules, r) {
 
   // мастер забрал то, на чём держалась черта: «требование черты больше не выполнено — пользоваться ею нельзя, пока не
   // выполнено снова» (PHB, гл. 6, «Черты»). Герой остаётся верным, об этом говорит окно «Мастер разрешил»
-  const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre)).map((o) => o.f) : [];
+  const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre, o.id)).map((o) => o.f) : [];
 
   // варианты, на которые у героя больше нет права (сменил дар договора — «Жаждущий клинок» не по нему): окно уровня просит
   // тут же выбрать другое. Запись от этого не портится: правило проверяют, когда вариант берут

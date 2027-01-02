@@ -71,7 +71,11 @@ test('черты: требования по книгам', () => {
   assert.equal(byId('medium-armor-master').pre.prof, 'armor.medium');
   assert.equal(byId('moderately-armored').pre.prof, 'armor.light');
   // умение накладывать заклинания
-  for (const id of ['elemental-adept', 'spell-sniper', 'war-caster', 'eldritch-adept', 'metamagic-adept', 'cartomancer']) assert.equal(byId(id).pre.cast, true, id);
+  for (const id of ['elemental-adept', 'spell-sniper', 'war-caster']) assert.equal(byId(id).pre.cast, true, id);
+  // а здесь книга требует само умение класса: заклинания от расы не в счёт (иначе Картоманту-монаху не из чего выбрать список)
+  for (const id of ['eldritch-adept', 'metamagic-adept', 'cartomancer']) assert.ok(byId(id).pre.has.includes('pact-magic') && byId(id).pre.has.includes('spellcasting-ek'), id);
+  assert.ok(byId('rune-shaper').pre.or[0].has.includes('spellcasting-wizard'));
+  for (const x of byId('cartomancer').pre.has) assert.ok(x === 'pact-magic' || /^spellcasting-/.test(x));
   // расы «Занатара»
   assert.deepEqual(byId('drow-high-magic').pre, { race: ['elf'], sub: ['drow'] });
   assert.deepEqual(byId('squat-nimbleness').pre, { or: [{ race: ['dwarf'] }, { size: ['small'] }] });

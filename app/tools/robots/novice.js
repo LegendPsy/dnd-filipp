@@ -78,7 +78,7 @@ async function walk(T, rnd, o) {
     if (bad.length < 4) await T.snap(bad.length); // в тот самый миг, а не в конце дороги
   };
   /** @type {Pick | null} */ let last = null;
-  let lvl = 0; // который по счёту уровень берём
+  let lvl = 0; // какой уровень берём: вернуться на шаг назад не значит взять следующий
   let told = false; // приложение ответило словами
   let sheet = await o.title(), here = 0, got = false;
   const touch = async (/** @type {Pick} */ p) => {
@@ -100,7 +100,7 @@ async function walk(T, rnd, o) {
       for (const x of (await T.page.evaluate(scanFrames, 1)).near) await put('слова заехали на раму: ' + x);
       for (const x of await T.eye('stuck', 20)) await put(x);
     }
-    if (now !== sheet) { sheet = now; here = 0; last = null; path.push(`[${now}]`); if (/Что даёт/.test(now)) lvl++; }
+    if (now !== sheet) { sheet = now; here = 0; last = null; path.push(`[${now}]`); lvl = Number(/Что даёт (\d+)/.exec(now)?.[1] || lvl); }
     if (++here > 60) { await put(`с листа «${sheet}» не уйти: 60 нажатий, а «Дальше» не готова`); break; }
     /** @type {Pick[]} */ const picks = await T.eye('picks');
     // передумал на том же уровне: плитка снова на виду и снята, значит, выбора больше нет
@@ -323,6 +323,8 @@ const worker = async () => {
     await T.close();
     red += r.bad.length;
     console.log(`${r.bad.length ? 'НАЙДЕНО' : 'чисто'} · ${j.name} · зерно ${j.seed} · ${size}${skin ? ' · вид ' + skin : ''} · ${r.note} · ${Math.round((Date.now() - t) / 1000)} с`);
+    // на GitHub находка видна и в ответе night.js --status: снимки оттуда из облака не скачать
+    if (process.env.GITHUB_ACTIONS) for (const b of r.bad.slice(0, 2)) console.log(`::error title=Робот «Новичок»::${j.name}, зерно ${j.seed}, ${size}${skin ? ', вид ' + skin : ''}: ${b.what.replace(/%/g, '%25')} · путь: ${b.path.slice(-6).join(' ').replace(/%/g, '%25')}`);
     for (const b of r.bad) console.log(`   ${b.what}\n      путь: ${b.path.slice(-8).join(' ')}`);
   }
 };

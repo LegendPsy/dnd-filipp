@@ -3,7 +3,7 @@
 import { FIGHTER_STYLES } from '../options/fighting-styles.js';
 import { invocations } from '../options/invocations.js';
 
-import { AB6, ALL_LISTS, abPick, half, sp, cantrip, spellPick, expertise } from './parts.js';
+import { AB6, ALL_LISTS, abPick, half, sp, cantrip, spellPick, expertise, SPELL_FEATURE } from './parts.js';
 
 /** Воззвания без требований (уровня колдуна, договора, заговора): их может взять любой заклинатель (Адепт таинств). */
 const FREE_INVOCATIONS = invocations.filter((o) => !o.lvl && !o.pre).map((o) => o.id);
@@ -36,7 +36,7 @@ export const tce = [
       { id: 'crusher-crit', n: 'Крушитель: крит', cost: 'free', when: 'crit', if: 'type:blunt', eff: { id: 'crusher-crit', dur: '1 round', end: 'turn-start', foe: {}, mods: [{ k: 'adv.attack', if: 'foe:crusher-crit' }] }, note: 'атаки по цели с преимуществом до начала вашего следующего хода' },
     ],
     note: 'раз в ход, попав атакой с дробящим уроном: сдвинуть цель (не больше чем на размер крупнее вас) на 5 футов; критическое попадание дробящим — атаки по цели с преимуществом до начала вашего следующего хода' },
-  { id: 'eldritch-adept', n: 'Адепт таинств', en: 'Eldritch Adept', book: 'tce', page: 79, pre: { cast: true },
+  { id: 'eldritch-adept', n: 'Адепт таинств', en: 'Eldritch Adept', book: 'tce', page: 79, pre: { has: SPELL_FEATURE },
     choose: [
       { id: 'eldritch-adept-invocation', n: 'Воззвание', from: { grp: 'invocation', only: FREE_INVOCATIONS, onlyNot: 'warlock' }, ab: '$eldritch-adept-ab.ab', swap: 'level' },
       abPick('eldritch-adept-ab'),
@@ -51,7 +51,7 @@ export const tce = [
   { id: 'gunner', n: 'Знаток огнестрельного оружия', en: 'Gunner', book: 'tce', page: 80, asi: half('dex'),
     mods: [{ k: 'prof.weapon.firearm' }, { k: 'loading.none', if: 'weapon:firearm' }, { k: 'range.near', if: 'atk:ranged' }],
     note: 'враг в 5 футах не даёт помехи на дальнобойные атаки' },
-  { id: 'metamagic-adept', n: 'Адепт метамагии', en: 'Metamagic Adept', book: 'tce', page: 80, pre: { cast: true },
+  { id: 'metamagic-adept', n: 'Адепт метамагии', en: 'Metamagic Adept', book: 'tce', page: 80, pre: { has: SPELL_FEATURE },
     choose: [{ id: 'metamagic-adept-options', n: 'Два варианта метамагии', from: { grp: 'metamagic' }, count: 2, swap: 'asi' }],
     res: [{ id: 'metamagic-adept-points', n: 'Единицы чародейства (только на метамагию)', max: 2, on: 'long' }],
     note: 'на заклинание — только один вариант метамагии, если вариант не говорит иного' },
