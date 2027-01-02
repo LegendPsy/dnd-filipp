@@ -24,7 +24,7 @@ import { walkHero, checkHero, slotTop, sharedSwap, grpFits } from '../format/her
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
-import { enough, EVEN, mayTake, offered, onList, tableOf } from '../format/allow.js';
+import { enough, EVEN, mayTake, offered, onList, tableOf, campaignOf } from '../format/allow.js';
 import { grown } from './grown.js';
 import { uselessOf, wantsProf } from './useless.js';
 
@@ -88,6 +88,8 @@ export function leveler(rules) {
 
   /** Запись включена: книга, необязательное правило, мир героя (hero.camp). @param {any} hero @param {any} rec @param {boolean} [even] и то, чего стол не берёт */
   const allowed = (hero, rec, even) => mayTake(hero, R, rec, { even });
+  /** Тот же герой без мира: мир прячет, но не запрещает. @param {any} hero */
+  const anywhere = (hero) => (hero.camp ? keep(hero, 'anywhere', () => ({ ...hero, camp: undefined })) : hero);
   /** Подклассы на выбор: на этот вопрос отвечают обязательно, пустым стол его не оставит. @param {any} hero @param {string} cls @returns {any[]} */
   const subsOf = (hero, cls) => enough((even) => [...R.subclasses.values()].filter((s) => s.cls === cls && allowed(hero, s, even)));
   /** Запись ответа, о которой решает стол. @param {any} f from выбора @param {any} id @returns {any} */
@@ -235,7 +237,7 @@ export function leveler(rules) {
     const turned = seed.v === 1 && (seed.roll ?? null) !== roll;
     if (!only && (seed.hp === 'avg' || num) && (!turned || (!roll && seed.hp !== seed.roll))) dr.hp = seed.hp;
     if (typeof dr.hp === 'number' && dr.hp !== roll) dr.own = true;
-    if (seed.sub && nextK(hero, cls) === R.classes.get(cls)?.sub.at && subsOf(hero, cls).some((s) => s.id === seed.sub)) dr.sub = seed.sub;
+    if (seed.sub && nextK(hero, cls) === R.classes.get(cls)?.sub.at && subsOf(anywhere(hero), cls).some((s) => s.id === seed.sub)) dr.sub = seed.sub;
     if (seed.picks && typeof seed.picks === 'object') dr.picks = structuredClone(seed.picks);
     /** @type {Record<string, {out: string, in: string}>} */
     const swap = Array.isArray(seed.swap) ? {} : seed.swap;
@@ -798,6 +800,19 @@ export function leveler(rules) {
     return qs;
   });
 
+  /**
+   * Что ещё бывает, но мир героя этого не предлагает (как outside в create.js): экран показывает отдельно, взять можно.
+   * @param {any} hero @param {LevelDraft} dr @param {string} id вопрос @param {'options'|'feats'} [what] feats — черты вместо характеристик
+   * @returns {Option[]}
+   */
+  const outside = (hero, dr, id, what = 'options') => {
+    if (!campaignOf(R, hero.camp)) return [];
+    /** @param {any} h @returns {Option[]} */
+    const opts = (h) => /** @type {any} */ (questions(h, dr).find((q) => q.id === id))?.[what] || [];
+    const own = new Set(opts(hero).map((o) => o.id));
+    return opts(anywhere(hero)).filter((o) => !own.has(o.id));
+  };
+
   // ——— ответы ———
   /**
    * Ответ на вопрос. hp: 'avg' | 'roll' (выпавшее) | число (бросили за столом); sub: id; выбор: id или список;
@@ -995,8 +1010,8 @@ export function leveler(rules) {
     return qs.length ? [{ lvl: i + 1, qs }] : [];
   });
 
-  /** @type {{rules: any, classes: typeof classes, start: typeof start, questions: typeof questions, answer: typeof answer, rollHp: typeof rollHp, rolled: typeof rolled, gains: typeof gains, diff: typeof diff, hpParts: typeof hpParts, effect: typeof effect, before: typeof before, after: typeof after, finish: typeof finish, offer: typeof offer, past: typeof past, late: typeof late, nameOf: typeof nameOf, nextK: typeof nextK}} */
-  const L = { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, late, nameOf, nextK };
+  /** @type {{rules: any, classes: typeof classes, start: typeof start, questions: typeof questions, outside: typeof outside, answer: typeof answer, rollHp: typeof rollHp, rolled: typeof rolled, gains: typeof gains, diff: typeof diff, hpParts: typeof hpParts, effect: typeof effect, before: typeof before, after: typeof after, finish: typeof finish, offer: typeof offer, past: typeof past, late: typeof late, nameOf: typeof nameOf, nextK: typeof nextK}} */
+  const L = { rules: R, classes, start, questions, outside, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, late, nameOf, nextK };
   // у героя может быть свой стол (правила 2024 года у одной вещи, книга, которую не берут): уровень считают по его набору
   if (R.table) for (const [k, f] of Object.entries(L)) {
     if (typeof f !== 'function' || k === 'nameOf') continue;
