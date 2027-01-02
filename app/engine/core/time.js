@@ -225,7 +225,7 @@ export function turnStart(c, cmd = {}) {
     const t = eff?.turn || eff?.pick?.find((/** @type {any} */ w) => w.id === a.opts?.way)?.turn;
     if (!t || !(st.act || []).includes(a)) continue;
     // временные хиты каждый ход (Героизм): не складываются, остаётся большее. Своё заклинание на другом героя не касается
-    if (t.thp !== undefined && (a.src === 'other' || a.opts?.self) && !st.death?.dead) {
+    if (t.thp !== undefined && (a.src === 'other' || a.opts?.self || (a.src === 'act' && a.opts?.self !== false)) && !st.death?.dead) {
       tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: a.opts?.cls }, { slot: a.slot }), eff.temp ? a.id : undefined);
     }
     if (t.heal !== undefined) {

@@ -870,11 +870,16 @@ function doPart(r, path, o, ctx) {
     if (s.like !== undefined) ctx.needSpell(r, path + '.summon.like', s.like);
     tags(r, path + '.summon', s.tags);
   }
-  if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours', 'thp'])) {
+  if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours', 'thp', 'more', 'leave'])) {
     if (o.form.thp !== undefined && o.form.thp !== true) r.add(path + '.form.thp', 'только true');
+    // more — на сколько хитов облик крепче самого существа; leave — чем возвращаются в своё тело (без него бонусным действием)
+    if (o.form.more !== undefined && !(isInt(o.form.more) && o.form.more > 0 && o.form.thp)) r.add(path + '.form.more', 'число больше 0, вместе с thp');
+    if (o.form.leave !== undefined && o.form.leave !== 'action') r.add(path + '.form.leave', "только 'action'");
     // wild — Дикий облик (свой ум); poly — Превращение (всё тело и ум существа, заклинаний нет); shape — Изменение формы (свой ум, заклинания можно)
-    oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly', 'shape', 'shapes'], 'вид облика');
-    if (shape(r, path + '.form.from', o.form.from, [], ['type', 'only', 'not', 'notSize'])) {
+    oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly', 'shape', 'shapes', 'mask'], 'вид облика');
+    if (shape(r, path + '.form.from', o.form.from, [], ['type', 'types', 'only', 'not', 'notSize'])) {
+      if (o.form.from.types !== undefined && !(Array.isArray(o.form.from.types) && o.form.from.types.length > 1)) r.add(path + '.form.from.types', 'список из двух и больше видов');
+      for (const t of o.form.from.types || []) oneOf(r, path + '.form.from.types', t, D.CREATURE_TYPES, 'вид существа');
       if (o.form.from.type !== undefined) oneOf(r, path + '.form.from.type', o.form.from.type, D.CREATURE_TYPES, 'вид существа');
       for (const t of o.form.from.notSize || []) oneOf(r, path + '.form.from.notSize', t, D.SIZES, 'размер');
       for (const t of o.form.from.not || []) oneOf(r, path + '.form.from.not', t, D.CREATURE_TYPES, 'вид существа');
@@ -1029,7 +1034,7 @@ function act(r, path, a, ctx) {
   if (a.face !== undefined && !(isInt(a.face) && a.face >= 2 && a.face <= 20 && ['crit', 'my-hit'].includes(a.when))) r.add(path + '.face', "что выпало на к20 атаки: 2–20, вместе с when 'crit' или 'my-hit'");
   // typeBy — вид урона уже выбран другой кнопкой вещи (Оружие драконьего гнева: чей выдох в оружии)
   if (a.typeBy !== undefined) ctx.later(() => { if (!ctx.rules.acts.get(a.typeBy)?.a?.eff || !(a.dmg || []).some((/** @type {any} */ d) => Array.isArray(d.t))) r.add(path + '.typeBy', 'кнопка с эффектом, где выбран вид урона, а у самого умения виды списком'); });
-  if (a.afterAct !== undefined && a.afterAct !== 'meta' && !(['attack', 'spell', 'cantrip', 'dash', 'ki'].includes(a.afterAct) && a.cost === 'bonus') && !(['attack', 'attack-unarmed'].includes(a.afterAct) && a.cost === 'free' && (a.grant || a.eff)) && !(a.afterAct === 'attack-magic' && a.cost === 'free')) r.add(path + '.afterAct', "'attack', 'spell', 'cantrip', 'dash' или 'ki' у бонусного действия, 'attack' или 'attack-unarmed' у бесплатного с grant (ещё один удар в действии «Атака») или с eff, 'attack-magic' у бесплатного, 'meta' у любого");
+  if (a.afterAct !== undefined && a.afterAct !== 'meta' && !(['attack', 'spell', 'cantrip', 'dash', 'ki'].includes(a.afterAct) && a.cost === 'bonus') && !(['attack', 'attack-unarmed'].includes(a.afterAct) && a.cost === 'free' && (a.grant || a.eff)) && !(a.afterAct === 'attack-magic' && ['free', 'bonus'].includes(a.cost))) r.add(path + '.afterAct', "'attack', 'spell', 'cantrip', 'dash' или 'ki' у бонусного действия, 'attack' или 'attack-unarmed' у бесплатного с grant (ещё один удар в действии «Атака») или с eff, 'attack-magic' у бесплатного или бонусного, 'meta' у любого");
   if (a.afterBy !== undefined && shape(r, path + '.afterBy', a.afterBy, ['if', 'n'], ['all'])) {
     if (a.afterAct !== 'attack') r.add(path + '.afterBy', "только вместе с afterAct 'attack'");
     for (const w of [].concat(a.afterBy.if)) cond(r, path + '.afterBy.if', w, ctx);
@@ -1058,14 +1063,14 @@ function act(r, path, a, ctx) {
   }
   // характеристика заклинания, наложенного умением без своего заклинательства (монах: ци, Мудрость)
   if (a.ab !== undefined && !a.spell && !a.store) r.add(path + '.ab', 'ab у действия — только вместе со spell или store');
-  for (const x of a.ab === undefined ? [] : [a.ab].flat()) oneOf(r, path + '.ab', x, D.ABILITIES, 'характеристика');
+  for (const x of a.ab === undefined ? [] : [a.ab].flat().flatMap((/** @type {any} */ v) => ctx.expand(r, path + '.ab', v))) oneOf(r, path + '.ab', x, D.ABILITIES, 'характеристика');
   // своя Сл заклинания, наложенного из вещи («Огненный шар (Сл 15)» жезла); атака — hit
   // заклинание из вещи без концентрации и со своей длительностью (DMG: «заклинание длится минуту и не требует концентрации»)
   if (a.to !== undefined && !(isInt(a.to) && a.to >= 1 && a.to <= 20 && a.hook === 'roll-twenty')) r.add(path + '.to', 'чем станет выпавшее на к20, вместе с roll-twenty');
   if (a.drainT !== undefined) oneOf(r, path + '.drainT', a.drainT, D.DAMAGE, 'вид урона');
   if (a.nat !== undefined && !(isInt(a.nat) && a.nat >= 1 && a.nat <= 20)) r.add(path + '.nat', 'что выпало на к20');
   if (a.way !== undefined && !ID.test(a.way)) r.add(path + '.way', 'id варианта (eff.pick), с которым есть эта кнопка');
-  if (a.formKind !== undefined && (!a.spell || !['wild', 'poly', 'shapes', 'shape'].includes(a.formKind))) r.add(path + '.formKind', 'вид облика вместе со spell');
+  if (a.formKind !== undefined && (!a.spell || !['wild', 'poly', 'shapes', 'shape', 'mask'].includes(a.formKind))) r.add(path + '.formKind', 'вид облика вместе со spell');
   if (a.noConc !== undefined && (a.noConc !== true || !a.spell)) r.add(path + '.noConc', 'true, только вместе со spell');
   // перенос без ошибки (Раковина телепортации): своя кость заклинания и её неудача не нужны
   if (a.sure !== undefined && (a.sure !== true || !a.spell)) r.add(path + '.sure', 'true, только вместе со spell');
@@ -1140,10 +1145,10 @@ function act(r, path, a, ctx) {
     const st = a.store;
     const lv = (/** @type {any} */ v) => v === undefined || (isInt(v) && v >= 0 && v <= 9);
     if (!st || typeof st !== 'object' || !lv(st.max) || !lv(st.min) || !lv(st.lvl)) r.add(path + '.store', 'заклинание в вещи: {max?, min?, lvl?} — круги 0–9');
-    for (const k of ['check', 'keep', 'time', 'again', 'bySlot', 'long']) if (st?.[k] !== undefined && st[k] !== true) r.add(`${path}.store.${k}`, 'только true');
+    for (const k of ['check', 'keep', 'time', 'again', 'bySlot', 'long', 'act']) if (st?.[k] !== undefined && st[k] !== true) r.add(`${path}.store.${k}`, 'только true');
     if (st?.cls !== undefined && !(Array.isArray(st.cls) && st.cls.length && st.cls.every((/** @type {any} */ x) => typeof x === 'string'))) r.add(path + '.store.cls', 'классы, из чьих списков заклинание');
     if (st?.bySlot && !(a.pay || []).some((/** @type {any} */ p) => p.slot !== undefined)) r.add(path + '.store.bySlot', 'накладывают ячейкой: нужен pay со slot');
-    for (const k of Object.keys(st || {})) if (!['max', 'min', 'lvl', 'check', 'keep', 'time', 'cls', 'again', 'bySlot', 'long'].includes(k)) r.add(path + '.store', `лишнее поле ${k}`);
+    for (const k of Object.keys(st || {})) if (!['max', 'min', 'lvl', 'check', 'keep', 'time', 'cls', 'again', 'bySlot', 'long', 'act'].includes(k)) r.add(path + '.store', `лишнее поле ${k}`);
   }
   if (a.scroll !== undefined) {
     if (!(isInt(a.scroll) && a.scroll >= 0 && a.scroll <= 9)) r.add(path + '.scroll', 'круг свитка 0–9');

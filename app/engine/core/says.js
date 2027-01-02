@@ -9,7 +9,7 @@
  * себя в этом окне само, отдельных слов say.<минута> в данных вещи не нужно. @type {Record<string, string[]>}
  */
 const BY_WHEN = {
-  kill: ['kill'], fall: ['fall'], attacked: ['attacked'], ally: ['ally-damage', 'ally-hit', 'ally-attacked'],
+  kill: ['kill'], fall: ['fall'], attacked: ['attacked'], ally: ['ally-damage', 'ally-hit', 'ally-attacked', 'ally-pushed'],
   other: ['other-roll', 'adv-roll', 'ally-fail', 'ally-save', 'see-cast'],
 };
 const listOf = (/** @type {any} */ x) => /** @type {string[]} */ ([]).concat(x ?? []);

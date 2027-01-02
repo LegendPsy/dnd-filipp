@@ -599,6 +599,16 @@ export const HOOK_RUN = {
       if (!/** @type {string[]} */ ([]).concat(a.when ?? []).includes('ally-damage')) c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
     },
   },
+  // героическое вдохновение себе: больше одного не держат (правило стола о запасе звёзд мастер меняет сам)
+  insp: {
+    check(c) {
+      if (c.st.insp > 0) c.no('full', 'Вдохновение уже есть: второе держать нельзя');
+    },
+    run(c) {
+      c.st.insp = 1;
+      c.emit('insp', { n: 1 });
+    },
+  },
   // Всплеск действий: ещё одно действие в этот ход, не больше раза за ход
   // вернуть одну потраченную единицу своего запаса (Псионическая сила пси-воина и клинка души, TCE): какой запас — REGAIN_ONE
   'regain-one': {
@@ -3412,8 +3422,9 @@ export function attack(c, cmd) {
   const low = (kind) => Math.max(0, ...sh.changes.get('dmg.die.min', { ...ctx, type: [kind] }, sh.hpOk).map((/** @type {any} */ e) => sh.valueOf(e))) || undefined;
   if (cmd.power && !row.power) c.no('no-power', powerWhy(c, row));
   if (cmd.savage) {
-    if (!row.savage) c.no('no-savage', 'Перебросить урон можно только рукопашной атакой оружием, если есть черта «Дикий атакующий»');
-    if (c.fight) {
+    const opp = cmd.opp && row.oppTwice;
+    if (!row.savage && !opp) c.no('no-savage', 'Перебросить урон можно только рукопашной атакой оружием, если есть черта «Дикий атакующий»');
+    if (c.fight && !opp) {
       /** @type {any} */
       const u = (st.turn.used = st.turn.used || {});
       if (u.savage) c.no('once', '«Дикий атакующий» уже был в этот ход. Бросьте урон без переброса');
@@ -4550,7 +4561,7 @@ export function use(c, cmd, redo = false) {
   if (raw.spell) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, cls: owner.cls, item: view?.item, ofItem: view?.src?.kind === 'item', thing: thingFrom(c, view), worn: raw.worn ? raw.id : undefined, sure: raw.sure, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: view?.ab ?? raw.ab, cls: owner.cls, item: view?.item, ofItem: view?.src?.kind === 'item', thing: thingFrom(c, view), worn: raw.worn ? raw.id : undefined, sure: raw.sure, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
     // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
     // выбор, который сделала сама вещь (жаровня вызывает только огненного элементаля): raw.set
     cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });
@@ -4926,7 +4937,7 @@ function storePlan(c, raw, view, opts) {
   const id = it?.sp ?? opts.scroll ?? (said?.length === 1 ? said[0] : undefined);
   if (id === undefined) {
     const from = offered(rules.spells).filter(fits).map((/** @type {any} */ x) => x.id);
-    c.no('need', 'Какое заклинание хранится в вещи?', { need: { field: 'scroll', n: 'Заклинание в вещи', from, words: Object.fromEntries(from.map((/** @type {string} */ x) => [x, rules.spells.get(x)?.n ?? x])), spells: true } });
+    c.no('need', it ? 'Какое заклинание хранится в вещи?' : 'Какое заклинание накладываете?', { need: { field: 'scroll', n: it ? 'Заклинание в вещи' : 'Заклинание', from, words: Object.fromEntries(from.map((/** @type {string} */ x) => [x, rules.spells.get(x)?.n ?? x])), spells: true } });
   }
   const rec = rules.spells.get(id);
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
@@ -4975,7 +4986,7 @@ function storeRun(c, raw, plan, view, opts, said) {
     }
   }
   // bySlot: заклинание накладывает сам герой ячейкой, которую назвал, и круг у него — круг ячейки
-  c.viaAct = { slot: raw.store.bySlot ? opts.slot : rec.lvl, item: view?.item, thing: thingFrom(c, view), ab: raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
+  c.viaAct = { slot: raw.store.bySlot ? opts.slot : Math.max(rec.lvl, raw.slot === undefined ? 0 : c.num(raw.slot)), item: view?.item, thing: thingFrom(c, view), ab: view?.ab ?? raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
   try {
     cast(c, { t: 'cast', spell: rec.id, opts: ownSpell(opts), ...said });
   } finally {
@@ -5265,12 +5276,17 @@ function ifGo(c, cond) {
 
 // ——— облик зверя ———
 
+/** Какие виды существ разрешает облик умения. @param {any} raw @returns {string[]} */
+const formTypes = (raw) => raw.form.from?.types ?? (raw.form.from?.type ? [raw.form.from.type] : []);
+/** @param {any} raw @param {any} x существо */
+const formType = (raw, x) => !formTypes(raw).length || formTypes(raw).includes(x.type);
+
 /**
  * В кого можно превратиться этим умением: вид, показатель опасности, плавание и полёт по уровню.
  * @param {any} rules @param {any} raw умение из правил @param {any} f границы на этом уровне (sheet.acts[].form) @returns {any[]}
  */
 export function formBeasts(rules, raw, f = {}) {
-  return offered(rules.creatures).filter((/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && !isSwarm(x) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
+  return offered(rules.creatures).filter((/** @type {any} */ x) => formType(raw, x) && !isSwarm(x) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
     (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id)));
 }
 
@@ -5286,7 +5302,7 @@ function formPick(c, raw, view, id) {
   }
   const x = c.rules.creatures.get(id);
   if (!x) c.no('none', 'Такого существа нет в правилах');
-  if (x.type !== (raw.form.from?.type ?? x.type)) c.no('form-type', 'Этот облик — только зверь');
+  if (!formType(raw, x)) c.no('form-type', `«${raw.n}» превращает только в такой вид: ${formTypes(raw).map((t) => (D.CREATURE_TYPES[t] || t).toLowerCase()).join(', ')}`);
   if (isSwarm(x)) c.no('form-type', `«${x.n}» — это много существ, а облик бывает только одним`);
   // существо, которое бывает только призванным (духи заклинаний): показателя опасности у него нет, облик в него не принимают
   if (x.cr === null) c.no('form-type', `«${x.n}» бывает только призванным, в него не превращаются. Выберите другого`);
@@ -5308,7 +5324,7 @@ function enterForm(c, raw, view, id) {
   const hp = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
   const hours = view?.form?.hours;
   /** @type {any} */
-  const f = { id, via: raw.id, hp: { cur: hp, temp: 0 } };
+  const f = { id, via: raw.id, hp: { cur: hp + (raw.form.more ?? 0), temp: 0 } };
   if (hours) f.left = durText(Math.floor(hours * 3600));
   c.st.form = f;
   bodyResOff(c, id);
@@ -5373,7 +5389,7 @@ export function formLeave(c) {
     formOff(c);
     return;
   }
-  c.spend('bonus');
+  c.spend(c.rules.acts.get(c.st.form.via)?.a?.form?.leave ?? 'bonus');
   formOff(c);
 }
 

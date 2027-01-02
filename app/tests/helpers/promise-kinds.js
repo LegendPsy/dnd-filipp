@@ -41,6 +41,7 @@ export const KINDS = [
   [['dmg.die.min'], 'урон: кость не ниже', 'core/actions.js', 'dmg.die.min'],
   [['dmg.reroll'], 'окно урона: «Перебросить»', 'ui/tray-boost.js', 'dmg.reroll'],
   [['dmg.savage'], 'окно урона: второй бросок костей', 'ui/tabs/fight.js', '.savage'],
+  [['dmg.twice.opp'], 'окно урона провоцированной атаки: второй бросок костей', 'ui/tabs/fight.js', '.oppTwice'],
   [['power.attack'], 'окно атаки: «−5 к попаданию, +10 к урону»', 'ui/tabs/fight.js', '.power'],
   [['reach', 'unarmed.reach', 'weapon.thrown'], 'окно атаки: досягаемость и дальность', 'ui/tabs/fight.js', '.reach'],
   [['range.long', 'range.near', 'cover.ignore'], 'окно атаки: строка про расстояние и укрытие', 'ui/tabs/fight.js', 'cover.ignore'],

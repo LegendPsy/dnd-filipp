@@ -339,7 +339,7 @@ export function offers(hero, ev, rulesIn) {
  * (по вам попали, вас ранили, вы попали, промах, начало хода, после заклинания, проваленный спасбросок).
  */
 export const AROUND = ['attacked', 'missed-me', 'ally-attacked', 'ally-hit', 'ally-damage', 'see-cast', 'other-roll', 'adv-roll',
-  'enemy-leaves', 'enter-reach', 'near-enter', 'start-turn-near', 'end-turn-near', 'near-death', 'kill', 'fall', 'pushed',
+  'enemy-leaves', 'enter-reach', 'near-enter', 'start-turn-near', 'end-turn-near', 'near-death', 'kill', 'fall', 'pushed', 'ally-pushed',
   'save', 'charm-try', 'magic-missile', 'ally-save', 'ally-fail', 'check-or-save', 'foe-attacks', 'echo-gone', 'enter-flame', 'i-spoke', 'move'];
 
 /**

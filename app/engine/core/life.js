@@ -873,7 +873,7 @@ export function heal(c, cmd) {
 }
 
 /** Хиты облика — временные хиты (form.thp: Множественное превращение): лечат своё тело, чужие временные их не заменяют. @param {Ctx} c */
-export const formThp = (c) => !!(c.st.form && c.rules.spells.get(c.st.form.via)?.form?.thp);
+export const formThp = (c) => !!(c.st.form && (c.rules.spells.get(c.st.form.via)?.form ?? c.rules.acts.get(c.st.form.via)?.a?.form)?.thp);
 
 /**
  * «Восстанавливая хиты, восстанавливаете ещё» (heal.more: Дар крепости). Раз до начала своего следующего хода: в бою — запас

@@ -196,13 +196,15 @@ export {};
  * @property {string} [drainT]  вместе с drain: лечит только урон этого вида от самой вещи (Хрустальный клинок)
  * @property {number} [nat]  roll-twenty: только когда на к20 выпало это число (Маска Шута: 1 считается за 20)
  * @property {Id} [way]  кнопка из eff.acts есть, только когда выбран этот вариант eff.pick (Шлем богов: заклинание своего бога)
- * @property {'wild'|'poly'|'shape'} kind   wild — Дикий облик (свой ум); poly — Превращение (тело и ум существа); shape — Изменение формы (свой ум, заклинания можно)
- * @property {{type?:string, only?:Id[], not?:string[]}} from   only — только эти существа (стихийный облик); not — кроме этих видов
+ * @property {'wild'|'poly'|'shapes'|'shape'|'mask'} kind   wild — Дикий облик (свой ум); poly — Превращение (тело и ум существа); shape — Изменение формы (свой ум, заклинания можно); mask — числа существа, а ум, владения, речь и заклинания свои (Дар изменчивых форм)
+ * @property {{type?:string, types?:string[], only?:Id[], not?:string[], notSize?:string[]}} from   only — только эти существа (стихийный облик); types — один из этих видов; not — кроме этих видов
  * @property {Formula} cr        наибольший показатель опасности
  * @property {Formula} [fly]     1 — можно с полётом
  * @property {Formula} [swim]
  * @property {Formula} [hours]
  * @property {true} [thp]  хиты облика — временные хиты: лечение идёт своим хитам, чужие временные их не заменяют (Множественное превращение)
+ * @property {number} [more]  вместе с thp: на сколько хитов облик крепче самого существа (Дар изменчивых форм: 20)
+ * @property {'action'} [leave]  чем возвращаются в своё тело; без него — бонусным действием
  */
 
 /**
@@ -238,7 +240,7 @@ export {};
  * @property {Alter[]} [alter]
  * @property {string} [hook]     особая механика кодом (редко)
  * @property {{res:Id, n?:Num}} [regain]  при hook 'regain': какой запас и сколько единиц вернуть (по умолчанию 1; можно кости)
- * @property {'wild'|'poly'|'shapes'|'shape'} [formKind]  заклинание облика из вещи идёт с другим видом тела (rules.forms.kinds): Превращение, но ум свой
+ * @property {'wild'|'poly'|'shapes'|'shape'|'mask'} [formKind]  заклинание облика из вещи идёт с другим видом тела (rules.forms.kinds): Превращение, но ум свой
  * @property {'all'|'half'|'last'|'last-half'} [drain]  урон лечит вас: этой кнопки — на столько же (all) или на половину (half); last — сколько нанёс сам удар
  * @property {{n:string, ask:string, from:Record<string,string>}} [kins]  при hook 'kin': вопрос игроку и виды вещи
  * @property {true} [noCrit]  при hook relentless: не спасает от критического попадания (Сила могилы)
@@ -262,7 +264,7 @@ export {};
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
- *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true, cls?: Id[], again?: true, bySlot?: true, long?: true}, rollAdv?: true, usedOf?: Id, worn?: true|'spent'
+ *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true, cls?: Id[], again?: true, bySlot?: true, long?: true, act?: true}, rollAdv?: true, usedOf?: Id, worn?: true|'spent'
  * }} Act
  *   rollAdv — свой бросок (roll, к20) с преимуществом: два к20, в счёт больший; usedOf — чьи нажатия считает used в формуле roll
  *   worn  — заклинание вещи кончается, когда вещь сняли; 'spent' — когда оно кончилось, вещь теряет магию

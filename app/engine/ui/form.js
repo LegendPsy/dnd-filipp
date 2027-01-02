@@ -212,7 +212,7 @@ export function formInfo(ctx) {
         ? 'Вкладки сейчас показывают это существо: его характеристики, ум, спасброски и атаки. Боковые шторки по-прежнему ваши: умения, заклинания и вещи стоят там тусклыми и вернутся вместе с вашим телом.'
         : 'Вкладки сейчас показывают этот облик и то, что в этом теле можно. Сила, Ловкость и Телосложение его; Интеллект, Мудрость, Харизма и ваши владения остались с вами. Боковые шторки по-прежнему ваши: чего в этом теле нельзя, там тускло.');
       say(box, 'Урон сначала снимает хиты облика. Когда они кончатся, облик спадёт сам, а лишний урон перейдёт на ваши хиты.');
-      if (ctx.rules.spells.get(f.via)?.form?.thp) say(box, 'Хиты облика здесь временные: лечение идёт вашим собственным хитам, а другие временные хиты эти не заменят.');
+      if ((ctx.rules.spells.get(f.via)?.form ?? ctx.rules.acts.get(f.via)?.a?.form)?.thp) say(box, 'Хиты облика здесь временные: лечение идёт вашим собственным хитам, а другие временные хиты эти не заменят.');
       const traits = (c?.traits || []).filter((/** @type {any} */ t) => t.n && t.note);
       if (traits.length) {
         box.append(el('h3', 'fm-traits', 'Особенности облика'));
@@ -315,7 +315,7 @@ export function enterSheet(ctx, act, from) {
   const limits = only ? [hours] : [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих', hours];
   creatureSheet(ctx, {
     title: act.n, pips: r ? { id: res, r } : null, from, go: 'Принять облик', loved: !only,
-    text: `${only ? 'Стать элементалем' : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
+    text: `${only ? 'Стать элементалем' : fm.types ? `Принять облик: ${fm.types.map((/** @type {keyof typeof CREATURE_TYPES} */ t) => CREATURE_TYPES[t].toLowerCase()).join(', ')}` : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
     pick: (id, out) => {
       const r1 = ctx.play({ t: 'form.enter', via: act.id, creature: id });
       if (r1.no) { out.replaceChildren(el('p', 'gr-todo', r1.no.n)); return; }

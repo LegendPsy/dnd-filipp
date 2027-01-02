@@ -3180,7 +3180,8 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
   const chosen = addPicker(flow, o);
   // Дикий атакующий: раз в ход кости урона оружия дважды, берётся лучшее
   let savage = false;
-  if (a.savage) flow.append(toggleCard('Дикий атакующий', 'Перебросить кости урона оружия и взять лучшее. Раз в ход', false, (on) => { savage = on; }));
+  if (base.opp && a.oppTwice) flow.append(toggleCard(a.oppTwice, 'Бросить кости урона дважды и взять лучшее', false, (on) => { savage = on; }));
+  else if (a.savage) flow.append(toggleCard('Дикий атакующий', 'Перебросить кости урона оружия и взять лучшее. Раз в ход', false, (on) => { savage = on; }));
   const out = el('div', 'ft-note');
   const go = deedBtn(crit ? 'Бросить урон крита' : 'Бросить урон', () => {
     const add = o.list.filter((x) => chosen.has(x.id)).map((x) => x.cmd);

@@ -852,7 +852,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const hp = home ? home.hp : { max: hpMaxNow, cur: st.hp?.cur ?? hpMaxNow, temp: st.hp?.temp ?? 0 };
   // истощение 4 делит вдвое максимум хитов того тела, в котором герой сейчас
   const less = hpMul.filter((e) => e.src?.kind === 'cond').reduce((s, e) => s * val(e), 1);
-  const formHp = body0 ? Math.max(1, Math.floor((body0.c.hpAvg ?? avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id }))) * less)) : 0;
+  const formHp = body0 ? Math.max(1, Math.floor((body0.c.hpAvg ?? avgOf(body0.c.hp, varsFor({ kind: 'creature', id: body0.c.id }))) * less)) + (rules.acts.get(body0.via)?.a?.form?.more ?? 0) : 0;
   if (body0) hpMaxNow = formHp;
 
   // ——— скорость, чувства ———
@@ -1248,6 +1248,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const critRange = least('crit.range') ?? 20;
   /** Порог крита этой атаки: условие «только атаки оружием» (чемпион) к заклинанию не подходит. @param {RollCtx} c */
   const critOf = (c, at = 20) => Math.min(at, least('crit.range', c) ?? 20);
+  /** Чья это черта: «кости урона провоцированной атаки дважды» (имя стоит на переключателе). */
+  const oppTwice = bag.get('dmg.twice.opp')[0]?.src.n;
   // Боевые искусства монаха (martial.die): оружие монаха — короткий меч и простое рукопашное без «двуручного» и «тяжёлого»,
   // плюс названные умениями (monk.weapon.<оружие>: Посвящённое оружие, оружие кэнсэя). Работает без доспеха и щита
   // (условие у самого изменения) и только когда в руках нет ничего, кроме оружия монаха.
@@ -1476,6 +1478,8 @@ export function derive(hero, rulesIn, opt = {}) {
       ...(flag('power.attack', ctx) ? { power: true } : {}),
       // раз в ход перебросить кости урона оружия и взять лучшее (Дикий атакующий): attack {mode: 'dmg', savage: true}
       ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
+      // провоцированная атака с костями урона дважды: attack {opp: true, mode: 'dmg', savage: true}
+      ...(range === 'melee' && oppTwice ? { oppTwice } : {}),
       // брошенное само возвращается в руку (Дварфийский метатель): не лежит, пока не поднимут
       ...(flag('weapon.returns', ctx) ? { returns: true } : {}),
       ...(own ? { bonus: true } : {}),
@@ -1629,8 +1633,10 @@ export function derive(hero, rulesIn, opt = {}) {
     // заклинание за ци («Пламя феникса»): спасбросок цели — из заклинания, Сл — от характеристики умения
     // вещь со своей Сл («Дружба с животными» от зелья, Сл 13): окно говорит её до нажатия (ОЩ-136)
     const ownDc = ow.kind === 'item' && typeof a.dc === 'number' ? a.dc : undefined;
+    // характеристика заклинания — та, которую подняла или назвала черта (Магия джиннов)
+    if (typeof a.ab === 'string' && a.ab.startsWith('$')) out.ab = subst(a.ab);
     const spellSave = a.spell && (a.ab || ownDc !== undefined) && a.tgt?.self !== 'only' ? rules.spells.get(a.spell)?.save : undefined;
-    if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: ownDc ?? 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
+    if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: ownDc ?? 8 + pb + mod[out.ab ?? a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
     // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     // typeBy — вид урона уже выбран другой кнопкой (чей выдох в оружии драконьего гнева): второй раз не спрашивать
@@ -1659,7 +1665,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a.range !== undefined) out.range = a.range;
     if (a.form) {
       const f = a.form;
-      out.form = { kind: f.kind, type: f.from?.type, cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
+      out.form = { kind: f.kind, type: f.from?.type, ...(f.from?.types ? { types: f.from.types } : {}), cr: calc(f.cr, ow), swim: f.swim !== undefined ? !!calc(f.swim, ow) : undefined, fly: f.fly !== undefined ? !!calc(f.fly, ow) : undefined, hours: f.hours !== undefined ? calc(f.hours, ow) : undefined };
     }
     if (a.spell) out.spell = a.spell;
     if (a.summon) out.summon = { ...a.summon, ...(a.summon.thp !== undefined ? { thp: dice(a.summon.thp, ow) } : {}) };
@@ -1828,6 +1834,7 @@ export function derive(hero, rulesIn, opt = {}) {
       Object.assign(row, withExtra(rest(ctx)));
       if (flag('power.attack', ctx)) row.power = true;
       if (range === 'melee' && flag('dmg.savage', ctx)) row.savage = true;
+      if (range === 'melee' && oppTwice) row.oppTwice = oppTwice;
       // метательное (Психический клинок, рукавица доспеха): дальнобойная атака той же характеристикой, дистанция умения
       if (range === 'melee' && props.has('thrown') && a.rng) {
         const tk = ['all', 'weapon', 'ranged', 'ranged-weapon'];
