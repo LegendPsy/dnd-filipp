@@ -102,7 +102,7 @@ export {};
  * @property {boolean} [healFull] лечение целей этого заклинания идёт по максимуму (Маяк надежды), вместе с heal.mine.max
  * @property {boolean} [caster]   эффект всегда на наложившем, хотя цель другая (Воскрешение)
  * @property {Id} [tail]        дар из gifts.js, который остаётся, когда эффект кончился (вялость после Ускорения)
- * @property {true} [many]      разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга
+ * @property {true|number} [many]  разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга; число — сколько длящихся разом, одинаковые тоже (Лепка земли: 2)
  * @property {number} [d20]      что «выпало» на к20 ближайшего броска вместо самого броска (вместе с mods fate.<бросок>)
  * @property {{n:string, cat?:string[], ids?:Id[], prop?:string, part?:string, loose?:string, free?:true}} [on]  вливание ложится в вещь (state.act[].opts.uid,
  *                              opts.part — часть мистического доспеха): cat, ids, prop — что из сумки подходит, loose — как звать вещь, которой в сумке нет,
@@ -467,7 +467,7 @@ export {};
  * @typedef {Base & Do & {
  *   lvl: number, school: string, ritual?: boolean,
  *   time: Time, when?: string,
- *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string},
+ *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string}, royal?: number|string,
  *   dur: Dur, conc?: boolean,
  *   lists: Id[], listsOpt?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>,

@@ -148,7 +148,9 @@ const cash = (/** @type {any} */ h) => h.bag?.money || {};
 /** @type {import('./live.js').Effect} */
 export const money = {
   id: 'things.money', more: true,
-  when: ({ a, b, app }) => {
+  when: ({ a, b, cmds, app }) => {
+    // авторский сбор («Дар красноречия»): играет само заклинание, монеты уходят вместе с ним молча
+    if (cmds.some((c) => c.t === 'cast')) return null;
     const d = KIND.map((k) => ({ k, n: (cash(b.hero)[k] || 0) - (cash(a.hero)[k] || 0) })).filter((x) => x.n);
     // обмен: монеты только что перевернулись в самом окне под пальцем, второй раз не сыплем
     if (d.length > 1 && !d.reduce((s, x) => s + x.n * COINS[x.k], 0)) return null;

@@ -564,7 +564,7 @@ function effect(r, path, e, ctx) {
   if (e.suit !== undefined && e.suit !== true) r.add(path + '.suit', 'только true');
   if (e.gives !== undefined) ctx.needItem(r, path + '.gives', e.gives);
   if (e.from !== undefined && e.from !== 'next-turn') r.add(path + '.from', "только 'next-turn'");
-  if (e.many !== undefined && !(e.many === true && e.pick)) r.add(path + '.many', 'только true и только вместе с pick');
+  if (e.many !== undefined && !((e.many === true || (isInt(e.many) && e.many > 1)) && e.pick)) r.add(path + '.many', 'true или сколько вариантов держится разом, только вместе с pick');
   if (e.d20 !== undefined && !(isInt(e.d20) && e.d20 >= 1 && e.d20 <= 20 && (e.mods || []).some((/** @type {any} */ m) => String(m.k).startsWith('fate.')))) r.add(path + '.d20', 'число 1–20 вместо к20, вместе с изменением fate.<бросок>');
   if (e.condEnd !== undefined) trigger(r, path + '.condEnd', e.condEnd);
   // атаки героя по целям эффекта (opts.foe, opts.foes) — с преимуществом (Огонь фей); hit — эффект ложится на цель только при попадании (Направляющий снаряд)
@@ -1678,7 +1678,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1733,6 +1733,7 @@ function spellRec(r, s, ctx) {
   if (s.time === 'reaction' && !s.when) r.add(path, 'реакции нужно when');
   if (s.when !== undefined) trigger(r, path + '.when', s.when);
   if (typeof s.comp !== 'string' || !/^V?S?M?$/.test(s.comp) || !s.comp) r.add(path + '.comp', "компоненты: 'V', 'VS', 'VSM', 'SM' …");
+  if (s.royal !== undefined) num(r, path + '.royal', s.royal, ctx);
   if (s.mat !== undefined) {
     if (!String(s.comp).includes('M')) r.add(path + '.mat', 'материал без компонента M');
     if (shape(r, path + '.mat', s.mat, [], ['gp', 'eat', 'what'])) {

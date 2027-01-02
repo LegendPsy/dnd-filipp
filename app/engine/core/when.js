@@ -99,7 +99,7 @@ export function hitNat(log, row, crit) {
  */
 export function throwRow(row) {
   const t = row.throw;
-  return { ...row, ...t, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
+  return { ...row, ...t, abBy: t.abBy, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
 }
 
 /**
