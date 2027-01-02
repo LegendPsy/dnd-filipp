@@ -97,9 +97,11 @@ export async function scanSeats() {
   const ink = (p, text) => {
     const cs = getComputedStyle(p), digits = !/\p{L}/u.test(text);
     pen.setTransform(1, 0, 0, 1, 0, 0);
-    pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    const m = pen.measureText(digits ? (text.match(/\d+/) || [text])[0] : 'Н');
-    return { up: m.actualBoundingBoxAscent, down: digits ? m.actualBoundingBoxDescent : 0, asc: m.fontBoundingBoxAscent, all: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent };
+    const font = (k) => { pen.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; return pen.measureText(digits ? (text.match(/\d+/) || [text])[0] : 'Н'); };
+    // строку браузер округляет до целых точек, её берём как есть; буквы нет, а на андроиде замер букв тоже округлён и врал на 2 точки:
+    // буквы меряем в двадцать раз крупнее
+    const line = font(1), m = font(20);
+    return { up: m.actualBoundingBoxAscent / 20, down: digits ? m.actualBoundingBoxDescent / 20 : 0, asc: line.fontBoundingBoxAscent, all: line.fontBoundingBoxAscent + line.fontBoundingBoxDescent };
   };
   const seats = [], digits = [];
   let seen = 0;
