@@ -69,11 +69,18 @@ function houseOf(t) {
   return house;
 }
 const all24 = TOPICS.map((k) => ({ k, v: '2024' }));
-/** Заклинаний 2024 года больше двухсот, и каждое живёт само по себе: за один стол их садится по дюжине. Остальное — по одному. @returns {Table[]} */
+/**
+ * Заклинаний, черт и вещей 2024 года сотни, и каждая живёт сама по себе: за один стол их садится по дюжине. Остальное — по одному.
+ * @returns {Table[]}
+ */
 const alone = () => {
-  const one = TOPICS.filter((k) => !k.startsWith('spell:')), many = TOPICS.filter((k) => k.startsWith('spell:')), packs = Math.ceil(many.length / 12);
+  const crowd = /** @type {const} */ ([['spell:', 'заклинания'], ['feat:', 'черты'], ['item:', 'вещи']]);
+  const one = TOPICS.filter((k) => !crowd.some(([p]) => k.startsWith(p)));
   return [...one.map((k) => ({ n: `${k} из 2024`, list: [{ k, v: '2024' }] })),
-    ...Array.from({ length: packs }, (_, i) => ({ n: `заклинания из 2024, ${i + 1}`, list: many.filter((__, j) => j % packs === i).map((k) => ({ k, v: '2024' })) }))];
+    ...crowd.flatMap(([p, n]) => {
+      const many = TOPICS.filter((k) => k.startsWith(p)), packs = Math.ceil(many.length / 12);
+      return Array.from({ length: packs }, (_, i) => ({ n: `${n} из 2024, ${i + 1}`, list: many.filter((__, j) => j % packs === i).map((k) => ({ k, v: '2024' })) }));
+    })];
 };
 /** Столы полного обхода, кроме случайных. @returns {Table[]} */
 const named = () => [

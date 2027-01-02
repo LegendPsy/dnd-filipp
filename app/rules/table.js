@@ -18,7 +18,7 @@
 
 import { makeRules, collectChoices } from '../engine/format/check.js';
 import { rules2014 } from './2014/index.js';
-import { creatures, R24, SAME24, TIED } from './2024/index.js';
+import { creatures, needs24, R24, SAME24, TIED } from './2024/index.js';
 import { LISTS } from './2024/spells/lists.js';
 
 const BASE = '2014', NEXT = '2024';
@@ -44,6 +44,9 @@ const LATE = ['phb24', 'dmg24', 'mm24', 'frhof', 'efa', 'rhw', 'au'];
 const freshBooks = new Set(Object.values(FRESH).flatMap(({ on }) => on.map((r) => NEWS[r.book] || r.book)));
 /** Призываемые существа, которых в 2014 году не было: есть в наборе всегда, зовёт их только своё заклинание или умение. */
 const BORN = Object.values(creatures).filter((r) => !r.by).map((r) => ({ ...r, year: NEXT }));
+/** Виды черт, для которых у героя 2014 года нет своего места (dict.FEAT_CATS), и слова об этом на карточке. */
+const FIRST = new Set(['origin', 'mark', 'gift']);
+const PLACE = 'Её берут на обычном месте черты: там, где растут характеристики.';
 /** Появилась ли вещь или книга только в 2024 году. @param {string} k ключ решения */
 const isFresh = (k) => (k.startsWith('book:') ? freshBooks.has(k.slice(5).split('/')[0]) : freshIds.has(k));
 
@@ -229,6 +232,9 @@ export function tableRules(hero = {}) {
       return kind === 'race' ? race(mix, x) : x;
     });
   }
+  b.forms = { ...b.forms, needs: Object.fromEntries(Object.entries(b.forms.needs).map(([k, l]) => [k, [...l, ...(needs24[k] || [])]])) };
+  // черту, которую в 2024 году даёт предыстория, стол 2014 года берёт обычным местом черты: карточка говорит об этом сама
+  if (base === BASE) b.feats = each(b.feats, (/** @type {any} */ f) => (f.year === NEXT && FIRST.has(f.cat) ? { ...f, text: { ...f.text, f: `${f.text.f}\n${PLACE}` } } : f));
   const classes = new Map(b.classes.map((/** @type {any} */ c) => [c.id, c]));
   b.subclasses = each(b.subclasses, (/** @type {any} */ s) => (s.year || classes.get(s.cls)?.year ? atClass(s, classes.get(s.cls)) : s));
   b.spells = each(b.spells, (/** @type {any} */ s) => lists(mix, lists24(mix, base, s), classes));

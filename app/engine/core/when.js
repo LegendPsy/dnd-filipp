@@ -349,6 +349,8 @@ export function condText(raw, nameOf = (/** @type {string} */ id) => id) {
     case 'hp': return `${not}${or((v) => ({ half: 'осталось не больше половины хитов', under: 'осталось меньше половины хитов', zero: '0 хитов', temp: 'есть временные хиты' })[v] || v)}`;
     case 'align': return `мировоззрение: ${not}${or((v) => String(/** @type {any} */ (D.ALIGNMENTS)[v] || v).toLowerCase())}`;
     case 'with': return `атака ${t.neg ? 'другой вещью' : 'этой вещью или этим заклинанием'}`;
+    case 'pay': return `${not}${or((v) => ({ alt: 'оплачено другим способом', free: 'наложено даром, без ячейки', slot: 'потрачена ячейка' })[v] || v)}`;
+    case 'unspent': return `бесплатный раз ${t.neg ? 'уже потрачен' : 'ещё цел'}`;
     case 'skill': return `проверка ${t.neg ? 'другого' : 'этого'} навыка`;
     case 'foe': return `цель — ${t.neg ? 'не ' : ''}та, на ком ${or((v) => `«${nameOf(v)}»`)}`;
   }

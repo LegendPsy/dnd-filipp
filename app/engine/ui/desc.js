@@ -12,7 +12,7 @@
 // разметки текста (marks.js сам находит «Название в кавычках» и правила вроде концентрации).
 // Только чтение: кнопок «Наложить/Использовать» здесь нет, это справка.
 
-import { CONDITIONS, BASIC_ACTS, LANGS, SKILLS, DAMAGE } from '../format/dict.js';
+import { CONDITIONS, BASIC_ACTS, LANGS, SKILLS, DAMAGE, FEAT_CATS } from '../format/dict.js';
 import { GIFTS } from '../format/gifts.js';
 import { langTexts, damageTexts } from '../../texts/ru/words.js';
 import { textsOf } from './texts.js';
@@ -101,7 +101,7 @@ function descRaw(ctx, ref) {
     case 'feat': {
       const rec = get(R.feats, a);
       const t = W.feat(a) || W.any(a);
-      return t ? { title: rec?.n || a, sub: 'черта', text: full(t).join('\n') } : undefined;
+      return t ? { title: rec?.n || a, sub: rec?.cat ? FEAT_CATS[/** @type {keyof typeof FEAT_CATS} */ (rec.cat)] : 'черта', text: full(t).join('\n') } : undefined;
     }
     case 'opt': {
       const rec = optRec(R, a);

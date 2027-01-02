@@ -6,6 +6,7 @@ import { feats } from './feats/index.js';
 import { options24 } from './options.js';
 import { items } from './items.js';
 export { creatures } from './creatures.js';
+export { needs24 } from './forms.js';
 import { rule } from './rule.js';
 import { spells } from './spells/index.js';
 import { wildMagic24 } from './wild-magic.js';

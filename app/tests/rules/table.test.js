@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rules2014 } from '../../rules/2014/index.js';
-import { R24, TIED } from '../../rules/2024/index.js';
+import { needs24, R24, TIED } from '../../rules/2024/index.js';
 import { KINDS, makeTables, tableKey, tableRules } from '../../rules/table.js';
 import { checkRules } from '../../engine/format/check.js';
 import { BOOKS } from '../../engine/format/dict.js';
@@ -44,9 +44,14 @@ test('стол узнаётся по решениям, а не по порядк
 });
 
 test('каждая запись 2024 года по отдельности и все вместе проходят проверку формата', () => {
-  // связанные записи (TIED) по отдельности не живут: «Мастер оружия» осваивает то, что приносит правило мастерства
-  const pairOf = (/** @type {string} */ k) => TIED.find((p) => p.includes(k)) || [k];
-  for (const k of YEARS) assert.deepEqual(checkRules(tableRules(at(Object.fromEntries(pairOf(k).map((x) => [x, '2024']))))), [], k);
+  // По одной их сотни, и каждая проверка собирает весь набор. Поэтому делим записи пополам столько раз, сколько в их номере двоичных
+  // цифр: у любых двух записей номера где-то разные, и каждая хоть раз стоит без другой. Записи, которой нужна соседка, негде спрятаться.
+  // Связанные (TIED) ходят вместе: «Мастер оружия» осваивает то, что приносит правило мастерства.
+  const groups = [...new Set(YEARS.map((k) => TIED.find((p) => p.includes(k)) || k))].map((x) => [x].flat());
+  for (let bit = 1; bit < groups.length; bit *= 2) for (const on of [0, bit]) {
+    const list = groups.filter((_, i) => (i & bit) === on).flat();
+    assert.deepEqual(checkRules(tableRules(at(Object.fromEntries(list.map((k) => [k, '2024']))))), [], `половина ${bit}/${on ? 'с' : 'без'}`);
+  }
   assert.deepEqual(checkRules(tableRules(at(Object.fromEntries(YEARS.map((k) => [k, '2024']))))), []);
   assert.deepEqual(checkRules(tableRules({ edition: '2024' })), []);
 });
@@ -248,4 +253,22 @@ test('новое из 2024 года: в основе 2014 его нет, пок�
   const late = { edition: '2024' };
   assert.equal(T.set(late, { k, v: 'yes' }), undefined);
   assert.deepEqual(T.set(late, { k, v: 'no' }), { mix: { [k]: 'no' } });
+});
+
+test('черту, которую в 2024 году даёт предыстория, стол 2014 года берёт обычным местом черты, и карточка это говорит', () => {
+  const say = (/** @type {any} */ h, /** @type {string} */ id) => T.of(h).feats.get(id).text?.f || '';
+  const mix = { 'feat:lucky': '2024', 'feat:tough': '2024', 'book:efa': 'yes', 'book:phb24': 'yes' };
+  for (const id of ['lucky', 'crafter', 'dragonmark-shadow']) {
+    assert.match(say(at(mix), id), /на обычном месте черты/, id);
+    assert.doesNotMatch(say({ edition: '2024', house: { mix: { 'book:efa': 'yes' } } }, id), /на обычном месте черты/, id);
+  }
+  assert.doesNotMatch(say(at(mix), 'martial-weapon-training'), /на обычном месте/, 'общая черта и так на своём месте');
+});
+
+test('чужой облик: что новым умениям 2024 года нужно от тела, знает каждый стол не 2014 года, и всё названное есть', () => {
+  const r = T.of({ edition: '2024' });
+  for (const [k, l] of Object.entries(needs24)) for (const id of l) {
+    assert.ok(r.acts.has(id), id);
+    assert.ok(r.forms.needs[k].includes(id), id);
+  }
 });
