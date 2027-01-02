@@ -49,6 +49,9 @@ const CHAOS = ['acid', 'cold', 'fire', 'force', 'elec', 'poi', 'psy', 'snd'];
 /** Хвост отказа «Вернётся: …». Запас, который сам не возвращается, копят делами: обещать нечего, хвоста нет. @param {any} on */
 const backText = (on) => (on === undefined || [].concat(on).every((/** @type {any} */ x) => x === 'never') ? '' : `. Вернётся: ${onText(on)}`);
 
+/** Пустой запас, который копят (use.gain): откуда он берётся, словами записи. @param {Ctx} c @param {string} id */
+const gainText = (c, id) => c.rules.acts.get(id)?.a?.use?.gain;
+
 /** Когда ресурс вернётся — словами. @param {any} on */
 function onText(on) {
   const all = Array.isArray(on) ? on : [on];
@@ -258,6 +261,7 @@ function pay(c, list, o) {
       if (r?.free) continue;
       // soft: засчитать, если ещё есть; уже потрачено — не отказ (кость Предпочтительного противника в ход отметки)
       if (p.soft && (!r || r.left < n)) continue;
+      if (r && !r.left && gainText(c, id)) c.no('no-res', gainText(c, id));
       if (!r || r.left < n) c.no('no-res', `Не хватает: «${r?.n ?? id}» осталось ${r?.left ?? 0}, нужно ${n}${backText(r?.on)}`, { go: onGo(r?.on) });
       if (id === SOULS) soulCheck(c, o.opts);
       st.res = { ...(st.res || {}), [id]: (st.res?.[id] || 0) + n };
@@ -421,6 +425,26 @@ function bookNews(c, a) {
   const max = maxSpellLvl(castOf(c.rules, 'wizard', sh.subs.wizard), c.rules.classes.get('wizard'), sh.levels.wizard);
   const rec = c.rules.items.get(c.rules.acts.get(a.id)?.owner?.id);
   return (rec?.holds || []).filter((/** @type {string} */ id) => !sh.book.wizard.includes(id) && (c.rules.spells.get(id)?.lvl ?? 9) <= max);
+}
+
+/**
+ * Сколько ячеек и каких кругов возвращает заклинание (Ночные раздумья: до двух не выше 2 круга, с ячейкой старше — выше):
+ * act.slotBack {n, top}. Круг самого заклинания (slot в top) помнит его эффект.
+ * @param {Ctx} c @param {any} a @param {any} opts @param {any} view
+ */
+function slotBack(c, a, opts, view) {
+  const by = (c.st.act || []).find((/** @type {any} */ x) => x.id === view?.from);
+  const top = c.num(a.slotBack.top, {}, { slot: by?.slot ?? 0 }), max = a.slotBack.n;
+  const used = c.st.slots?.used || {};
+  const from = Object.keys(used).map(Number).filter((l) => l <= top && used[l] > 0).sort((x, y) => x - y);
+  if (!from.length) c.no('none', `Потраченных ячеек до ${top} круга нет: возвращать нечего`);
+  const list = opts.slots;
+  if (!Array.isArray(list) || !list.length) c.no('need', `Какие ячейки вернуть? Не больше ${max}, до ${top} круга`, { need: { field: 'slots', n: `Ячейки до ${top} круга, не больше ${max}`, from, max } });
+  if (list.length > max) c.no('bad', `Вернуть можно не больше ${max} ячеек. Уберите лишнюю`);
+  for (const l of new Set(list)) {
+    if (!from.includes(l)) c.no('bad', `Вернуть можно потраченную ячейку до ${top} круга. Выберите другую`);
+    if (list.filter((/** @type {any} */ x) => x === l).length > used[l]) c.no('bad', `Потраченных ячеек ${l} круга: ${used[l]}. Выберите другие`);
+  }
 }
 
 /**
@@ -713,14 +737,14 @@ export const HOOK_RUN = {
     check(c, a) {
       const r = c.sheet().res[a.regain.res];
       if (!r) c.no('none', `«${a.n}»: такого запаса у героя нет`);
-      if (r.left >= r.max) c.no('full', `«${r.n || r.src.n}»: запас полон, возвращать нечего`);
+      if (r.left >= r.max) c.no('full', r.gain ? `Больше ${r.max} держать нельзя. Сначала потратьте` : `«${r.n || r.src.n}»: запас полон, возвращать нечего`);
     },
     run(c, a, opts, paid, rolls) {
       const { res } = a.regain;
       const r = c.sheet().res[res];
       const got = a.regain.n === 'roll' ? (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls?.at(-1))?.total ?? 0 : c.num(a.regain.n ?? 1, {}, { n: paid?.n ?? 0 });
       const n = Math.min(got, r.max - r.left);
-      c.st.res = { ...c.st.res, [res]: c.st.res[res] - n };
+      c.st.res = { ...c.st.res, [res]: (r.gain ? Math.min(0, c.st.res?.[res] || 0) : c.st.res[res]) - n };
       if (!c.st.res[res]) delete c.st.res[res];
       c.emit('res.gain', { res, n });
       c.dirty();
@@ -870,7 +894,8 @@ export const HOOK_RUN = {
     },
   },
   'recover-slots': {
-    check(c, a, opts) {
+    check(c, a, opts, view) {
+      if (a.slotBack) { slotBack(c, a, opts, view); return; }
       const sh = c.sheet();
       const cls = sh.acts.find((/** @type {any} */ x) => x.id === a.id)?.src?.cls;
       const cap = Math.ceil((sh.levels[cls] ?? 0) / 2) + (cls === 'wizard' ? sh.x?.recover_add ?? 0 : 0);   // гримуар (TCE): сумма кругов больше на 1, 2, 3
@@ -4277,6 +4302,7 @@ export function use(c, cmd, redo = false) {
   if (raw.use && !alt && !redo) {
     const r = sh.res[raw.id];
     if (!r || r.left <= 0) {
+      if (raw.use.gain) c.no('no-res', raw.use.gain);
       const or = raw.payAlt ? `. Или заплатите другим: ${payText(c, raw.payAlt)}` : '';
       const wait = st.wait?.[raw.id];
       c.no('used', `«${name}» уже использовано${wait > 1 ? `. Вернётся: через ${wait} продолжительных отдыха` : backText(r?.on ?? raw.use.on)}${or}`, { go: onGo(r?.on ?? raw.use.on) });
@@ -4462,7 +4488,7 @@ export function use(c, cmd, redo = false) {
     if (cmd.meta.length > 1 || cmd.meta[0] !== 'empowered' || !by || !raw.dmg) c.no('meta-if', 'Метамагией здесь меняют только урон своего заклинания, и только «Усиленным заклинанием»');
     empowerAct(c, rolls, raw.id, by.slot, cmd.redice);
   }
-  if (!asAtk && !byStep) drain(c, raw, rolls, opts);
+  if (!asAtk && !byStep) drain(c, raw, rolls, opts, view?.from);
   // урон самому герою, когда случилось то, что сказано в кнопке (камень, в котором он укрылся, раскололи)
   if (raw.takes) {
     if (raw.takes.half && c.num(raw.takes.half, owner) > 0) c.resHit = true;
@@ -4890,18 +4916,21 @@ function blowDmg(c, cmd) {
 
 /**
  * Урон, который лечит нанёсшего (Татуировка кровавой ярости: на столько же): act.drain 'all' или 'half' от выпавшего.
- * @param {Ctx} c @param {any} raw @param {string[]} ids броски этого умения @param {any} [opts]
+ * @param {Ctx} c @param {any} raw @param {string[]} ids броски этого умения @param {any} [opts] @param {string} [from] чей это эффект: 'last' у кнопки заклинания со своим уроном — урон
+ * этого заклинания, хотя после него мастер уже бросал за врагов
  */
-function drain(c, raw, ids, opts = {}) {
+function drain(c, raw, ids, opts = {}, from = '') {
   if (!raw.drain) return;
   const log = c.h.log || [];
   // 'last' — урон самого удара (Сеющий разорение: добили — вернули столько же): его броски присылает экран, иначе последние в журнале
-  const last = raw.drain === 'last' || raw.drain === 'last-half';
-  const hit = !last ? log.filter((/** @type {any} */ e) => ids.includes(e.id)) : opts.rolls?.length ? rollsOf(c, opts) : log.slice(log.findLastIndex((/** @type {any} */ e) => e.kind !== 'dmg') + 1);
+  // last-quarter — цель спаслась: ей половина урона, герою половина этой половины (Обессиливание)
+  const last = raw.drain.startsWith('last');
+  const own = last && c.rules.spells.get(from)?.dmg ? log.findLastIndex((/** @type {any} */ e) => e.kind === 'dmg' && e.of === from) : -1;
+  const hit = !last ? log.filter((/** @type {any} */ e) => ids.includes(e.id)) : opts.rolls?.length ? rollsOf(c, opts) : own >= 0 ? [log[own]] : log.slice(log.findLastIndex((/** @type {any} */ e) => e.kind !== 'dmg') + 1);
   // drainT — только добавочный урон этого вида от самой вещи (Хрустальный клинок: его к8 излучением)
   const n = hit.filter((/** @type {any} */ e) => e.kind === 'dmg' && (!raw.drainT || (e.tags?.includes(raw.drainT) && e.of === hit[0].of))).reduce((/** @type {number} */ s, /** @type {any} */ e) => s + e.total, 0);
   if (last && !n) c.no('need-roll', 'Сначала бросьте урон удара: столько хитов и вернётся');
-  healBy(c, raw.drain.endsWith('half') ? Math.floor(n / 2) : n);
+  healBy(c, raw.drain.endsWith('quarter') ? Math.floor(Math.floor(n / 2) / 2) : raw.drain.endsWith('half') ? Math.floor(n / 2) : n);
 }
 
 /** Сл спасброска и бонус атаки заклинания со свитка по кругу свитка (DMG, «Spell Scrolls»). */

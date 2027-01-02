@@ -157,17 +157,18 @@ export function numAsk(ctx, out, no, go) {
 /**
  * Какие ячейки вернуть (магическое и естественное восстановление): та же строка, что в окне «Ячейки заклинаний»: минус, круг
  * со всеми его ячейками, плюс. Возвращённая загорается сразу. Сумма кругов ограничена,
- * лишнего набрать нельзя. Одна кнопка внизу возвращает всё выбранное сразу.
+ * лишнего набрать нельзя. Бывает ограничено и число ячеек (need.max: Ночные раздумья возвращают до двух). Одна кнопка внизу возвращает
+ * всё выбранное сразу.
  * @param {any} ctx @param {HTMLElement} out @param {any} no @param {(list: number[]) => void} go
  */
 export function slotsAsk(ctx, out, no, go) {
-  const used = ctx.hero.state?.slots?.used || {}, cap = no.need.sum;
+  const used = ctx.hero.state?.slots?.used || {}, few = no.need.max !== undefined, cap = no.need.sum ?? no.need.max;
   /** @type {number[]} */
   const from = no.need.from;
   /** @type {Record<number, number>} */
   const pick = {};
   const body = el('div', 'cq');
-  const sum = () => from.reduce((x, l) => x + l * (pick[l] || 0), 0);
+  const sum = () => from.reduce((x, l) => x + (few ? 1 : l) * (pick[l] || 0), 0);
   const main = deedBtn('', () => { const list = from.flatMap((l) => Array(pick[l] || 0).fill(l)); if (card) card.run(() => go(list)); else go(list); }, 'cq-main');
   const rows = from.map((l) => {
     const less = stepBtn(-1, () => { pick[l]--; draw(); }, { say: `${roman(l)} круг: на одну меньше` }), more = stepBtn(1, () => { pick[l] = (pick[l] || 0) + 1; draw(); }, { say: `${roman(l)} круг: на одну больше` });
@@ -178,9 +179,9 @@ export function slotsAsk(ctx, out, no, go) {
   });
   const draw = () => {
     const s = sum();
-    for (const x of rows) { const n = pick[x.l] || 0; x.mid.replaceChildren(slotRow(x.l, x, n)); x.less.disabled = !n; x.more.disabled = n >= used[x.l] || s + x.l > cap; }
+    for (const x of rows) { const n = pick[x.l] || 0; x.mid.replaceChildren(slotRow(x.l, x, n)); x.less.disabled = !n; x.more.disabled = n >= used[x.l] || s + (few ? 1 : x.l) > cap; }
     main.disabled = !s;
-    main.textContent = s ? `Вернуть, сумма ${s} из ${cap}` : 'Сначала выберите ячейки';
+    main.textContent = s && few ? `Вернуть ${s} из ${cap}` : s ? `Вернуть, сумма ${s} из ${cap}` : 'Сначала выберите ячейки';
   };
   /** @type {any} */
   let card = null;

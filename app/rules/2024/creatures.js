@@ -74,6 +74,42 @@ function insect(v) {
   };
 }
 
+/** Дух растения (Arcana Unleashed, с. 44): вид выбирают при накладывании. @param {'fungus'|'tree'|'vine'} v */
+function plant(v) {
+  const id = `plant-spirit-${v}`;
+  const n = { fungus: 'гриб', tree: 'дерево', vine: 'лоза' }[v];
+  const hit = `${id}-${v === 'fungus' ? 'spray' : 'slam'}`;
+  /** Облако спор: вблизи и издали одно и то же. */
+  const spores = { hit: 'spell.atk', dmg: [{ d: '1d4 + slot', t: 'poi' }], cond: [{ id: 'poisoned', dur: '1 round' }], note: 'цель отравлена до конца своего следующего хода; уже отравлена — вместо этого ещё 3к4 ядом' };
+  return {
+    id, n: `Дух растения (${n})`, en: `Plant Spirit (${v[0].toUpperCase() + v.slice(1)})`, book: 'au', page: 44, size: 'large', type: 'plant', align: 'n',
+    ac: v === 'tree' ? '13 + slot' : '11 + slot', hp: '50 + 10 * (slot - 5)', speed: { walk: 40, ...(v === 'vine' ? { climb: 40 } : {}) },
+    ab: { str: 17, dex: 13, con: 14, int: 10, wis: 13, cha: 10 }, vuln: [v === 'tree' ? 'fire' : 'slash'], senses: { pp: 11 }, cr: null, pb: 'pb',
+    ...(v === 'tree' ? { traits: [{ id: `${id}-siege`, n: 'Осадное чудовище', note: 'предметам и постройкам наносит двойной урон' }] } : {}),
+    actions: [
+      HALF(`${id}-multi`, hit),
+      ...(v === 'fungus' ? [
+        { id: hit, n: 'Облако спор', cost: 'action', atk: 'melee-weapon', reach: 5, ...spores },
+        { id: `${hit}-far`, n: 'Облако спор издали', cost: 'action', atk: 'ranged-weapon', range: 30, ...spores },
+        { id: `${hit}-more`, n: 'Споры по отравленной', cost: 'free', dmg: [{ d: '3d4', t: 'poi' }], note: 'цель была отравлена ещё до попадания' },
+      ] : [{ id: hit, n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, dmg: [{ d: '1d10 + 3 + slot', t: 'blunt' }] }]),
+    ],
+    ...(v === 'vine' ? { bonus: [{ id: `${id}-twist`, n: 'Ускользнуть', cost: 'bonus', note: 'Рывок или Отход на выбор' }] } : {}),
+    note: 'ходит сразу после вас и слушается без затрат; без приказа только Уклоняется; понимает языки, которые знаете вы',
+  };
+}
+
+/** Оживлённая вещь 2024 года (Книга игрока, с. 240): от размера зависят хиты и удар. @param {string} size @param {number} hp @param {string} d @param {string} [n] */
+const object = (size, hp, d, n) => ({
+  by: 'spell:animate-objects',
+  edit: (/** @type {any} */ r) => edit(r, {
+    page: 240, ...(n ? { n, en: 'Animated Object (Medium or Smaller)' } : {}), ac: 15, hp: String(hp), pb: 'pb', ab: { str: 16, dex: 10, con: 10, int: 3, wis: 3, cha: 1 },
+    traits: [r.traits[0], r.traits[2]],
+    actions: [edit(r.actions[0], { hit: 'spell.atk', dmg: [{ d, t: 'force' }], note: undefined })],
+    note: 'ходит сразу после вас; один приказ бонусным действием слышат все вещи в 500 футах от вас, без приказа вещь Уклоняется и бережёт себя',
+  }),
+});
+
 /** @type {Record<string, any>} */
 export const creatures = {
   ...Object.fromEntries(/** @type {const} */ (['celestial', 'fey', 'fiend']).map((v) => [`otherworldly-steed-${v}`, steed(v)])),
@@ -114,6 +150,25 @@ export const creatures = {
       actions: [
         { id: 'faithful-hound-bite', n: 'Укус', cost: 'auto', save: { ab: 'dex', dc: 'spell' }, dmg: [{ d: '4d8', t: 'force' }], note: 'в начале вашего хода: один враг в 5 футах от пса; успех — урона нет' },
         { id: 'faithful-hound-move', n: 'Сдвинуть пса', cost: 'action', note: 'вашим действием, до 30 футов' },
+      ],
+    }),
+  },
+  ...Object.fromEntries(/** @type {const} */ (['fungus', 'tree', 'vine']).map((v) => [`plant-spirit-${v}`, plant(v)])),
+  'animated-object-medium': object('medium', 10, '(slot - 4)d4 + 3', 'Оживлённая вещь (средняя и меньше)'),
+  'animated-object-large': object('large', 20, '(slot - 3)d6 + 3 + spell.mod'),
+  'animated-object-huge': object('huge', 40, '(slot - 3)d12 + 3 + spell.mod'),
+  // толчок и хватка теперь решаются спасброском цели, а не состязанием; преграда прикрывает от всего, что летит сквозь неё
+  'arcane-hand': {
+    by: 'spell:bigbys-hand',
+    edit: (/** @type {any} */ r) => edit(r, {
+      page: 246,
+      traits: [{ ...r.traits[0], note: 'хиты равны вашему максимуму хитов; на 0 хитов заклинание кончается; своё место рука не занимает' }],
+      actions: [
+        edit(r.actions[0], { dmg: [{ d: '(2 * slot - 5)d8', t: 'force' }], note: 'бьёт цель в 5 футах от руки' }),
+        { id: 'arcane-hand-push', n: 'Могучая длань', cost: 'action', save: { ab: 'str', dc: 'spell' }, note: 'существо Огромного размера или меньше в 5 футах от руки: провал — отлетает на 5 футов и ещё на 5 за каждую единицу вашего модификатора, рука летит следом' },
+        { id: 'arcane-hand-grasp', n: 'Сжимающая длань', cost: 'action', save: { ab: 'dex', dc: 'spell' }, cond: [{ id: 'grappled' }], note: 'существо Огромного размера или меньше в 5 футах от руки; Сложность вырваться равна вашей Сложности заклинаний' },
+        { id: 'arcane-hand-crush', n: 'Сдавить схваченного', cost: 'action', dmg: [{ d: '(2 * slot - 6)d6 + spell.mod', t: 'blunt' }], note: 'вашим бонусным действием: рука давит того, кого держит' },
+        { id: 'arcane-hand-block', n: 'Преграждающая длань', cost: 'action', note: 'вы в половинном укрытии от всего, что летит из места руки или сквозь него; врагам по этому месту трудно идти' },
       ],
     }),
   },

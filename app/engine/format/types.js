@@ -254,6 +254,7 @@ export {};
  * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
  * @property {true} [nock]  боеприпас на тетиву: цену взяла кнопка, следующая атака своего уже не тратит (core/ammo.js)
  * @property {{from:Id, full?:true}} [reload]  при hook 'reload': чем заряжают; full — одна штука наполняет весь магазин (энергоячейка)
+ * @property {{n:number, top:Num}} [slotBack]  при hook 'recover-slots': вернуть до n ячеек не выше круга top (Ночные раздумья)
  * @property {{cls:Id, school?:string}} [swapPrep]  при hook 'swap-prep': чьё подготовленное заклинание меняют и какой школы новое
  * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
  */

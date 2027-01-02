@@ -2308,7 +2308,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
   if (f === 'comp' || f === 'innerComp') { compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v))); return; }
   if (no.need.dmg || allDmg(no.need.from || []) || no.need.spells || isLongWords(no.need)) { wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   if (isLongNum(no.need)) { numAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
-  if (f === 'slots' && no.need.sum) { slotsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
+  if (f === 'slots' && (no.need.sum || no.need.max)) { slotsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   const wrap = el('div', 'ft-types');
   // вопрос действия — во всплывающем окошке (Алексей 2026-12-20), ответ кнопкой; в шторке ничего не сдвигается
   const pop = !!out.isConnected && !!out.closest('.drawer-layer, .side-layer, .app-notice');

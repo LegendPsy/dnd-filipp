@@ -1481,6 +1481,7 @@ function state(r, hero, rules, w) {
     for (const a of list || []) {
       acts.add(a.id);
       if (a.use) res.add(a.id);
+      if (a.use?.gain) gains.add(a.id);
       scan(a.eff?.acts);
     }
   };

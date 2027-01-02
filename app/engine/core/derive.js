@@ -1712,7 +1712,7 @@ export function derive(hero, rulesIn, opt = {}) {
       if ((a.next && spent) || (a.after && !spent)) continue;
       if (barred(a, e.owner, true)) continue;
       // счёт кнопки, которую дал эффект вещи: сама вещь могла уже кончиться (зелье огненного дыхания — три выдоха)
-      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
+      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n, undefined, a.use.gain ? true : undefined);
       // эффект вещи платит её же зарядами (Шлем богов) или штуками (Снаряды Альтемоны): пока вещь при герое.
       // Заклинание эффекта вещи — такое же заклинание вещи: со своей Сл и в её карточке (Зубы Дальвер-Нара, ОЩ-208)
       const sp = !!a.spell && e.owner.kind === 'item';
@@ -1729,7 +1729,7 @@ export function derive(hero, rulesIn, opt = {}) {
       if (acts.some((x) => x.id === a.id) || barred(a, e.owner, true)) continue;
       if (a.first === 'only' && e.a.opts?.did?.includes(a.id) && !a.atk) continue;
       if (a.bearer === true) continue; // кнопка того, на ком эффект (дополнительное действие Ускорения), а это не герой
-      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
+      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n, undefined, a.use.gain ? true : undefined);
       acts.push({ ...actView(a, e.owner), from: e.a.id, ...firstCost(a, e.a), ...(e.a.opts?.self === false && a.cost !== 'auto' ? { cost: 'free' } : {}) });
     }
   }

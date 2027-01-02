@@ -40,6 +40,7 @@ const ONLY_DMG = new Set([
   'acid-splash', 'inflict-wounds', 'shatter', 'wither-and-bloom', // круги 0–2
   'conjure-animals', 'conjure-barrage', 'glyph-of-warding', 'wind-wall', 'spirit-guardians', 'hunger-of-hadar', // круг 3
   'blight', 'conjure-woodland-beings', 'ice-storm', 'control-water', 'spellfire-storm', 'mordenkainens-faithful-hound', // круг 4
+  'cloudkill', 'flame-strike', 'negative-energy-flood', 'conjure-volley', 'storm-of-radiance', // круг 5
 ]);
 test('после броска: лист знает, что при провале; фраза без точки, попадание с точкой', () => {
   for (const s of all) {
@@ -89,7 +90,7 @@ function ask(h, cmd, id) {
     if (!r.no) return r;
     const f = r.no.need?.field;
     assert.ok(f && r.no.need.from, `${id}: отказ «${r.no.n}»`);
-    const v = f === 'comp' ? 'gm' : r.no.need.from[0];
+    const v = f === 'comp' ? 'gm' : f === 'slots' ? [r.no.need.from[0]] : r.no.need.from[0];
     cmd = { ...cmd, opts: { ...cmd.opts, [f]: v } };
   }
   throw new Error(`${id}: вопросы не кончаются`);
@@ -101,8 +102,11 @@ test('каждое накладывается своей и старшей яч�
     const cls = s.lists.find((/** @type {string} */ x) => x !== 'artificer') || 'artificer';
     for (const slot of s.lvl ? [s.lvl, Math.min(9, s.lvl + 1)] : [0]) {
       const calm = !['action', 'bonus', 'reaction'].includes(s.time);
-      let h = caster(cls, 20, [s.id], { items: [['quarterstaff', 'main'], ['emblem']] });
-      h.state.slots = { used: {} };
+      // два выстрела («Быстрый колчан») делают тем, что в руках: если заклинание называет оружие, герой держит его
+      const held = (s.eff?.acts || []).map((/** @type {any} */ a) => a.grant?.only).find((/** @type {any} */ x) => String(x).startsWith('with:'))?.slice(5).split('|')[0];
+      let h = caster(cls, 20, [s.id], { items: [held ? [held, 'both'] : ['quarterstaff', 'main'], ['emblem']] });
+      // возвращать можно только потраченное
+      h.state.slots = { used: (s.eff?.acts || []).some((/** @type {any} */ a) => a.slotBack) ? { 1: 1 } : {} };
       const sh0 = /** @type {any} */ (derive(h, R14));
       const cell = s.lvl && sh0.slots.some((/** @type {any} */ x) => x.lvl === slot && x.max) ? { slot } : {};
       if (!calm) for (const c of FIGHT) h = go(h, c).hero;
@@ -119,7 +123,10 @@ test('каждое накладывается своей и старшей яч�
       const sh = /** @type {any} */ (derive(h, R14));
       for (const a of s.eff?.acts || []) {
         if (a.next || a.cost === 'auto' || a.less || !sh.acts.some((/** @type {any} */ x) => x.id === a.id)) continue;
-        ask(h, { t: 'use', act: a.id }, a.id);
+        // запас, который сначала копят (use.gain): сперва нажать то, что его пополняет
+        const box = a.use?.gain ? a.id : (a.pay || []).map((/** @type {any} */ p) => p.res).find((/** @type {any} */ id) => s.eff.acts.some((/** @type {any} */ x) => x.id === id && x.use?.gain));
+        const fill = box && s.eff.acts.find((/** @type {any} */ x) => x.regain?.res === box);
+        ask(fill ? ask(h, { t: 'use', act: fill.id }, fill.id).hero : h, { t: 'use', act: a.id }, a.id);
       }
     }
   }
