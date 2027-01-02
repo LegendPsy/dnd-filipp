@@ -106,6 +106,7 @@
   --hp-track: linear-gradient(180deg, rgb(20, 6, 16), rgb(48, 18, 36));
   --die-mat: 1;
   --art-roll: url('../../skins/carnival/img/bunting.webp');
+  --roll-top: block;
   --p-total: url('../../skins/carnival/img/ab-6.webp') 0 28% fill / 0 26px / 6px 28px 5px;
   --c-total: rgb(122, 12, 48);
   --c-total-crit: rgb(150, 84, 0);

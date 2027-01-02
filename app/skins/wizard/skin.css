@@ -381,6 +381,7 @@
   --art-tab-party: url('../../skins/wizard/img/tab-party.webp');
   --die-mat: 1;
   --art-roll: url('../../skins/wizard/img/limb.webp');
+  --roll-top: block;
   --p-total: url('../../skins/wizard/img/total.webp') 0 fill / 0 / 22px 46px 4px;
   --c-total: rgb(250, 246, 234);
   --c-total-crit: rgb(255, 214, 130);
