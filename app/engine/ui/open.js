@@ -13,6 +13,7 @@ import { makeParty } from '../store/party.js';
 import { makePost } from '../store/post.js';
 import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
+import { desksOf } from './create/desks.js';
 import { mountSheet } from './sheet.js';
 import { savedLook, skinClass, wearLook } from './skin.js';
 import { heartReady } from './live/born.js';
@@ -70,8 +71,9 @@ export function openMake(root, party) {
   };
   /** @type {ReturnType<typeof keep>} */
   let kept = 'весь';
+  const rules = makeTables().of({});
   mountCreate(root, {
-    rules: makeTables().of({}),
+    rules, desks: desksOf(localStorage, rules),
     quick,
     saved,
     onSave: (x) => { kept = keep(x); },

@@ -16,6 +16,7 @@ import { makeRules, eachFeature } from '../format/check.js';
 import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
+import { houseWith } from '../core/things.js';
 import { STEPS } from './steps.js';
 import { mayTake, offered, shown, tableOf } from '../format/allow.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
@@ -44,8 +45,11 @@ class Sink {
  *   id: string, step: import('./steps.js').StepId, kind: string, title: string, n: number,
  *   options: Option[], value: any, rec: any, need: boolean, done: boolean, ask?: string, todo?: string, about?: string, flex?: boolean, from?: any
  * }} Question
+ * Стол на выбор в первом вопросе: id, имя, слова; house и edition — его правила (нет house — «свой набор»: остаётся то, что в черновике);
+ * rec — этот ответ стоит сам. Список даёт экран (ui/create/desks.js), без него вопроса нет.
+ * @typedef {{id: string, n: string, s?: string, edition?: string, house?: any, rec?: boolean}} Desk
  * @typedef {{
- *   v: 1, books: 'all'|string[], house: any, camp?: string|null,
+ *   v: 1, desk?: string|null, books: 'all'|string[], house: any, camp?: string|null,
  *   cls: string|null, sub: string|null, race: string|null, rsub: string|null, bg: string|null,
  *   gen: string|null, base: Record<string, number>|null, rolls: Array<{dice:number[], drop:number, total:number}>|null,
  *   picks0: Record<string, any>, picks1: Record<string, any>,
@@ -60,7 +64,7 @@ class Sink {
 export const MAX_LVL = D.XP_LEVELS.length;
 
 /**
- * @param {any} from правила: набор (RulesBundle) или уже собранные (makeRules, makeTables) @param {{quick?: Record<string, any>}} [opt]
+ * @param {any} from правила: набор (RulesBundle) или уже собранные (makeRules, makeTables) @param {{quick?: Record<string, any>, desks?: Desk[]}} [opt]
  */
 export function creator(from, opt = {}) {
   const set = from?.classes instanceof Map ? from : makeRules(from);
@@ -77,19 +81,25 @@ export function creator(from, opt = {}) {
   const C = at({});
   /** @type {ReturnType<typeof creating>} */
   const out = { ...C, start: (o) => at(o || {}).start(o), rulesOf: (dr) => at(dr).rules };
-  for (const k of /** @type {const} */ (['questions', 'answer', 'advise', 'roll', 'status', 'stops', 'finish', 'preview'])) {
+  for (const k of /** @type {const} */ (['questions', 'advise', 'roll', 'status', 'stops', 'finish', 'preview'])) {
     /** @type {any} */ (out)[k] = (/** @type {Draft} */ dr, /** @type {any[]} */ ...a) => /** @type {any} */ (at(dr))[k](dr, ...a);
   }
-  out.table = (d0, cmd) => {
-    const house = set.table?.set(d0, cmd);
-    const dr = { ...structuredClone(d0), house: house || {} };
-    // ответы, которых за этим столом больше нет, снимаются, советы пересматриваются
-    return at(dr).answer(dr, 'table', true);
+  // новые правила: ответы, которых за этим столом больше нет, снимаются, советы пересматриваются
+  const reseat = (/** @type {Draft} */ d0, /** @type {any} */ house, /** @type {any} */ edition, /** @type {any} */ desk, /** @type {0|1} */ by = 0) => {
+    const { edition: _e, ...rest } = structuredClone(d0);
+    const dr = { ...rest, ...(edition ? { edition } : {}), house: house || {} };
+    return at(dr).answer(dr, 'table', desk, by);
+  };
+  out.table = (d0, cmd) => reseat(d0, set.table?.set(d0, cmd), d0.edition, 'own');
+  out.house = (d0, kind, k, on) => reseat(d0, houseWith(d0, kind, k, on, set.table).house, d0.edition, 'own');
+  out.answer = (d0, id, v, by) => {
+    const desk = id === 'table' ? opt.desks?.find((x) => x.id === v) : undefined;
+    return desk?.house ? reseat(d0, structuredClone(desk.house), desk.edition, v, by) : at(d0).answer(d0, id, v, by);
   };
   return out;
 }
 
-/** Создание по одному собранному набору. @param {any} rules @param {{quick?: Record<string, any>}} opt */
+/** Создание по одному собранному набору. @param {any} rules @param {{quick?: Record<string, any>, desks?: Desk[]}} opt */
 function creating(rules, opt) {
   const bundle = rules.bundle;
   const quick = opt.quick || {};
@@ -504,6 +514,13 @@ function creating(rules, opt) {
     /** @param {string} step */
     const picksOf = (step) => pickQs.filter((q) => q.step === step);
 
+    // 0 правила: от них зависит, что предложат все следующие вопросы
+    if (opt.desks) {
+      push({
+        id: 'table', step: hasCamps ? 'world' : 'class', kind: 'table', title: 'Правила', ask: 'По каким правилам играет ваша компания?', n: 1, value: dr.desk ?? null,
+        rec: opt.desks.find((x) => x.rec)?.id ?? null, need: true, options: opt.desks.map((x) => ({ id: x.id, n: x.n, s: x.s, ok: true })),
+      });
+    }
     // 0 мир: что мастер разрешает (только если в правилах есть миры)
     if (hasCamps) {
       push({
@@ -841,7 +858,8 @@ function creating(rules, opt) {
     if (fid) {
       v = dr.picks0[fid] ?? dr.picks1[fid];
       if (rules.feats.has(featId(v) || '')) v = v?.ab;
-    } else if (id === 'scores') v = dr.base;
+    } else if (id === 'table') v = dr.desk;
+    else if (id === 'scores') v = dr.base;
     else if (id === 'gear-mode') v = dr.gear.mode;
     else if (id.startsWith('gear:')) v = dr.gear.pick[id];
     else if (id.startsWith('prep:')) v = dr.prep?.[id.slice(5)];
@@ -926,8 +944,11 @@ function creating(rules, opt) {
         fitWorld(dr);
         break;
       }
-      // правила стола поменяла сама команда (table ниже): здесь снимается то, чего за этим столом нет
-      case 'table': fitWorld(dr); break;
+      // правила стола поменяла сама команда (reseat выше): здесь снимается то, чего за этим столом нет
+      case 'table':
+        if (opt.desks) dr.desk = none ? null : value;
+        fitWorld(dr);
+        break;
       case 'class':
         if (dr.cls !== value) {
           dr.cls = none ? null : value;
@@ -1136,5 +1157,7 @@ function creating(rules, opt) {
   const rulesOf = () => rules;
   /** Решение стола в черновике: {k, v} или {list} (как table.set). Без справочника столов решать нечем. @type {(dr: Draft, cmd: {k?: string, v?: string, list?: any[]}) => Draft} */
   const table = (dr) => dr;
-  return { rules, rulesOf, table, start, questions, answer, advise, roll, status, stops, finish, preview };
+  /** Домашнее правило в черновике, как house.set. @type {(dr: Draft, kind: 'opt'|'rules', k: string, on: boolean) => Draft} */
+  const house = (dr) => dr;
+  return { rules, rulesOf, table, house, start, questions, answer, advise, roll, status, stops, finish, preview };
 }

@@ -202,7 +202,8 @@ export function sayCard({ n, s, facts, more = 'Читать целиком', hin
 /**
  * Список из групп: заголовок, лоток плиток или листок строк; при длинном списке — поиск.
  * @param {string} id имя места @param {Pick[]} picks
- * @param {{groups?: PickGroup[], find?: string | false, findFrom?: number, findCls?: string, rows?: boolean, none?: string}} [o]
+ * @param {{groups?: PickGroup[], find?: string | false, findFrom?: number, findCls?: string, rows?: boolean, none?: string, seek?: boolean}} [o]
+ *   seek — поиск виден и тогда, когда все группы свёрнуты: он их раскрывает;
  *   find — слова в пустом поле поиска (нет — «Найти по названию»; false — без поиска); findFrom — с какого числа
  *   вариантов он нужен, если не с FIND_FROM; rows — варианты строками
  * @returns {HTMLElement}
@@ -235,7 +236,7 @@ export function pickList(id, picks, o = {}) {
     }, { cls: o.findCls });
     wrap.append(look.el);
     // всё свёрнуто — искать пока негде: поле появится вместе со списком
-    if (groups.every((g) => g.fold)) { look.el.hidden = true; seek = look.el; }
+    if (!o.seek && groups.every((g) => g.fold)) { look.el.hidden = true; seek = look.el; }
   }
   for (const g of groups) {
     const mine = picks.filter((x) => (x.g || '') === g.key);

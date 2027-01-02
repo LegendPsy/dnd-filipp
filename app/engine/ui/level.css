@@ -204,7 +204,6 @@ html:root body .lv-ab.is-full { opacity: .5; }
 .pt-go { font: 400 17px/1 var(--f-text); color: var(--c-ink-soft); }
 .pt-row.is-now .pt-m .lv-m-g { opacity: 1; }
 .pt-row.is-now .pt-m .lv-m-n { fill: rgb(var(--t-bark-28)); }
-.pt-foot { margin-top: 9px; }
 .pt-acts { display: flex; justify-content: center; gap: 8px; }
 .pt-acts > .go.go.go.go { flex: 1 1 auto; width: auto; margin: 0; }
 .sheet .pt-acts > .go.go-soft.pt-down { flex: none; }

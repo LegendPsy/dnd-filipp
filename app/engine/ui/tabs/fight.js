@@ -72,6 +72,7 @@ import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { heroRow, footBtn } from '../foot.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
+import { ownFoot } from '../table.js';
 
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, resClass, costPips, resPipsEl, slotGems, slotWords, leftOf, backWords, timesWords, backShort } from '../res.js';
@@ -4819,6 +4820,8 @@ export function actSheet(ctx, a, note, done, me, did) {
       if (t?.up && !pw) sayMarked(box, t.up);
       const sv = pw ? '' : saveWords(ctx, a, done);
       if (sv) box.append(el('p', 'drawer-foot act-save', sv));
+      const table = done ? null : ownFoot(ctx, a.src);
+      if (table) box.append(table);
       if (!done) remind(ctx, box, 'use', { with: a.id });
       // кнопки и то, что они ответили, — сверху под названием (полоса действий шторки), текст листается под ними
       const top = actsOf(box);

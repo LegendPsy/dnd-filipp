@@ -2,7 +2,7 @@
 //  1. Лестница: все прожитые уровни сверху вниз, у каждого — что дал и что выбрали; ступень открывается целиком.
 //  2. Дальше и назад: «Взять» открывает окно уровня, «Отменить» — вторым нажатием, «Оставить» — передумал.
 //     Отменённый уровень не пропадает: окно уровня открывается с прежними выборами. Закрыл окно, не взяв, — снова «Путь героя».
-//  3. Правила мастера включаются здесь же, и лист их слушается.
+//  3. К правилам стола ведёт строка, домашние правила включаются там, и лист их слушается.
 //  4. 20 уровень, два класса, узкий телефон: всё влезло, под палец, ничего не наезжает.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -168,18 +168,21 @@ test('окно уровня, открытое отсюда, закрываетс
   }
 });
 
-test('правила мастера: строка включает и выключает правило, окно уровня его слушается', async () => {
+test('домашние правила: строка включает и выключает правило, окно уровня его слушается', async () => {
   const { ctx, page, errors } = await path(null);
   await page.locator('[data-rules]').click();
-  await page.locator('.drawer-title', { hasText: 'Правила мастера' }).waitFor();
+  await page.locator('.pk-row[data-sect="house"]').click();
+  await page.locator('.drawer.is-in:not(.is-behind) .drawer-title', { hasText: 'Домашние правила' }).waitFor();
   assert.ok(await page.locator('.gr-rule').count() >= 5);
   const avg = page.locator('.gr-rule[data-rule="hp_avg"]');
   assert.match(await avg.innerText(), /выключено/);
   await avg.click();
   assert.match(await avg.innerText(), /включено/);
   assert.equal((await heroNow(page)).house.rules.hp_avg, true);
-  await page.locator('.drawer-back, .drawer [aria-label^="Назад"]').first().click();
-  assert.match(await page.locator('[data-rules]').innerText(), /Включено:.*хиты только средние/);
+  const top = '.drawer.is-in:not(.is-behind)';
+  await page.locator(`${top} .drawer-up`).click();
+  assert.match(await page.locator(`${top} .pk-row[data-sect="house"]`).innerText(), /Включено:.*хиты только средние/);
+  await page.locator(`${top} .drawer-up`).click();
   await page.locator('.pt-acts .lv-go').click();
   await page.locator('.lv-layer.is-open').waitFor();
   // бросать нельзя: хиты уже стоят, выбирать нечего

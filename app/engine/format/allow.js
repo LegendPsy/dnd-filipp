@@ -23,7 +23,18 @@ import { optOn } from './dict.js';
  * @property {(hero: any, cmd: {k?: any, v?: any, list?: Array<{k: string, v?: string}>}) => any} set  house после решения; сам герой не меняется
  * @property {(hero: any, k: string) => string} now  что действует: год, 'yes', 'no', у книги ещё 'part'
  * @property {() => {years: string[], books: Record<string, Record<string, number>>}} list  у чего две версии; книги и сколько в них чего
+ * @property {(hero: any) => string} base  основа стола: её год
+ * @property {(k: string) => string[]} years  годы, между которыми выбирают; версия одна — пусто
+ * @property {(hero: any) => Record<string, string>} said  все решения стола, и те, что записаны по-старому (house.opt.tce, house.rules.insp_any)
+ * @property {(o?: {book?: string, kind?: string}) => TableItem[]} items  вещи, о которых решают: для списков экрана
+ * @property {(k: string) => TableItem | undefined} item  одна вещь по ключу
+ * @property {(k: string) => string[]} refs  где о вещи читают: ссылки справки (engine/ui/desc.js), у общего правила свои
  * @property {(id: string) => boolean} asked  есть ли такой вопрос (выбор) хоть в одной версии правил
+ */
+
+/**
+ * Вещь глазами стола: k — ключ решения, by — к чему относится (класс, раса), of — вид хозяина умения, from и ch — в каком выборе она вариант: имя и id.
+ * @typedef {{k: string, kind: string, id: string, n: string, book?: string, cls?: string, lvl?: number, grp?: string, by?: string, of?: string, from?: string, ch?: string}} TableItem
  */
 
 /** Собранные правила этого героя. У набора без справочника (проверки) правила у всех одни. @param {any} rules @param {any} hero @returns {any} */

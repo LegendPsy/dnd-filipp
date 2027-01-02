@@ -3,6 +3,7 @@
 import { CONDITIONS } from '../format/dict.js';
 import { textsOf } from './texts.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
+import { tableFoot } from './table.js';
 export function tipOf(ctx, key) {
     var _a, _b, _c;
     const W = textsOf(ctx === null || ctx === void 0 ? void 0 : ctx.rules), r = W.rule(key);
@@ -18,7 +19,16 @@ export function tipSheet(ctx, key) {
         return;
     ctx.drawer.push({
         title: t.n, sub: 'правило', read: true,
-        body: (box) => sayMarked(box, t.f),
+        body: (box) => {
+            const text = el('div'), say = () => { var _a; text.replaceChildren(); sayMarked(text, ((_a = tipOf(ctx, key)) === null || _a === void 0 ? void 0 : _a.f) || ''); };
+            const foot = tableFoot(ctx, `rule:${key}`, false, say) || tableFoot(ctx, `cond:${key}`, false, say);
+            if (!foot) {
+                sayMarked(box, t.f);
+                return;
+            }
+            say();
+            box.append(text, foot);
+        },
     });
 }
 export function tipLink(ctx, key, label) {

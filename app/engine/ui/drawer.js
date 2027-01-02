@@ -27,13 +27,14 @@ import { closeBtn, moreBtn } from './buttons.js';
 import { wide, litTile } from './wide-mode.js';
 
 /**
- * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, sign?: Element | null, gone?: () => void, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, sign?: Element | null, self?: boolean, gone?: () => void, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
  *   marks — знаки плитки этой вещи словами (tile.js tileMarks): стоят строкой под шапкой;
  *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б;
  *   stay — почему окно не уходит само после дела, для всех команд или по одной (правило — leave.js);
  *   end — это итог сделанного, а не следующий шаг: ждать в нём нечего, и оно уходит вместе со всеми;
  *   gone — шторку закрыли совсем, чем угодно (не «Назад» и не следующая страница);
  *   sign — знак сразу за названием: чего стоит всё, что делают в этом окне (tile.js costSign);
+ *   self — страница сама обновляет то, что на ней меняется («Правила стола»): вернулись — раскрытое и место в списке прежние;
  *   now — без выезда, сразу на своём месте: карточку кладут под окно, которое сейчас сойдёт (окно уровня, level.js)
  * Чем управляют всем списком (чьи заклинания, вкладки списка), body помечает data-pin: оно встаёт под шапку и с прокруткой не уезжает.
  */
@@ -422,7 +423,7 @@ export function createDrawer(host) {
    * дороже свежих чисел: такую страницу не трогаем. @param {Page} p
    */
   const freshen = (p) => {
-    if (!p.spec || p.hero === owner?.hero) return;
+    if (!p.spec || p.spec.self || p.hero === owner?.hero) return;
     if ([...p.body.querySelectorAll('input, textarea')].some((n) => /** @type {HTMLInputElement} */ (n).value !== /** @type {HTMLInputElement} */ (n).defaultValue)) return;
     const y = p.top;
     render(p, p.spec);

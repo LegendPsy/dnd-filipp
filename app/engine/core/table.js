@@ -49,7 +49,7 @@ export function tableSet(c, cmd) {
     if (x.k !== '*' && x.v !== undefined && !T.can(x.k, x.v)) c.no('bad', 'Для этой вещи так решить нельзя');
   }
   const was = c.h, house = T.set(was, { list });
-  if (JSON.stringify(house?.mix ?? null) === JSON.stringify(was.house?.mix ?? null) && JSON.stringify(house?.opt ?? null) === JSON.stringify(was.house?.opt ?? null)) c.no('same', 'У вашего стола уже так');
+  if (['mix', 'opt', 'rules'].every((p) => JSON.stringify(house?.[p] ?? null) === JSON.stringify(was.house?.[p] ?? null))) c.no('same', 'У вашего стола уже так');
   const { house: _h, ...rest } = was;
   const next = /** @type {any} */ ({ ...rest, ...(house ? { house } : {}) });
   for (const [lvl, picks] of Object.entries(cmd.picks || {})) {
@@ -62,7 +62,7 @@ export function tableSet(c, cmd) {
   if (errs.length) {
     const asks = [...new Set(errs.map((e) => askWords(rules, e)).filter(Boolean))];
     c.no(asks.length ? 'ask' : 'in-use', asks.length ? `Вместе с этим правилом нужно выбрать: ${asks.join(', ')}`
-      : `${usedWords(c.rules, errs)}. Отмените в «Пути героя» уровень, где это взято, и решите снова`, { go: 'grow' });
+      : `${usedWords(c.rules, errs)}. Отмените в «Пути героя» уровень, где это взято, и решите снова`, { go: 'grow', ...(asks.length ? { need: { field: 'table', n: 'Выберите вместе с правилом' } } : {}) });
   }
   c.h = next;
   c.rules = rules;
