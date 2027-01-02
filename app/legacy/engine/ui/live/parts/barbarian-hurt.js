@@ -5,7 +5,7 @@ import { fallChips, woundType } from '../wounds.js';
 import { fxStage } from '../../roll-fx/stage.js';
 import { at, ink, poly, TAU } from './barbarian-draw.js';
 const ACT = 'relentless-rage';
-const hp = (s) => { var _a, _b, _c; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) ? 0 : ((_c = (_b = s.hero.state) === null || _b === void 0 ? void 0 : _b.hp) === null || _c === void 0 ? void 0 : _c.cur) || 0); };
+const hp = (s) => { var _a, _b, _c, _d; return (((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.hp) ? 0 : ((_d = (_c = s.hero.state) === null || _c === void 0 ? void 0 : _c.hp) === null || _d === void 0 ? void 0 : _d.cur) || 0); };
 const spent = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.res) === null || _b === void 0 ? void 0 : _b[ACT]) || 0; };
 const HIT = 150, LEAN = [230, 400], BEATS = [560, 800, 1010], RISE = [1010, 1170], END = 1620;
 function blade(g, L, w, from = 0, to = 1) {

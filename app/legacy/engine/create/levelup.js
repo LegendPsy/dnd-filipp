@@ -3,11 +3,13 @@
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
 import { gmNow } from '../format/gm.js';
-import { walkHero, checkHero, slotTop, sharedSwap, grpFits } from '../format/hero.js';
+import { withPicks } from '../core/table.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits, ownLists, asiFrom } from '../format/hero.js';
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
 import { enough, EVEN, mayTake, offered, onList, tableOf, campaignOf } from '../format/allow.js';
+import { beings } from '../format/kin.js';
 import { grown } from './grown.js';
 import { uselessOf, wantsProf } from './useless.js';
 class Sink {
@@ -16,6 +18,9 @@ class Sink {
     }
     add(p, m) {
         this.errs.push(`${p}: ${m}`);
+    }
+    soft(p, m) {
+        this.add(p, m);
     }
 }
 const asList = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
@@ -59,11 +64,11 @@ export function leveler(rules) {
         return e;
     };
     const swapRank = (c) => { var _a, _b; return (c.includes('@') ? 2 : ((_b = (_a = R.choices.get(c)) === null || _a === void 0 ? void 0 : _a.c.from) === null || _b === void 0 ? void 0 : _b.grp) === 'invocation' ? 1 : 0); };
-    const withLevel = (hero, dr) => ({ ...hero, build: { ...hero.build, lv: [...hero.build.lv, entryOf(dr)] } });
+    const withLevel = (hero, dr) => ({ ...hero, build: dr.born ? { ...hero.build, picks: entryOf(dr).picks || {} } : { ...hero.build, lv: [...hero.build.lv, entryOf(dr)] } });
     const walk = (hero, dr) => {
         const sink = new Sink();
         const w = walkHero(withLevel(hero, dr), R, sink);
-        return { w, errs: sink.errs, path: `build.lv[${hero.build.lv.length}]` };
+        return { w, errs: sink.errs, path: dr.born ? 'build' : `build.lv[${hero.build.lv.length}]` };
     };
     const was = (hero) => keep(hero, 'was', () => walkHero(hero, R, new Sink()));
     const nextK = (hero, cls) => hero.build.lv.filter((e) => e.cls === cls).length + 1;
@@ -181,8 +186,9 @@ export function leveler(rules) {
     };
     const dues = (hero, dr) => {
         const { w } = walk(hero, dr);
-        return w.plan[hero.build.lv.length + 1] || [];
+        return planOf(hero, dr, w);
     };
+    const planOf = (hero, dr, w) => w.plan[dr.born ? 0 : hero.build.lv.length + 1] || [];
     const titleOf = (d) => { var _a; return (d.cls && d.id === `${d.cls}-skills` ? 'Навыки класса' : ((_a = R.choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.c.n) || d.id); };
     let srcs = null;
     const srcOf = (id) => {
@@ -203,7 +209,7 @@ export function leveler(rules) {
             return f.opts.filter((o) => allowed(hero, o, even)).map((o) => ({ id: o.id, n: o.n }));
         const lv = f.onlyNot ? walk(hero, dr).w.levels : {};
         if (f.grp)
-            return [...R.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, lv) && allowed(hero, o, even)).map((o) => ({ id: o.id, n: o.n }));
+            return [...R.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, lv, o) && allowed(hero, o, even)).map((o) => ({ id: o.id, n: o.n }));
         if (f.skills)
             return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((s) => { var _a; return ({ id: s, n: ((_a = D.SKILLS[s]) === null || _a === void 0 ? void 0 : _a.n) || s }); });
         if (f.langs)
@@ -218,7 +224,7 @@ export function leveler(rules) {
         if (f.feats)
             return [...R.feats.values()].filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(hero, x, even)).map((x) => ({ id: x.id, n: x.n }));
         if (f.creatures)
-            return offered(R.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
+            return beings(R, f.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
         if (f.spells) {
             const sp = f.spells;
             let lvls = Array.isArray(sp.lvl) ? sp.lvl : null;
@@ -229,8 +235,8 @@ export function leveler(rules) {
                 if (sp.lvl === 'slot+0')
                     lvls.unshift(0);
             }
-            const { owned } = walk(hero, dr).w;
-            const lists = new Set(sp.lists || []);
+            const { owned, levels, subs } = walk(hero, dr).w;
+            const lists = new Set(sp.own ? ownLists(R, levels, subs, sp.lists) : sp.lists || []);
             const more = new Set();
             if (sp.lists)
                 for (const o of owned) {
@@ -242,11 +248,14 @@ export function leveler(rules) {
                             more.add(g.id);
                 }
             return [...R.spells.values()]
-                .filter((s) => (!lvls || lvls.includes(s.lvl)) && allowed(hero, s, even))
-                .filter((s) => !sp.ids || sp.ids.includes(s.id))
-                .filter((s) => !sp.lists || onList(hero, s, lists, more))
-                .filter((s) => !sp.school || sp.school.includes(s.school))
-                .filter((s) => (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time))
+                .filter((s) => {
+                var _a;
+                return allowed(hero, s, even) && (((_a = sp.also) === null || _a === void 0 ? void 0 : _a.includes(s.id)) || ((!lvls || lvls.includes(s.lvl))
+                    && (!sp.ids || sp.ids.includes(s.id))
+                    && (!sp.lists || onList(hero, s, lists, more))
+                    && (!sp.school || sp.school.includes(s.school))
+                    && (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time)));
+            })
                 .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
                 .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
         }
@@ -334,9 +343,10 @@ export function leveler(rules) {
         return { free: out.filter((o) => o.ok && free(o) && !book.has(o.id)).length, out };
     });
     const plusFirst = (hero, rec) => {
-        const { scores, cap } = scoresNow(hero);
-        const free = rec.asi.from.filter((a) => scores[a] < cap[a]);
-        return Object.fromEntries((free.length >= rec.asi.n ? free : rec.asi.from).slice(0, rec.asi.n).map((a) => [a, 1]));
+        const { scores, cap } = scoresNow(hero, rec.asi.max);
+        const from = asiFrom(rec.asi, R, was(hero));
+        const free = from.filter((a) => scores[a] < cap[a]);
+        return Object.fromEntries((free.length >= rec.asi.n ? free : from).slice(0, rec.asi.n).map((a) => [a, 1]));
     };
     const badOf = (hero, dr, d, wk) => {
         const have = asList(d.from.feats || d.from.asi ? featOf(dr.picks[d.id]) : dr.picks[d.id]);
@@ -405,7 +415,7 @@ export function leveler(rules) {
         lazy(q, 'options', () => optionsOf(hero, dr, d));
         return ((_b = hero.house) === null || _b === void 0 ? void 0 : _b.mix) && !d.what ? lazy(q, 'about', () => (q.options.some((o) => { var _a; return (_a = recOf(f, o.id)) === null || _a === void 0 ? void 0 : _a.off; }) ? EVEN : undefined)) : q;
     };
-    const scoresNow = (hero) => ({ scores: (was(hero).scores), cap: Object.fromEntries(D.ABILITIES.map((a) => [a, 20])) });
+    const scoresNow = (hero, max = 20) => ({ scores: (was(hero).scores), cap: Object.fromEntries(D.ABILITIES.map((a) => [a, max])) });
     const asiQuestion = (hero, dr, d, wk) => {
         const { scores, cap } = scoresNow(hero);
         const v = dr.picks[d.id];
@@ -440,12 +450,13 @@ export function leveler(rules) {
         const f = R.feats.get(featOf(raw) || '');
         if (!(f === null || f === void 0 ? void 0 : f.asi))
             return null;
-        const { scores, cap } = scoresNow(hero);
+        const { scores, cap } = scoresNow(hero, f.asi.max);
+        const from = asiFrom(f.asi, R, was(hero));
         const v = raw && typeof raw === 'object' ? raw.ab : undefined;
-        const done = !!v && Object.keys(v).length === f.asi.n;
+        const done = !!v && Object.keys(v).length === f.asi.n && Object.keys(v).every((a) => from.includes(a));
         return {
-            id: `plus:${d.id}`, kind: 'plus', title: f.n, n: f.asi.n, value: v, rec: null, need: true, data: d,
-            options: f.asi.from.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true, v: scores[a], ...(scores[a] >= cap[a] ? { why: `уже ${cap[a]}, не вырастет` } : {}) })),
+            id: `plus:${d.id}`, kind: 'plus', title: f.n, feat: f.id, n: f.asi.n, value: v, rec: null, need: true, data: d,
+            options: from.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true, v: scores[a], ...(scores[a] >= cap[a] ? { why: `уже ${cap[a]}, не вырастет` } : {}) })),
             done, todo: done ? undefined : 'Выберите, что поднимает черта.',
         };
     };
@@ -638,7 +649,7 @@ export function leveler(rules) {
         return id;
     };
     const questions = (hero, dr) => keep(hero, 'q' + JSON.stringify(dr), () => {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c;
         const cls = R.classes.get(dr.cls);
         const k = nextK(hero, dr.cls);
         const qs = [];
@@ -663,29 +674,36 @@ export function leveler(rules) {
             if (!dr.sub)
                 return qs;
         }
+        qs.push(...pickQuestions(hero, dr));
+        return qs;
+    });
+    const pickQuestions = (hero, dr) => {
+        var _a, _b, _c;
+        const qs = [];
         const wk = walk(hero, dr);
-        const q = inOrder(wk.w.plan[hero.build.lv.length + 1] || []);
+        const q = inOrder(planOf(hero, dr, wk.w));
         for (const d of q) {
-            if ((_d = d.from) === null || _d === void 0 ? void 0 : _d.asi)
+            if ((_a = d.from) === null || _a === void 0 ? void 0 : _a.asi)
                 qs.push(asiQuestion(hero, dr, d, wk));
             else {
                 qs.push(dueQuestion(hero, dr, d, wk));
-                if ((_e = d.from) === null || _e === void 0 ? void 0 : _e.feats) {
+                if ((_b = d.from) === null || _b === void 0 ? void 0 : _b.feats) {
                     const p = plusQuestion(hero, dr, d);
                     if (p)
                         qs.push(p);
                 }
             }
             const raw = dr.picks[d.id];
-            if (((_f = d.from) === null || _f === void 0 ? void 0 : _f.asi) && (raw === null || raw === void 0 ? void 0 : raw.feat)) {
+            if (((_c = d.from) === null || _c === void 0 ? void 0 : _c.asi) && (raw === null || raw === void 0 ? void 0 : raw.feat)) {
                 const p = plusQuestion(hero, dr, d);
                 if (p)
                     qs.push(p);
             }
         }
-        qs.push(...swapQuestions(hero, dr, q));
+        if (!dr.born)
+            qs.push(...swapQuestions(hero, dr, q));
         return qs;
-    });
+    };
     const outside = (hero, dr, id, what = 'options') => {
         if (!campaignOf(R, hero.camp))
             return [];
@@ -771,6 +789,7 @@ export function leveler(rules) {
         return ids.length === d.n ? ids : null;
     };
     const prune = (hero, dr) => {
+        var _a, _b, _c;
         for (let i = 0; i < 6; i++) {
             const now = dues(hero, dr);
             const ids = new Set(now.map((d) => d.id));
@@ -782,6 +801,11 @@ export function leveler(rules) {
                 const way = dr.picks[d.id] === undefined ? onlyWay(hero, d) : null;
                 if (way) {
                     dr.picks[d.id] = d.n === 1 ? way[0] : way;
+                    put = true;
+                }
+                const fid = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.asi) || ((_b = d.from) === null || _b === void 0 ? void 0 : _b.feats) ? featOf(dr.picks[d.id]) : undefined, ab = fid && onlyAb(fid);
+                if (ab && JSON.stringify((_c = dr.picks[d.id]) === null || _c === void 0 ? void 0 : _c.ab) !== JSON.stringify(ab)) {
+                    dr.picks[d.id] = { feat: fid, ab };
                     put = true;
                 }
             }
@@ -858,12 +882,12 @@ export function leveler(rules) {
                 return `${(q === null || q === void 0 ? void 0 : q.title) || 'Новый уровень'}: ответ не сходится с правилами, выберите другой`;
             }), raw: errs };
     });
-    const late = (hero) => hero.build.lv.flatMap((e, i) => {
-        if (!i)
-            return [];
-        const then = { ...hero, build: { ...hero.build, lv: hero.build.lv.slice(0, i) } };
-        const qs = questions(then, start(then, e.cls, e)).filter((q) => q.need && !q.done && q.kind === 'pick');
-        return qs.length ? [{ lvl: i + 1, qs }] : [];
+    const late = (hero) => [null, ...hero.build.lv].flatMap((e, lvl) => {
+        const then = lvl ? { ...hero, build: { ...hero.build, lv: hero.build.lv.slice(0, lvl - 1) } } : hero, was0 = (lvl ? e : hero.build).picks || {};
+        const dr = lvl ? start(then, e.cls, e) : prune(hero, { v: 1, born: true, cls: '', hp: 'avg', roll: null, sub: null, picks: structuredClone(was0), swap: {} });
+        const qs = (lvl ? questions(then, dr) : pickQuestions(hero, dr)).filter((q) => { var _a, _b; return q.need && !q.done && (q.kind === 'plus' || (q.kind === 'pick' && !(((_b = (_a = q.data) === null || _a === void 0 ? void 0 : _a.from) === null || _b === void 0 ? void 0 : _b.feats) && q.value))); });
+        const set = Object.fromEntries(Object.entries(dr.picks).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was0[k])));
+        return qs.length || Object.keys(set).length ? [{ lvl, qs, set }] : [];
     });
     const L = { rules: R, classes, start, questions, outside, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, late, nameOf, nextK };
     if (R.table)
@@ -878,6 +902,19 @@ export function leveler(rules) {
     return L;
 }
 const byTable = new WeakMap();
+export function tableAsks(rules, hero, house, picks = {}) {
+    const L = tableLeveler(rules), had = new Set(L.late(hero).flatMap((x) => x.qs.map((q) => `${x.lvl} ${q.id} ${q.n}`)));
+    for (let i = 0;; i++) {
+        const then = withPicks({ ...hero, house }, picks), all = L.late(then);
+        const own = all.filter((x) => Object.keys(x.set).length);
+        if (!own.length || i > 5)
+            return { picks, then, late: all.map((x) => ({ lvl: x.lvl, qs: x.qs.filter((q) => !had.has(`${x.lvl} ${q.id} ${q.n}`)) })).filter((x) => x.qs.length) };
+        picks = { ...picks };
+        for (const { lvl, set } of own)
+            picks[lvl] = { ...picks[lvl], ...set };
+    }
+}
+export const lateAnswer = (q, v) => (q.kind === 'plus' ? [q.id.slice(5), { feat: q.feat, ab: Object.fromEntries(v.map((a) => [a, 1])) }] : [q.id, q.n === 1 ? v[0] : v]);
 export function tableLeveler(rules) {
     let L = byTable.get(rules);
     if (!L)

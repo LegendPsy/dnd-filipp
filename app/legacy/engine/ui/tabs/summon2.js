@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/summon2.js
-import { BASIC_ACTS, CONDITIONS, CREATURE_TYPES } from '../../format/dict.js';
+import { CONDITIONS, CREATURE_TYPES } from '../../format/dict.js';
 import { summonPlaces } from '../../core/places.js';
 import { castWays } from '../../core/gather.js';
 import { sumFree } from '../../core/summons.js';
@@ -8,7 +8,7 @@ import { leftOf } from '../res.js';
 import { el, btn, useBtn, say, picBox } from './parts.js';
 import { dice } from './bag.js';
 import { heroTop, sheetTop } from './top.js';
-import { costSign, costOpen, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, hpSheet, spellSheet, atkSheet } from './fight.js';
+import { costSign, costOpen, COST_WORDS, useMark, inWin, coin, turnKey, hpSheet, spellSheet, atkSheet } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { formNow, multiCap } from '../form.js';
 import { tile, actTile, tileEl } from '../tile.js';
@@ -29,6 +29,8 @@ import { isCannon } from '../own.js';
 import { CANNON } from '../../core/artificer.js';
 import { cannonFields, gunMine, gunNow, gunShot } from './cannon.js';
 import { edgeMelt } from '../melt.js';
+import { textsOf } from '../texts.js';
+import { basicAct } from '../../format/basic.js';
 const PACK_MAX = 10;
 const TABS_MAX = 3;
 const inFight = (ctx) => { var _a; return !!((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn); };
@@ -536,7 +538,7 @@ function basicRow(ctx, x) {
     row.setAttribute('aria-label', 'Общие действия');
     const on = { fight: inFight(ctx), basic: true };
     for (const id of SUM_BASIC) {
-        const a = BASIC_ACTS.find((b) => b.id === id);
+        const a = basicAct(ctx.rules, id);
         if (!a)
             continue;
         row.append(actTile(a, () => basicCard(ctx, x.s.uid, a), { spent: !sumFree(x.s, a, on) }));
@@ -714,7 +716,8 @@ export function basicCard(ctx, uid, a) {
     ctx.drawer.show({
         title: a.n, sub: `${x.name} · ${COST_WORDS.action}`,
         body: (box) => {
-            say(box, BASIC_SUM[a.id] || BASIC_TEXT[a.id] || '');
+            var _a;
+            say(box, ((_a = a.text) === null || _a === void 0 ? void 0 : _a.sum) || BASIC_SUM[a.id] || textsOf(ctx.rules).basic(a.id) || '');
             const out = el('div', 'ft-note');
             actsOf(box).append(useBtn(() => sumPlay(ctx, out, { t: 'summon.use', uid, act: a.id }, () => sumPick(ctx, uid, `${a.n}: сделано.`), () => basicCard(ctx, uid, a)), { spent: !sumFree(x.s, a, { fight: inFight(ctx), basic: true }) }), out);
         },

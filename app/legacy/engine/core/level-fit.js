@@ -7,6 +7,7 @@ import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd, summonsGrown } from './summons.js';
 import { fitPicks } from './repick.js';
+import { basicAct } from '../format/basic.js';
 const quiet = ({ add() { }, errs: [] });
 const PARTS = ['slots', 'res', 'hd', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'act', 'conc', 'form', 'sum', 'sumRoll'];
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
@@ -58,9 +59,12 @@ function fitSpent(c) {
     }
 }
 function fitActs(c, w) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const st = c.st;
-    if (((_a = st.act) === null || _a === void 0 ? void 0 : _a.some((a) => a.src === 'act')) || st.form || st.sum || st.sumRoll) {
+    for (const a of [...(st.act || [])])
+        if (a.src === 'basic' && !((_a = a.opts) === null || _a === void 0 ? void 0 : _a.k) && !((_b = basicAct(c.rules, a.id)) === null || _b === void 0 ? void 0 : _b.eff))
+            endAct(c, a);
+    if (((_c = st.act) === null || _c === void 0 ? void 0 : _c.some((a) => a.src === 'act')) || st.form || st.sum || st.sumRoll) {
         const acts = ownActs(c, w);
         const lost = (id) => !acts.has(id) && !c.rules.spells.has(id);
         for (const a of [...(st.act || [])])
@@ -81,7 +85,7 @@ function fitActs(c, w) {
     }
     const modes = new Map(w.owned.flatMap((o) => (o.f.modes || []).map((m) => [m.id, m])));
     for (const [id, v] of Object.entries(st.modes || {}))
-        if (!((_b = modes.get(id)) === null || _b === void 0 ? void 0 : _b.opts.some((o) => o.id === v)))
+        if (!((_d = modes.get(id)) === null || _d === void 0 ? void 0 : _d.opts.some((o) => o.id === v)))
             delete st.modes[id];
     if (st.modesOpen)
         st.modesOpen = st.modesOpen.filter((id) => modes.has(id));

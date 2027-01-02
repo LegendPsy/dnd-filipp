@@ -6,6 +6,7 @@ import { shards, sand } from './bits.js';
 import { ring, swapped } from './ties.js';
 import { wave } from './states.js';
 import { onMeGroup } from '../onme-groups.js';
+import { hpIn } from '../../core/forms.js';
 const acts = (s) => { var _a; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []); };
 const ended = ({ a, b }, f) => { var _a, _b, _c, _e; const now = new Set(acts(b).map((x) => x.id)); return (((_b = (_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || '') === (((_e = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.form) === null || _e === void 0 ? void 0 : _e.id) || '') ? acts(a).find((x) => f(x) && !now.has(x.id)) || null : null; };
 const spot = (S, n, x, y) => (n ? S.at(n) : { x, y, l: x - 30, t: y - 30, w: 60, h: 60 });
@@ -253,7 +254,7 @@ export const wardHit = {
             } };
     },
 };
-const hpOf = (s) => { var _a, _b; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) ? s.hero.state.form.hp : (_b = s.hero.state) === null || _b === void 0 ? void 0 : _b.hp) || { cur: 0, temp: 0 }; };
+const hpOf = (s) => hpIn(s.hero.state) || { cur: 0, temp: 0 };
 export const tempHit = {
     id: 'over.temp',
     when: ({ a, b, cmds }) => { const x = hpOf(a), y = hpOf(b), d = (x.temp || 0) - (y.temp || 0); return d > 0 && x.cur === y.cur && cmds.some((c) => c.t === 'hp.damage') ? { all: !y.temp, k: d / x.temp } : null; },

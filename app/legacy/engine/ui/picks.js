@@ -5,6 +5,7 @@ import { deedBtn, setWords } from './buttons.js';
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
 import { tileEl, tileOf, allDmg, dmgTile } from './tile.js';
+import { numTile } from './nums.js';
 import { num, roman } from './words.js';
 import { partHead } from './heads.js';
 import { findBox } from './fields.js';
@@ -13,9 +14,9 @@ export const FIND_FROM = 14;
 const TILE_WORDS = 34;
 const plain = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
 const wordsOf = (s) => s.split(/[^а-яa-z0-9]+/).filter(Boolean);
-function slips(a, b) {
-    const max = a.length < 4 ? 0 : a.length < 6 ? 1 : 2;
-    if (!max || a[0] !== b[0])
+function slips(a, b, near) {
+    const max = a.length < 3 || (a.length === 3 && !near) ? 0 : a.length < 6 ? 1 : 2;
+    if (!max || a[0].replace('э', 'е') !== b[0].replace('э', 'е'))
         return Infinity;
     let row = Array.from({ length: b.length + 1 }, (_, j) => j);
     for (let i = 1; i <= a.length; i++) {
@@ -46,13 +47,16 @@ export function findPicks(picks, v) {
     });
     if (out.size || !words.length)
         return out;
+    const bits = wordsOf(plain(v)), near = bits.length > 1;
+    if (!bits.length)
+        return out;
     let best = Infinity;
     picks.forEach((x, i) => {
         let sum = 0, say = '';
-        for (const w of words) {
-            let d = n0(plain(x.n), w);
+        for (const w of bits) {
+            let d = n0(plain(x.n), w, near);
             for (const y of x.more || []) {
-                const e = n0(plain(y.w), w);
+                const e = n0(plain(y.w), w, near);
                 if (e < d) {
                     d = e;
                     say = y.say || '';
@@ -70,7 +74,7 @@ export function findPicks(picks, v) {
     });
     return out;
 }
-const n0 = (s, w) => (s.includes(w) ? 0 : Math.min(Infinity, ...wordsOf(s).map((z) => slips(w, z))));
+const n0 = (s, w, near) => (s.includes(w) ? 0 : Math.min(Infinity, ...wordsOf(s).map((z) => slips(w, z, near))));
 export const OUT_GROUP = { key: 'out', title: 'Не из этого мира', fold: true };
 export const OUT_SAY = 'В вашем мире этого обычно нет: берите, если мастер разрешил.';
 export function tray(id, tiles = []) {
@@ -323,4 +327,22 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}
     const lvls = [...new Set(options.map((o) => { var _a; return (_a = o.lvl) !== null && _a !== void 0 ? _a : 0; }))].sort((a, b) => (high ? b - a : a - b));
     return pickList(id, picks, { rows, findCls: 'gr-find', groups: [...(top ? [{ key: 'top', title: top }] : []),
             ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }]), { ...OUT_GROUP, fold: !only }] });
+}
+export function plusRow(p, have, onPick) {
+    const row = el('div', 'lv-plus1');
+    if (p.options.length <= p.n) {
+        for (const o of p.options)
+            row.append(el('span', 'lv-plus1-n', o.why ? `${o.n} ${o.why}, остальное от черты вы получите` : `${o.n} ${o.v} → ${Number(o.v) + 1}`));
+        return row;
+    }
+    row.classList.toggle('is-many', p.options.length > 3);
+    row.append(el('span', 'lv-plus1-n', p.n > 1 ? `+1 к ${p.n} характеристикам на выбор` : '+1 к характеристике на выбор'));
+    for (const o of p.options) {
+        const b = numTile({ n: o.n, v: have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`, note: o.why ? 'не вырастет' : undefined, sm: true }, () => onPick(have.includes(o.id) ? have.filter((x) => x !== o.id) : p.n > 1 ? [...have, o.id].slice(-p.n) : [o.id]), 'lv-p1');
+        b.dataset.ab = o.id;
+        (b).disabled = o.ok === false;
+        setPicked(b, have.includes(o.id));
+        row.append(b);
+    }
+    return row;
 }

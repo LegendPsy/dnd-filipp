@@ -4,6 +4,7 @@ import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
 import { castOf, walkHero } from '../format/hero.js';
 import { onList, tableOf } from '../format/allow.js';
+import { kinId } from '../format/kin.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -181,6 +182,8 @@ export function storeWhy(c, s, sp) {
         return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
     if (s.long && ['bonus', 'reaction'].includes(sp.time))
         return `«${sp.n}» накладывают ${sp.time === 'bonus' ? 'бонусным действием' : 'реакцией'}, а эта вещь принимает заклинания, которые накладывают действием или от минуты`;
+    if (s.act && sp.time !== 'action')
+        return `«${sp.n}» накладывают не действием, а здесь нужно такое`;
     if (s.cls && !onList(c.h, sp, s.cls.map((x) => { var _a, _b; return (_b = (_a = castOf(c.rules, x)) === null || _a === void 0 ? void 0 : _a.list) !== null && _b !== void 0 ? _b : x; }))) {
         return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((x) => { var _a, _b; return ((_b = (_a = c.rules.classes.get(x)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : x).toLowerCase(); }).join(' или ')}`;
     }
@@ -1212,9 +1215,9 @@ export function lovedSet(c, cmd) {
     if (!c.rules.creatures.has(cmd.id))
         c.no('none', 'Такого существа в правилах нет');
     const { loved = [], ...prefs } = c.h.prefs || {};
-    const l = loved.filter((x) => x !== cmd.id);
+    const id = kinId(cmd.id), l = loved.filter((x) => x !== id);
     if (cmd.on)
-        l.push(cmd.id);
+        l.push(id);
     if (l.length)
         prefs.loved = l;
     if (Object.keys(prefs).length)
