@@ -238,7 +238,9 @@ function answer(q, d, want, ctx) {
   if (q.step && !wish.length && q.rec !== null && q.rec !== undefined && q.kind !== 'race' && q.kind !== 'bg') return q.rec;
   // заклинания: сначала по два каждого круга, которого ещё мало: «Мастерству заклинателя» и «Фирменному заклинанию» нужно из чего взять
   const few = (/** @type {Any} */ o) => Number(o.lvl === undefined || (ctx.lvls?.[o.lvl] || 0) >= 2);
-  const got = [...wish, ...list.filter((o) => !wish.includes(o)).sort((a, b) => few(a) - few(b))].slice(0, q.n);
+  // желанное идёт первым, но волшебнику эти два нужны обязательно: стол, собранный ради сотни заклинаний, иначе займёт ими всю книгу
+  const lack = (/** @type {Any} */ o) => (ctx.cls === 'wizard' ? few(o) : 0), rank = (/** @type {Any} */ o) => (wish.includes(o) ? lack(o) * 2 : 1 + few(o) * 2);
+  const got = [...list].sort((a, b) => rank(a) - rank(b)).slice(0, q.n);
   if (got.length < q.n) return undefined;
   if (ctx.lvls) for (const o of got) if (o.lvl !== undefined) ctx.lvls[o.lvl] = (ctx.lvls[o.lvl] || 0) + 1;
   return q.n > 1 ? got.map((o) => o.id) : got[0].id;
@@ -486,22 +488,19 @@ function swap(h, to, d, bad, log, fresh) {
 /** Есть ли у героя вещь темы: выбрал сам или, если это заклинание, подготовил либо получил от класса. @param {Any} h @param {string} topic @param {Set<string>} spells */
 const holds = (h, topic, spells) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`) || (topic.startsWith('spell:') && spells.has(topic.slice(6)));
 /**
- * Чужие темы кладём на стол все сразу и сравниваем лист один раз: на каждую свой стол собирать долго (их уже сотни, и с каждой
- * частью 2024 года больше). Лист разошёлся — делим пополам, пока не найдётся тема, которая его меняет.
- * @param {Any} h герой за столом 2014 @param {(s: string) => void} bad
+ * Сначала все чужие темы разом: лист прежний — значит, ни одна его не трогает. По одной они идут, только если что-то изменилось: тем уже
+ * сотни, и по листу на каждую полный обход длился бы часами. @param {Any} h герой за столом 2014 @param {(s: string) => void} bad
  */
 function strangers(h, bad) {
-  const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id));
-  /** @param {string[]} list @returns {boolean} нашлось ли */
-  const look = (list) => {
-    const diff = list.length ? apart(h, list.reduce((x, k) => ({ ...x, house: T.set(x, { k, v: '2024' }) }), h)) : [];
-    if (!diff.length) return false;
-    const mid = list.length >> 1;
-    // по половинам порознь чисто — дело в том, что темы встретились
-    if (!mid || ![look(list.slice(0, mid)), look(list.slice(mid))].includes(true)) bad(`${short(list.join(' + '))} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`);
-    return true;
-  };
-  look(TOPICS.filter((k) => !holds(h, k, spells)));
+  const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id)), alien = TOPICS.filter((k) => !holds(h, k, spells));
+  const taken = (/** @type {string[]} */ list) => list.reduce((x, k) => ({ ...x, house: T.set(x, { k, v: '2024' }) }), h), all = taken(alien);
+  if (face(h) === face(all)) return;
+  let found = false;
+  for (const k of alien) {
+    const diff = apart(h, taken([k]));
+    if (diff.length) { found = true; bad(`${k} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`); }
+  }
+  if (!found) bad(`чужие темы 2024 по одной лист не меняют, а все вместе меняют: ${apart(h, all).join(', ')}`);
 }
 
 // ————— обход —————
