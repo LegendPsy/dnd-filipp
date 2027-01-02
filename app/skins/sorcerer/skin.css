@@ -417,12 +417,12 @@
   --p-ab-6: url('../../skins/sorcerer/img/ab-6.webp') 0 fill / 0 / 1px 3px 3px;
   --p-soft-on: url('../../skins/sorcerer/img/btn-soft-on.webp') 63 72 fill / 21px 24px / 0 4px;
   --p-wait: url('../../skins/sorcerer/img/btn-wait.webp') 63 72 fill / 21px 24px / 0 4px;
-  --p-card: url('../../skins/sorcerer/img/card.webp') 54 66 fill / 13px 15.8px / 2px 3px;
-  --p-card-act: url('../../skins/sorcerer/img/card-act.webp') 54 66 fill / 13px 15.8px / 2px 3px;
-  --p-card-bon: url('../../skins/sorcerer/img/card-bon.webp') 54 66 fill / 13px 15.8px / 2px 3px;
-  --p-card-rea: url('../../skins/sorcerer/img/card-rea.webp') 54 66 fill / 13px 15.8px / 2px 3px;
+  --p-card: url('../../skins/sorcerer/img/card.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-act: url('../../skins/sorcerer/img/card-act.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-bon: url('../../skins/sorcerer/img/card-bon.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-rea: url('../../skins/sorcerer/img/card-rea.webp') 39 47 fill / 13px 15.7px / 2px 3px;
   --p-warn: url('../../skins/sorcerer/img/card-warn.webp') 54 66 fill / 13px 15.8px / 2px 3px;
-  --p-card-on: url('../../skins/sorcerer/img/card-on.webp') 54 66 fill / 13px 15.8px / 2px 3px;
+  --p-card-on: url('../../skins/sorcerer/img/card-on.webp') 39 47 fill / 13px 15.7px / 2px 3px;
   --p-free: url('../../skins/sorcerer/img/free.webp') 22 24 fill / 7.3px 8px / 1px round;
   --p-num: url('../../skins/sorcerer/img/num.webp') 42 51 fill / 10.1px 12.2px / 2px 2px;
   --p-num-on: url('../../skins/sorcerer/img/num-on.webp') 42 51 fill / 10.1px 12.2px / 2px 2px;
@@ -563,4 +563,8 @@
   --safe-x-tag: 5px;
   --safe-y-tag: 2px;
   --under: none;
+  --p-card-b: url('../../skins/sorcerer/img/card-b.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-act-b: url('../../skins/sorcerer/img/card-act-b.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-bon-b: url('../../skins/sorcerer/img/card-bon-b.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-rea-b: url('../../skins/sorcerer/img/card-rea-b.webp') 39 47 fill / 13px 15.7px / 2px 3px;
 }

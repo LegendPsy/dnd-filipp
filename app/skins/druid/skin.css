@@ -322,11 +322,11 @@
   --on-ring: none;
   --m-card-on: none;
   --m-tile-rolled: none;
-  --p-card: url('../../skins/druid/img/stone.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
-  --p-card-act: url('../../skins/druid/img/stone-act.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
-  --p-card-bon: url('../../skins/druid/img/stone-bon.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
-  --p-card-rea: url('../../skins/druid/img/stone-rea.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
-  --p-card-on: url('../../skins/druid/img/stone-on.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
+  --p-card: url('../../skins/druid/img/stone.webp') 60 72 fill / 20px 24px / 3px 5px;
+  --p-card-act: url('../../skins/druid/img/stone-act.webp') 60 72 fill / 20px 24px / 3px 5px;
+  --p-card-bon: url('../../skins/druid/img/stone-bon.webp') 60 72 fill / 20px 24px / 3px 5px;
+  --p-card-rea: url('../../skins/druid/img/stone-rea.webp') 60 72 fill / 20px 24px / 3px 5px;
+  --p-card-on: url('../../skins/druid/img/stone-lit.webp') 60 72 fill / 20px 24px / 3px 5px;
   --p-warn: url('../../skins/druid/img/stone-bon.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
   --p-free: url('../../skins/druid/img/stone-off.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
   --p-num: url('../../skins/druid/img/row-water.webp') 0 fill / 0 / 0 1px 1px;
@@ -578,4 +578,10 @@
   --safe-y-step: 3px;
   --safe-x-step-off: 2px;
   --safe-y-step-off: 3px;
+  --p-card-b: url('../../skins/druid/img/stone-b.webp') 60 72 fill / 20px 24px / 3px 5px;
+  --p-card-act-b: url('../../skins/druid/img/stone-act-b.webp') 60 72 fill / 20px 24px / 3px 5px;
+  --p-card-bon-b: url('../../skins/druid/img/stone-bon-b.webp') 60 72 fill / 20px 24px / 3px 5px;
+  --p-card-rea-b: url('../../skins/druid/img/stone-rea-b.webp') 60 72 fill / 20px 24px / 3px 5px;
+  --worn-x: 3px;
+  --worn-y: 16px;
 }

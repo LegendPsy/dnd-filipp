@@ -381,6 +381,11 @@ html:root .skin-on :is(.mk-dis, .num-t.is-under > .num-v, .tag.is-under b)::befo
 .skin-on .ft-field:not(.is-bonus, .is-reaction, .is-cls) .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-act); --fx: var(--safe-x-card-act); --fy: var(--safe-y-card-act); }
 .skin-on .ft-field.is-bonus .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-bon); --fx: var(--safe-x-card-bon); --fy: var(--safe-y-card-bon); }
 .skin-on .ft-field.is-reaction .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-rea); --fx: var(--safe-x-card-rea); --fy: var(--safe-y-card-rea); }
+/* у материала плитки может быть второй рисунок, `--p-card…-b`: соседние плитки не одинаковы. Порядок тот же, что у трещин живых плиток (glass.css); нет второго, стоит первый */
+.skin-on .ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad) { --pf: var(--p-card-b, var(--p-card)); }
+.skin-on :is(button.ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad):has(.cost-action), .ft-field:not(.is-bonus, .is-reaction, .is-cls) .ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad)) { --pf: var(--p-card-act-b, var(--p-card-act)); }
+.skin-on :is(button.ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad):has(.cost-bonus), .ft-field.is-bonus .ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad)) { --pf: var(--p-card-bon-b, var(--p-card-bon)); }
+.skin-on :is(button.ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad):has(.cost-reaction), .ft-field.is-reaction .ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad)) { --pf: var(--p-card-rea-b, var(--p-card-rea)); }
 /* пушка изобретателя и камень руны: рисунок вместо линий, сама руна поверх камня остаётся */
 .skin-on .ow-gun { background: center / contain no-repeat; }
 .skin-on .ow-gun.is-flamethrower { background-image: var(--art-gun-fire); }
