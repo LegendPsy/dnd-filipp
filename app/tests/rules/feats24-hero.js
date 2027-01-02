@@ -49,12 +49,14 @@ export function run(h, cmds, vals = []) {
   }
   return r;
 }
-export const no = (/** @type {any} */ h, /** @type {any} */ cmd) => apply(h, cmd, T.of(h), { src: () => 0 }).no;
+/** Отказ на команду; прошла — undefined. @param {any} h @param {any} cmd @returns {any} */
+export const no = (h, cmd) => apply(h, cmd, T.of(h), { src: () => 0 }).no;
 export const sheet = (/** @type {any} */ h) => derive(h, T.of(h));
 export const act = (/** @type {any} */ h, /** @type {string} */ id) => sheet(h).acts.find((/** @type {any} */ a) => a.id === id);
 export const row = (/** @type {any} */ h, /** @type {string} */ id) => sheet(h).attacks.find((/** @type {any} */ a) => a.with === id);
 export const FIGHT = [{ t: 'fight.start' }, { t: 'turn.start' }];
 /** Умения, предложенные к событию. @param {any} h @param {any} ev @returns {string[]} */
 export const offered = (h, ev) => offers(h, ev, T.of(h)).list.filter((x) => x.can !== false).map((x) => x.id);
-export const said = (/** @type {any} */ h, /** @type {string} */ when, /** @type {any} */ c) => says(sheet(h), when, c).map((x) => x.v).join('; ');
+/** Что лист скажет в эту минуту. @param {any} h @param {string} when @param {any} [c] */
+export const said = (h, when, c) => says(sheet(h), when, c).map((x) => x.v).join('; ');
 export const advOf = (/** @type {any} */ h, /** @type {any} */ q) => rollInfo(sheet(h), q).adv;

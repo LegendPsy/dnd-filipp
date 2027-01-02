@@ -14,6 +14,7 @@ import { signed, roman, plural } from './words.js';
 import { remind } from './remind.js';
 import { el } from './tabs/parts.js';
 import { stepBtn, deedBtn } from './kit.js';
+import { modeSwitch } from './modes.js';
 import { actName, noLine } from './tabs/fight.js';
 import { dayBlock, prepRow, seenPicks, unseePicks } from './repick.js';
 import { restedBlock, restingBlock } from './rested.js';
@@ -51,7 +52,8 @@ function resWord(ctx, id, y) {
  * @returns {{no?: any, back: string[], ends: string[]}}
  */
 export function restGain(ctx, kind) {
-  const r = apply(ctx.hero, { t: kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules);
+  // спасбросок перед отдыхом (sheet.restSave) пробой не бросаем: показываем, что вернётся, если он удался
+  const r = apply(ctx.hero, kind === 'short' ? { t: 'rest.short', far: true } : { t: 'rest.long' }, ctx.rules);
   if (r.no) return { no: r.no, back: [], ends: [] };
   const a = ctx.sheet, b = derive(r.hero, ctx.rules);
   /** @type {string[]} */
@@ -197,6 +199,16 @@ function restPane(ctx, r, no0, again) {
   if (gain.back.length) line('Вернётся:', gain.back);
   if (gain.ends.length) line('Закончится:', gain.ends);
   if (!gain.back.length && !gain.ends.length) pane.append(el('p', 'rs-line', 'Умения и ячейки, которые он возвращает, и так полны.'));
+  // «Ходок туманов»: рядом с ночлегом отдых со спасброском, вдали обычный. Где герой, знает игрок; чаще всего он рядом
+  const guard = r.kind === 'short' ? ctx.sheet.restSave : null;
+  let far = false;
+  if (guard) {
+    pane.append(modeSwitch([{ v: false, n: 'Рядом' }, { v: true, n: 'Дальше 10 миль' }], far, (v) => { far = v; tell(); }, { label: 'От последнего ночлега', key: 'far' }));
+    const why = el('p', 'rs-line');
+    const tell = () => { why.textContent = far ? `«${guard.n}»: земля здесь не тянет сил, отдых обычный.` : `«${guard.n}»: сначала спасбросок Телосложения, Сл ${guard.dc}. Провал: час прошёл, а отдых ничего не дал.`; };
+    tell();
+    pane.append(why);
+  }
   const hd = r.kind === 'short' ? hdPick(ctx) : null;
   if (hd) pane.append(hd.node);
   const after = (/** @type {any} */ res) => {
@@ -212,7 +224,7 @@ function restPane(ctx, r, no0, again) {
   const go = deedBtn(r.go, () => {
     if (r.kind !== 'short') { after(ctx.play({ t: 'rest.long' })); return; }
     // в «Бросаю сам» бросок можно отменить: отдыха тогда не было, лист как до нажатия
-    const res = ctx.play({ t: 'rest.short', ...hd?.cmd() }, () => ctx.redraw());
+    const res = ctx.play({ t: 'rest.short', ...hd?.cmd(), ...(far ? { far: true } : {}) }, () => ctx.redraw());
     after(res);
     if (res.out?.rested) ctx.trayTotal?.({ total: res.out.rested.healed, apart: (res.out.gifts || []).map((/** @type {any} */ g) => `${g.n}: ещё ${g.v}${g.temp ? ' временных' : ''}`) });
   });

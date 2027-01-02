@@ -41,7 +41,7 @@ import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
 import { itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
-import { onEdge } from '../../core/ctx.js';
+import { onEdge, onOne } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
@@ -3996,6 +3996,7 @@ const withActs = (ctx, a) => (ctx.sheet.acts || []).filter((/** @type {any} */ v
 /** На к20 последней своей атаки 1 или 20 (Хаотическая вспышка): плитка в окне удара. @param {any} ctx @param {HTMLElement} box */
 function edgeTiles(ctx, box) {
   const roll = (ctx.hero.log || []).findLast((/** @type {any} */ e) => e.kind === 'attack' && !e.sum);
+  if (onOne(roll)) nextTiles(ctx, box, offers(ctx.hero, { t: 'one' }, ctx.rules).list.filter((/** @type {any} */ x) => x.can && !x.auto), 'На к20 выпала 1');
   if (onEdge(roll)) nextTiles(ctx, box, offers(ctx.hero, { t: 'edge' }, ctx.rules).list.filter((/** @type {any} */ x) => x.can && !x.auto), 'На к20 выпало 1 или 20');
 }
 
@@ -5030,6 +5031,13 @@ function tableRow(ctx, r) {
  * @param {{dmg?: number, who?: string}} [o] who — кто бросает: «Остальные в 10 футах от цели» (о них во множественном числе)
  */
 export function saveWords(ctx, a, done, o = {}) {
+  // спасбросок делает сам герой (тёмный дар: «выпала 1»)
+  const own = a.trial;
+  if (own) {
+    const t = done?.out?.trial;
+    if (!t) return `Ваш спасбросок ${AB_SAVE[/** @type {keyof typeof AB_SAVE} */ (own.ab)]}, Сл ${own.dc}.`;
+    return !t.ok ? 'Спасбросок провален.' : ctx.rules.acts.get(a.id)?.a?.trial?.end ? 'Спасбросок удался: всё прошло.' : 'Спасбросок удался: ничего не случилось.';
+  }
   const s = a.save;
   if (!s) return '';
   const abs = /** @type {string[]} */ ([]).concat(s.ab || []);

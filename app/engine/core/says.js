@@ -16,7 +16,7 @@ const listOf = (/** @type {any} */ x) => /** @type {string[]} */ ([]).concat(x ?
 
 /** Какие ещё события экран «Бой» приносит сам и тут же предлагает ответ кнопкой. */
 const SEEN = new Set(['hit', 'hit-melee', 'damage', 'damage-elemental', 'zero', 'kept', 'turn-start', 'turn-end', 'my-hit', 'miss', 'attack', 'fail-save',
-  'fail-check', 'save', 'check', 'crit', 'my-dmg', 'dmg-roll', 'cast-dmg', 'edge', 'half-save', 'my-heal', 'magic-missile', 'cast', 'dead']);
+  'fail-check', 'save', 'check', 'crit', 'my-dmg', 'dmg-roll', 'cast-dmg', 'edge', 'one', 'half-save', 'my-heal', 'magic-missile', 'cast', 'dead']);
 
 /**
  * Кто покажет умение с поводом (when): 'fight' — экран «Бой» в свой момент, 'rest' — окно «Отдых», '' — никто: случилось оно

@@ -136,7 +136,7 @@ export class Ctx {
     this._sheet = null;
   }
 
-  /** Подстановки «$выбор.поле» по ответам героя. @returns {(v:any) => any} */
+  /** Подстановки «$выбор.поле» по ответам героя (mods.js, makeSubst). @returns {((v: any) => any) & {any: (v: any) => any, each: (v: any) => any[]}} */
   subst() {
     if (!this._subst) this._subst = makeSubst(this.rules, walkHero(this.h, this.rules, new Report()).picked).sub;
     return this._subst;
@@ -243,8 +243,13 @@ export class Ctx {
 
   /** Имена умений «выпало 1 или 20 на к20 атаки или спасброска» к этому броску. @param {any} e @returns {string|undefined} */
   edgeActs(e) {
-    if (e.sum || !onEdge(e)) return undefined;
-    const list = this.sheet().acts.filter((/** @type {any} */ v) => v.ok !== false && [].concat(this.rules.acts.get(v.id)?.a?.when || []).includes(/** @type {never} */ ('edge')));
+    return onEdge(e) ? this.whenNames(e, 'edge') : undefined;
+  }
+
+  /** Имена умений, которым нужен этот бросок, по слову «когда». @param {any} e @param {string} t @returns {string|undefined} */
+  whenNames(e, t) {
+    if (e.sum) return undefined;
+    const list = this.sheet().acts.filter((/** @type {any} */ v) => v.ok !== false && [].concat(this.rules.acts.get(v.id)?.a?.when || []).includes(/** @type {never} */ (t)));
     return list.map((/** @type {any} */ v) => this.rules.acts.get(v.id)?.a?.n || v.src?.n).join(', ') || undefined;
   }
 
@@ -266,6 +271,8 @@ export class Ctx {
       wave: e.wave,
       // на к20 крайнее число, и у героя есть умение на него (Хаотическая вспышка): окно броска назовёт его само
       edge: this.edgeActs(e),
+      // выпала 1, и у героя тёмный дар: он выходит из-под контроля, это не выбор
+      one: onOne(e) ? this.whenNames(e, 'one') : undefined,
     });
   }
 
@@ -332,7 +339,9 @@ export class Ctx {
     if (ab) e.ab = ab;
     if (q.skill) e.skill = q.skill;
     if (q.tool) e.tool = q.tool;
-    this.endOnRoll(info, !!(info.fail || o.fail));
+    // «потрачено, только если проверка удалась» (Острый глаз: преимущество взяли до броска): бросок помнит, что вернуть
+    const back = this.endOnRoll(info, !!(info.fail || o.fail)).filter((id) => this.rules.acts.get(id)?.a?.ifOk);
+    if (back.length) e.back = back.map((id) => ({ res: id, n: 1, by: id }));
     return this.logRoll(e);
   }
 
@@ -362,6 +371,7 @@ export class Ctx {
    * (eff.once: Указание, Сопротивление) гаснут после первого броска, к которому они подошли: Поток хаоса — к любому к20,
    * Указание — только к проверке; спасбросок его не тратит.
    * @param {any} [info] rollInfo броска; без него гаснет всё «до следующего броска» @param {boolean} [failed] бросок провален сам, кубика не было
+   * @returns {string[]} что погасло
    */
   endOnRoll(info, failed) {
     const st = this.st;
@@ -392,11 +402,11 @@ export class Ctx {
       });
       this.dirty();
     }
-    if (!gone.length) return;
     for (const a of gone) {
       if (a.conc && st.conc?.id === a.id) breakConc(this, 'used');
       else endAct(this, a);
     }
+    return gone.map((/** @type {any} */ a) => a.id);
   }
 
   /**
@@ -588,6 +598,9 @@ function whyOf(info, o) {
   if (no.length) out.no = no;
   return Object.keys(out).length ? out : undefined;
 }
+
+/** Любой свой бросок к20, где выпала 1: атака, проверка, инициатива, спасбросок. @param {any} e бросок из журнала */
+export const onOne = (e) => !e?.sum && e?.nat === 1;
 
 /** Атака или спасбросок, где на к20 лежит 1 или 20. @param {any} e бросок из журнала */
 export const onEdge = (e) => ['attack', 'save', 'conc', 'death'].includes(e?.kind) && (e.nat === 1 || e.nat === 20);

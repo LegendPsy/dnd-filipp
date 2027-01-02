@@ -161,6 +161,8 @@ export function offers(hero, ev, rulesIn) {
     if (sumRoll && !anyRollOk(raw)) continue;
     // умение только к такому броску (Благословение бога войны — к атаке): к другому не показываем
     if (raw.kinds && evRoll && !kindFits(raw.kinds, evRoll)) continue;
+    // переброс только маленького числа (Сверхбдительность: 9 и меньше)
+    if (raw.hook === 'reroll-fail' && raw.to !== undefined && evRoll && !(evRoll.nat < raw.to)) continue;
     // кость приёма этому броску уже дана: второй раз не предлагаем
     if (evRoll && dieGiven(raw, evRoll, hero.log || [])) continue;
     // после заклинания: то, что меняет само заклинание (alter: Построение заклинаний, Перегрузка), выбирают до него;

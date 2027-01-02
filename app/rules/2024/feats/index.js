@@ -4,6 +4,7 @@ import { efa } from './efa.js';
 import { frhof } from './frhof.js';
 import { phb } from './phb.js';
 import { phbNew } from './phb-new.js';
+import { rhw } from './rhw.js';
 
 /** @type {Record<string, any>} */
-export const feats = { ...phb, ...phbNew, ...efa, ...frhof, ...au };
+export const feats = { ...phb, ...phbNew, ...efa, ...frhof, ...au, ...rhw };

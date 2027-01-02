@@ -379,6 +379,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // запасы, которые копят: в записи героя накопленное лежит с минусом
     sum: new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via])),
     have: new Set(Object.entries(st.res || {}).filter(([, v]) => Number(v) < 0).map(([k]) => k)),
+    spent: new Set(Object.entries(st.res || {}).filter(([, v]) => Number(v) > 0).map(([k]) => k)),
     bag: new Set((hero.bag?.items || []).flatMap((/** @type {any} */ x) => [x.id, x.base].filter(Boolean))),
     paid: st.turn ? paidBy(st.turn.used) : undefined,
     modes: st.modes || {},
@@ -1620,6 +1621,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // условие по хитам («Неземное восстановление»: хитов не больше половины) решается сейчас же
       out.ok = ok !== null && hpOk(/** @type {any} */ (ok));
     }
+    if (a.trial) out.trial = { ab: a.trial.ab, dc: calc(a.trial.dc, ow) };
     if (a.save) {
       const c = ow.cls ? casting[ow.cls] : undefined;
       // Сл, которая зависит от того, что случится (полученный урон «dmg», потраченное «n»), считается в момент действия:
@@ -1985,6 +1987,8 @@ export function derive(hero, rulesIn, opt = {}) {
     },
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
     hdHealMul: mul('hd.heal.mul'),
+    // короткий отдых сперва просит спасбросок Телосложения (Ходок туманов): Сл и чьё это
+    restSave: most('rest.short.dc') ? { dc: most('rest.short.dc'), n: bag.get('rest.short.dc', {}, hpOk)[0]?.src?.n } : undefined,
     hdHealMin: most('hd.heal.min'),
     hdReroll: most('hd.reroll'),
     healMax: !!flag('heal.mine.max'),
@@ -2043,6 +2047,7 @@ export function derive(hero, rulesIn, opt = {}) {
   // ——— призванные ———
   /** @type {any[]} */
   sheet.sum = (st.sum || []).map((/** @type {any} */ s) => {
+    /** @type {any} */
     const one = summonSheet(s, rules, varsFor, problems);
     // сопротивление призванному даёт и умение героя (Стихийный фамильяр)
     const more = one.missing ? [] : sumRes(bag, rules, s.via, hpOk).filter((t) => !one.res.includes(t));

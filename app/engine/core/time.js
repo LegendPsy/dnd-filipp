@@ -309,7 +309,7 @@ function canRest(c) {
 }
 
 /**
- * rest.short {hd?, dice?}: короткий отдых (1 час). Кости хитов: каждая — бросок + модификатор Телосложения
+ * rest.short {hd?, dice?, far?}: короткий отдых (1 час); far — дальше 10 миль от последнего ночлега (sheet.restSave не нужен). Кости хитов: каждая — бросок + модификатор Телосложения
  * (не меньше 0). hd — сколько всего (сначала большие), dice — сколько каких: {10: 1, 6: 2}. У героя двух классов кости
  * разные, считаются порознь, и какие потратить, решает игрок (PHB, гл. 6 «Кости хитов»). Возвращаются ресурсы «короткий отдых».
  * @param {Ctx} c @param {any} cmd
@@ -329,6 +329,18 @@ export function restShort(c, cmd) {
   if (want < 0 || want > have) c.no('no-hd', have ? `Костей хитов осталось ${have}: потратьте не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
   delete c.st.did;
   tick(c, 3600);
+  // «Ходок туманов»: рядом с местом последнего ночлега отдых даёт что-то, только если удался спасбросок. Час прошёл, кости хитов целы
+  if (sh.restSave && !cmd.far) {
+    const e = c.d20({ kind: 'save', ab: 'con' }, { dc: sh.restSave.dc, of: 'rest-short' });
+    c.out.restSave = { ok: !!e.ok, roll: e.id };
+    if (!e.ok) {
+      endOn(c, 'rest-end');
+      endOn(c, 'rest-short');
+      c.out.say = [...(c.out.say || []), { n: sh.restSave.n || 'Короткий отдых', v: 'отдых ничего не дал: земля вытянула силы. Кости хитов целы' }];
+      c.emit('rest', { kind: 'short', lost: true });
+      return;
+    }
+  }
   let healed = 0;
   let need = want;
   const st = c.st;

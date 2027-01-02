@@ -4014,6 +4014,8 @@ export function rerollFits(c, id, e) {
   const own = ownRollOnly(raw, e, name);
   if (own) return own;
   if (!whens.some((w) => (REROLL_KINDS[w] || [e.kind]).includes(e.kind))) return `«${name}» к такому броску не подходит`;
+  // только маленькое число (Настороженность: 9 и меньше)
+  if (raw.to !== undefined && !(e.nat < raw.to)) return `«${name}» — когда на к20 выпало меньше ${raw.to}`;
   // «только Запугивание или Убеждение» (Драконье присутствие): другой проверке не помогает
   if (raw.kinds && !kindFits(raw.kinds, e)) return `«${name}» — только к проверке: ${raw.kinds.map((/** @type {string} */ k) => /** @type {any} */ (D.SKILLS)[k]?.n || k).join(', ')}`;
   if (whens.includes('spell-miss') && !whens.includes('miss') && !c.rules.spells.has(e.of)) return `«${name}» — только к броску атаки заклинанием`;
@@ -4270,6 +4272,7 @@ export function use(c, cmd, redo = false) {
     swapped(st, raw.id);
   }
   else if (!(asAtk && raw.cost === 'action')) c.spend(cost, { zero: /** @type {string[]} */ ([]).concat(raw.when ?? []).includes('zero') });
+  const purse = raw.trial ? { ...(st.res || {}) } : undefined;
   if (raw.use && !alt && !redo) {
     const r = sh.res[raw.id];
     if (!r || r.left <= 0) {
@@ -4343,6 +4346,18 @@ export function use(c, cmd, redo = false) {
   // своей кости у умения нет, а в уроне она названа: кость оружия, которым попали («Орочье буйство»)
   const wDie = needDie ? c.hit?.die ?? dieOf(inHand) : undefined;
   const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? (pool && (pool.opts?.spent || actRec(c.rules, pool)?.eff?.tally) ? pool.opts?.n : undefined) ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : wDie ?? 0), ...(paid.mix ? { mix: paid.mix } : {}), ...(raw.usedOf ? { used: st.res?.[raw.usedOf] || 0 } : {}) };
+  // спасбросок делает сам герой (тёмные дары: «выпала 1»). Успех: умение ничего не делает и ничего не стоит; «повторяйте
+  // спасбросок» — успех заканчивает эффект, который дал эту кнопку
+  if (raw.trial) {
+    const e = c.d20({ kind: 'save', ab: raw.trial.ab }, { dc: c.num(raw.trial.dc, owner), of: raw.id, yes: cmd.yes, ...(cmd.adv ? { adv: cmd.adv } : {}) });
+    c.out.trial = { ok: !!e.ok, roll: e.id };
+    if (e.ok) {
+      c.st.res = purse;
+      if (raw.trial.end && pool) endAct(c, pool);
+      c.out.use = { act: raw.id, rolls: [] };
+      return;
+    }
+  }
   // умение обрывает другое (Единство со словом: дух книги уходит)
   if (raw.ends) {
     // кончить можно и одно из нескольких (грань куба силового поля — какая включена)

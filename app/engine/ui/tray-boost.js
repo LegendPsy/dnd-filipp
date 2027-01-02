@@ -16,12 +16,13 @@ import { SOULS, soulsOf } from '../core/souls.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
+import { onOne } from '../core/ctx.js';
 import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
 import { sayLines } from '../../texts/ru/describe.js';
 import { textsOf } from './texts.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
-import { plural } from './words.js';
+import { plural, ABILITY_OF } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
 import { tileOf, tileEl, wayTile } from './tile.js';
@@ -1169,7 +1170,25 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),
     });
   }
-  return out.concat(t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
+  return oneItems(ctx, roll).concat(out, t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
+}
+
+/**
+ * На к20 выпала 1, а у героя тёмный дар: сделать свой спасбросок (act.trial). Это не выбор, поэтому первым в списке;
+ * сделали — пункт уходит: спасбросок дара в журнале уже стоит после этого броска.
+ * @param {any} ctx @param {string} roll @returns {AfterItem[]}
+ */
+export function oneItems(ctx, roll) {
+  const cap = (/** @type {string} */ s) => s.slice(0, 1).toUpperCase() + s.slice(1);
+  const log = ctx.hero.log || [], i = log.findIndex((/** @type {any} */ x) => x.id === roll);
+  if (!onOne(log[i])) return [];
+  return offers(ctx.hero, { t: 'one' }, ctx.rules).list.filter((/** @type {any} */ o) => o.kind === 'act' && o.can && !log.slice(i + 1).some((/** @type {any} */ e) => e.of === o.id)).map((/** @type {any} */ o) => {
+    const view = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === o.id), tr = view?.trial;
+    return {
+      key: o.id, n: o.n, what: tr ? `выпала 1: спасбросок ${/** @type {any} */ (ABILITY_OF)[tr.ab]}, Сл ${tr.dc}` : 'на к20 выпала 1', cost: [], text: cap(view?.note || o.note || ''), src: view?.src,
+      cmd: { t: 'use', act: o.id }, tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined, throw: false,
+    };
+  });
 }
 
 /**

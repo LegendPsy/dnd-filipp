@@ -153,6 +153,7 @@ export function parseToken(raw) {
  * @property {Set<string>} [did]     умения, которые только что применили (state.did): к ним можно «вместе с»
  * @property {Set<string>} [sum]     кто призван и рядом: вид существа и чем призван
  * @property {Set<string>} [have]    запасы, которые копят, где есть хоть один
+ * @property {Set<string>} [spent]   запасы, из которых уже тратили
  * @property {Set<string>} [bag]     вещи, которые герой носит с собой
  * @property {Set<string>} [paid]    умения, чьими уже оплаченными ударами герой бьёт в этот ход (Шквал ударов); вне боя не знаем
  * @property {Record<string,string>} modes
@@ -187,6 +188,7 @@ export function stateToken(t, s) {
     case 'sum': ok = t.vals.some((v) => !!s.sum?.has(v)); break;
     case 'paid': ok = s.paid ? t.vals.some((v) => !!s.paid?.has(v)) : undefined; break;
     case 'have': ok = t.vals.some((v) => !!s.have?.has(v)); break;
+    case 'unspent': ok = t.vals.some((v) => !s.spent?.has(v)); break;
     case 'bag': ok = t.vals.some((v) => !!s.bag?.has(v)); break;
     case 'mode': ok = t.vals.some((v) => {
       const [m, o] = v.split('=');

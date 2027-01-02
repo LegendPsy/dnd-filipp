@@ -17,7 +17,7 @@ export const ROLL_NAMES = /** @type {Record<string, string>} */ ({
  * @returns {string}
  */
 export function rollMeaning(e, events) {
-  return [meaning(e, events), e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
+  return [meaning(e, events), e.one ? `Выпала 1: «${e.one}»` : '', e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
 }
 
 /** Смысл самого броска. @param {any} e @param {any[]} events @returns {string} */
