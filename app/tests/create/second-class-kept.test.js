@@ -2,7 +2,8 @@
 //  1. что выбрали на уровне (заклинания, умения, варианты), то есть в посчитанном листе;
 //  2. герой тот же после перезапуска, на втором устройстве и с сервера;
 //  3. отменили уровень и взяли снова — тот же герой; взяли сначала свой класс, отменили, взяли второй — как будто сразу второй;
-//  4. плитки «Боя» расставлены своей рукой — новое всё равно встаёт, за ними.
+//  4. отдали взятый уровень другому классу (level.redo) — то же, что отменить и взять, но одним шагом: половины не бывает;
+//  5. плитки «Боя» расставлены своей рукой — новое всё равно встаёт, за ними.
 // Что из этого видно глазами, смотрит tests/ui/second-class-seen.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,6 +52,46 @@ test('все пары: выбранное есть в листе, отмена �
     assert.deepEqual(whole(run(own, { t: 'level.up', entry: entryOf(own, b) })), whole(h), `${w}: сначала был второй уровень своего класса`);
   });
   assert.ok(seen > 200, `выборов проверено: ${seen}`);
+});
+
+test('все пары: уровень отдали другому классу — как отменили и взяли, одним шагом; «Отменить» возвращает целиком', async () => {
+  await pairs((a, b, w) => {
+    const h0 = mixHero(L, [[a.id, 1]]), two = run(h0, { t: 'level.up', entry: entryOf(h0, a) });
+    const h = { ...two, state: { ...two.state, hp: { ...two.state.hp, cur: 3 } } }; // раненый: хиты при смене класса не лечат
+    const low = run(h, { t: 'level.down' }), entry = entryOf(low, b), r = play(journal(h), { t: 'level.redo', entry }, R);
+    assert.equal(r.no, undefined, `${w}: ${r.no?.n}`);
+    assert.deepEqual(whole(r.journal.hero), whole(run(low, { t: 'level.up', entry })), w);
+    assert.equal(r.events.filter((/** @type {any} */ e) => e.t === 'level').length, 1, w);
+    assert.equal(r.journal.past.length, 1, w);
+    assert.deepEqual(whole(play(r.journal, { t: 'undo' }, R).journal.hero), whole(h), w);
+  });
+  const one1 = mixHero(L, [[one('fighter').id, 1]]);
+  assert.match(play(journal(one1), { t: 'level.redo', entry: entryOf(one1, one('bard')) }, R).no.n, /Первый уровень/);
+});
+
+test('кость хитов отдаваемого уровня бросают один раз, и бросок не трогает героя, пока уровень не сменён', () => {
+  const h = mixHero(L, [[one('fighter').id, 3]]), r = play(journal(h), { t: 'level.roll', cls: 'rogue', redo: true }, R);
+  assert.equal(r.no, undefined, r.no?.n);
+  const up = r.journal.hero, v = up.prefs.grow.v;
+  assert.deepEqual([up.build, up.state], [h.build, h.state]);
+  assert.match(play(r.journal, { t: 'level.roll', cls: 'rogue', redo: true }, R).no.n, /уже брошена/);
+  const low = run(up, { t: 'level.down' });
+  assert.equal(L.start(low, 'rogue').roll, v, 'окно уровня видит выпавшее');
+  const done = run(up, { t: 'level.redo', entry: { ...entryOf(low, one('rogue')), hp: v } });
+  assert.deepEqual([done.build.lv[2].cls, done.build.lv[2].hp, done.prefs?.grow], ['rogue', v, undefined]);
+});
+
+test('класс, который готовит заклинания, пришёл — первый день открыт; отменили уровень и вернули — всё как было', () => {
+  for (const c of CLS) {
+    const h0 = mixHero(L, [[one(c === 'fighter' ? 'rogue' : 'fighter').id, 1]]), h = run(h0, { t: 'level.up', entry: entryOf(h0, one(c)) });
+    const sc = derive(h, R).spellcasting.find((/** @type {any} */ x) => x.cls === c);
+    assert.equal(!!h.state.prepOpen, !!sc?.prep, c);
+    if (!sc?.prep) continue;
+    const day = { ...h, state: { ...h.state } };
+    delete day.state.prepOpen; // день начался
+    assert.equal(run(run(day, { t: 'level.down' }), { t: 'level.up', entry: h.build.lv[1] }).state.prepOpen, undefined, c);
+    assert.equal(run(day, { t: 'level.up', entry: entryOf(day, one(c)) }).state.prepOpen, undefined, `${c}: следующий уровень дня не открывает`);
+  }
 });
 
 test('все пары: уровень цел после перезапуска, на сервере и на втором устройстве', async () => {
