@@ -2,7 +2,7 @@
 // Исходник: engine/core/repick.js
 import * as D from '../format/dict.js';
 import { walkHero } from '../format/hero.js';
-import { shown, tableOf } from '../format/allow.js';
+import { mayTake, tableOf } from '../format/allow.js';
 class Errs {
     constructor() {
         this.list = [];
@@ -77,7 +77,7 @@ export function restPicks(hero, rulesIn) {
     return out;
 }
 function pool(hero, rules, f) {
-    const ok = (x) => shown(hero, rules, x);
+    const ok = (x) => mayTake(hero, rules, x);
     if (f.opts)
         return f.opts.filter(ok).map((x) => x.id);
     if (f.grp)

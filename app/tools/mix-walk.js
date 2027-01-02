@@ -1,0 +1,593 @@
+// @ts-check
+// РОБОТ СМЕСЕЙ («Правила стола», часть Ф4): сам собирает столы из правил двух годов и разных книг, сажает за них героев и играет.
+// Ловит то, что по одной вещи не видно: у вещи не тот год, «Не берём» всё равно предлагают, смена правил портит героя.
+//
+//   node tools/mix-walk.js                 полный обход: 2014, каждая тема 2024, все темы, каждая книга «Не берём», 200 случайных столов
+//   node tools/mix-walk.js --quick         быстрый (до минуты): он же идёт в каждой проверке (tests/rules/mix-walk.test.js)
+//   node tools/mix-walk.js --random 50 --seed 7     сколько случайных столов и от какого числа их считать
+//   node tools/mix-walk.js --only feat:lucky=2024,book:tce=no [--sub wild-magic]   один стол, все подклассы (или один): разобрать находку
+//        «всё из 2024» — --only all; прежнее согласие на Ташу — --opt tce
+//   node tools/mix-walk.js --part 2/4      четверть работы (без этого ключа работа сама делится по ядрам процессора)
+//
+// Что проверяется на каждом столе:
+//  1. Набор: у каждой вещи тот год и то «берём / не берём», которые следуют из решений (считает свой счёт ruleOf, а не сборщик);
+//     чего решения не касаются, то слово в слово прежнее.
+//  2. Герой собран и выращен за этим столом случайными ответами: ничего из «Не берём» не предложено, тупиков нет.
+//  3. Игра: каждое умение и заклинание нажаты, раунды и отдых прошли; после каждого дела герой верен (checkHero), в листе нет
+//     дыр вместо чисел, запасов не больше предела.
+//  4. Смена правил у готового героя, и свежего, и с потраченными запасами и действующими эффектами: взятое не пропало, «Отменить»
+//     вернуло всё, дорога туда и обратно вернула тот же лист.
+//  5. Тема 2024 не задевает листы тех, у кого этой вещи нет.
+//
+// Тем и книг робот не знает: берёт их у справочника столов (list). Новая запись в rules/2024/ попадает в обход сама.
+// Всё случайное идёт от числа (seed), поэтому находка повторяется той же командой.
+import { spawn } from 'node:child_process';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { rules2014 } from '../rules/2014/index.js';
+import { quick as advice } from '../rules/2014/create/quick.js';
+import { KINDS, makeTables, tableRules } from '../rules/table.js';
+import { creator } from '../engine/create/create.js';
+import { tableLeveler } from '../engine/create/levelup.js';
+import { checkHero } from '../engine/format/hero.js';
+import { apply } from '../engine/core/apply.js';
+import { derive } from '../engine/core/derive.js';
+import { journal, play as step } from '../engine/core/journal.js';
+import { offers, moments, AROUND } from '../engine/core/offers.js';
+
+/** @typedef {any} Any */
+/** @typedef {{k: string, v?: string}} Say одно решение стола */
+/** @typedef {{n: string, list: Say[], opt?: Record<string, boolean>}} Table стол: имя и решения по порядку */
+/** @typedef {{what: string, table: string, hero: string, n: number}} Found находка: что, где впервые, сколько раз */
+
+export const T = makeTables();
+const PLAIN = T.of({}), BUNDLE = rules2014();
+const J = (/** @type {Any} */ v) => JSON.stringify(v);
+/** Уровни, на которых играют. */
+const LEVELS = [1, 3, 5, 11, 20];
+const YEARS = ['2014', '2024'];
+
+/** Случайность от числа: тот же seed — те же столы и герои. @param {number} seed */
+function dice(seed) {
+  let a = (seed * 2654435761) >>> 0;
+  const next = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const int = (/** @type {number} */ n) => Math.floor(next() * n);
+  return { next, int, one: (/** @type {Any[]} */ l) => l[int(l.length)], mix: (/** @type {Any[]} */ l) => l.map((x) => [next(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]) };
+}
+/** @typedef {ReturnType<typeof dice>} Dice */
+/** Число из слов: у каждого героя свои ответы, но всегда одни и те же. @param {string} s */
+const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7) >>> 0;
+
+// ————— столы —————
+
+const LIST = T.list(), TOPICS = LIST.years, BOOKS = Object.keys(LIST.books);
+/** Стол из решений. Решения принимают по одному, как игрок. @param {Table} t @returns {Any} house */
+function houseOf(t) {
+  /** @type {Any} */
+  let house = { opt: { feats: true, ...t.opt } };
+  for (const x of t.list) house = T.set({ edition: '2014', house }, x) || {};
+  return house;
+}
+const all24 = TOPICS.map((k) => ({ k, v: '2024' }));
+/** Столы полного обхода, кроме случайных. @returns {Table[]} */
+const named = () => [
+  { n: 'всё 2014', list: [] },
+  { n: 'всё 2014 и согласие на Ташу', list: [], opt: { tce: true, swaps: true } },
+  { n: 'всё из 2024', list: all24 },
+  ...TOPICS.map((k) => ({ n: `${k} из 2024`, list: [{ k, v: '2024' }] })),
+  { n: 'Таша целиком', list: [{ k: 'book:tce', v: 'yes' }] },
+  ...Object.keys(LIST.books.tce).flatMap((p) => [{ n: `book:tce/${p} берём`, list: [{ k: `book:tce/${p}`, v: 'yes' }] }, { n: `book:tce/${p} не берём`, list: [{ k: `book:tce/${p}`, v: 'no' }] }]),
+  // без Книги игрока не собрать героя (в ней сами классы): её берут разделами, среди случайных
+  ...BOOKS.filter((b) => b !== 'phb').map((b) => ({ n: `книга ${b} не берём`, list: [{ k: `book:${b}`, v: 'no' }] })),
+];
+
+/** Все вещи, о которых можно решать, по видам. */
+const THINGS = Object.fromEntries(Object.entries(KINDS).map(([kind, list]) => [kind, [.../** @type {Any} */ (PLAIN)[list].keys()].filter((id) => T.can(`${kind}:${id}`, 'no'))]));
+/** Умения внутри классов, подклассов, рас, о которых решают отдельно (ключ cf). */
+const INNER = BUNDLE.classes.concat(BUNDLE.subclasses, BUNDLE.races, BUNDLE.backgrounds)
+  .flatMap((/** @type {Any} */ r) => (Array.isArray(r.feats) ? r.feats : []).map((/** @type {Any} */ f) => `cf:${r.id}:${f.id}`)).filter((/** @type {string} */ k) => T.can(k, 'no'));
+
+/** Случайный стол: от одного до двенадцати решений подряд. @param {number} seed @returns {Table} */
+export function randomTable(seed) {
+  const d = dice(seed), n = 1 + d.int(12);
+  /** @type {Say[]} */
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const x = d.next();
+    if (x < 0.45) list.push({ k: d.one(TOPICS), v: d.one(['2024', '2024', '2014']) });
+    else if (x < 0.65) {
+      const b = d.one(['tce', 'xge', 'tce', ...BOOKS]), parts = Object.keys(LIST.books[b]).filter((p) => b !== 'phb' || !['cls', 'sub', 'race', 'bg', 'spell', 'opt'].includes(p));
+      list.push({ k: b === 'phb' || d.next() < 0.5 ? `book:${b}/${d.one(parts)}` : `book:${b}`, v: d.one(['no', 'no', 'yes']) });
+    } else if (x < 0.8) list.push({ k: d.one(INNER), v: d.one(['yes', 'no']) });
+    else {
+      const kind = d.one(['feat', 'spell', 'sub', 'race', 'bg', 'opt', 'item']);
+      list.push({ k: `${kind}:${d.one(THINGS[kind])}`, v: d.one(['no', 'no', 'yes']) });
+    }
+  }
+  return { n: `случайный ${seed}`, list: list.filter((x) => T.can(x.k, x.v || '')), opt: d.next() < 0.3 ? { tce: true, swaps: d.next() < 0.5 } : undefined };
+}
+const words = (/** @type {Table} */ t) => `${t.n}${t.list.length && /^случайный/.test(t.n) ? ` [${t.list.map((x) => `${x.k}=${x.v}`).join(',')}]` : ''}${t.opt?.tce ? ` --opt tce${t.opt.swaps ? ',swaps' : ''}` : ''}`;
+
+// ————— находки —————
+
+/** Собранное за обход. */
+export class Log {
+  constructor() {
+    /** @type {Map<string, Found>} */
+    this.found = new Map();
+    this.n = { tables: 0, heroes: 0, acts: 0, swaps: 0, refused: 0 };
+    /** Отказы сменить правила: код и слова → сколько раз. @type {Map<string, number>} */
+    this.refuse = new Map();
+    /** Говорить о находке сразу (--say). @type {((s: string) => void) | undefined} */
+    this.tell = undefined;
+  }
+  /** @param {string} what @param {string} table @param {string} [hero] */
+  add(what, table, hero = '') {
+    const x = this.found.get(what);
+    if (x) { x.n++; return; }
+    this.tell?.(`НАХОДКА ${what} — ${hero} · ${table}`);
+    this.found.set(what, { what, table, hero, n: 1 });
+  }
+}
+
+// ————— 1. набор —————
+
+/** Что решено о вещи: своё слово, раздел книги, книга. Считается здесь отдельно от сборщика: им его и проверяем. @param {Any} mix @param {string} kind @param {string} id @param {string} [book] */
+function ruleOf(mix, kind, id, book) {
+  for (const k of [`${kind}:${id}`, ...(book ? [`book:${book}/${kind}`, `book:${book}`] : [])]) if (mix[k]) return mix[k] === 'no' ? 'no' : 'yes';
+  return undefined;
+}
+/**
+ * Вещь, которую открывает хозяин из той же книги (вливания изобретателя, руны): раздел книги о ней не решает, только её собственное
+ * слово. Хозяев робот ищет сам, по вопросам «выберите из группы».
+ */
+const OWN = (() => {
+  const homes = new Set();
+  const look = (/** @type {Any} */ f, /** @type {string} */ book) => { for (const c of f.choose || []) { if (c.from?.grp) homes.add(`${c.from.grp}@${book}`); for (const o of c.from?.opts || []) look(o, book); } };
+  for (const r of [...BUNDLE.classes, ...BUNDLE.subclasses, ...BUNDLE.feats]) { look(r, r.book); for (const f of Array.isArray(r.feats) ? r.feats : []) if (typeof f === 'object') look(f, r.book); }
+  return new Set(BUNDLE.options.filter((/** @type {Any} */ o) => !o.opt && homes.has(`${o.grp}@${o.book}`)).map((/** @type {Any} */ o) => `opt:${o.id}`));
+})();
+const BASE_JSON = new Map(Object.entries(KINDS).flatMap(([kind, list]) => BUNDLE[list].map((/** @type {Any} */ r) => [`${kind}:${r.id}`, J(r)])));
+
+/** Записи по видам: что из названного стол берёт. @type {WeakMap<object, Map<string, Any>>} */
+const byId = new WeakMap();
+const mapOf = (/** @type {Any[]} */ l) => { let m = byId.get(l); if (!m) byId.set(l, (m = new Map(l.map((x) => [x.id, x])))); return m; };
+/**
+ * Предыстория или раса велит выбрать из названного, а стол этого не берёт: создание обязано дать ответить и сказать об этом словами.
+ * @param {'bg'|'race'} kind @param {Any} r @param {Any} set @param {Any} house @param {(s: string) => void} bad
+ */
+function deadEnds(kind, r, set, house, bad) {
+  const short = [r, ...(Array.isArray(r.feats) ? r.feats : [])].flatMap((/** @type {Any} */ f) => (f.off ? [] : f.choose || [])).filter((/** @type {Any} */ c) => {
+    const ids = Array.isArray(c.from?.feats) ? c.from.feats.map((/** @type {string} */ x) => mapOf(set.feats).get(x)) : c.from?.opts;
+    return ids && ids.filter((/** @type {Any} */ x) => x && !x.off).length < (Number(c.count ?? 1) || 1);
+  });
+  if (!short.length) return;
+  const C = creator(PLAIN, { quick: advice }), qs = C.questions(C.answer(C.start({ house }), kind, r.id));
+  for (const c of short) {
+    const q = /** @type {Any} */ (qs.find((x) => x.id === c.id));
+    if (q && q.options.filter((/** @type {Any} */ o) => o.ok).length < q.n) bad(`спрашивает «${c.n || r.n}» (${c.id}), а ответить нечем`);
+  }
+}
+
+/** Набор этого стола против решений. @param {Any} house @param {Table} t @param {Log} log */
+function checkSet(house, t, log) {
+  const mix = house.mix || {}, set = tableRules({ edition: '2014', house }), at = words(t);
+  const said = Object.keys(mix);
+  const bookSaid = new Set(said.filter((k) => k.startsWith('book:')).map((k) => k.slice(5).split('/')[0]));
+  const innerSaid = said.some((k) => k.startsWith('cf:')) || [...bookSaid].some((b) => LIST.books[b]?.cf);
+  for (const [kind, list] of Object.entries(KINDS)) {
+    for (const r of set[list]) {
+      const key = `${kind}:${r.id}`, was = JSON.parse(BASE_JSON.get(key)), year = mix[key] === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, OWN.has(key) ? undefined : was.book);
+      if (r.year !== year) log.add(`${key}: год ${r.year || '2014'}, а решено ${year || '2014'}`, at);
+      if (say === 'no' ? r.off !== 'new' : r.off) log.add(`${key}: решено «${say || 'как в основе'}», а метка ${r.off}`, at);
+      if (say === 'yes' && r.opt) log.add(`${key}: стол берёт, а умение всё ещё ждёт согласия`, at);
+      if (T.now({ edition: '2014', house }, key) === 'no' !== (r.off === 'new' || (!!r.opt && !house.opt?.[r.opt]))) log.add(`${key}: справочник и набор расходятся в «Не берём»`, at);
+      // о вещи не сказано ничего — она слово в слово прежняя
+      if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(r) !== BASE_JSON.get(key)) log.add(`${key}: о ней не решали, а запись другая`, at);
+    }
+    if (kind === 'bg' || kind === 'race') for (const r of set[list]) if (!r.off && !r.archive) deadEnds(kind, r, set, house, (w) => log.add(`${kind}:${r.id}: ${w}`, at));
+    if (set[list].length !== BUNDLE[list].length) log.add(`${list}: записей ${set[list].length} вместо ${BUNDLE[list].length}`, at);
+  }
+}
+
+// ————— 2. герой за столом —————
+
+const MAPS = /** @type {Any} */ ({ grp: 'options', feats: 'feats', spells: 'spells', tools: 'items' });
+/** Предлагают ли то, чего стол не берёт. Можно, только если иначе на обязательный вопрос ответить нечем, и об этом сказано. @param {Any} R @param {Any} q @param {(s: string) => void} bad */
+function offeredOff(R, q, bad) {
+  const from = q.from || {}, map = { class: 'classes', sub: 'subclasses', race: 'races', bg: 'backgrounds' }[/** @type {'class'} */ (q.kind)] || Object.keys(MAPS).filter((k) => from[k]).map((k) => MAPS[k])[0];
+  const offOf = (/** @type {Any} */ o) => (from.opts ? from.opts.find((/** @type {Any} */ x) => x.id === o.id) : map && R[map].get(o.id))?.off;
+  const ok = (q.options || []).filter((/** @type {Any} */ o) => o.ok), no = ok.filter(offOf);
+  if (no.length && !(q.need && ok.length - no.length < q.n && /не берёт/.test(q.about || ''))) bad(`предложено то, чего стол не берёт: ${map || 'вариант'} ${no[0].id}`);
+  if (q.kind === 'asi') for (const o of q.feats || []) if (o.ok && R.feats.get(o.id)?.off) bad(`предложено то, чего стол не берёт: черта ${o.id}`);
+}
+const TWO = (/** @type {Any[]} */ ok, /** @type {number} */ n) => Object.fromEntries(ok.slice(0, n).map((x) => [x.id, 1]));
+
+/** Случайный ответ на вопрос создания или уровня. want — вещи, ради которых стол собран. @param {Any} q @param {Dice} d @param {Set<string>} want @param {Any} ctx @returns {Any} */
+function answer(q, d, want, ctx) {
+  const ok = q.options.filter((/** @type {Any} */ o) => o.ok), list = d.mix(ok), wish = list.filter((o) => want.has(o.id));
+  if (q.id === 'class') return ctx.cls;
+  if (q.kind === 'sub') return ok.some((/** @type {Any} */ o) => o.id === ctx.sub) ? ctx.sub : list[0]?.id;
+  if (q.kind === 'hp') return 'avg';
+  if (q.kind === 'scores' || q.id === 'gen' || q.id === 'gear-mode') return q.rec;
+  if (q.id === 'name') return 'Проба';
+  if (q.kind === 'yesno') return 'yes';
+  if (q.kind === 'level') return 1;
+  if (q.kind === 'asi') {
+    const feats = (q.feats || []).filter((/** @type {Any} */ o) => o.ok), mine = feats.find((/** @type {Any} */ o) => want.has(o.id) && !ctx.got.has(o.id));
+    const f = mine || (d.next() < 0.4 && d.one(feats));
+    if (f) { ctx.got.add(f.id); return f.id; }
+    const two = ok.find((/** @type {Any} */ o) => o.v + 2 <= (q.cap?.[o.id] || 20));
+    return ok.length ? { ab: two ? { [two.id]: 2 } : TWO(ok, 2) } : undefined;
+  }
+  if (q.kind === 'plus') return ok.length >= q.n ? TWO(list, q.n) : undefined;
+  if (q.step && !wish.length && q.rec !== null && q.rec !== undefined && q.kind !== 'race' && q.kind !== 'bg') return q.rec;
+  // заклинания: сначала по два каждого круга, которого ещё мало: «Мастерству заклинателя» и «Фирменному заклинанию» нужно из чего взять
+  const few = (/** @type {Any} */ o) => Number(o.lvl === undefined || (ctx.lvls?.[o.lvl] || 0) >= 2);
+  const got = [...wish, ...list.filter((o) => !wish.includes(o)).sort((a, b) => few(a) - few(b))].slice(0, q.n);
+  if (got.length < q.n) return undefined;
+  if (ctx.lvls) for (const o of got) if (o.lvl !== undefined) ctx.lvls[o.lvl] = (ctx.lvls[o.lvl] || 0) + 1;
+  return q.n > 1 ? got.map((o) => o.id) : got[0].id;
+}
+
+/**
+ * Герой, собранный и выращенный за этим столом. Каждый новый уровень из LEVELS отдают each.
+ * @param {Any} house @param {{id: string, cls: string}} sub @param {string} at @param {Log} log @param {(h: Any, lvl: number) => void} each @param {number} top
+ * @param {string} [salt] другие случайные ответы
+ */
+export function grow(house, sub, at, log, each, top = 20, salt = '') {
+  const R = T.of({ edition: '2014', house }), L = tableLeveler(R), K = creator(R, { quick: advice });
+  const d = dice(hash(`${sub.id}|${J(house.mix)}|${salt}`)), want = new Set(Object.keys(house.mix || {}).filter((k) => YEARS.includes(house.mix[k])).map((k) => k.slice(k.indexOf(':') + 1)));
+  const ctx = { ...sub, sub: sub.id, got: new Set(), lvls: {} }, tag = `${sub.cls}/${sub.id}`;
+  const bad = (/** @type {number} */ l) => (/** @type {string} */ s) => log.add(s, at, `${tag}@${l}`);
+  let dr = K.start({ house });
+  for (let i = 0; i < 150; i++) {
+    const qs = K.questions(dr), q = qs.find((/** @type {Any} */ x) => x.need && !x.done);
+    if (!q) break;
+    offeredOff(R, q, bad(1));
+    const v = answer(q, d, want, ctx);
+    if (v === undefined) { bad(1)(`создание: «${q.title}» (${q.id}) — выбирать не из чего`); return; }
+    dr = K.answer(dr, q.id, v);
+  }
+  const made = K.finish(dr);
+  if (made.problems.length) { bad(1)(`герой не собрался: ${made.problems.join('; ')}`); return; }
+  let h = made.hero;
+  if (LEVELS.includes(1)) each(h, 1);
+  for (let lvl = 2; lvl <= top; lvl++) {
+    let x = L.start(h, sub.cls);
+    for (let i = 0; i < 60; i++) {
+      const q = L.questions(h, x).find((/** @type {Any} */ y) => y.need && !y.done);
+      if (!q) break;
+      offeredOff(R, { ...q, from: q.data?.from }, bad(lvl));
+      const v = answer(q, d, want, ctx);
+      if (v === undefined) { bad(lvl)(`уровень: «${q.title}» (${q.id}) — выбирать не из чего, нужно ${q.n}`); return; }
+      x = L.answer(h, x, q.id, v);
+    }
+    const { entry, problems } = L.finish(h, x);
+    const r = problems.length ? { no: { n: problems.join('; ') } } : apply(h, { t: 'level.up', entry }, R, {});
+    if (/** @type {Any} */ (r).no) { bad(lvl)(`уровень не взят: ${/** @type {Any} */ (r).no.n}`); return; }
+    h = /** @type {Any} */ (r).hero;
+    if (LEVELS.includes(lvl)) each(h, lvl);
+  }
+}
+
+// ————— 3. игра —————
+
+const BAD = /\(id\)|undefined|NaN|\[object/;
+/** Дыра вместо числа в листе: NaN в JSON становится null, поэтому ищем сами. @param {Any} v @param {string} p @param {number} [deep] @returns {string} */
+function hole(v, p, deep = 0) {
+  if (typeof v === 'number') return Number.isNaN(v) ? p : '';
+  if (typeof v === 'string') return BAD.test(v) ? `${p} «${v.slice(0, 60)}»` : '';
+  if (!v || typeof v !== 'object' || deep > 5) return '';
+  for (const k of Object.keys(v)) { const x = hole(v[k], `${p}.${Array.isArray(v) ? '#' : k}`, deep + 1); if (x) return x; }
+  return '';
+}
+
+/** Посчитанное: ядро героя не меняет, а отдаёт нового. @type {WeakMap<object, string[]>} */
+const checked = new WeakMap();
+/** Верен ли герой: запись, числа листа, запасы. @param {Any} h @returns {string[]} */
+export function sound(h) {
+  const old = checked.get(h);
+  if (old) return old;
+  const errs = checkHero(h, PLAIN).map((e) => `запись героя: ${e}`);
+  const s = derive(h, PLAIN);
+  errs.push(...(s.problems || []).map((/** @type {string} */ p) => `лист: ${p}`));
+  const no = hole({ ...s, own: undefined }, 'лист');
+  if (no) errs.push(`дыра вместо числа: ${no}`);
+  for (const r of /** @type {Any[]} */ (Object.values(s.res))) if (!(r.left >= 0 && (r.left <= r.max) && r.used >= 0)) errs.push(`запас ${r.id}: осталось ${r.left} из ${r.max}`);
+  // и в самой записи потрачено не больше, чем есть: лист лишнее прячет
+  // (запас кончившегося заклинания остаётся в записи до нового накладывания и ни на что не влияет: его здесь не считаем)
+  for (const [id, u] of Object.entries(h.state.res || {})) if (s.res[id] && !(u <= s.res[id].max)) errs.push(`запас ${id}: потрачено ${u}, а всего ${s.res[id].max}`);
+  for (const [id, u] of Object.entries(h.state.hd || {})) if (!(u <= s.hd[id]?.max)) errs.push(`кости хитов к${id}: потрачено ${u}, а всего ${s.hd[id]?.max ?? 0}`);
+  for (const x of s.slots) if (!(x.left >= 0 && x.left <= x.max + x.extra)) errs.push(`ячейки ${x.lvl} круга: ${x.left} из ${x.max}`);
+  if (!(h.state.hp.cur <= s.hp.max) || !(s.hp.max > 0)) errs.push(h.state.hp.cur > s.hp.max ? 'хитов больше максимума' : `хиты ${h.state.hp.cur} из ${s.hp.max}`);
+  checked.set(h, errs);
+  return errs;
+}
+
+/** Дело с ответами на вопросы ядра. @param {Any} h @param {Any} cmd @param {Dice} d @returns {Any} */
+function press(h, cmd, d) {
+  const c = { ...cmd };
+  let last = '';
+  for (let i = 0; i < 12; i++) {
+    const r = /** @type {Any} */ (apply(h, c, PLAIN, { src: /** @type {Any} */ ((/** @type {number} */ n) => d.int(n)) }));
+    const need = r.no?.need;
+    if (!need) return r;
+    const v = need.from?.length ? need.from[0]?.id ?? need.from[0] : need.field === 'n' ? 1 : undefined;
+    const now = J([need.field, v]);
+    if (v === undefined || now === last) return r;
+    last = now;
+    if (need.field === 'slot' && c.t === 'cast') c.slot = v;
+    c.opts = { ...c.opts, [need.field]: v };
+  }
+  return { no: { code: 'loop', n: 'вопросы не кончаются' } };
+}
+/** id в словах находки — одна строка на одну причину. @param {string} s */
+const short = (s) => s.replace(/build\.lv\[\d+\]/g, 'уровень').replace(/\[\d+\]/g, '[n]').slice(0, 260);
+
+/**
+ * Дело и проверка после него. Отказ — не ошибка, если сказан словами.
+ * @param {Any} h @param {Any} cmd @param {Dice} d @param {(s: string) => void} bad @returns {Any} герой после дела (прежний, если отказ)
+ */
+function act(h, cmd, d, bad) {
+  const name = [cmd.t, cmd.act || cmd.spell || cmd.with || cmd.k || ''].join(' ').trim();
+  let r;
+  try { r = press(h, cmd, d); } catch (e) { bad(`${name}: ядро упало — ${/** @type {Error} */ (e).message.split('\n')[0]}`); return h; }
+  if (r.no) { if (BAD.test(r.no.n) || r.no.code === 'loop') bad(`${name}: отказ служебными словами — ${r.no.n}`); return h; }
+  const no = hole(r.out, 'итог') || hole(r.events, 'событие');
+  if (no) bad(`${name}: ${no}`);
+  // что было неверно и до дела, не его вина
+  const was = new Set(sound(h));
+  const on = new Set((r.hero.state.act || []).map((/** @type {Any} */ x) => x.id)), over = (h.state.act || []).filter((/** @type {Any} */ x) => !on.has(x.id)).map((/** @type {Any} */ x) => x.id);
+  for (const e of sound(r.hero)) if (!was.has(e)) bad(short(`${name}: ${e}${over.length ? ` (кончилось: ${over.join(', ')})` : ''}`));
+  return r.hero;
+}
+
+const EVS = ['hit', 'damage', 'zero', 'attack', 'miss', 'my-hit', 'turn-start', 'turn-end', 'fail-save', 'fail-check', ...AROUND];
+/** Всё, что герой может нажать. @param {Any} h @returns {Any[]} */
+function buttons(h) {
+  const s = derive(h, PLAIN), R = T.of(h);
+  return [
+    ...s.acts.map((/** @type {Any} */ a) => ({ t: 'use', act: a.id })),
+    ...s.attacks.slice(0, 2).map((/** @type {Any} */ a) => ({ t: 'attack', with: a.uid || a.with })),
+    ...s.spells.map((/** @type {Any} */ x) => {
+      const lvl = R.spells.get(x.id).lvl, slot = lvl ? s.slots.find((/** @type {Any} */ y) => y.lvl >= lvl && y.max > 0)?.lvl ?? (s.pact?.lvl >= lvl ? s.pact.lvl : undefined) : undefined;
+      return { t: 'cast', spell: x.id, ...(slot ? { slot } : {}) };
+    }),
+  ];
+}
+
+/**
+ * Бой и отдых. each — каждое дело порознь с полными запасами; потом несколько подряд, раунды и отдых.
+ * @param {Any} h0 @param {Dice} d @param {(s: string) => void} bad @param {Log} log @param {{each: boolean, chain: number}} o
+ * @returns {Any} герой посреди боя: запасы потрачены, эффекты действуют
+ */
+function fight(h0, d, bad, log, o) {
+  let h = act(h0, { t: 'fight.start' }, d, bad);
+  h = act(h, { t: 'turn.start' }, d, bad);
+  const all = buttons(h);
+  if (o.each) for (const c of all) { log.n.acts++; act(h, c, d, bad); }
+  for (const t of EVS) try { offers(h, { t }, T.of(h)); } catch (e) { bad(`предложения ${t}: ядро упало — ${/** @type {Error} */ (e).message}`); }
+  try { moments(h, T.of(h)); } catch (e) { bad(`моменты: ядро упало — ${/** @type {Error} */ (e).message}`); }
+  for (const c of d.mix(all).slice(0, o.chain)) { log.n.acts++; h = act(h, c, d, bad); if (d.next() < 0.3) { h = act(h, { t: 'turn.end' }, d, bad); h = act(h, { t: 'turn.start' }, d, bad); } }
+  return h;
+}
+/** Совсем без сил: всё, что тратится, потрачено до конца, и несколько ступеней истощения. @param {Any} h @param {Dice} d @param {(s: string) => void} bad */
+function drained(h, d, bad) {
+  const s = derive(h, PLAIN);
+  for (const r of /** @type {Any[]} */ (Object.values(s.res))) if (r.left > 0) h = act(h, { t: 'res.set', res: r.id, used: r.max }, d, bad);
+  h = act(h, { t: 'exh.set', n: 1 + d.int(5) }, d, bad);
+  return act(h, { t: 'hp.heal', n: 999 }, d, bad);
+}
+/** Бой кончен, два отдыха: после долгого всё, что на нём возвращается, полно. @param {Any} h @param {Dice} d @param {(s: string) => void} bad */
+function rest(h, d, bad) {
+  h = act(h, { t: 'hp.damage', n: 3, type: 'fire' }, d, bad);
+  for (const c of [{ t: 'fight.end' }, { t: 'rest.short' }, { t: 'rest.long' }]) h = act(h, c, d, bad);
+  return h;
+}
+
+// ————— 4. смена правил у готового героя —————
+
+/** Лист без того, что меняется само собой. @param {Any} h */
+const face = (h) => { const s = derive(h, PLAIN); return J({ ...s, own: undefined, hpOk: undefined }); };
+/** В чём листы разошлись. @param {Any} a @param {Any} b */
+const apart = (a, b) => {
+  const x = JSON.parse(face(a)), y = JSON.parse(face(b));
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => J(x[k]) !== J(y[k])).map((k) => {
+    // у списка: чего стало больше или меньше
+    if (!Array.isArray(x[k]) || !Array.isArray(y[k])) return k;
+    const only = (/** @type {Any[]} */ l, /** @type {Any[]} */ m) => { const have = new Set(m.map(J)); return l.filter((v) => !have.has(J(v))).map((v) => v?.id || J(v)).slice(0, 3); };
+    return `${k} (было ${only(x[k], y[k]).join(' ') || '—'}, стало ${only(y[k], x[k]).join(' ') || '—'})`;
+  });
+};
+
+/** Решения, которыми один стол становится другим. @param {Any} house нынешний @param {Any} to @returns {Say[]} */
+const way = (house, to) => {
+  const a = house?.mix || {}, b = { ...to?.mix };
+  // прежнее согласие на Ташу (house.opt.tce) первое же решение о ней переводит в решение стола: назад к нему — «берём»
+  if (to?.opt?.tce && !house?.opt?.tce) b['book:tce'] ??= 'yes';
+  const out = [...Object.keys(a).filter((k) => !(k in b)).map((k) => ({ k })), ...Object.entries(b).filter(([k, v]) => a[k] !== v).map(([k, v]) => ({ k, v }))];
+  // сначала книги, потом частности: слово о книге снимает их
+  return out.sort((x, y) => Number(!x.k.startsWith('book:')) - Number(!y.k.startsWith('book:')) || Number(x.k.includes('/')) - Number(y.k.includes('/')));
+};
+
+/** Решение с ответами на вопросы, которые приходят вместе с ним. @param {Any} h @param {Say[]} list @param {Dice} d @returns {Any} ответ ядра */
+function decide(h, list, d) {
+  /** @type {Any} */
+  const cmd = { t: 'table.set', list };
+  const r = /** @type {Any} */ (apply(h, cmd, PLAIN));
+  if (r.no?.code !== 'ask') return { r, cmd };
+  const house = T.set(h, { list });
+  for (let i = 0; i < 4; i++) {
+    const picks = cmd.picks || {};
+    const now = { ...h, house, build: { ...h.build, lv: h.build.lv.map((/** @type {Any} */ e, /** @type {number} */ k) => (picks[k + 1] ? { ...e, picks: { ...e.picks, ...picks[k + 1] } } : e)) } };
+    const due = tableLeveler(PLAIN).late(now);
+    if (!due.length) break;
+    cmd.picks = { ...picks };
+    for (const { lvl, qs } of due) for (const q of qs) { const v = answer(q, d, new Set(), {}); if (v !== undefined) cmd.picks[lvl] = { ...cmd.picks[lvl], [q.id]: v }; }
+  }
+  return { r: /** @type {Any} */ (apply(h, cmd, PLAIN)), cmd };
+}
+
+/**
+ * Сменить правила и вернуть назад. fresh — запасы целы: лист обязан вернуться тем же.
+ * @param {Any} h @param {Any} to новый стол (house) @param {Dice} d @param {(s: string) => void} bad @param {Log} log @param {boolean} fresh
+ */
+function swap(h, to, d, bad, log, fresh) {
+  const list = way(h.house, to);
+  if (!list.length) return;
+  log.n.swaps++;
+  let x;
+  try { x = decide(h, list, d); } catch (e) { bad(`смена правил: ядро упало — ${/** @type {Error} */ (e).message.split('\n')[0]}`); return; }
+  const { r, cmd } = x;
+  if (r.no) {
+    log.n.refused++;
+    log.refuse.set(`${r.no.code}: ${r.no.n}`, (log.refuse.get(`${r.no.code}: ${r.no.n}`) || 0) + 1);
+    if (!['in-use', 'same'].includes(r.no.code) || BAD.test(r.no.n)) bad(`смена правил: отказ — ${r.no.n}`);
+    return;
+  }
+  const g = r.hero;
+  for (const e of sound(g)) bad(short(`после смены правил: ${e}`));
+  // запас ушёл вместе с правилом — ушло и потраченное из него
+  const had = derive(h, PLAIN).res, has = derive(g, PLAIN).res;
+  for (const id of Object.keys(g.state.res || {})) if (had[id] && !has[id]) bad(`после смены правил запаса ${id} нет, а потраченное из него осталось в записи`);
+  // взятое не пропало: ответы на прежние вопросы те же
+  for (const [i, e] of h.build.lv.entries()) for (const [id, v] of Object.entries(e.picks || {})) if (J(g.build.lv[i].picks[id]) !== J(v)) bad(`смена правил изменила взятое: ${id}`);
+  const u = /** @type {Any} */ (step(/** @type {Any} */ (step(journal(h), cmd, PLAIN)).journal, { t: 'undo' }, PLAIN));
+  if (J(u.journal?.hero) !== J(h)) bad('«Отменить» после смены правил вернуло другого героя');
+  const back = decide(g, way(g.house, h.house), d).r;
+  if (back.no) { bad(`назад к прежним правилам: отказ — ${back.no.n}`); return; }
+  for (const e of sound(back.hero)) bad(short(`после дороги назад: ${e}`));
+  if (fresh) { const diff = apart(h, back.hero); if (diff.length) bad(`дорога туда и обратно изменила лист: ${diff.join(', ')}`); }
+  else {
+    // игра за новым столом продолжается
+    let y = act(g, { t: 'turn.end' }, d, bad);
+    y = rest(act(y, { t: 'turn.start' }, d, bad), d, bad);
+    fight(y, d, bad, log, { each: false, chain: 3 });
+  }
+}
+
+// ————— 5. чужих не задевает —————
+
+/** Есть ли у героя вещь темы. @param {Any} h @param {string} topic */
+const holds = (h, topic) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`);
+/** @param {Any} h герой за столом 2014 @param {(s: string) => void} bad */
+function strangers(h, bad) {
+  for (const k of TOPICS) {
+    if (holds(h, k)) continue;
+    const diff = apart(h, { ...h, house: T.set(h, { k, v: '2024' }) });
+    if (diff.length) bad(`${k} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`);
+  }
+}
+
+// ————— обход —————
+
+const SUBS = [...PLAIN.subclasses.values()].filter((s) => !s.archive);
+const CLASSES = [...PLAIN.classes.keys()];
+/** По герою каждого класса; подкласс у каждого стола другой, а тот, ради которого стол собран, идёт всегда. @param {Any} house @param {number} turn */
+function team(house, turn) {
+  const R = T.of({ edition: '2014', house });
+  return CLASSES.filter((c) => !R.classes.get(c)?.off).flatMap((c) => {
+    const l = SUBS.filter((s) => s.cls === c && !R.subclasses.get(s.id)?.off);
+    return l.length ? [...new Set([l[turn % l.length], ...l.filter((s) => R.subclasses.get(s.id)?.year)])] : [];
+  });
+}
+
+/**
+ * @param {{quick?: boolean, random?: number, seed?: number, part?: [number, number], only?: Table, sub?: string, tell?: (s: string) => void}} [o]
+ * @returns {Log}
+ */
+export function mixWalk(o = {}) {
+  const log = new Log(), { quick = false, seed = 1, part: [nth, of] = [1, 1] } = o;
+  log.tell = o.tell;
+  const some = Array.from({ length: o.random ?? (quick ? 12 : 200) }, (_, i) => randomTable(seed + i));
+  const list = o.only ? [o.only] : [...(quick ? named().filter((t) => !/^(книга|book)/.test(t.n) || /tce|xge/.test(t.n)) : named()), ...some];
+  list.forEach((t, i) => {
+    const house = houseOf(t), at = words(t);
+    if (i % of !== nth - 1) return;
+    log.n.tables++;
+    checkSet(house, t, log);
+    const whole = !quick && !o.only && i < 3;
+    // весь 2014 и весь 2024 — все подклассы на всех уровнях, согласие на Ташу — все подклассы на одном; остальные столы — по герою на класс, каждый раз другому
+    const all = o.only || whole ? SUBS.filter((s) => (!o.sub || s.id === o.sub) && !T.of({ edition: '2014', house }).subclasses.get(s.id)?.off) : team(house, i).filter((_, k) => !quick || (k + i) % 4 === 0 || T.of({ edition: '2014', house }).subclasses.get(_.id)?.year);
+    // в книге одни вещи и умения: новый герой от неё не зависит, хватит троих
+    const thin = !t.opt && t.list.length === 1 && /^book:[^/]+$/.test(t.list[0].k) && !['cls', 'sub', 'race', 'bg', 'feat', 'spell', 'opt'].some((p) => LIST.books[t.list[0].k.slice(5)]?.[p]);
+    const heroes = thin ? all.filter((_, k) => k % 4 === i % 4) : all;
+    const levels = o.only || (whole && i !== 1) ? LEVELS : [LEVELS[quick ? 1 + (i % 4) : i % 5]];
+    for (const s of heroes) {
+      const bad = (/** @type {number} */ l) => (/** @type {string} */ w) => log.add(w, at, `${s.cls}/${s.id}@${l}`);
+      try {
+        grow(house, s, at, log, (h, lvl) => {
+          if (!levels.includes(lvl)) return;
+          log.n.heroes++;
+          const say = bad(lvl);
+          // кости и чужой стол — от самого стола и героя, а не от места в обходе: находку повторяют --only и --sub
+          const own = hash(`${J(house)}|${s.id}|${lvl}`), d = dice(own);
+          const other = houseOf(t.list.length ? { n: '', list: [], opt: t.opt } : { n: '', list: own % 2 ? [{ k: 'book:tce', v: 'no' }, ...all24] : all24, opt: t.opt });
+          for (const e of sound(h)) say(short(`новый герой: ${e}`));
+          if (!t.list.length) strangers(h, say);
+          swap(h, other, d, say, log, true);
+          const random = houseOf({ ...randomTable(own), opt: t.opt });
+          swap(h, random, d, say, log, true);
+          const tired = drained(fight(h, d, say, log, { each: true, chain: 8 }), d, say);
+          swap(tired, other, d, say, log, false);
+          swap(tired, random, d, say, log, false);
+          rest(tired, d, say);
+        }, Math.max(...levels));
+      } catch (e) { bad(0)(`робот остановился: ${/** @type {Error} */ (e).stack?.split('\n').slice(0, 3).join(' ')}`); }
+    }
+    o.tell?.(`${i + 1}/${list.length} ${at}: находок ${log.found.size}`);
+  });
+  return log;
+}
+
+/** Итог словами. @param {Log} log */
+export const report = (log) => [
+  `Столов ${log.n.tables}, героев ${log.n.heroes}, дел ${log.n.acts}, смен правил ${log.n.swaps} (отказов ${log.n.refused}).`,
+  ...[...log.refuse].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w, n]) => `  отказ ×${n}: ${w}`),
+  `Находок: ${log.found.size}.`,
+  ...[...log.found.values()].sort((a, b) => b.n - a.n).slice(0, 80).map((f) => `  ×${f.n} ${f.what}\n      ${f.hero} · ${f.table}`),
+].join('\n');
+
+/** Сложить итоги частей. @param {Any[]} list @returns {Log} */
+function joined(list) {
+  const log = new Log();
+  for (const x of list) {
+    for (const k of Object.keys(log.n)) /** @type {Any} */ (log.n)[k] += x.n[k];
+    for (const [w, n] of x.refuse) log.refuse.set(w, (log.refuse.get(w) || 0) + n);
+    for (const f of x.found) { const was = log.found.get(f.what); if (was) was.n += f.n; else log.found.set(f.what, { ...f }); }
+  }
+  return log;
+}
+
+/**
+ * Весь обход, по части на каждое ядро процессора. share — доля этой машины: [1, 2] — первая половина.
+ * @param {string[]} args ключи командной строки @param {[number, number]} [share] @returns {Promise<Log>}
+ */
+export async function spread(args, [nth, of] = [1, 1]) {
+  const n = Math.max(1, availableParallelism());
+  return joined(await Promise.all(Array.from({ length: n }, (_, i) => new Promise((ok, no) => {
+    const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args, '--part', `${i * of + nth}/${n * of}`, '--json'], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let out = '';
+    c.stdout.on('data', (b) => { out += b; });
+    c.on('close', () => { try { ok(JSON.parse(out)); } catch { no(new Error(`часть ${i + 1} из ${n} не досчитала`)); } });
+  }))));
+}
+
+if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
+  const args = process.argv.slice(2), val = (/** @type {string} */ k) => { const i = args.indexOf(k); return i < 0 ? undefined : args[i + 1]; };
+  const only = val('--only'), part = val('--part')?.split('/').map(Number), json = args.includes('--json');
+  /** @type {Log} */
+  let log;
+  if (part || only !== undefined) {
+    log = mixWalk({
+      quick: args.includes('--quick'), random: val('--random') === undefined ? undefined : Number(val('--random')), seed: Number(val('--seed') || 1), sub: val('--sub'),
+      ...(part ? { part: /** @type {[number, number]} */ ([part[0], part[1]]) } : {}),
+      ...(only !== undefined ? { only: { n: `стол ${only}`, opt: val('--opt') ? Object.fromEntries(String(val('--opt')).split(',').map((x) => [x, true])) : undefined, list: only === 'all' ? all24 : only.split(',').filter(Boolean).map((x) => { const i = x.lastIndexOf('='); return { k: x.slice(0, i), v: x.slice(i + 1) }; }) } } : {}),
+      tell: args.includes('--say') ? (s) => console.error(s) : undefined,
+    });
+  } else log = await spread(args);
+  process.exitCode = log.found.size ? 1 : 0;
+  console.log(json ? J({ n: log.n, refuse: [...log.refuse], found: [...log.found.values()] }) : report(log));
+  if (json) process.exitCode = 0;
+}

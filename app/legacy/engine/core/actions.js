@@ -680,7 +680,7 @@ export const HOOK_RUN = {
             if (!r)
                 c.no('none', `«${a.n}»: такого запаса у героя нет`);
             if (r.left >= r.max)
-                c.no('full', `«${r.n}»: запас полон, возвращать нечего`);
+                c.no('full', `«${r.n || r.src.n}»: запас полон, возвращать нечего`);
         },
         run(c, a, opts, paid, rolls) {
             var _b, _c, _e, _f;

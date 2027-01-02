@@ -78,6 +78,8 @@ export const PARTS = {
   // «rest» на main шёл 12,5–14 минут и упёрся в 15 с этой проверкой (2026-12-19)
   // каждое место окна занимается: 13 классов на 2 телефонах, поля сами и с пустого (~1,5 минуты, 2026-12-23)
   'ui-pick': ['tests/ui/pick-places.test.js', 'tests/ui/pick-shown.test.js', 'tests/ui/res.test.js', 'tests/ui/pick-drag.test.js', 'tests/ui/places.test.js'],
+  // робот смесей: правила 2014 и 2024 за 296 столами (~15 минут, 2027-01-02)
+  'rules-mix': ['tests/rules/mix-walk-all.test.js'],
   // «Обучение»: каждый урок пройден касанием, четыре экрана (~4 минуты каждый, 2026-12-26)
   'learn-phone': ['tests/ui/learn-phone.test.js', 'tests/ui/learn.test.js'],
   'learn-phone2': ['tests/ui/learn-phone2.test.js'],
@@ -134,6 +136,7 @@ const LIVE_LONG = {
  * @type {Record<string, {file: string, patterns: string[]}>}
  */
 export const SLICES = {
+  'rules-mix': { file: 'tests/rules/mix-walk-all.test.js', patterns: ['часть 1 из 2$'] },
   // два обхода нажатиями по 3,5–5,5 минуты и обходы вида (~5 минут вместе)
   'ui-holes': { file: 'tests/ui/refuse.test.js', patterns: ['ни нажатий в пустоту — чародей$', 'ни нажатий в пустоту — друидка$'] },
   // 5 героев, по двое сразу
