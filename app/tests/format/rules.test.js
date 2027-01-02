@@ -92,7 +92,7 @@ broken('величина x, которую никто не задаёт', (b) =>
 broken('особая механика не из словаря', (b) => { byId(b.spells, 'chaos-bolt').hook = 'random-colour'; }, /«random-colour» — нет такого слова/);
 broken('урон «roll» без механики', (b) => { delete byId(b.spells, 'chaos-bolt').hook; }, /вид урона «roll» решает hook/);
 broken('книга не из словаря', (b) => { byId(b.spells, 'fireball').book = 'homebrew'; }, /«homebrew» — нет такого слова \(книга\)/);
-broken('редакция не 2014', (b) => { b.edition = '2024'; }, /редакция только 2014/);
+broken('неизвестная редакция', (b) => { b.edition = 'classic'; }, /edition — год основы/);
 broken('замена заклинаний подкласса: школа не из словаря', (b) => { feat(b, 'aberrant-mind', 'psionic-spells').spells[1].swap.schools = ['pyromancy']; }, /«pyromancy» — нет такого слова \(школа\)/);
 broken('замена у врождённого заклинания', (b) => { feat(b, 'lunar-sorcery', 'lunar-embodiment').spells[15].swap = { schools: ['illusion'] }; }, /заменять можно только известное/);
 broken('условие с вариантом режима, которого нет', (b) => { feat(b, 'lunar-sorcery', 'lunar-boons').acts[0].if = 'mode:lunar-phase=half'; }, /у режима «lunar-phase» нет варианта «half»/);

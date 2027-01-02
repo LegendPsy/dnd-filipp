@@ -2,11 +2,11 @@
 // Исходник: engine/create/create.js
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits, offered } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
-import { campaignOf, campAllows } from './campaign.js';
+import { mayTake, offered, shown, tableOf } from '../format/allow.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
@@ -21,9 +21,34 @@ class Sink {
     }
 }
 export const MAX_LVL = D.XP_LEVELS.length;
-export function creator(bundle, opt = {}) {
+export function creator(from, opt = {}) {
+    const set = (from === null || from === void 0 ? void 0 : from.classes) instanceof Map ? from : makeRules(from);
+    if (!set.table)
+        return creating(set, opt);
+    const by = new WeakMap();
+    const at = (dr) => {
+        const r = tableOf(set, dr);
+        let C = by.get(r);
+        if (!C)
+            by.set(r, (C = creating(r, opt)));
+        return C;
+    };
+    const C = at({});
+    const out = { ...C, start: (o) => at(o || {}).start(o), rulesOf: (dr) => at(dr).rules };
+    for (const k of (['questions', 'answer', 'advise', 'roll', 'status', 'stops', 'finish', 'preview'])) {
+        (out)[k] = (dr, ...a) => (at(dr))[k](dr, ...a);
+    }
+    out.table = (d0, cmd) => {
+        var _a;
+        const house = (_a = set.table) === null || _a === void 0 ? void 0 : _a.set(d0, cmd);
+        const dr = { ...structuredClone(d0), house: house || {} };
+        return at(dr).answer(dr, 'table', true);
+    };
+    return out;
+}
+function creating(rules, opt) {
     var _a;
-    const rules = makeRules(bundle);
+    const bundle = rules.bundle;
     const quick = opt.quick || {};
     const choices = new Map();
     const addChoices = (list, step) => {
@@ -75,18 +100,9 @@ export function creator(bundle, opt = {}) {
             return 'Навыки класса';
         return ((_a = choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.c.n) || d.id;
     };
-    const inCamp = (dr, rec, inherit, race) => { var _a; return campAllows(campaignOf(rules, dr.camp), rec, { inherit, race, kin: race ? (_a = rules.races.get(race)) === null || _a === void 0 ? void 0 : _a.kin : undefined }); };
+    const inCamp = (dr, rec, inherit, race) => shown(dr, rules, rec, { inherit, race });
     const hasCamps = (((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.size) || 0) > 1;
-    const allowed = (dr, rec, inherit) => {
-        if (!inCamp(dr, rec, inherit))
-            return false;
-        const bk = (rec === null || rec === void 0 ? void 0 : rec.book) || inherit;
-        if (Array.isArray(dr.books) && bk && !dr.books.includes(bk))
-            return false;
-        if ((rec === null || rec === void 0 ? void 0 : rec.opt) && !D.optOn(dr.house, rec.opt))
-            return false;
-        return true;
-    };
+    const allowed = (dr, rec, inherit) => mayTake(dr, rules, rec, { inherit });
     const heroOf = (dr, real) => {
         var _a;
         const ten = {};
@@ -105,7 +121,7 @@ export function creator(bundle, opt = {}) {
         if (dr.portrait)
             who.portrait = dr.portrait;
         const hero = {
-            fmt: 1, id: 'new', edition: '2014', books: dr.books, who, build,
+            fmt: 1, id: 'new', edition: rules.edition, books: dr.books, who, build,
             state: { hp: { cur: 0, temp: 0 } }, bag: { items: [], money: {} },
         };
         if (dr.house && Object.keys(dr.house).length)
@@ -595,6 +611,7 @@ export function creator(bundle, opt = {}) {
     const start = (o = {}) => {
         var _a;
         return ({
+            ...(o.edition ? { edition: o.edition } : {}),
             v: 1, books: o.books || 'all', house: o.house || {}, camp: o.camp && ((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.has(o.camp)) ? o.camp : null,
             cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
             picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {}, adv: {},
@@ -747,7 +764,7 @@ export function creator(bundle, opt = {}) {
             v = (_c = dr.picks0[id]) !== null && _c !== void 0 ? _c : dr.picks1[id];
         return v !== null && v !== void 0 ? v : undefined;
     };
-    const WHO = new Set(['camp', 'class', 'sub', 'race', 'race-sub', 'bg']);
+    const WHO = new Set(['camp', 'table', 'class', 'sub', 'race', 'race-sub', 'bg']);
     const answer = (d0, id, value, by = 0) => {
         let dr = put(d0, id, value);
         const adv = (dr.adv = { ...(dr.adv || {}), [id]: by });
@@ -775,8 +792,31 @@ export function creator(bundle, opt = {}) {
         const q = questions(d0).find((x) => x.id === id);
         return !q || q.kind === 'gold' || q.rec === null || q.rec === undefined ? d0 : answer(d0, id, q.rec, 1);
     };
+    const fitWorld = (dr) => {
+        var _a, _b;
+        const race = dr.race ? rules.races.get(dr.race) : null;
+        if (dr.cls && !inCamp(dr, rules.classes.get(dr.cls))) {
+            dr.cls = null;
+            dr.sub = null;
+            dr.picks1 = {};
+            dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
+        }
+        if (dr.sub && (!inCamp(dr, rules.subclasses.get(dr.sub)) || ((_a = rules.classes.get(dr.cls || '')) === null || _a === void 0 ? void 0 : _a.sub.at) !== 1))
+            dr.sub = null;
+        if (race && !inCamp(dr, race, undefined, race.id)) {
+            dr.race = null;
+            dr.rsub = null;
+        }
+        else if (race && dr.rsub) {
+            const s = (_b = race.subs) === null || _b === void 0 ? void 0 : _b.find((x) => x.id === dr.rsub);
+            if (s && !inCamp(dr, s, race.book, race.id))
+                dr.rsub = null;
+        }
+        if (dr.bg && !inCamp(dr, rules.backgrounds.get(dr.bg)))
+            dr.bg = null;
+    };
     const put = (d0, id, value) => {
-        var _a, _b, _c;
+        var _a, _b;
         const dr = structuredClone(d0);
         const none = value === null || value === undefined || value === '';
         switch (id) {
@@ -791,28 +831,12 @@ export function creator(bundle, opt = {}) {
                 if (!none && !((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.has(value)))
                     throw new Error(`мира «${value}» нет в правилах`);
                 dr.camp = none ? null : value;
-                const race = dr.race ? rules.races.get(dr.race) : null;
-                if (dr.cls && !inCamp(dr, rules.classes.get(dr.cls))) {
-                    dr.cls = null;
-                    dr.sub = null;
-                    dr.picks1 = {};
-                    dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
-                }
-                if (dr.sub && !inCamp(dr, rules.subclasses.get(dr.sub)))
-                    dr.sub = null;
-                if (race && !inCamp(dr, race, undefined, race.id)) {
-                    dr.race = null;
-                    dr.rsub = null;
-                }
-                else if (race && dr.rsub) {
-                    const s = (_b = race.subs) === null || _b === void 0 ? void 0 : _b.find((x) => x.id === dr.rsub);
-                    if (s && !inCamp(dr, s, race.book, race.id))
-                        dr.rsub = null;
-                }
-                if (dr.bg && !inCamp(dr, rules.backgrounds.get(dr.bg)))
-                    dr.bg = null;
+                fitWorld(dr);
                 break;
             }
+            case 'table':
+                fitWorld(dr);
+                break;
             case 'class':
                 if (dr.cls !== value) {
                     dr.cls = none ? null : value;
@@ -918,7 +942,7 @@ export function creator(bundle, opt = {}) {
                     const picks = d.lv ? dr.picks1 : dr.picks0;
                     if (none || !asList(value).length)
                         delete picks[id];
-                    else if ((_c = d.from) === null || _c === void 0 ? void 0 : _c.feats) {
+                    else if ((_b = d.from) === null || _b === void 0 ? void 0 : _b.feats) {
                         const fid = featId(value);
                         picks[id] = value && typeof value === 'object' ? value : featId(picks[id]) === fid ? picks[id] : fid;
                     }
@@ -1036,5 +1060,7 @@ export function creator(bundle, opt = {}) {
             return null;
         }
     };
-    return { rules, start, questions, answer, advise, roll, status, stops, finish, preview };
+    const rulesOf = () => rules;
+    const table = (dr) => dr;
+    return { rules, rulesOf, table, start, questions, answer, advise, roll, status, stops, finish, preview };
 }

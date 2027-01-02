@@ -13,11 +13,11 @@
 
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits, offered } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
-import { campaignOf, campAllows } from './campaign.js';
+import { mayTake, offered, shown, tableOf } from '../format/allow.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
@@ -51,18 +51,47 @@ class Sink {
  *   picks0: Record<string, any>, picks1: Record<string, any>,
  *   gear: {mode: 'kit'|'gold'|null, pick: Record<string, any>, gold: {dice:number[], gp:number}|null},
  *   name: string, portrait: string|null, vibe?: boolean|null, prep?: Record<string, string[]>,
- *   adv?: Record<string, 0|1>, lvl?: number
- * }} Draft adv — чей ответ: 1 поставил совет, 0 дал (или убрал) сам игрок; lvl — с какого уровня начинает (нет — с 1)
+ *   adv?: Record<string, 0|1>, lvl?: number, edition?: string
+ * }} Draft adv — чей ответ: 1 поставил совет, 0 дал (или убрал) сам игрок; lvl — с какого уровня начинает (нет — с 1);
+ *   edition — основа правил стола (нет — как у набора), исключения из неё лежат в house.mix
  */
 
 /** Последний уровень героя. */
 export const MAX_LVL = D.XP_LEVELS.length;
 
 /**
- * @param {any} bundle правила (RulesBundle) @param {{quick?: Record<string, any>}} [opt]
+ * @param {any} from правила: набор (RulesBundle) или уже собранные (makeRules, makeTables) @param {{quick?: Record<string, any>}} [opt]
  */
-export function creator(bundle, opt = {}) {
-  const rules = makeRules(bundle);
+export function creator(from, opt = {}) {
+  const set = from?.classes instanceof Map ? from : makeRules(from);
+  if (!set.table) return creating(set, opt);
+  // у черновика свой стол (house.mix, edition): вопросы задаёт набор, собранный для него
+  /** @type {WeakMap<object, ReturnType<typeof creating>>} */
+  const by = new WeakMap();
+  const at = (/** @type {any} */ dr) => {
+    const r = tableOf(set, dr);
+    let C = by.get(r);
+    if (!C) by.set(r, (C = creating(r, opt)));
+    return C;
+  };
+  const C = at({});
+  /** @type {ReturnType<typeof creating>} */
+  const out = { ...C, start: (o) => at(o || {}).start(o), rulesOf: (dr) => at(dr).rules };
+  for (const k of /** @type {const} */ (['questions', 'answer', 'advise', 'roll', 'status', 'stops', 'finish', 'preview'])) {
+    /** @type {any} */ (out)[k] = (/** @type {Draft} */ dr, /** @type {any[]} */ ...a) => /** @type {any} */ (at(dr))[k](dr, ...a);
+  }
+  out.table = (d0, cmd) => {
+    const house = set.table?.set(d0, cmd);
+    const dr = { ...structuredClone(d0), house: house || {} };
+    // ответы, которых за этим столом больше нет, снимаются, советы пересматриваются
+    return at(dr).answer(dr, 'table', true);
+  };
+  return out;
+}
+
+/** Создание по одному собранному набору. @param {any} rules @param {{quick?: Record<string, any>}} opt */
+function creating(rules, opt) {
+  const bundle = rules.bundle;
   const quick = opt.quick || {};
 
   // ——— откуда каждый выбор: шаг и имя ———
@@ -116,17 +145,11 @@ export function creator(bundle, opt = {}) {
   };
 
   /** Мир героя прячет запись (её нет в выборах вовсе). @param {Draft} dr @param {any} rec @param {string} [inherit] @param {string} [race] */
-  const inCamp = (dr, rec, inherit, race) => campAllows(campaignOf(rules, dr.camp), rec, { inherit, race, kin: race ? rules.races.get(race)?.kin : undefined });
+  const inCamp = (dr, rec, inherit, race) => shown(dr, rules, rec, { inherit, race });
   const hasCamps = (rules.campaigns?.size || 0) > 1;
 
   /** Запись включена: книга, необязательное правило, мир героя. @param {Draft} dr @param {any} rec @param {string} [inherit] */
-  const allowed = (dr, rec, inherit) => {
-    if (!inCamp(dr, rec, inherit)) return false;
-    const bk = rec?.book || inherit;
-    if (Array.isArray(dr.books) && bk && !dr.books.includes(bk)) return false;
-    if (rec?.opt && !D.optOn(dr.house, rec.opt)) return false;
-    return true;
-  };
+  const allowed = (dr, rec, inherit) => mayTake(dr, rules, rec, { inherit });
 
   // ——— черновик → запись героя ———
   /** @param {Draft} dr @param {boolean} [real] */
@@ -148,7 +171,7 @@ export function creator(bundle, opt = {}) {
     if (dr.portrait) who.portrait = dr.portrait;
     /** @type {any} */
     const hero = {
-      fmt: 1, id: 'new', edition: '2014', books: dr.books, who, build,
+      fmt: 1, id: 'new', edition: rules.edition, books: dr.books, who, build,
       state: { hp: { cur: 0, temp: 0 } }, bag: { items: [], money: {} },
     };
     if (dr.house && Object.keys(dr.house).length) hero.house = dr.house;
@@ -686,8 +709,9 @@ export function creator(bundle, opt = {}) {
   };
 
   // ——— ответы ———
-  /** Новый черновик. @param {{books?: 'all'|string[], house?: any, camp?: string}} [o] @returns {Draft} */
+  /** Новый черновик. @param {{books?: 'all'|string[], house?: any, camp?: string, edition?: string}} [o] @returns {Draft} */
   const start = (o = {}) => ({
+    ...(o.edition ? { edition: o.edition } : {}),
     v: 1, books: o.books || 'all', house: o.house || {}, camp: o.camp && rules.campaigns?.has(o.camp) ? o.camp : null,
     cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
     picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {}, adv: {},
@@ -827,7 +851,7 @@ export function creator(bundle, opt = {}) {
   };
 
   /** После этих ответов прежние советы могут уже не подходить: герой стал другим. */
-  const WHO = new Set(['camp', 'class', 'sub', 'race', 'race-sub', 'bg']);
+  const WHO = new Set(['camp', 'table', 'class', 'sub', 'race', 'race-sub', 'bg']);
 
   /**
    * Ответить на вопрос. Возвращает новый черновик (старый не меняется).
@@ -864,6 +888,27 @@ export function creator(bundle, opt = {}) {
     return !q || q.kind === 'gold' || q.rec === null || q.rec === undefined ? d0 : answer(d0, id, q.rec, 1);
   };
 
+  /** То, чего в новом мире (за новым столом) нет, снимается: класс, подкласс, раса, разновидность, предыстория. @param {Draft} dr */
+  const fitWorld = (dr) => {
+    const race = dr.race ? rules.races.get(dr.race) : null;
+    if (dr.cls && !inCamp(dr, rules.classes.get(dr.cls))) {
+      dr.cls = null;
+      dr.sub = null;
+      dr.picks1 = {};
+      dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
+    }
+    // подкласс берут позже (класс другого года): при создании его больше не спрашивают
+    if (dr.sub && (!inCamp(dr, rules.subclasses.get(dr.sub)) || rules.classes.get(dr.cls || '')?.sub.at !== 1)) dr.sub = null;
+    if (race && !inCamp(dr, race, undefined, race.id)) {
+      dr.race = null;
+      dr.rsub = null;
+    } else if (race && dr.rsub) {
+      const s = race.subs?.find((/** @type {any} */ x) => x.id === dr.rsub);
+      if (s && !inCamp(dr, s, race.book, race.id)) dr.rsub = null;
+    }
+    if (dr.bg && !inCamp(dr, rules.backgrounds.get(dr.bg))) dr.bg = null;
+  };
+
   /** Записать ответ и убрать то, что после него не годится. @param {Draft} d0 @param {string} id @param {any} value @returns {Draft} */
   const put = (d0, id, value) => {
     const dr = structuredClone(d0);
@@ -878,25 +923,11 @@ export function creator(bundle, opt = {}) {
       case 'camp': {
         if (!none && !rules.campaigns?.has(value)) throw new Error(`мира «${value}» нет в правилах`);
         dr.camp = none ? null : value;
-        // то, чего в новом мире нет, снимается: класс, подкласс, раса, разновидность, предыстория
-        const race = dr.race ? rules.races.get(dr.race) : null;
-        if (dr.cls && !inCamp(dr, rules.classes.get(dr.cls))) {
-          dr.cls = null;
-          dr.sub = null;
-          dr.picks1 = {};
-          dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
-        }
-        if (dr.sub && !inCamp(dr, rules.subclasses.get(dr.sub))) dr.sub = null;
-        if (race && !inCamp(dr, race, undefined, race.id)) {
-          dr.race = null;
-          dr.rsub = null;
-        } else if (race && dr.rsub) {
-          const s = race.subs?.find((/** @type {any} */ x) => x.id === dr.rsub);
-          if (s && !inCamp(dr, s, race.book, race.id)) dr.rsub = null;
-        }
-        if (dr.bg && !inCamp(dr, rules.backgrounds.get(dr.bg))) dr.bg = null;
+        fitWorld(dr);
         break;
       }
+      // правила стола поменяла сама команда (table ниже): здесь снимается то, чего за этим столом нет
+      case 'table': fitWorld(dr); break;
       case 'class':
         if (dr.cls !== value) {
           dr.cls = none ? null : value;
@@ -1101,5 +1132,9 @@ export function creator(bundle, opt = {}) {
     }
   };
 
-  return { rules, start, questions, answer, advise, roll, status, stops, finish, preview };
+  /** Правила этого черновика: экран берёт записи отсюда. @type {(dr: Draft) => any} */
+  const rulesOf = () => rules;
+  /** Решение стола в черновике: {k, v} или {list} (как table.set). Без справочника столов решать нечем. @type {(dr: Draft, cmd: {k?: string, v?: string, list?: any[]}) => Draft} */
+  const table = (dr) => dr;
+  return { rules, rulesOf, table, start, questions, answer, advise, roll, status, stops, finish, preview };
 }

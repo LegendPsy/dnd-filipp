@@ -18,6 +18,7 @@ import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { itemName } from './item-name.js';
+import { tableOf, works } from '../format/allow.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
@@ -41,10 +42,11 @@ const IN_NUMS = /^(prof|exp|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\
  * @param {any} f
  */
 function pressed(f) {
-  const acts = (f.acts || []).filter((/** @type {any} */ a) => a.cost !== 'auto');
+  const acts = f.acts || [], btn = acts.find((/** @type {any} */ a) => a.cost !== 'auto');
   if (!acts.length) return {};
+  // плитка бывает и у того, что срабатывает само («Удар врасплох» Ликвидации): под её именем особенность тоже не найти
   const named = acts.some((/** @type {any} */ a) => !a.n || String(a.n).startsWith(f.n));
-  return { press: acts[0].id, ...(!named && (f.mods || []).some((/** @type {any} */ m) => !IN_NUMS.test(m.k)) ? { half: true } : {}) };
+  return { ...(btn ? { press: btn.id } : {}), ...(!named && (f.mods || []).some((/** @type {any} */ m) => !IN_NUMS.test(m.k)) ? { half: true } : {}) };
 }
 
 /** @typedef {import('./mods.js').Entry} Entry */
@@ -143,7 +145,7 @@ const kinFits = (a, it) => (a.hook === 'kin' ? !it.kin : !a.kin || a.kin === it.
  *   «Мастер разрешил»: в нём останется, откуда каждое владение (core/gm.js)
  */
 export function derive(hero, rulesIn, opt = {}) {
-  const rules = rulesIn?.classes instanceof Map ? rulesIn : makeRules(rulesIn);
+  const rules = tableOf(rulesIn?.classes instanceof Map ? rulesIn : makeRules(rulesIn), hero);
   const report = new Report();
   const w = walkHero(hero, rules, report);
   /** @type {string[]} что не удалось посчитать (ошибки записи героя и формул) */
@@ -153,7 +155,6 @@ export function derive(hero, rulesIn, opt = {}) {
   const lvl = Math.max(1, w.lvl);
   // бонус мастерства; камень Йоун мастерства прибавляет к нему (pb.add) — после сбора изменений
   let pb = D.PROF_BONUS[Math.min(20, lvl) - 1];
-  const books = hero.books;
   const firstCls = b.lv?.[0]?.cls;
   const race = rules.races.get(b.race);
   const sub = race?.subs?.find((/** @type {any} */ s) => s.id === b.sub);
@@ -161,12 +162,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const { ref, sub: subst } = makeSubst(rules, w.picked);
 
   /** Действует ли запись правил у этого героя: книга включена, необязательное правило включено. @param {any} rec */
-  const allowed = (rec) => {
-    if (!rec) return false;
-    if (rec.opt && !D.optOn(hero.house, rec.opt)) return false;
-    if (Array.isArray(books) && rec.book && !books.includes(rec.book)) return false;
-    return true;
-  };
+  const allowed = (rec) => works(hero, rec);
 
   // ——— вещи: что надето и что в руках ———
   /** @param {any} it */
@@ -415,8 +411,15 @@ export function derive(hero, rulesIn, opt = {}) {
     addMods(body0 ? (o.f.mods || []).filter((/** @type {any} */ m) => !bodyOwn(o.kind, m.k)) : o.f.mods, ow, ownerLvl(ow), true);
   }
   if (gm) addMods(gm.nums, GM_SRC);
-  const exhRec = rules.conditions.get('exhaustion');
-  for (let i = 0; i < exh; i++) addMods(exhRec?.steps?.[i], { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
+  // ступени складываются: одно и то же число разных ступеней (−2 и ещё −2) — одна строка, а не по строке на ступень.
+  // Множители («скорость вдвое», «скорость 0») не складываются: действует строжайший
+  /** @type {any[]} */
+  const exhMods = [];
+  for (const m of (rules.conditions.get('exhaustion')?.steps || []).slice(0, exh).flat()) {
+    const at = typeof m.v === 'number' && !m.k.endsWith('.mul') ? exhMods.findIndex((x) => x.k === m.k && typeof x.v === 'number') : -1;
+    if (at < 0) exhMods.push(m); else exhMods[at] = { ...exhMods[at], v: exhMods[at].v + m.v };
+  }
+  addMods(exhMods, { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
   for (const x of items) {
     const free = freeOf(x);
     if (!free && !itemOn(x)) continue;
@@ -1248,11 +1251,13 @@ export function derive(hero, rulesIn, opt = {}) {
     if (monkish) Object.assign(item, { kensei: !!x && isKensei(x), monk: !!x && monkWeapon(x) });
     return Object.keys(item).length ? { item } : {};
   };
-  /** Сколько атак действием «Атака» именно этим оружием: условие item:… ядро о своём оружии знает. @param {any} x */
-  const perOf = (x) => {
+  /** Прибавки с условием item:… («оружием договора»), которое именно это оружие выполняет: ядро о своём оружии знает само. @param {string} k @param {any} x */
+  const ofItem = (k, x) => {
     const { item } = /** @type {any} */ (itemWords(marked, x));
-    return Math.max(0, ...bag.hints.filter((e) => e.k === 'attacks' && e.ask.every((a) => a.startsWith('item:') && item?.[a.slice(5)])).map(val));
+    return bag.hints.filter((e) => e.k === k && e.ask.every((a) => a.startsWith('item:') && item?.[a.slice(5)]));
   };
+  /** Сколько атак действием «Атака» именно этим оружием. @param {any} x */
+  const perOf = (x) => Math.max(0, ...ofItem('attacks', x).map(val));
   const martialDie = heldWeapons.every(monkWeapon) ? most('martial.die') : undefined;
   /** @type {any[]} */
   const attacks = [];
@@ -1331,7 +1336,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // свой вид урона от эффекта (Стихийный тесак, Оружие силы) главнее
     const wt = Object.keys(D.DAMAGE).find((t) => flag(`weapon.type.${t}`, mine)) ?? (flag('weapon.storm', mine) ? STORM[wp.t] ?? wp.t : wp.t);
     if (range === 'melee') {
-      for (const e of bag.get('weapon.ab', mine, hpOk)) {
+      for (const e of [...bag.get('weapon.ab', mine, hpOk), ...ofItem('weapon.ab', x)]) {
         const v = val(e);
         if (v > abv) {
           abv = v;
@@ -1341,7 +1346,7 @@ export function derive(hero, rulesIn, opt = {}) {
       }
     }
     // «вместо Силы или Ловкости» и вдали (Потусторонний облик): дальнобойное и метание
-    const farE = bag.get('weapon.ab.ranged', mine, hpOk).reduce((/** @type {any} */ a, /** @type {any} */ e) => (a && val(a) >= val(e) ? a : e), undefined);
+    const farE = [...bag.get('weapon.ab.ranged', mine, hpOk), ...ofItem('weapon.ab.ranged', x)].reduce((/** @type {any} */ a, /** @type {any} */ e) => (a && val(a) >= val(e) ? a : e), undefined);
     const farAb = farE ? val(farE) : -99;
     if (range === 'ranged' && farAb > abv) {
       abv = farAb;

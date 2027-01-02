@@ -3,9 +3,8 @@
 //                           Не записался (кончилось место) — говорим, черновик цел
 //   openSheet(root, id)   — лист героя; если игрок ещё не выбрал «Играю / Смотрю», сначала этот вопрос
 
-import { rules2014 } from '../../rules/2014/index.js';
+import { makeTables } from '../../rules/table.js';
 import { quick } from '../../rules/2014/create/quick.js';
-import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage } from '../store/session.js';
 import { putRoom, readLocal } from '../store/local.js';
 import { me } from '../store/account.js';
@@ -72,7 +71,7 @@ export function openMake(root, party) {
   /** @type {ReturnType<typeof keep>} */
   let kept = 'весь';
   mountCreate(root, {
-    rules: rules2014(),
+    rules: makeTables().of({}),
     quick,
     saved,
     onSave: (x) => { kept = keep(x); },
@@ -109,22 +108,26 @@ export function openMake(root, party) {
  */
 export async function openSheet(root, id, party) {
   if (isGone(localStorage, id)) return false;
-  const rules = makeRules(rules2014());
+  /** Справочник столов: набор правил собирается под стол этого героя, когда герой прочитан (rules/table.js). */
+  const tables = makeTables();
   /** Сервер звонит «есть новое»: одна связь на открытого героя, в ней линии партии (ui/party.js) и героя (session.js). */
   const live = makeLive();
   /** Открытый лист; null — на экране вопрос «Играю или смотрю». @type {ReturnType<typeof mountSheet> | null} */
   let sheet = null;
+  /** Уроки: собираются вместе с правилами героя, когда он прочитан. @type {ReturnType<typeof makeLearn> | null} */
+  let learn = null;
   // героя сменило второе устройство. Пока идёт урок, лист игрока не показываем: он вернётся на место сам
   const env = Object.assign(envOf(() => {
-    if (!s || !sheet || learn.busy) return;
+    if (!s || !sheet || learn?.busy) return;
     if (s.readonly) show(); // герой из более новой версии приложения: лист открывается заново, только смотреть
     else sheet.swap(s.journal);
-  }), { live, calm: () => learn.busy || !sheet || sheet.calm(), onGone: () => askBack(), onRefuse: (/** @type {import('../store/cloud.js').Own} */ own) => { refused = own; } });
+  }), { live, calm: () => !!learn?.busy || !sheet || sheet.calm(), onGone: () => askBack(), onRefuse: (/** @type {import('../store/cloud.js').Own} */ own) => { refused = own; } });
   /** @type {import('../store/cloud.js').Own | false} */
   let refused = false;
-  const learn = makeLearn(root, { rules, show: (tab) => show(tab) });
   const s = await openHero(id, env);
   if (!s) return refused;
+  const rules = tables.of(s.journal.hero);
+  learn = makeLearn(root, { rules, show: (tab) => show(tab) });
   await lighten(s);
   // удалённые без связи: сервер узнаёт о них и отсюда, на главную заходят редко
   const tellGone = () => { void sendGone(env); };
@@ -196,7 +199,7 @@ export async function openSheet(root, id, party) {
     sheet = mountSheet(root, {
       ...(born ? { born } : {}),
       // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)
-      hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
+      hero, rules, ...(learn ? { learn } : {}), journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
       party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
         ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },

@@ -2,7 +2,7 @@
 // Исходник: engine/core/repick.js
 import * as D from '../format/dict.js';
 import { walkHero } from '../format/hero.js';
-import { campaignOf, campAllows } from '../create/campaign.js';
+import { shown, tableOf } from '../format/allow.js';
 class Errs {
     constructor() {
         this.list = [];
@@ -39,8 +39,9 @@ export function pickName(rules, from, id) {
 }
 const choiceName = (rules, id) => { var _a; return ((_a = rules.choices.get(id)) === null || _a === void 0 ? void 0 : _a.c.n) || (id.endsWith('-skills') ? 'Навыки класса' : id); };
 const picksAt = (build, at) => (at ? build.lv[at - 1].picks : build.picks) || {};
-export function restPicks(hero, rules) {
+export function restPicks(hero, rulesIn) {
     var _a, _b, _c, _d;
+    const rules = tableOf(rulesIn, hero);
     const { w } = walk(hero, rules);
     const open = ((_a = hero.state) === null || _a === void 0 ? void 0 : _a.pickOpen) || [];
     const out = [];
@@ -76,8 +77,7 @@ export function restPicks(hero, rules) {
     return out;
 }
 function pool(hero, rules, f) {
-    const camp = campaignOf(rules, hero.camp);
-    const ok = (x) => campAllows(camp, x);
+    const ok = (x) => shown(hero, rules, x);
     if (f.opts)
         return f.opts.filter(ok).map((x) => x.id);
     if (f.grp)

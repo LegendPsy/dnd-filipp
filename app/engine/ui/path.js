@@ -13,7 +13,7 @@
 // Вид — level.css, проверка tests/ui/path.test.js.
 
 import { ABILITY_NAMES, optOn } from '../format/dict.js';
-import { featureText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { el, btn } from './tabs/parts.js';
 import { setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
@@ -30,7 +30,7 @@ import { sureAsk } from './ask-box.js';
 /** Правила мастера, от которых зависит рост: что за правило и что будет, если его включить. */
 const RULES = /** @type {Array<{kind: 'opt'|'rule', k: string, n: string, s: string}>} */ ([
   { kind: 'opt', k: 'feats', n: 'Черты', s: 'Там, где растут характеристики, вместо +2 можно взять черту.' },
-  { kind: 'opt', k: 'multi', n: 'Второй класс', s: 'Новый уровень можно взять в другом классе, если хватает характеристик.' },
+  { kind: 'opt', k: 'multi', n: 'Второй класс', s: 'Новый уровень можно взять в другом классе, если хватает характеристик или мастер разрешил и так.' },
   { kind: 'rule', k: 'hp_avg', n: 'Хиты только средние', s: 'Кость хитов не бросают: каждый уровень даёт среднее.' },
   { kind: 'opt', k: 'swaps', n: 'Замены при росте', s: 'На уровнях, где растут характеристики, можно сменить метамагию, заговор, боевой стиль, приём или дар договора. Волшебник меняет заговор после отдыха.' },
   { kind: 'opt', k: 'tce', n: 'Дополнительные умения классов', s: 'Умения, которые добавили к классам более поздние книги. Замены при росте входят сюда же.' },
@@ -188,7 +188,7 @@ function stairSheet(ctx, x) {
         const rows = rowList();
         for (const f of x.feats) {
           const ref = featRef(f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] || f.from } : f);
-          rows.append(pickRow(f.n, featureText(/** @type {any} */ (f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] } : f))?.s || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
+          rows.append(pickRow(f.n, textsOf(ctx.rules).feature(f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] } : f)?.s || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
         }
         box.append(partHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
       }

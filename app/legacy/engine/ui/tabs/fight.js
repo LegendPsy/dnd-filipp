@@ -48,9 +48,9 @@ import { anchorNext, forgetTap } from '../cards.js';
 import { surgeTurn, surgeCard, SURGE_ACT } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { afterTexts } from '../../../texts/ru/spells/after.js';
-import { actText } from '../../../texts/ru/describe.js';
+import { saidIn } from '../eff-words.js';
 import { signed, plural, roman, minsWords, spellFacts, spellTime, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { throwOrUse, throwCard } from '../throw-card.js';
@@ -2642,7 +2642,7 @@ export function atkSheet(ctx, a, mode = {}) {
                     info.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
                 if (a.kind === 'act') {
                     const view = (ctx.sheet.acts || []).find((v) => v.id === a.act);
-                    const t = view ? actText(view) : null;
+                    const t = view ? textsOf(ctx.rules).act(view) : null;
                     const better = liftText(ctx, view);
                     if (better)
                         sayMarked(info, better);
@@ -2656,7 +2656,7 @@ export function atkSheet(ctx, a, mode = {}) {
                         say(info, (view === null || view === void 0 ? void 0 : view.note) || ctx.rules.acts.get(a.act).a.note);
                 }
                 if (rec) {
-                    const t = spellTexts[rec.id];
+                    const t = textsOf(ctx.rules).spell(rec.id);
                     farLine(ctx, info, rec);
                     if (t === null || t === void 0 ? void 0 : t.f)
                         sayMarked(info, t.f);
@@ -4415,7 +4415,7 @@ export function spellSheet(ctx, x, mode = {}) {
                 ['Когда', rec.when && [].concat(rec.when).map((w) => TRIG_SHORT[w]).filter(Boolean).join(', ')], ['Класс', clsFact(ctx, rec, sp, mode)]]);
             let dl = facts();
             box.append(dl);
-            const t = spellTexts[rec.id];
+            const t = textsOf(ctx.rules).spell(rec.id);
             farLine(ctx, box, rec);
             spellTerms(ctx, box, rec);
             if (t === null || t === void 0 ? void 0 : t.f)
@@ -4522,7 +4522,7 @@ export function actSheet(ctx, a, note, done, me, did) {
     }
     if (a.one)
         a = a.one.ways.find((x) => x.id === a.id) || a;
-    const t = actText(a);
+    const t = textsOf(ctx.rules).act(a);
     const def = ((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || {};
     const pw = done ? null : powerCard(ctx, a);
     const stock = pw ? [] : spendOf(ctx, a), marks = pw ? [] : marksOf(ctx, { kind: 'act', act: a });
@@ -4566,6 +4566,9 @@ export function actSheet(ctx, a, note, done, me, did) {
             const better = liftText(ctx, a);
             if (better)
                 sayMarked(box, better);
+            const mine = pw ? '' : textsOf(ctx.rules).actLine(a, def.note, ctx.sheet.acts);
+            if (mine && !saidIn(mine, (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || ''))
+                say(box, mine);
             if (pw)
                 pw.text(box);
             else if (t === null || t === void 0 ? void 0 : t.f)

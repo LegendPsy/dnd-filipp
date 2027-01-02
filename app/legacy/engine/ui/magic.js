@@ -15,11 +15,10 @@ import { FACE, WAKE, hasAstral } from './astral.js';
 import { isFoeFeat, foeFeats } from './foes-lands.js';
 import { foeSheet } from './tabs/foes.js';
 import { resClass } from './res.js';
-import { featureText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { nameOf } from './tabs/bag.js';
 import { wornAct } from '../core/forms.js';
 import { PACT_RES } from '../core/derive.js';
-import { spellTexts } from '../../texts/ru/spells/index.js';
 import { originBox } from './desc.js';
 import { actsOf } from './drawer.js';
 import { originOfFeat } from './origin.js';
@@ -30,7 +29,7 @@ function selfWork(rules, f) {
     const o = rules.options.get(f.id);
     if (!o)
         return !!ownPick(rules, f);
-    if (((_a = o.acts) === null || _a === void 0 ? void 0 : _a.length) || ['metamagic', 'artificer-infusion'].includes(o.grp))
+    if ((((_a = o.acts) === null || _a === void 0 ? void 0 : _a.length) && !f.half) || ['metamagic', 'artificer-infusion'].includes(o.grp))
         return false;
     return !((_b = o.spells) === null || _b === void 0 ? void 0 : _b.length) || !!((_c = o.mods) === null || _c === void 0 ? void 0 : _c.length);
 }
@@ -39,7 +38,7 @@ function ownPick(rules, f) {
     var _a, _b, _c, _d, _e, _f;
     const c = (_a = rules.choices.get(f.ch)) === null || _a === void 0 ? void 0 : _a.c;
     const o = (_c = (_b = c === null || c === void 0 ? void 0 : c.from) === null || _b === void 0 ? void 0 : _b.opts) === null || _c === void 0 ? void 0 : _c.find((x) => x.id === f.id);
-    if (!o || ((_d = o.acts) === null || _d === void 0 ? void 0 : _d.length) || ((_e = o.data) === null || _e === void 0 ? void 0 : _e.at))
+    if (!o || (((_d = o.acts) === null || _d === void 0 ? void 0 : _d.length) && !f.half) || ((_e = o.data) === null || _e === void 0 ? void 0 : _e.at))
         return null;
     if (!(o.mods || []).some((m) => !SEEN.test(m.k)) && !o.note && !(((_f = o.data) === null || _f === void 0 ? void 0 : _f.dmg) && (o.data.area || o.data.save || /дракон/i.test(c.n))))
         return null;
@@ -147,7 +146,7 @@ export function bookSheet(ctx, rec) {
         return;
     }
     const f = spellFacts(rec);
-    const t = spellTexts[rec.id];
+    const t = textsOf(ctx.rules).spell(rec.id);
     ctx.drawer.show({
         title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
         body: (box) => {
@@ -177,7 +176,7 @@ export function featSheet(ctx, f, act) {
         foeSheet(ctx);
         return;
     }
-    const t = f.beast && f.note ? ({ s: f.note }) : featureText(f);
+    const t = f.beast && f.note ? ({ s: f.note }) : textsOf(ctx.rules).feature(f);
     const og = f.beast ? null : originOfFeat(ctx, f);
     const press = f.press && ctx.sheet.acts.find((a) => a.id === f.press);
     const how = press ? (f.half ? 'часть работает сама, часть нажимаете вы' : 'нажимаете вы') : 'работает само';

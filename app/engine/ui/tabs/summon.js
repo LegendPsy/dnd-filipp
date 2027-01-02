@@ -7,11 +7,9 @@ import { gunName, isCannon } from '../own.js';
 import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
-import { offered } from '../../format/hero.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
-import { actText } from '../../../texts/ru/describe.js';
+import { offered } from '../../format/allow.js';
+import { textsOf } from '../texts.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
-import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, roman, spellFacts } from '../words.js';
 import { partHead } from '../heads.js';
 import { el, useBtn, say, sayMarked, vals, modeRow } from './parts.js';
@@ -536,7 +534,7 @@ function condPart(ctx, box, x) {
     }, { on: on.has(id), changed: on.has(id) !== had.has(id), no: never(id), warn: never(id) })));
     hint.classList.toggle('is-no', !!last && never(last));
     hint.textContent = !last ? '«i»: правило целиком, красный «i»: этого у него не бывает.'
-      : never(last) ? `${word(last)}: у него иммунитет, это состояние на него не действует.` : `${word(last)}: ${conditionTexts[last]?.s || ''}`;
+      : never(last) ? `${word(last)}: у него иммунитет, это состояние на него не действует.` : `${word(last)}: ${textsOf(ctx.rules).cond(last)?.s || ''}`;
     const add = ids.filter((id) => on.has(id) && !had.has(id)).map(word);
     const off = ids.filter((id) => !on.has(id) && had.has(id)).map(word);
     sum.textContent = [add.length ? `Включится: ${add.join(', ')}.` : '', off.length ? `Снимется: ${off.join(', ')}.` : ''].filter(Boolean).join(' ');
@@ -666,7 +664,7 @@ function callSpellSheet(ctx, x) {
     marks: marksOf(ctx, { kind: 'spell', rec, sp }),
     body: (box) => {
       box.append(factBox([['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp], ['Спасбросок', saveLine(rec, sp)]]));
-      const t = spellTexts[rec.id];
+      const t = textsOf(ctx.rules).spell(rec.id);
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       if (t?.up) sayMarked(box, t.up);
       if (rec.conc) box.append(el('p', 'drawer-foot', rec.summon?.loose?.stay ? 'Пока держится концентрация, призванные рядом. Прервётся раньше срока — вышедший из-под контроля останется ещё на время.' : 'Пока держится концентрация, призванные рядом. Прервётся концентрация — они уйдут.'));
@@ -690,7 +688,7 @@ function callSpellSheet(ctx, x) {
 /** Шторка умения призыва. @param {any} ctx @param {any} a */
 function callActSheet(ctx, a) {
   if (drakeOpen(ctx, a)) return;
-  const t = actText(a);
+  const t = textsOf(ctx.rules).act(a);
   ctx.drawer.push({
     title: a.n, sub: COST_WORDS[a.cost] || '',
     marks: marksOf(ctx, { kind: 'act', act: a }),

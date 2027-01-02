@@ -2,7 +2,7 @@
 // Исходник: engine/core/summons.js
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
-import { offered } from '../format/hero.js';
+import { offered } from '../format/allow.js';
 import { makeSubst } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';

@@ -8,7 +8,8 @@
 // снял настройку), остаётся как он поменял. Только переписанное в книгу возвращается всегда: за него платили золотом.
 // Проверка: tests/create/level-state.test.js (отменить и взять снова = тот же герой, у всех подклассов на всех уровнях).
 
-import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds, onClassList } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds } from '../format/hero.js';
+import { wasOnList } from '../format/allow.js';
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd, summonsGrown } from './summons.js';
@@ -99,7 +100,6 @@ function fitSpells(c, w, up) {
     const max = cast?.kind === 'prepared' || cast?.kind === 'book' ? top(cid, cast) : 0;
     if (max < 1) { delete st.prep[cid]; continue; }
     const book = cast.kind === 'book' ? new Set(bookOf(w, cid, st)) : null;
-    const tce = c.h.house?.opt?.tce === true;
     const always = new Set(alwaysPrepared(w, cid));
     const adds = classAdds(w.owned, cast.list);
     // новый уровень готового не отнимает, даже если вещь, с которой готовили, уже сняли: предел отмеряют при подготовке
@@ -108,7 +108,7 @@ function fitSpells(c, w, up) {
     st.prep[cid] = /** @type {string[]} */ (list).filter((id) => {
       const sp = R.spells.get(id);
       if (!sp || sp.lvl < 1 || sp.lvl > max) return false;
-      if (book ? !book.has(id) : !onClassList(sp, cast.list, tce, adds)) return false;
+      if (book ? !book.has(id) : !wasOnList(c.h, R, sp, cast.list, adds)) return false;
       return always.has(id) || ++n <= lim;
     });
   }

@@ -7,7 +7,7 @@ import { evaluate } from '../../format/formula.js';
 import { shownBy } from '../../core/says.js';
 import { triggerText } from '../../core/offers.js';
 import { plural, roman, span, spellFacts } from '../words.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { tellOf } from '../tell.js';
 import { el, btn, useBtn } from './parts.js';
 import { costPips, resPipsEl, leftOf } from '../res.js';
@@ -44,7 +44,7 @@ const CONC_END = /(?:; нужна концентрация|(?:,| или)(?: пр
  * @returns {{time: string, range: string, dur: string, dc: string, text: string, notes: string[]}} dc — «Сл 15», пусто, если спасброска нет
  */
 export function itemSpellFacts(ctx, a) {
-  const rec = ctx.rules.spells.get(a.spell), raw = ctx.rules.acts.get(a.id)?.a || a, t = spellTexts[rec.id];
+  const rec = ctx.rules.spells.get(a.spell), raw = ctx.rules.acts.get(a.id)?.a || a, t = textsOf(ctx.rules).spell(rec.id);
   const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ x) => x.with === rec.id)?.far, ctx.sheet);
   const me = raw.tgt?.self === 'only';
   let text = String(t?.f || t?.s || '');

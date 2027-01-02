@@ -2,7 +2,8 @@
 // Исходник: engine/core/things.js
 import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
-import { castOf, onClassList, walkHero } from '../format/hero.js';
+import { castOf, walkHero } from '../format/hero.js';
+import { onList } from '../format/allow.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -164,15 +165,14 @@ export function itemDrop(c, cmd) {
     c.dirty();
 }
 export function storeWhy(c, s, sp) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d;
     const lo = (_b = (_a = s.lvl) !== null && _a !== void 0 ? _a : s.min) !== null && _b !== void 0 ? _b : 1;
     const hi = (_d = (_c = s.lvl) !== null && _c !== void 0 ? _c : s.max) !== null && _d !== void 0 ? _d : 9;
     if (sp.lvl < lo || sp.lvl > hi)
         return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
     if (s.long && ['bonus', 'reaction'].includes(sp.time))
         return `«${sp.n}» накладывают ${sp.time === 'bonus' ? 'бонусным действием' : 'реакцией'}, а эта вещь принимает заклинания, которые накладывают действием или от минуты`;
-    const tce = ((_f = (_e = c.h.house) === null || _e === void 0 ? void 0 : _e.opt) === null || _f === void 0 ? void 0 : _f.tce) === true;
-    if (s.cls && !s.cls.some((x) => { var _a, _b; return onClassList(sp, (_b = (_a = castOf(c.rules, x)) === null || _a === void 0 ? void 0 : _a.list) !== null && _b !== void 0 ? _b : x, tce, new Set()); })) {
+    if (s.cls && !onList(c.h, sp, s.cls.map((x) => { var _a, _b; return (_b = (_a = castOf(c.rules, x)) === null || _a === void 0 ? void 0 : _a.list) !== null && _b !== void 0 ? _b : x; }))) {
         return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((x) => { var _a, _b; return ((_b = (_a = c.rules.classes.get(x)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : x).toLowerCase(); }).join(' или ')}`;
     }
     return null;

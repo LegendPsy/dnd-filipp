@@ -1,4 +1,4 @@
-// Проверка механик целиком (ревизия 2026-12-13): `node tools/mech-audit.js`.
+// Проверка механик целиком (ревизия 2026-12-13): `node tools/mech-audit.js [--table 2024]` (чей стол: tools/table-arg.js).
 //
 // Что делает, без браузера, за полминуты:
 //  1. Поднимает каждый подкласс всех 13 классов на уровнях 1, 3, 6, 11, 17, 20 (708 героев) и в бою нажимает
@@ -12,17 +12,15 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { makeRules } from '../engine/format/check.js';
 import { COMMANDS } from '../engine/format/dict.js';
 import { derive } from '../engine/core/derive.js';
 import { apply } from '../engine/core/apply.js';
 import { offers, moments, AROUND } from '../engine/core/offers.js';
-import { rules2014 } from '../rules/2014/index.js';
+import { tableArg } from './table-arg.js';
 import { walk } from '../tests/rules/helpers.js';
 
 const APP = fileURLToPath(new URL('..', import.meta.url));
-const bundle = rules2014();
-const rules = makeRules(bundle);
+const args = process.argv.slice(2), { bundle, rules } = tableArg(args);
 /** @type {string[]} */ const crashes = [];
 /** @type {string[]} */ const words = [];
 let heroes = 0, uses = 0, casts = 0, items = 0;

@@ -1,8 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/open.js
-import { rules2014 } from '../../rules/2014/index.js';
+import { makeTables } from '../../rules/table.js';
 import { quick } from '../../rules/2014/create/quick.js';
-import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage } from '../store/session.js';
 import { putRoom, readLocal } from '../store/local.js';
 import { me } from '../store/account.js';
@@ -59,7 +58,7 @@ export function openMake(root, party) {
     };
     let kept = 'весь';
     mountCreate(root, {
-        rules: rules2014(),
+        rules: makeTables().of({}),
         quick,
         saved,
         onSave: (x) => { kept = keep(x); },
@@ -91,22 +90,24 @@ export function openMake(root, party) {
 export async function openSheet(root, id, party) {
     if (isGone(localStorage, id))
         return false;
-    const rules = makeRules(rules2014());
+    const tables = makeTables();
     const live = makeLive();
     let sheet = null;
+    let learn = null;
     const env = Object.assign(envOf(() => {
-        if (!s || !sheet || learn.busy)
+        if (!s || !sheet || (learn === null || learn === void 0 ? void 0 : learn.busy))
             return;
         if (s.readonly)
             show();
         else
             sheet.swap(s.journal);
-    }), { live, calm: () => learn.busy || !sheet || sheet.calm(), onGone: () => askBack(), onRefuse: (own) => { refused = own; } });
+    }), { live, calm: () => !!(learn === null || learn === void 0 ? void 0 : learn.busy) || !sheet || sheet.calm(), onGone: () => askBack(), onRefuse: (own) => { refused = own; } });
     let refused = false;
-    const learn = makeLearn(root, { rules, show: (tab) => show(tab) });
     const s = await openHero(id, env);
     if (!s)
         return refused;
+    const rules = tables.of(s.journal.hero);
+    learn = makeLearn(root, { rules, show: (tab) => show(tab) });
     await lighten(s);
     const tellGone = () => { void sendGone(env); };
     tellGone();
@@ -190,7 +191,7 @@ export async function openSheet(root, id, party) {
         }
         sheet = mountSheet(root, {
             ...(born ? { born } : {}),
-            hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
+            hero, rules, ...(learn ? { learn } : {}), journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
             party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
                 ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
             save: saveOf(s),

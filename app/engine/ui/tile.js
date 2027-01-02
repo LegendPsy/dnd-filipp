@@ -8,7 +8,7 @@
 // «есть ли чем наложить».
 
 import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
-import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
+import { textsOf } from './texts.js';
 import { surgeWay } from './surge-way.js';
 import { kinOf } from './live/kin-way.js';
 import { evaluate } from '../format/formula.js';
@@ -168,7 +168,8 @@ export function spellGist(ctx, rec) {
   if (ac) return `защита: КД +${ac.v}`;
   if (mods.some((/** @type {any} */ m) => /^(atk|save)/.test(m.k))) return 'усиление бросков';
   // смысл из заметки — короткой подписью (Алексей 2026-12-19: «Короткая подпись»), полная заметка в шторке
-  if (SPELL_GIST[rec.id]) return SPELL_GIST[rec.id];
+  const own = textsOf(ctx.rules).spellGist(rec);
+  if (own) return own;
   // бьёт или лечит не сразу, а потом (Клинок пламени, Дыхание дракона): кости оттуда
   const later = rec.later?.dmg?.[0] || rec.eff?.acts?.find((/** @type {any} */ a) => a.dmg)?.dmg?.[0] || rec.hurts;
   if (later) { const d = gistDice(later.d, slot, lvl); if (d) return typeof later.t === 'string' && !rec.hurts ? `${d} ${dmgWord(later.t)}` : `${d} урона`; }

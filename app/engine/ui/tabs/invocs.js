@@ -14,11 +14,11 @@ export const eyePic = () => svg('ow-ic', '0 0 24 24', '<path d="M2 12c3-5 6.5-7 
 export function invocSheet(ctx) {
   const list = taken(ctx, 'invocations'), [boon] = taken(ctx, 'pact-boon');
   win(ctx, 'Воззвания', `взято ${list.length}`, (box) => {
-    if (boon) box.append(head('Дар договора'), rows([row(boon.n, 'навсегда', optText(boon.id).s || '', () => optSheet(ctx, boon, 'дар договора'), 'is-on')]));
+    if (boon) box.append(head('Дар договора'), rows([row(boon.n, 'навсегда', optText(ctx, boon.id).s || '', () => optSheet(ctx, boon, 'дар договора'), 'is-on')]));
     if (!list.length) return;
     box.append(head('Ваши воззвания', { count: list.length }), rows(list.map((o) => {
       const mine = !!(o.acts?.length || o.spells?.length);
-      return row(o.n, mine ? 'применяете вы' : 'работает само', optText(o.id).s || '', () => optSheet(ctx, o, mine ? 'применяете вы: плитка на «Бое» и ' + byScreen('в правой шторке', 'на «Умениях»', 'в правой шторке') : 'работает само, лист уже считает'));
+      return row(o.n, mine ? 'применяете вы' : 'работает само', optText(ctx, o.id).s || '', () => optSheet(ctx, o, mine ? 'применяете вы: плитка на «Бое» и ' + byScreen('в правой шторке', 'на «Умениях»', 'в правой шторке') : 'работает само, лист уже считает'));
     })));
   });
 }

@@ -7,7 +7,7 @@ import { heroPlan } from '../../engine/format/hero.js';
 import { offers } from '../../engine/core/offers.js';
 import { attuneFits } from '../../engine/core/things.js';
 import { leveler } from '../../engine/create/levelup.js';
-import { campAllows, campaignOf } from '../../engine/create/campaign.js';
+import { campAllows, campaignOf } from '../../engine/format/allow.js';
 
 const NEXT = [{ t: 'turn.end' }, { t: 'turn.start' }];
 const LONG = [{ t: 'fight.end' }, { t: 'rest.long' }];

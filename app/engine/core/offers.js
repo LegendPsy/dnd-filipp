@@ -78,7 +78,7 @@ export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
  *   plus — прибавки к урону по отмеченной цели (ev.foe), которые attack {foe} прибавит сам
  */
 export function offers(hero, ev, rulesIn) {
-  const rules = rulesOf(rulesIn);
+  const rules = rulesOf(rulesIn, hero);
   const base = new Ctx(hero, rules, { src: () => 0 });
   const sh = base.sheet();
   const sub = base.subst();
@@ -347,7 +347,7 @@ export const AROUND = ['attacked', 'missed-me', 'ally-attacked', 'ally-hit', 'al
  *   t 'zone' — своя область с уроном: zone — id заклинаний для zone.hit
  */
 export function moments(hero, rulesIn) {
-  const rules = rulesOf(rulesIn);
+  const rules = rulesOf(rulesIn, hero);
   const sh = new Ctx(hero, rules, { src: () => 0 }).sheet();
   /** @type {Map<string, Set<string>>} */
   const by = new Map();
@@ -438,7 +438,7 @@ function castCtx(rec, sh, ev) {
  * @param {any} hero @param {string} ally id союзника @param {any} rulesIn
  */
 export function allyOffersOf(hero, ally, rulesIn) {
-  return allyOffers(hero, ally, rulesOf(rulesIn), cast, use);
+  return allyOffers(hero, ally, rulesOf(rulesIn, hero), cast, use);
 }
 
 /**
@@ -449,7 +449,7 @@ export function allyOffersOf(hero, ally, rulesIn) {
  * @returns {{hit: number, dmg: Array<{d: string, t?: string, n?: string}>, plus: Array<{n: string, v: number}>, adv: number, why: string[], critNear?: boolean, autoCrit?: string} | null}
  */
 export function hitPlan(hero, q, rulesIn) {
-  const rules = rulesOf(rulesIn);
+  const rules = rulesOf(rulesIn, hero);
   const base = new Ctx(hero, rules, { src: () => 0 });
   const sh = base.sheet();
   const row = attackRow(sh, base.st, q.with, q.cls);
@@ -521,7 +521,7 @@ export function nameOfSrc(rules, id) {
  * @returns {Offer[]} slots — все круги, которыми можно (кнопка на каждый); cmd — команда для младшего
  */
 export function selfCare(hero, kind, rulesIn) {
-  const rules = rulesOf(rulesIn);
+  const rules = rulesOf(rulesIn, hero);
   const base = new Ctx(hero, rules, { src: () => 0 });
   const sh = base.sheet();
   const field = kind === 'heal' ? 'heal' : 'thp';

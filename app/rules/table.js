@@ -1,0 +1,290 @@
+// @ts-check
+// ПРАВИЛА СТОЛА: набор правил под игру этой компании. Ядро, экраны и броски получают ГОТОВЫЙ набор и не знают ни года, ни книг:
+// каждая вещь в нём одной версии, а то, чего стол не берёт, в выборы не попадает. Год и книги знает только этот файл.
+//
+// ВЫБОР лежит в записи героя: edition — основа, house.mix — исключения из неё. Нет исключений — набор тот же, что был всегда.
+//   'feat:lucky': '2024'        одна вещь другого года         'feat:lucky': 'no'     одну вещь не берём
+//   'rule:exhaustion': '2024'   общее правило другого года     'book:tce': 'no'       книгу целиком не берём
+//   'book:tce/spell': 'yes'     раздел книги берём             'cf:monk:focused-aim'  умение внутри класса, подкласса, расы, черты
+// Частное сильнее общего: вещь → раздел книги → книга → основа. Взятое раньше остаётся у героя, новым не предлагается.
+//
+// Записи 2024 года — rules/2024/index.js: только отличия, правкой записи 2014. Как добавить свою: rules/README.md.
+//
+//   tableRules(hero)   набор правил (RulesBundle) этого стола
+//   makeTables()       справочник столов: .of(hero) → собранные правила (makeRules), .set(hero, команда) → новый house …
+//                      Он же лежит в каждом собранном наборе полем table: ядро берёт правила героя через tableOf (format/allow.js)
+
+import { makeRules, collectChoices } from '../engine/format/check.js';
+import { rules2014 } from './2014/index.js';
+import { R24, TIED } from './2024/index.js';
+
+const BASE = '2014', NEXT = '2024';
+const YEARS = [BASE, NEXT];
+
+/** Виды вещей: ключ исключения → список набора. */
+export const KINDS = /** @type {const} */ ({ cls: 'classes', sub: 'subclasses', feat: 'feats', spell: 'spells', race: 'races', bg: 'backgrounds', opt: 'options', item: 'items' });
+/** Разделы книги: те же виды и ещё умения, которые она добавила к чужим классам. */
+const PARTS = [...Object.keys(KINDS), 'cf'];
+
+/** @typedef {Record<string, string>} Mix исключения из основы: ключ → '2014' | '2024' | 'yes' | 'no' */
+/** @typedef {{edition?: string, house?: any}} Who герой или черновик создания */
+
+/** @param {Who} hero @returns {Mix} */
+const mixOf = (hero) => hero.house?.mix || {};
+
+/** По чему узнать, что это тот же стол: порядок, в котором решения принимали, не важен. @param {Who} hero @returns {string} */
+export const tableKey = (hero) => `${hero.edition || BASE}|${Object.entries(mixOf(hero)).map(([k, v]) => `${k}=${v}`).sort().join('|')}`;
+
+/**
+ * Берёт ли стол вещь: самое частное решение из тех, что приняты. undefined — о ней никто не говорил.
+ * @param {Mix} mix @param {string} kind @param {string} id @param {string} [book] @returns {boolean | undefined}
+ */
+function takes(mix, kind, id, book) {
+  const v = mix[`${kind}:${id}`] ?? (book && (mix[`book:${book}/${kind}`] ?? mix[`book:${book}`]));
+  return v ? v !== 'no' : undefined;
+}
+
+/** Какого года вещь: своё решение, иначе основа; второй версии нет — всегда первая. @param {Who} hero @param {string} kind @param {string} id */
+function yearOf(hero, kind, id) {
+  if (!versions(kind, id)) return BASE;
+  const own = mixOf(hero)[`${kind}:${id}`];
+  return YEARS.includes(own) ? own : hero.edition || BASE;
+}
+/** Есть ли у вещи две версии. @param {string} kind @param {string} id */
+const versions = (kind, id) => Object.hasOwn(/** @type {any} */ (R24)[kind] || {}, id);
+
+/** Список с правкой записей. Ничего не поменялось — тот же список: нетронутое в наборе остаётся общим. @template T @param {T[]|undefined} list @param {(x: T) => T} f */
+function each(list, f) {
+  if (!list) return list;
+  let hit = false;
+  const out = list.map((x) => { const y = f(x); if (y !== x) hit = true; return y; });
+  return hit ? out : list;
+}
+
+/**
+ * Решение стола о записи. Не берём — метка off: 'new' (новым не предлагать, взятое остаётся) или 'all' (выданного умения нет).
+ * Необязательное умение, о котором решили, больше не спрашивает общего согласия (opt: house.opt.tce).
+ * @param {any} r @param {boolean|undefined} take @param {'new'|'all'} off
+ */
+function ruled(r, take, off) {
+  if (take === undefined || r.opt === 'swaps') return r;
+  if (take && !r.opt) return r;
+  const { opt: _opt, ...rest } = r;
+  return take ? rest : { ...rest, off };
+}
+
+/** Чужое ли умение хозяину: необязательное или из другой книги. Своё умение уходит только вместе с хозяином. @param {any} f @param {any} own */
+const added = (f, own) => f.opt === 'tce' || (!!f.book && !!own.book && f.book !== own.book);
+
+/** Умения записи и варианты их выборов. @param {Mix} mix @param {any} rec класс, подкласс, раса, предыстория, черта, вариант */
+function inside(mix, rec) {
+  /** @param {any} f @param {'new'|'all'} off */
+  const one = (f, off) => deep(ruled(f, takes(mix, 'cf', `${rec.id}:${f.id}`, added(f, rec) ? f.book : undefined), off));
+  /** @param {any} f */
+  const deep = (f) => {
+    const choose = each(f.choose, (/** @type {any} */ c) => {
+      const opts = each(c.from?.opts, (/** @type {any} */ o) => one(o, 'new'));
+      return opts === c.from?.opts ? c : { ...c, from: { ...c.from, opts } };
+    });
+    return choose === f.choose ? f : { ...f, choose };
+  };
+  const feats = Array.isArray(rec.feats) ? each(rec.feats, (/** @type {any} */ f) => (typeof f === 'string' ? f : one(f, 'all'))) : rec.feats;
+  const r = deep(rec);
+  return feats === rec.feats ? r : { ...r, feats };
+}
+
+/** Раса и её разновидности: у разновидности бывает своя книга. @param {Mix} mix @param {any} r */
+function race(mix, r) {
+  const subs = each(r.subs, (/** @type {any} */ s) => inside(mix, ruled(s, takes(mix, 'race', `${r.id}/${s.id}`, s.book), 'new')));
+  return subs === r.subs ? r : { ...r, subs };
+}
+
+/**
+ * Расширенные списки заклинаний (Spell.listsOpt): их даёт классу умение «Дополнительные заклинания», и решают о нём.
+ * Не берём — класс помнит, что заклинание было его (listsWas): взятое раньше остаётся верным.
+ * @param {Mix} mix @param {any} s @param {Map<string, any>} classes
+ */
+function lists(mix, s, classes) {
+  if (!s.listsOpt) return s;
+  const say = s.listsOpt.map((/** @type {string} */ l) => {
+    const f = classes.get(l)?.feats.find((/** @type {any} */ x) => x.id === `${l}-extra-spells`);
+    return [l, takes(mix, 'cf', `${l}:${f?.id}`, f?.book || 'tce')];
+  });
+  if (say.every((/** @type {any[]} */ [, t]) => t === undefined)) return s;
+  const { listsOpt: _l, ...rest } = s;
+  const by = (/** @type {any} */ t) => say.filter((/** @type {any[]} */ x) => x[1] === t).map((/** @type {any[]} */ x) => x[0]);
+  const yes = by(true), no = by(false), wait = by(undefined);
+  return { ...rest, ...(yes.length ? { lists: [...(s.lists || []), ...yes] } : {}), ...(no.length ? { listsWas: no } : {}), ...(wait.length ? { listsOpt: wait } : {}) };
+}
+
+/** Подкласс другого года, чем класс: первые умения приходят тогда, когда этот класс берёт подкласс. @param {any} s @param {any} cls */
+function atClass(s, cls) {
+  const first = Object.keys(s.levels).map(Number).sort((a, b) => a - b)[0];
+  if (!cls || first === cls.sub.at) return s;
+  const { [first]: start, ...rest } = s.levels;
+  return { ...s, levels: { [cls.sub.at]: start, ...rest } };
+}
+
+/**
+ * Набор правил этого стола. Без исключений — точно rules2014().
+ * @param {Who} [hero] @returns {any}
+ */
+export function tableRules(hero = {}) {
+  /** @type {any} */
+  const b = rules2014();
+  const mix = mixOf(hero), base = hero.edition || BASE;
+  if (base === BASE && !Object.keys(mix).length) return b;
+  for (const [kind, list] of Object.entries(KINDS)) {
+    b[list] = each(b[list], (/** @type {any} */ r) => {
+      const take = takes(mix, kind, r.id, r.book);
+      const own = yearOf(hero, kind, r.id) === NEXT ? { .../** @type {any} */ (R24)[kind][r.id](r, base), year: NEXT } : r;
+      const x = inside(mix, ruled(own, take, 'new'));
+      return kind === 'race' ? race(mix, x) : x;
+    });
+  }
+  const classes = new Map(b.classes.map((/** @type {any} */ c) => [c.id, c]));
+  b.subclasses = each(b.subclasses, (/** @type {any} */ s) => (s.year || classes.get(s.cls)?.year ? atClass(s, classes.get(s.cls)) : s));
+  b.spells = each(b.spells, (/** @type {any} */ s) => lists(mix, s, classes));
+  for (const [id, x] of Object.entries(R24.rule)) {
+    if (yearOf(hero, 'rule', id) !== NEXT) continue;
+    b.conditions = each(b.conditions, (/** @type {any} */ c) => (x.cond?.[c.id] ? { ...x.cond[c.id](c), year: NEXT } : c));
+    if (x.play) b.play = { ...b.play, ...x.play };
+    if (x.text) b.words = { ...b.words, ...x.text };
+  }
+  return b;
+}
+
+/** Сколько собранных столов держать: свой, стол друга по партии и тот, что примеряют в «Правилах стола». */
+const KEEP = 4;
+
+/** Справочник столов: собирает набор один раз на каждый стол. @returns {import('../engine/format/allow.js').Tables} */
+export function makeTables() {
+  /** @type {Map<string, any>} */
+  const sets = new Map();
+  /** @type {{kinds: Map<string, Map<string, any>>, choices: Set<string>} | null} */
+  let all = null;
+  /** Всё, о чём можно решать: вещи по видам (и умения внутри них), вопросы обеих версий. */
+  const index = () => {
+    if (all) return all;
+    const b = rules2014();
+    /** @type {Map<string, Map<string, any>>} */
+    const kinds = new Map(PARTS.map((k) => [k, new Map()]));
+    /** @type {Set<string>} */
+    const choices = new Set();
+    const cf = /** @type {Map<string, any>} */ (kinds.get('cf'));
+    for (const [kind, list] of Object.entries(KINDS)) for (const r of b[list]) {
+      kinds.get(kind)?.set(r.id, r);
+      if (kind === 'race') for (const s of r.subs || []) kinds.get(kind)?.set(`${r.id}/${s.id}`, s);
+      const deep = (/** @type {any} */ f) => { for (const c of f.choose || []) for (const o of c.from?.opts || []) { put(o); deep(o); } };
+      const put = (/** @type {any} */ f) => { if (added(f, r)) cf.set(`${r.id}:${f.id}`, f); };
+      for (const own of [r, ...(r.subs || [])]) { deep(own); for (const f of Array.isArray(own.feats) ? own.feats : []) { put(f); deep(f); } }
+    }
+    for (const set of [b, tableRules({ edition: NEXT })]) for (const id of collectChoices(set).map.keys()) choices.add(id);
+    return (all = { kinds, choices });
+  };
+
+  /** @param {Who} hero */
+  const of = (hero) => {
+    const key = tableKey(hero);
+    let r = sets.get(key);
+    if (r) {
+      if (sets.size > 1) { sets.delete(key); sets.set(key, r); } // недавнее — в конец очереди
+      return r;
+    }
+    r = makeRules(tableRules(hero));
+    r.table = tables;
+    sets.set(key, r);
+    if (sets.size > KEEP) sets.delete(/** @type {string} */ (sets.keys().next().value));
+    return r;
+  };
+
+  /** @param {string} k @param {string} v @returns {boolean} */
+  const can = (k, v) => {
+    const [kind, ...more] = k.split(':'), id = more.join(':');
+    if (kind === 'rule') return versions('rule', id) && YEARS.includes(v);
+    if (kind === 'book') {
+      const [book, part] = id.split('/');
+      return ['yes', 'no'].includes(v) && [...index().kinds].some(([p, m]) => (!part || p === part) && [...m.values()].some((r) => r.book === book));
+    }
+    const r = index().kinds.get(kind)?.get(id);
+    return !!r && r.opt !== 'swaps' && (YEARS.includes(v) ? versions(kind, id) : ['yes', 'no'].includes(v));
+  };
+
+  /** Запись по ключу исключения. @param {string} k */
+  const recOf = (k) => { const i = k.indexOf(':'); return index().kinds.get(k.slice(0, i))?.get(k.slice(i + 1)); };
+  /** Книга вещи: ей подчиняется вещь, если о ней самой не сказано. @param {string} k @returns {string | undefined} */
+  const bookOf = (k) => recOf(k)?.book;
+  /** Есть ли в книге (в её разделе) необязательное: без согласия стола оно не действует. @param {string} book @param {string} [part] */
+  const asks = (book, part) => [...index().kinds].some(([p, m]) => (!part || p === part) && [...m.values()].some((r) => r.book === book && r.opt === 'tce'));
+
+  /** Одно решение стола. @param {{edition?: string, mix: Mix, opt: Record<string, boolean>}} s @param {string} k @param {string | undefined} v */
+  const put = (s, k, v) => {
+    const { mix, opt } = s;
+    const kind = k.slice(0, k.indexOf(':'));
+    if (kind === 'book') {
+      const [book, part] = k.slice(5).split('/');
+      // прежнее согласие «Дополнительные умения классов» (house.opt.tce) — решение об этой же книге: переезжает сюда
+      if (book === 'tce') {
+        if (opt.tce) for (const p of ['cf', 'opt']) mix[`book:tce/${p}`] ??= 'yes';
+        delete opt.tce;
+      }
+      // общее решение принято позже частных: они больше не действуют
+      for (const x of Object.keys(mix)) {
+        if (part ? x.startsWith(`${part}:`) && bookOf(x) === book : x.startsWith(`${k}/`) || bookOf(x) === book) if (!YEARS.includes(mix[x])) delete mix[x];
+      }
+      // замены при росте — часть тех же умений «Котла Таши»
+      if (book === 'tce' && (!part || part === 'cf')) { if (v === 'yes') opt.swaps = true; else delete opt.swaps; }
+    }
+    delete mix[k];
+    if (v === undefined) return;
+    // решение, которое и так действует (основа, книга), исключением не записываем: меньше исключений — тот же набор
+    const [book, part] = kind === 'book' ? k.slice(5).split('/') : [bookOf(k)];
+    const over = kind === 'book' ? (part ? mix[`book:${book}`] : undefined) : book && (mix[`book:${book}/${kind}`] ?? mix[`book:${book}`]);
+    if (YEARS.includes(v) ? v === (s.edition || BASE) && over !== 'no' : v === over) return;
+    if (v === 'yes' && !over && (kind === 'book' ? !asks(book || '', part) : recOf(k)?.opt !== 'tce')) return;
+    mix[k] = v;
+  };
+
+  /** @type {import('../engine/format/allow.js').Tables} */
+  const tables = {
+    of,
+    can,
+    set: (hero, cmd) => {
+      const { mix: m0, opt: o0, ...rest } = hero.house || {};
+      const s = { edition: hero.edition, mix: { ...(m0 || {}) }, opt: { ...(o0 || {}) } };
+      for (const x of cmd.list || [cmd]) {
+        // как в основе: вместе с исключениями уходит и прежнее согласие на умения «Котла Таши» с их заменами
+        if (x.k === '*') {
+          if (s.opt.tce || s.mix['book:tce'] === 'yes' || s.mix['book:tce/cf'] === 'yes') delete s.opt.swaps;
+          delete s.opt.tce;
+          s.mix = {};
+          continue;
+        }
+        put(s, x.k, x.v);
+        // связка: вещи, которые 2024 год поменял вместе, меняют год вместе
+        if (YEARS.includes(x.v ?? '')) for (const pair of TIED) if (pair.includes(x.k)) for (const k of pair) if (k !== x.k && mixOf(hero)[k] !== 'no') put(s, k, x.v);
+      }
+      const house = { ...rest, ...(Object.keys(s.opt).length ? { opt: s.opt } : {}), ...(Object.keys(s.mix).length ? { mix: s.mix } : {}) };
+      return Object.keys(house).length ? house : undefined;
+    },
+    now: (hero, k) => {
+      const mix = mixOf(hero), kind = k.slice(0, k.indexOf(':')), id = k.slice(kind.length + 1);
+      if (kind === 'rule') return yearOf(hero, 'rule', id);
+      if (kind !== 'book') {
+        const r = index().kinds.get(kind)?.get(id), t = takes(mix, kind, id, r?.book);
+        return t === false || (t === undefined && !!r?.opt && hero.house?.opt?.[r.opt] !== true) ? 'no' : versions(kind, id) ? yearOf(hero, kind, id) : 'yes';
+      }
+      const [book, part] = id.split('/');
+      const say = new Set([...index().kinds].filter(([p]) => !part || p === part).flatMap(([p, m]) => [...m].filter(([, r]) => r.book === book && r.opt !== 'swaps').map(([x]) => (tables.now(hero, `${p}:${x}`) === 'no' ? 'no' : 'yes'))));
+      return say.size > 1 ? 'part' : say.has('no') ? 'no' : 'yes';
+    },
+    list: () => {
+      /** @type {Record<string, Record<string, number>>} */
+      const books = {};
+      for (const [p, m] of index().kinds) for (const r of m.values()) if (r.book && r.opt !== 'swaps' && !r.archive) (books[r.book] ||= {})[p] = (books[r.book][p] || 0) + 1;
+      return { years: Object.entries(R24).flatMap(([kind, m]) => Object.keys(m).map((id) => `${kind}:${id}`)), books };
+    },
+    asked: (id) => index().choices.has(id),
+  };
+  return tables;
+}

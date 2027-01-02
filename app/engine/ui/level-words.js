@@ -6,7 +6,7 @@
 
 import { ABILITY_NAMES, SKILLS, LANGS, DAMAGE, CONDITIONS } from '../format/dict.js';
 import { moved } from '../create/grown.js';
-import { featureText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { shortStock } from '../../texts/ru/short-names.js';
 import { signed, plural, roman, ABILITY_OF } from './words.js';
 import { SPEED_N, SENSES, PROF_CAT, IMMUNE_N } from './tabs/character.js';
@@ -174,7 +174,7 @@ export function gainTags(rules, g) {
  */
 export function gainFeats(rules, g, asks = new Set()) {
   return g.feats.filter((f) => f.kind !== 'common').map((f) => ({
-    id: f.id, n: f.n, s: featureText(/** @type {any} */ (f))?.s || '', ref: featRef(f), ask: asks.has(f.id), ...(f.cls ? { cls: f.cls } : {}),
+    id: f.id, n: f.n, s: textsOf(rules).feature(f)?.s || '', ref: featRef(f), ask: asks.has(f.id), ...(f.cls ? { cls: f.cls } : {}),
   }));
 }
 /** Ссылка на описание умения (desc.js). @param {{id: string, kind: string, from: string, cls?: string}} f */

@@ -1281,7 +1281,7 @@ export function mountRoll2(app, opts = {}) {
   /** Чем только что изменили лежащий бросок (id умения, «insp-die»): от этого зависит, кто и как ударит кубик. */
   let because = '', shown = '';
   // эффекты броска: лучи, взрывы, звезда вдохновения (roll-fx/)
-  const fx = mountRollFx({ layer, cube: () => cv, tray: () => t3, rules: opts.rules, hop, calm, name: (e) => opts.name?.(e) || '', active: opts.active });
+  const fx = mountRollFx({ layer, cube: () => cv, tray: () => t3, get rules() { return opts.rules; }, hop, calm, name: (e) => opts.name?.(e) || '', active: opts.active });
   let warmed = false;
   /** Стекло стоит за краем экрана, пока идёт подготовка (warm). */
   let parked = false;

@@ -1,15 +1,13 @@
-// Перепись отказов ядра (2026-12-19): `node tools/refuse-census.js [out.json]`.
+// Перепись отказов ядра (2026-12-19): `node tools/refuse-census.js [out.json] [--table 2024]` (чей стол: tools/table-arg.js).
 // Нажимает каждое умение и заклинание каждого подкласса на 1, 6, 11, 20 уровне в состояниях «покой», «мой ход»,
 // «чужой ход», «0 хитов», «второй раз подряд» и собирает отказы: код, слова, куда ведёт кнопка (go).
 import { writeFileSync } from 'node:fs';
-import { makeRules } from '../engine/format/check.js';
 import { derive } from '../engine/core/derive.js';
 import { apply } from '../engine/core/apply.js';
-import { rules2014 } from '../rules/2014/index.js';
+import { tableArg } from './table-arg.js';
 import { walk } from '../tests/rules/helpers.js';
 
-const bundle = rules2014();
-const rules = makeRules(bundle);
+const args = process.argv.slice(2), { bundle, rules } = tableArg(args);
 /** @type {Map<string, any>} */
 const seen = new Map();
 const shape = (/** @type {string} */ n) => n.replace(/«[^»]*»/g, '«…»').replace(/\d+/g, '#');
@@ -56,6 +54,6 @@ for (const cls of bundle.classes) {
   }
 }
 const list = [...seen.values()].map((e) => ({ ...e, states: [...e.states].join(',') })).sort((a, b) => (a.go ? 1 : 0) - (b.go ? 1 : 0) || b.count - a.count);
-const out = process.argv[2] || '/tmp/refusals.json';
+const out = args[0] || '/tmp/refusals.json';
 writeFileSync(out, JSON.stringify(list, null, 1));
 console.log(`Видов отказов: ${list.length}, без кнопки (go): ${list.filter((e) => !e.go).length}`);

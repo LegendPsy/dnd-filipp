@@ -325,7 +325,7 @@ function pay({ S, g, host, tile, h, d }) {
     });
 }
 export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
-export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
+export function mountPanelLive(app, { panels, busy, big, rules: known, wide }) {
     let cur = null;
     let inside = false;
     const PAGE = '.sheet-pane, .side-layer, .mg-layer';
@@ -346,6 +346,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         get holds() { return (cur === null || cur === void 0 ? void 0 : cur.d.kind) === 'hold'; },
         take(a, b, cmd, dice) {
             var _a, _b, _c, _d, _e;
+            const rules = known === null || known === void 0 ? void 0 : known();
             if (cur && !cur.on && busy() && (cur.cmd.added ? !cmd.added : cmd.t !== 'use' && waits(cur.cmd, rules, b, [cmd]))) {
                 if (cmd.t === 'attack') {
                     cur.blow = true;
