@@ -199,16 +199,11 @@ const inLine = (a) => a.map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1
 function secondTake(ctx, o) {
     const L = levelerOf(ctx.rules), lv = ctx.hero.build.lv, lvl = lv.length, name = (id) => gmName(ctx, 'cls', id);
     const take = (redo) => {
-        var _a, _b, _c;
+        var _a, _b;
         if (((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.multi) !== true && ctx.play({ t: 'house.set', opt: 'multi', on: true }).no)
             return;
-        if (redo) {
-            if (ctx.play({ t: 'level.down' }).no)
-                return;
-            (_c = ctx.levelUndone) === null || _c === void 0 ? void 0 : _c.call(ctx);
-        }
         ctx.redraw();
-        ctx.level(null, 0, o.id);
+        ctx.level(null, 0, o.id, redo);
     };
     if (lvl < 2 && o.gm !== 'gave') {
         take(false);
