@@ -1400,7 +1400,7 @@ export const BASIC_ACTS = [
   // подготовка — команда ready (атака, перемещение, другое) или cast {ready} (заклинание: ячейка сразу, держится концентрацией);
   // срабатывает реакцией до начала вашего следующего хода: attack {ready}, cast {held}, ready.go
   { id: 'ready', n: 'Подготовка', cost: 'action', eff: { dur: '1 round', end: 'turn-start' }, note: 'действие реакцией по условию; заклинание держит концентрацию' },
-  { id: 'search', n: 'Поиск', cost: 'action', rolls: { skills: ['perception', 'investigation'] }, note: 'проверка Мудрости (Восприятие) или Интеллекта (Анализ)' },
+  { id: 'search', n: 'Поиск', cost: 'action', rolls: { skills: ['perception', 'investigation'], vs: ['search-act', 'study-act'] }, note: 'проверка Мудрости (Восприятие) или Интеллекта (Анализ)' },
   { id: 'use-object', n: 'Использование предмета', cost: 'action' },
   { id: 'stabilize', n: 'Первая помощь', cost: 'action', rolls: { skills: ['medicine'], dc: 10 }, note: 'существо с 0 хитов: проверка Мудрости (Медицина) Сл 10; успех — стабилизировано' },
   // провоцированная атака — бросок атаки attack {opp: true}: реакция, одна рукопашная атака

@@ -158,7 +158,7 @@ export const phb = {
   'keen-mind': (r, base) => general(r, base, 205, { score: { int: 13 } }, {
     asi: half('int'),
     choose: [learn('keen-mind-skill', ['arcana', 'history', 'investigation', 'nature', 'religion'])],
-    acts: [{ id: 'keen-mind-study', n: 'Изучение', cost: 'bonus', if: 'turn:own', check: { skill: ['arcana', 'history', 'investigation', 'nature', 'religion'] }, note: 'вспомнить или разобраться: проверка Интеллекта бонусным действием' }],
+    acts: [{ id: 'keen-mind-study', n: 'Изучение', cost: 'bonus', if: 'turn:own', check: { act: 'study', skill: ['arcana', 'history', 'investigation', 'nature', 'religion'] }, note: 'вспомнить или разобраться: проверка Интеллекта бонусным действием' }],
     s: 'Один навык знаний растёт, а вспомнить и разобраться вы успеваете бонусным действием.',
     f: '— Выберите Магию, Историю, Анализ, Природу или Религию. Вы получаете владение этим навыком, а если уже владеете им, компетентность.\n— Действие «Изучение» вы можете совершать бонусным действием.\nСторон света, часов до рассвета и памяти за месяц у черты больше нет.',
   }),
@@ -244,7 +244,7 @@ export const phb = {
   observant: (r, base) => general(r, base, 205, { any: [{ int: 13 }, { wis: 13 }] }, {
     asi: half('int', 'wis'),
     choose: [learn('observant-skill', ['insight', 'investigation', 'perception'])],
-    acts: [{ id: 'observant-search', n: 'Поиск', cost: 'bonus', if: 'turn:own', check: { skill: base === '2024' ? ['perception', 'insight', 'medicine', 'survival'] : ['perception', 'investigation'] }, note: 'найти спрятанное или заметить важное: действие «Поиск» бонусным действием' }],
+    acts: [{ id: 'observant-search', n: 'Поиск', cost: 'bonus', if: 'turn:own', check: { act: 'search', skill: ['perception', 'investigation'] }, note: 'найти спрятанное или заметить важное: действие «Поиск» бонусным действием' }],
     s: 'Один навык наблюдения растёт, а «Поиск» вы успеваете бонусным действием.',
     f: '— Выберите Проницательность, Анализ или Восприятие. Вы получаете владение этим навыком, а если уже владеете им, компетентность.\n— Действие «Поиск» вы можете совершать бонусным действием.\n+5 к пассивным навыкам и чтения по губам у черты больше нет.',
   }),

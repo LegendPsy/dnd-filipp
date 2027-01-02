@@ -58,7 +58,7 @@ import { surgeTable } from '../surge-result.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { textsOf } from '../texts.js';
-import { basicAct, basicActs } from '../../format/basic.js';
+import { basicAct, basicActs, basicRoll } from '../../format/basic.js';
 import { afterTexts } from '../../../texts/ru/spells/after.js';
 import { saidIn } from '../eff-words.js';
 import { signed, plural, roman, minsWords, spellFacts, spellTime, span, SPAN_WORDS } from '../words.js';
@@ -4993,7 +4993,7 @@ export function actSheet(ctx, a, note, done, me, did) {
       if (def.check) { actChecks(ctx, host, a, a.check || def.check, send, out); return; }
       // «Засада» плута, следопыта и гоблина — то же общее действие другой ценой: бросок и то, что он даёт, общие
       const twin = basicActs(ctx.rules).find((/** @type {any} */ b) => b.twins?.includes(a.id));
-      if (twin) { actChecks(ctx, host, a, { skill: twin.rolls.skills, dc: twin.rolls.dc, deed: twin.id, say: twin.text?.s }, send, out); return; }
+      if (twin) { actChecks(ctx, host, a, { act: twin.id, skill: twin.rolls.skills, dc: twin.rolls.dc }, send, out); return; }
       // меняет само заклинание (метамагия, Перегрузка): кнопка здесь ничего бы не изменила — выбирается на заклинании
       if (onSpell(a.id, def)) {
         box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
@@ -5256,7 +5256,9 @@ function actChecks(ctx, box, a, spec, send, out) {
   const vs = /** @type {string[]} */ ([]).concat(spec.vs || []);
   if (vs.length) box.append(el('p', 'drawer-foot', `Против проверки цели: ${vs.map((id) => skillName(id)).join(' или ')}. Мастер бросает за неё.`));
   if (spec.adv) box.append(el('p', 'drawer-foot', 'Проверка идёт с преимуществом.'));
-  if (spec.say || spec.dc) box.append(el('p', 'drawer-foot', spec.say || `Нужно ${spec.dc} или больше.`));
+  // это общее действие другой ценой («Засада» плута, «Поиск» Наблюдательного): слова и метка броска его же
+  const deed = spec.act ? basicAct(ctx.rules, spec.act) : undefined;
+  if (deed?.text?.s || spec.dc) box.append(el('p', 'drawer-foot', deed?.text?.s || `Нужно ${spec.dc} или больше.`));
   const list = el('div', 'rolls ft-brolls act-rolls');
   const foot = el('div', 'rr-box');
   const sk = formNow(ctx) && ctx.sheet.form?.skills ? ctx.sheet.form.skills : ctx.sheet.skills;
@@ -5282,7 +5284,8 @@ function actChecks(ctx, box, a, spec, send, out) {
         const fl = /** @type {HTMLElement|null} */ (out.closest('.ft-flow'));
         if (fl) useMark(fl, vs.length > 0);
         if (vs.length) contestAsk(ctx, out, a, total, plus);
-        else if (spec.deed) out.textContent = `${rollMeaning(ev, [])}.`;
+        else if (deed?.rolls.eff) out.textContent = `${rollMeaning(ev, [])}.`;
+        else if (deed?.text?.after) out.textContent = deed.text.after;
         else if (spec.dc) out.textContent = total >= spec.dc ? `Успех: ${total}${plus}, нужно было ${spec.dc}.` : `Провал: ${total}${plus}, нужно было ${spec.dc}.`;
         else out.textContent = `Назовите итог мастеру: ${total}${plus}.`;
       };
@@ -5290,7 +5293,7 @@ function actChecks(ctx, box, a, spec, send, out) {
         die = (r0.out?.use?.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'die').reduce((/** @type {number} */ n, /** @type {any} */ e) => n + e.total, 0);
         /** @type {any} */
         const adv = spec.adv ? Math.max(1, ctx.adv || 0) : ctx.adv;
-        const cmd = { t: 'roll.check', ...(isAb ? { ab: id } : { ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id }), ...(spec.deed ? { tags: [spec.deed] } : {}), ...(adv ? { adv } : {}) };
+        const cmd = { t: 'roll.check', ...(isAb ? { ab: id } : { ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id }), ...(deed ? basicRoll(deed) : {}), ...(adv ? { adv } : {}) };
         const r = ctx.play(cmd, (r2) => shown(r2));
         ctx.redraw();
         if (!r.no) shown(r); else noLine(ctx, out, r.no, () => actSheet(ctx, a));
@@ -5607,7 +5610,7 @@ function basicRolls(ctx, a, body, out) {
       const used = ctx.play(cmd);
       if (used.no) { shown(used); return; }
       // метка дела: по ней окно броска рисует само действие (засада, первая помощь)
-      cmd = { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, tags: [a.id], ...(ctx.adv ? { adv: ctx.adv } : {}) };
+      cmd = { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, ...basicRoll(a), ...(ctx.adv ? { adv: ctx.adv } : {}) };
       const r = ctx.play(cmd, (r2) => shown(r2));
       ctx.redraw();
       shown(r);

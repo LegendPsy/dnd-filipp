@@ -1691,6 +1691,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a.use) out.res = a.id;
     // проверка характеристикой, которой накладывают это заклинание (Контрзаклинание): какой — знает лист
     if (a.check?.skill === 'cast') out.check = { ...a.check, skill: (ow.cls && casting[ow.cls]?.ab) || Object.values(casting).sort((x, y) => y.dc - x.dc)[0]?.ab || 'int' };
+    // «Поиск» бонусным действием (Наблюдательный): чем его бросают, говорит само общее действие этого стола
+    if (a.check?.act) { const b = basicAct(rules, a.check.act); out.check = b?.rolls ? { ...a.check, skill: b.rolls.skills } : { skill: a.check.skill }; }
     if (a.pay && !flow) out.pay = a.pay.map((/** @type {any} */ p) => ({ ...p, ...(p.also && !res[p.res] && res[p.also] ? { res: p.also } : {}), n: p.n === undefined ? 1 : p.n, ...(typeof p.max === 'string' ? { max: calc(p.max, ow) } : {}) }));
     if (a.if) {
       const ok = splitIf(a.if, sctx, subst);

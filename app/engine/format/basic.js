@@ -9,3 +9,9 @@ export const basicActs = (rules) => rules?.bundle?.basic || BASIC_ACTS;
 
 /** Общее действие по id. @param {any} rules @param {string} id @returns {any} */
 export const basicAct = (rules, id) => basicActs(rules).find((x) => x.id === id);
+
+/**
+ * Проверка общего действия для команды броска: метка дела и то, что про этот бросок уже известно («к проверке действия
+ * „Поиск“» не переспрашивают). @param {any} a общее действие @returns {{tags: string[], yes?: string[]}}
+ */
+export const basicRoll = (a) => ({ tags: [a.id], ...(a.rolls?.vs ? { yes: a.rolls.vs.map((/** @type {string} */ x) => `vs:${x}`) } : {}) });

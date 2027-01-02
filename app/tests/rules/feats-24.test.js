@@ -7,6 +7,7 @@ import { R24 } from '../../rules/2024/index.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { offers } from '../../engine/core/offers.js';
 import { castWays } from '../../engine/core/gather.js';
+import { basicAct, basicRoll } from '../../engine/format/basic.js';
 import { T, MIX, hero, run, no, sheet, act, row, FIGHT, offered, said, advOf } from './feats24-hero.js';
 
 test('каждая черта 2024 года встаёт герою без ошибок и не ломает лист', () => {
@@ -109,6 +110,29 @@ test('«Отличная память» и «Внимательный» (с. 205
   assert.equal(act(h, 'keen-mind-study').cost, 'bonus');
   const a = run(h, [...FIGHT, { t: 'use', act: 'keen-mind-study', opts: { skill: 'arcana' } }], [10]);
   assert.equal(a.hero.state.turn.used.bonus, 1);
+});
+
+test('черта и общее действие стола: «Поиск», «Изучение» и захват берут правила того же стола, что и черта', () => {
+  /** Тот же герой, но сами действия (или захват) уже по 2024 году. @param {any} h @param {string} rule */
+  const turn = (h, rule) => ({ ...h, house: { ...h.house, mix: { ...MIX, [`rule:${rule}`]: '2024' } } });
+  // «Внимательный» (с. 206) — это «Поиск» бонусным действием: в 2024 году им ищут и Проницательностью, и Медициной
+  const o = hero('observant', { ab: 'wis', picks: { 'observant-skill': 'observant-skill-perception' } });
+  assert.deepEqual(act(o, 'observant-search').check, { skill: basicAct(T.of(o), 'search').rolls.skills, act: 'search' });
+  assert.deepEqual(act(o, 'observant-search').check.skill, ['perception', 'investigation']);
+  assert.deepEqual(act(turn(o, 'actions'), 'observant-search').check.skill, ['perception', 'insight', 'medicine', 'survival']);
+  // «Отличная память» (с. 205) — «Изучение»; где такого действия нет, черта приносит свои навыки
+  const k = hero('keen-mind', { ab: 'int', picks: { 'keen-mind-skill': 'keen-mind-skill-history' } });
+  const five = ['arcana', 'history', 'investigation', 'nature', 'religion'];
+  assert.deepEqual(act(k, 'keen-mind-study').check, { skill: five });
+  assert.deepEqual(act(turn(k, 'actions'), 'keen-mind-study').check, { act: 'study', skill: five });
+  // «Наблюдатели» (RHW, с. 35): бросок самого «Поиска» знает, что он и есть, — кость к4 встаёт без вопроса
+  const w = hero('watchers', { ab: 'wis', picks: { 'watchers-ab': 'watchers-ab-wis' } });
+  const roll = (/** @type {any} */ x) => run(w, [{ t: 'roll.check', ab: 'wis', skill: 'perception', ...x }], [10, 4]).hero.log.at(-1).total;
+  assert.equal(roll(basicRoll(basicAct(T.of(w), 'search'))), roll({}) + 4);
+  // «Борец» (с. 203): схватить ударом — по захвату этого стола: состязание или спасбросок цели Сл 8 + Сила + мастерство
+  const g = hero('grappler', { ab: 'str' });
+  assert.equal(act(g, 'grappler-grab').save, undefined);
+  assert.equal(act(turn(g, 'grapple'), 'grappler-grab').save.dc, 8 + 3 + 3);
 });
 
 test('«Везунчик» (с. 201): очков столько, каков бонус мастерства', () => {

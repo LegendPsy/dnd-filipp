@@ -965,7 +965,9 @@ function act(r, path, a, ctx) {
   if (a.healMin !== undefined && !(Number.isInteger(a.healMin) && a.heal !== undefined)) r.add(`${path}.healMin`, 'целое, только вместе с heal');
   // grant — умение даёт атаки, которые уже оплачены его ценой (Шквал ударов: два безоружных удара)
   // проверка самого героя: навыки или характеристика (str…cha); vs — проверка цели (состязание), dc — нужное число
-  if (a.check !== undefined && shape(r, path + '.check', a.check, ['skill'], ['vs', 'adv', 'dc'])) {
+  if (a.check !== undefined && shape(r, path + '.check', a.check, ['skill'], ['vs', 'adv', 'dc', 'act'])) {
+    // act — это общее действие другой ценой: навыки берём у него, skill — на стол, где такого действия нет (rules/<год>/rule.js)
+    if (a.check.act !== undefined && !/^[a-z-]+$/.test(a.check.act)) r.add(path + '.check.act', 'id общего действия');
     for (const k of ['skill', 'vs']) {
       if (a.check[k] === undefined) continue;
       const ids = [].concat(a.check[k]);
@@ -2361,10 +2363,11 @@ export function checkRules(bundle) {
   for (const { rolls, twins, mine, text, ...a } of /** @type {any} */ (bundle).basic || []) {
     const p = `basic ${a.id}`;
     act(r, p, a, ctx);
-    if (rolls && shape(r, p + '.rolls', rolls, ['skills'], ['dc', 'eff'])) {
+    if (rolls && shape(r, p + '.rolls', rolls, ['skills'], ['dc', 'eff', 'vs'])) {
       for (const s of rolls.skills) if (!(s in D.SKILLS)) r.add(p + '.rolls', `навыка «${s}» нет`);
       if (rolls.eff && !(a.eff && isInt(rolls.dc))) r.add(p + '.rolls', 'eff: true — нужен сам эффект eff и сложность dc');
     }
+    for (const x of rolls?.vs || []) oneOf(r, p + '.rolls.vs', x, Object.keys(D.TAGS), 'против чего бросок');
     for (const id of twins || []) if (!rules.acts.has(id)) r.add(p + '.twins', `умения «${id}» нет`);
     if (mine !== undefined && mine !== 'prof') r.add(p + '.mine', "только 'prof'");
   }

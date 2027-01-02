@@ -49,7 +49,7 @@ test('ключи изменений: без повторов, подстанов
 });
 
 test('команды и события описаны полями известных типов', () => {
-  const TYPES = ['id', 'ids', 'int', 'num', 'bool', 'str', 'ab', 'skill', 'dmg', 'cond', 'obj', 'list'];
+  const TYPES = ['id', 'res', 'ids', 'int', 'num', 'bool', 'str', 'ab', 'skill', 'dmg', 'cond', 'obj', 'list'];
   for (const dict of [D.COMMANDS, D.EVENTS]) {
     for (const [name, spec] of Object.entries(dict)) {
       assert.ok(spec.n, name);
