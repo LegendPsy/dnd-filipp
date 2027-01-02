@@ -399,10 +399,15 @@ export function moments(hero, rulesIn) {
   /** @type {Array<{t: string, n: string, names: string[], zone?: string[]}>} */
   const list = AROUND.filter((t) => by.has(t)).map((t) => ({ t, n: triggerText(t).replace(/\s*\(.*\)$/, ''), names: [...(by.get(t) || [])] }));
   // своя область с уроном (Лунный луч, Духовные стражи): кто-то вошёл в неё или начал там ход — zone.hit
-  const zones = (hero.state?.act || []).filter((/** @type {any} */ a) => a.src === 'spell' && rules.spells.get(a.id)?.zone);
-  if (zones.length) list.push({ t: 'zone', n: 'существо вошло в вашу область или начало в ней ход', names: zones.map((/** @type {any} */ a) => rules.spells.get(a.id).n), zone: zones.map((/** @type {any} */ a) => a.id) });
+  const zones = (hero.state?.act || []).filter((/** @type {any} */ a) => a.src === 'spell' && rules.spells.get(a.id)?.zone).map((/** @type {any} */ a) => rules.spells.get(a.id));
+  if (zones.length) list.push({ t: 'zone', n: [...new Set(zones.map((s) => zoneWhen(s).it))].join('; '), names: zones.map((s) => s.n), zone: zones.map((s) => s.id) });
   return list;
 }
+
+/** Когда бьёт область заклинания, словами: «оказался в области или закончил в ней ход» (zoneAt 'end') или «вошёл или начал ход». @param {any} rec */
+export const zoneWhen = (rec) => (rec.zoneAt === 'end'
+  ? { it: 'существо оказалось в вашей области или закончило в ней ход', who: 'оказался в области или закончил в ней ход' }
+  : { it: 'существо вошло в вашу область или начало в ней ход', who: 'вошёл в область или начал в ней ход' });
 
 /**
  * Что прислать умению после броска: броски события (rolls), заклинание и круг; переброс лечения — какие кости (ниже среднего).
