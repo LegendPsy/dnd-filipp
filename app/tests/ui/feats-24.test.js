@@ -57,10 +57,12 @@ test('«Бдительный»: после броска инициативы о�
   await done();
 });
 
-test('«Новобранец»: клич после инициативы тоже стоит в окне броска', async () => {
+test('«Новобранец»: инициативу бросают из левой шторки, клич стоит в том же окне броска', async () => {
   const { page, done } = await open(hero('purple-dragon-rook', { picks: { 'purple-dragon-rook-skill': ['insight'] } }));
   await page.locator('.ft-start').click();
-  await page.getByText('Бросить инициативу').click();
+  await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.ctx.openSide());
+  await page.locator('.side-layer.is-open').waitFor();
+  await page.locator('.s2-top .side-r, .s2-top button').first().click();
   await page.locator('.tb-more-i', { hasText: 'Клич' }).click();
   await page.locator('.tb-apply').click();
   await page.waitForFunction(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.res?.['rook-rallying-cry'] === 1);
