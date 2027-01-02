@@ -416,22 +416,27 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (home() === 'new') wishes(box);
     // второй класс даёт не всё, что первый: об этом говорят сразу, а не когда спасбросок вдруг не вырос
     if (L.nextK(hero(), dr.cls) === 1) box.append(el('p', 'lv-note', 'Спасброски и снаряжение даёт только первый класс героя.'));
-    if (!askCls) box.append(otherClass());
+    if (!askCls) box.prepend(partHead('Чей это уровень'), whoseRow());
+  }
+  /**
+   * Чей это уровень — первой строкой листа, а не ссылкой под умениями: её не замечали, брали уровень своего класса и
+   * потом искали заклинания второго (2027-01-02).
+   */
+  function whoseRow() {
+    const b = pickRow(`Класс: ${clsName()}`, optOn(hero().house, 'multi') ? 'Можно взять уровень в другом классе' : 'Можно взять другой класс, если мастер разрешает',
+      toClasses, { cls: 'lv-whose', side: 'Сменить', go: true });
+    b.dataset.allow = 'multi';
+    return rowList([b]);
   }
   /** Второй класс разрешает мастер: правило включают прямо здесь, где оно понадобилось, а не только в «Правилах стола». */
-  function otherClass() {
-    const on = optOn(hero().house, 'multi');
-    const b = linkBtn(on ? 'Взять уровень в другом классе' : 'Мастер разрешает второй класс? Выбрать', () => {
-      if (!on) {
-        if (ctx.play({ t: 'house.set', opt: 'multi', on: true }).no) return;
-        ctx.redraw();
-      }
-      askCls = true;
-      steps = stepsNow();
-      go('class');
-    }, 'lv-link');
-    b.dataset.allow = 'multi';
-    return b;
+  function toClasses() {
+    if (!optOn(hero().house, 'multi')) {
+      if (ctx.play({ t: 'house.set', opt: 'multi', on: true }).no) return;
+      ctx.redraw();
+    }
+    askCls = true;
+    steps = stepsNow();
+    go('class');
   }
 
   // ——— класс ———
@@ -460,7 +465,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       { key: 'no', title: 'Пока нельзя', bare: true, say: opts.ownWhy },
     ] }));
     // правило выключили, а окно помнит, что спрашивали про другой класс
-    if (opts.off === 'rule') box.append(otherClass());
+    if (opts.off === 'rule') {
+      const b = linkBtn('Мастер разрешает второй класс? Выбрать', toClasses, 'lv-link');
+      b.dataset.allow = 'multi';
+      box.append(b);
+    }
   }
   /** Нажали на класс: его черновик встаёт на место прежнего, прежний ждёт рядом. @param {Option} o */
   function pickClass(o) {
