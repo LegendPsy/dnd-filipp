@@ -256,7 +256,7 @@
 {"k":"creature:giant-walrus","b":"idrotf","p":312,"ok":"1e41a02d1e","m":"ЕЧУТР"}
 {"k":"creature:hare","b":"idrotf","p":294,"ok":"54eb3449b4","m":"ЕЧУТР"}
 {"k":"creature:knucklehead-trout","b":"idrotf","p":295,"ok":"64a3234b3f","m":"ЕЧУТР"}
-{"k":"creature:mountain-goat","b":"idrotf","p":304,"w":["спасбросок dex не в данных"],"ok":"83c32c47ac","m":"ЕЧУТР"}
+{"k":"creature:mountain-goat","b":"idrotf","p":304,"w":["спасбросок dex не в данных"],"ok":"67ae481ae1","m":"ЕЧУТР"}
 {"k":"creature:reindeer","b":"idrotf","p":107,"ok":"115eb5dcdf","m":"ЕЧУТР"}
 {"k":"creature:seal","b":"idrotf","p":308,"ok":"ea4bb218f7","m":"ЕЧУТР"}
 {"k":"creature:sperm-whale","b":"idrotf","p":309,"s":["20 фт из книги нет"],"w":["состояние deafened только словами","состояние prone только словами","спасбросок con не в данных"],"ok":"6bfa4968c4","m":"ЕЧУТР"}
@@ -282,7 +282,7 @@
 {"k":"creature:hulking-crab","b":"skt","p":240,"ok":"ed0154931e","m":"ЕЧУТР"}
 {"k":"creature:ice-spider","b":"skt","p":127,"w":["состояние poisoned только словами","состояние paralyzed только словами"],"ok":"7406a1ce26","m":"ЕЧУТР"}
 {"k":"creature:pig","b":"skt","p":143,"ok":"25cbae0268","m":"ЕЧУТР"}
-{"k":"creature:sheep","b":"skt","p":142,"w":["состояние prone только словами","спасбросок dex не в данных"],"ok":"73c0d52022","m":"ЕЧУТР"}
+{"k":"creature:sheep","b":"skt","p":142,"w":["состояние prone только словами","спасбросок dex не в данных"],"ok":"522e4e84c7","m":"ЕЧУТР"}
 {"k":"creature:yak","b":"skt","p":172,"ok":"4a69336fe0","m":"ЕЧУТР"}
 {"k":"creature:amphisbaena","b":"tftyp","p":84,"alt":["gos"],"ok":"113c63e680","m":"ЕЧУТР"}
 {"k":"creature:elder-giant-lizard","b":"tftyp","p":176,"ok":"9fe3825f76","m":"ЕЧУТР"}
@@ -327,14 +327,14 @@
 {"k":"creature:mud-hulk","b":"bgg","p":161,"ok":"8d0c092dc9","m":"ЕЧУТР"}
 {"k":"creature:rime-hulk","b":"bgg","p":162,"ok":"04240d0f5e","m":"ЕЧУТР"}
 {"k":"creature:giant-goose","b":"bgg","p":150,"ok":"6e6f781755","m":"ЕЧУТР"}
-{"k":"creature:giant-lynx","b":"bgg","p":151,"ok":"5b5c1feb0d","m":"ЕЧУТР"}
+{"k":"creature:giant-lynx","b":"bgg","p":151,"ok":"45efa94ef4","m":"ЕЧУТР"}
 {"k":"creature:giant-ox","b":"bgg","p":152,"ok":"85c599e9dd","m":"ЕЧУТР"}
 {"k":"creature:giant-ram","b":"bgg","p":153,"ok":"5adba704e1","m":"ЕЧУТР"}
 {"k":"creature:grinning-cat","b":"bgg","p":156,"ok":"296eea31a3","m":"ЕЧУТР"}
 {"k":"creature:fate-hag","b":"bmt","p":176,"ok":"f122ee18dd","m":"ЕЧУТР"}
 {"k":"creature:riffler","b":"bmt","p":181,"ok":"88718ac706","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"creature:naiad","b":"mot","p":236,"alt":["cm"],"ok":"f10cd524e8","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"creature:pech","b":"qftis","p":213,"alt":["ditlcot"],"w":["состояние prone только словами","спасбросок str не в данных"],"ok":"f8722d645d","m":"ЕЧУТР"}
+{"k":"creature:pech","b":"qftis","p":213,"alt":["ditlcot"],"w":["состояние prone только словами","спасбросок str не в данных"],"ok":"cf49dd25b3","m":"ЕЧУТР"}
 {"k":"creature:fume-drake","b":"dosi","p":41,"ok":"bf0ad814c1","m":"ЕЧУТР"}
 {"k":"creature:dusk-hag","b":"erlw","p":292,"w":["состояние unconscious только словами"],"ok":"84a111e4a5","m":"ЕЧУТР"}
 {"k":"creature:valenar-hawk","b":"erlw","p":312,"ok":"9f311923c0","m":"ЕЧУТР"}
@@ -358,7 +358,7 @@
 {"k":"creature:screaming-devilkin","b":"mff","p":19,"w":["состояние incapacitated только словами","спасбросок wis не в данных"],"ok":"e8b77d5807","m":"ЕЧУТР"}
 {"k":"creature:sludge-hag","b":"mgelft","p":33,"ok":"658eea8281","m":"ЕЧУТР"}
 {"k":"creature:dandylion","b":"mismv1","p":6,"s":["состояние paralyzed из книги нет"],"w":["состояние incapacitated только словами","состояние blinded только словами","состояние deafened только словами","состояние poisoned только словами"],"ok":"2eb3b96c9d","m":"ЕЧУТР"}
-{"k":"creature:alseid","b":"mot","p":235,"ok":"68c56fb3b6","m":"ЕЧУТР"}
+{"k":"creature:alseid","b":"mot","p":235,"ok":"c70bc2e7ab","m":"ЕЧУТР"}
 {"k":"creature:lampad","b":"mot","p":235,"ok":"320e96eb4f","m":"ЕЧУТР"}
 {"k":"creature:oread","b":"mot","p":237,"ok":"b8d7c0f89a","m":"ЕЧУТР"}
 {"k":"creature:satyr-reveler","b":"mot","p":242,"w":["состояние charmed только словами","спасбросок wis не в данных"],"ok":"4384891e67","m":"ЕЧУТР"}
@@ -373,15 +373,15 @@
 {"k":"creature:hobgoblin-devastator","b":"vgm","p":161,"alt":["mpmm"],"s":["состояние incapacitated из книги нет"],"ok":"523e2eddaf","m":"ЕЧУТР"}
 {"k":"creature:hobgoblin-iron-shadow","b":"vgm","p":162,"alt":["mpmm"],"s":["атаки с +4 нет"],"ok":"737b09df94","m":"ЕЧУТР"}
 {"k":"creature:nilbog","b":"mpmm","p":195,"alt":["vgm"],"w":["состояние charmed только словами","спасбросок cha не в данных"],"ok":"a64c253cd3","m":"ЕЧУТР"}
-{"k":"creature:korred","b":"vgm","p":168,"alt":["mpmm"],"s":["состояние incapacitated из книги нет"],"ok":"a9378f2b88","m":"ЕЧУТР"}
+{"k":"creature:korred","b":"vgm","p":168,"alt":["mpmm"],"s":["состояние incapacitated из книги нет"],"ok":"9afb13240c","m":"ЕЧУТР"}
 {"k":"creature:leprechaun","b":"qftis","p":205,"w":["состояние charmed только словами","спасбросок wis не в данных"],"ok":"ee5074ebfc","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"creature:four-armed-gargoyle","b":"tftyp","p":129,"s":["кости хитов: у нас 63, в книге 7d8+21"],"ok":"873b2fbef7","m":"ЕЧУТР","n":"среднее хитов в книге не сходится с костями: взято напечатанное число"}
 {"k":"creature:nereid","b":"tftyp","p":240,"w":["состояние poisoned только словами"],"ok":"0a52169363","m":"ЕЧУТР"}
 {"k":"creature:geonid","b":"ttp","p":22,"ok":"d55e8ca99a","m":"ЕЧУТР"}
-{"k":"creature:brigganock","b":"wbtw","p":230,"w":["состояние charmed только словами"],"ok":"b7e4f0bf13","m":"ЕЧУТР"}
+{"k":"creature:brigganock","b":"wbtw","p":230,"w":["состояние charmed только словами"],"ok":"8f50efce3a","m":"ЕЧУТР"}
 {"k":"creature:berserker","b":"mm","p":344,"ok":"2d528f35b3","m":"ЕЧУТР"}
 {"k":"creature:cackler","b":"ggr","p":195,"ok":"d9577c50cf","m":"ЕЧУТР"}
-{"k":"creature:krasis-1","b":"ggr","p":210,"ok":"9c61ed6956","m":"ЕЧУТР"}
+{"k":"creature:krasis-1","b":"ggr","p":210,"ok":"5e29687c14","m":"ЕЧУТР"}
 {"k":"creature:veteran","b":"mm","p":350,"ok":"fc3a60cf10","m":"ЕЧУТР"}
 {"k":"creature:winged-thrull","b":"ggr","p":221,"ok":"f292be2bfa","m":"ЕЧУТР"}
 {"k":"creature:nightmare","b":"mm","p":235,"ok":"d1ca28c06d","m":"ЕЧУТР"}
@@ -394,12 +394,12 @@
 {"k":"creature:stone-golem","b":"mm","p":170,"ok":"0e194f0813","m":"ЕЧУТР"}
 {"k":"creature:shield-guardian","b":"mm","p":271,"ok":"f3377ad41e","m":"ЕЧУТР"}
 {"k":"creature:orc-war-chief","b":"mm","p":246,"ok":"3f6bda2148","m":"ЕЧУТР"}
-{"k":"creature:swarm-of-rats","b":"mm","p":339,"s":["0 фт из книги нет"],"w":["временные хиты"],"ok":"bbe3cd4eed","m":"ЕЧУТР"}
-{"k":"creature:swarm-of-bats","b":"mm","p":337,"w":["состояние deafened только словами","временные хиты"],"ok":"34b7be6bf5","m":"ЕЧУТР"}
-{"k":"creature:knight","b":"mm","p":347,"w":["состояние frightened только словами","состояние incapacitated только словами"],"ok":"cd30b94a45","m":"ЕЧУТР"}
+{"k":"creature:swarm-of-rats","b":"mm","p":339,"s":["0 фт из книги нет"],"w":["временные хиты"],"ok":"059d7e7027","m":"ЕЧУТР"}
+{"k":"creature:swarm-of-bats","b":"mm","p":337,"w":["состояние deafened только словами","временные хиты"],"ok":"5552788ca3","m":"ЕЧУТР"}
+{"k":"creature:knight","b":"mm","p":347,"w":["состояние frightened только словами","состояние incapacitated только словами"],"ok":"5f5abaa24d","m":"ЕЧУТР"}
 {"k":"creature:deck-defender","b":"bmt","p":72,"w":["числа зависят от хозяина: сверить глазами"],"ok":"73d80767a2","m":"ЕЧУТР"}
 {"k":"creature:mighty-servant","b":"tce","p":131,"ok":"9e1f82733c","m":"ЕЧУТР"}
-{"k":"creature:shadow","b":"mm","p":269,"ok":"e55f1f9958","m":"ЕЧУТР"}
+{"k":"creature:shadow","b":"mm","p":269,"ok":"2da9507b6f","m":"ЕЧУТР"}
 {"k":"creature:skitterwidget","b":"cm","p":136,"ok":"8779485f8f","m":"ЕЧУТР"}
 {"k":"creature:awakened-shrub","b":"mm","p":317,"ok":"8375c68d74","m":"ЕЧУТР"}
 {"k":"creature:awakened-tree","b":"mm","p":317,"ok":"274502059c","m":"ЕЧУТР"}
@@ -418,7 +418,7 @@
 {"k":"creature:abyssal-chicken","b":"bgdia","p":97,"ok":"6f452212e4","m":"ЕЧУТР"}
 {"k":"creature:djinni","b":"mm","p":144,"ok":"d25f0b5adb","m":"ЕЧУТР"}
 {"k":"creature:efreeti","b":"mm","p":145,"ok":"315c891f2e","m":"ЕЧУТР"}
-{"k":"creature:dao","b":"mm","p":143,"s":["атаки с +6 нет"],"w":["спасбросок dex не в данных"],"ok":"87946b6251","m":"ЕЧУТР"}
+{"k":"creature:dao","b":"mm","p":143,"s":["атаки с +6 нет"],"w":["спасбросок dex не в данных"],"ok":"09d206f87b","m":"ЕЧУТР"}
 {"k":"creature:marid","b":"mm","p":146,"s":["атаки с +8 нет"],"ok":"dbdf88539a","m":"ЕЧУТР"}
 {"k":"creature:arcanaloth","b":"mm","p":313,"ok":"12ed7fa996","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"creature:cambion","b":"mm","p":36,"s":["состояние incapacitated из книги нет"],"ok":"2242d75550","m":"ЕЧУТР"}
@@ -453,7 +453,7 @@
 {"k":"creature:lizard-queen","b":"mm","p":205,"w":["временные хиты"],"ok":"e35881704b","m":"ЕЧУТР"}
 {"k":"creature:mind-flayer","b":"mm","p":222,"w":["состояние incapacitated только словами"],"ok":"9aa690a93d","m":"ЕЧУТР"}
 {"k":"creature:mage","b":"mm","p":347,"ok":"75c3397f31","m":"ЕЧУТР"}
-{"k":"creature:vampire","b":"mm","p":297,"s":["состояние unconscious из книги нет"],"w":["состояние paralyzed только словами","состояние incapacitated только словами","состояние grappled только словами","состояние restrained только словами","спасбросок con не в данных"],"ok":"fd7d16ac09","m":"ЕЧУТР"}
+{"k":"creature:vampire","b":"mm","p":297,"s":["состояние unconscious из книги нет"],"w":["состояние paralyzed только словами","состояние incapacitated только словами","состояние grappled только словами","состояние restrained только словами","спасбросок con не в данных"],"ok":"b308d0dd30","m":"ЕЧУТР"}
 {"k":"creature:beholder","b":"mm","p":28,"s":["состояние incapacitated из книги нет","состояние stunned из книги нет"],"w":["состояние charmed только словами","состояние paralyzed только словами","состояние frightened только словами","состояние restrained только словами","состояние unconscious только словами","состояние petrified только словами","спасбросок wis не в данных","спасбросок con не в данных","спасбросок dex не в данных","спасбросок str не в данных"],"ok":"662d61d97a","m":"ЕЧУТР"}
 {"k":"creature:oni","b":"mm","p":239,"ok":"9bc528782e","m":"ЕЧУТР"}
 {"k":"creature:priest","b":"mm","p":348,"ok":"579ac94a28","m":"ЕЧУТР"}

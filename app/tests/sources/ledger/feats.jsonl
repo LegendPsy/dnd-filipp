@@ -1,6 +1,6 @@
 {"k":"feat:actor","b":"phb","p":165,"ok":"4e8f9783b8","m":"ЕЧУТР"}
 {"k":"feat:alert","b":"phb","p":165,"ok":"f4e3243765","m":"ЕЧУТР"}
-{"k":"feat:athlete","b":"phb","p":165,"s":["состояние prone из книги нет"],"ok":"ddad439f69","m":"ЕЧУТР"}
+{"k":"feat:athlete","b":"phb","p":165,"s":["состояние prone из книги нет"],"ok":"33dcd79dcc","m":"ЕЧУТР"}
 {"k":"feat:charger","b":"phb","p":165,"w":["нет кнопки с ценой action"],"ok":"dd8de54c55","m":"ЕЧУТР"}
 {"k":"feat:crossbow-expert","b":"phb","p":165,"ok":"ff00cdd73a","m":"ЕЧУТР"}
 {"k":"feat:defensive-duelist","b":"phb","p":165,"ok":"6ef1e47834","m":"ЕЧУТР"}
@@ -19,7 +19,7 @@
 {"k":"feat:linguist","b":"phb","p":167,"ok":"29907de94c","m":"ЕЧУТР"}
 {"k":"feat:lucky","b":"phb","p":167,"ok":"8a1785c48f","m":"ЕЧУТР"}
 {"k":"feat:mage-slayer","b":"phb","p":168,"ok":"11da9c1e3a","m":"ЕЧУТР"}
-{"k":"feat:magic-initiate","b":"phb","p":168,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"],"ok":"0359b59226","m":"ЕЧУТР"}
+{"k":"feat:magic-initiate","b":"phb","p":168,"s":["кости 1d8 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"],"ok":"51f88f29b4","m":"ЕЧУТР"}
 {"k":"feat:martial-adept","b":"phb","p":168,"w":["кости 1d6 только словами"],"ok":"82d041b80d","m":"ЕЧУТР"}
 {"k":"feat:medium-armor-master","b":"phb","p":168,"ok":"799487cc5d","m":"ЕЧУТР"}
 {"k":"feat:mobile","b":"phb","p":168,"ok":"a5ec20f860","m":"ЕЧУТР"}
@@ -59,13 +59,13 @@
 {"k":"feat:chef","b":"tce","p":79,"ok":"04488424b9","m":"ЕЧУТР"}
 {"k":"feat:crusher","b":"tce","p":79,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"4aa4b347e6","m":"ЕЧУТР"}
 {"k":"feat:eldritch-adept","b":"tce","p":79,"ok":"78d9460b5e","m":"ЕЧУТР"}
-{"k":"feat:fey-touched","b":"tce","p":79,"ok":"5c6660d16e","m":"ЕЧУТР"}
+{"k":"feat:fey-touched","b":"tce","p":79,"ok":"81fac89af7","m":"ЕЧУТР"}
 {"k":"feat:fighting-initiate","b":"tce","p":80,"ok":"df35e80afb","m":"ЕЧУТР"}
 {"k":"feat:gunner","b":"tce","p":80,"ok":"c8658c0e6c","m":"ЕЧУТР"}
 {"k":"feat:metamagic-adept","b":"tce","p":80,"ok":"e7cda51f10","m":"ЕЧУТР"}
 {"k":"feat:piercer","b":"tce","p":80,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"2d66814e00","m":"ЕЧУТР"}
 {"k":"feat:poisoner","b":"tce","p":80,"ok":"27801e77a5","m":"ЕЧУТР"}
-{"k":"feat:shadow-touched","b":"tce","p":80,"ok":"2880f289ed","m":"ЕЧУТР"}
+{"k":"feat:shadow-touched","b":"tce","p":80,"ok":"0a2c6feaa9","m":"ЕЧУТР"}
 {"k":"feat:skill-expert","b":"tce","p":80,"ok":"24732dc520","m":"ЕЧУТР"}
 {"k":"feat:slasher","b":"tce","p":81,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"9040376379","m":"ЕЧУТР"}
 {"k":"feat:telekinetic","b":"tce","p":81,"w":["состояние invisible только словами"],"ok":"8e4c67c5f1","m":"ЕЧУТР"}
@@ -77,7 +77,7 @@
 {"k":"feat:revenant-blade","b":"erlw","p":22,"ok":"097d90579f","m":"ЕЧУТР"}
 {"k":"feat:svirfneblin-magic","b":"mtf","p":114,"ok":"d0e09d2a9b","m":"ЕЧУТР"}
 {"k":"feat:cartomancer","b":"bmt","p":49,"s":["кости 1d8 есть в описании, в книге нет","кости 1d10 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"],"ok":"66001ab434","m":"ЕЧУТР"}
-{"k":"feat:strixhaven-initiate","b":"scc","p":36,"ok":"871d95b914","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"feat:strixhaven-initiate","b":"scc","p":36,"ok":"ea9695ef7e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:strixhaven-mascot","b":"scc","p":37,"ok":"08ff35d2aa","m":"ЕЧУТР"}
 {"k":"feat:strike-of-the-giants","b":"bgg","p":19,"w":["раз за ход"],"ok":"86f4c537c6","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:ember-of-the-fire-giant","b":"bgg","p":17,"s":["раз за ход"],"ok":"3e1e9c821f","m":"ЕЧУТР"}
@@ -88,10 +88,10 @@
 {"k":"feat:vigor-of-the-hill-giant","b":"bgg","p":19,"ok":"3640a9e84e","m":"ЕЧУТР"}
 {"k":"feat:rune-shaper","b":"bgg","p":18,"ok":"1a1dfa5730","m":"ЕЧУТР"}
 {"k":"feat:initiate-of-high-sorcery","b":"dsotdq","p":32,"ok":"72f011d1c8","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"feat:adept-of-the-black-robes","b":"dsotdq","p":31,"ok":"853e7f7503","m":"ЕЧУТР"}
-{"k":"feat:adept-of-the-red-robes","b":"dsotdq","p":32,"ok":"586c06c137","m":"ЕЧУТР"}
-{"k":"feat:adept-of-the-white-robes","b":"dsotdq","p":32,"s":["кости 1d6 есть в описании, в книге нет"],"ok":"47f58224b3","m":"ЕЧУТР"}
-{"k":"feat:divinely-favored","b":"dsotdq","p":32,"ok":"ceaa75f1c8","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"feat:adept-of-the-black-robes","b":"dsotdq","p":31,"ok":"2a65820adf","m":"ЕЧУТР"}
+{"k":"feat:adept-of-the-red-robes","b":"dsotdq","p":32,"ok":"28b661c17f","m":"ЕЧУТР"}
+{"k":"feat:adept-of-the-white-robes","b":"dsotdq","p":32,"s":["кости 1d6 есть в описании, в книге нет"],"ok":"713e14b618","m":"ЕЧУТР"}
+{"k":"feat:divinely-favored","b":"dsotdq","p":32,"ok":"4791b456c0","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:squire-of-solamnia","b":"dsotdq","p":34,"w":["раз за ход"],"ok":"51419cce39","m":"ЕЧУТР"}
 {"k":"feat:knight-of-the-crown","b":"dsotdq","p":32,"w":["нет кнопки с ценой reaction"],"ok":"1562a11fe1","m":"ЕЧУТР"}
 {"k":"feat:knight-of-the-rose","b":"dsotdq","p":33,"ok":"9c77ad0918","m":"ЕЧУТР"}

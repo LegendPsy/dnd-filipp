@@ -9,7 +9,7 @@ export const phb = [
     { id: 'alert', n: 'Бдительный', en: 'Alert', book: 'phb', page: 165,
         mods: [{ k: 'init', v: 5 }, { k: 'immune.surprised' }, { k: 'say.start', v: 'врасплох вас не застать, пока вы в сознании' }, { k: 'say.attacked', v: 'невидимый враг не получает за это преимущества' }],
         note: 'в сознании вас нельзя застать врасплох; невидимые для вас существа не получают от этого преимущества на атаки по вам' },
-    { id: 'athlete', n: 'Атлетичный', en: 'Athlete', mods: [{ k: 'stand.cost', v: 5 }], book: 'phb', page: 165, asi: half('str', 'dex'),
+    { id: 'athlete', n: 'Атлетичный', en: 'Athlete', mods: [{ k: 'stand.cost', v: 5 }, { k: 'say.speed', v: 'лазание не тратит лишнего движения; для прыжка с разбега хватает 5 футов вместо 10; встать стоит 5 футов' }], book: 'phb', page: 165, asi: half('str', 'dex'),
         note: 'встать из положения лёжа стоит 5 футов движения; лазание не стоит лишнего движения; прыжок с разбега после 5 футов вместо 10' },
     { id: 'charger', n: 'Налётчик', en: 'Charger', book: 'phb', page: 165,
         acts: [
@@ -85,7 +85,7 @@ export const phb = [
                         id: `magic-initiate-${cls}`, n, data: { ab },
                         choose: [
                             spellPick(`magic-initiate-${cls}-cantrips`, 'Два заговора', { lists: [cls], lvl: [0] }, { count: 2, ab }),
-                            spellPick(`magic-initiate-${cls}-spell`, 'Заклинание 1 круга', { lists: [cls], lvl: [1] }, { ab, use: 'long', slots: 'cls' }),
+                            spellPick(`magic-initiate-${cls}-spell`, 'Заклинание I круга', { lists: [cls], lvl: [1] }, { ab, use: 'long', slots: 'cls' }),
                         ],
                     })),
                 },

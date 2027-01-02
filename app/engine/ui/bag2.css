@@ -39,7 +39,7 @@
 }
 /* зона «изменить» 44 точки: высота ей отдана над заголовком, плиток она не накрывает */
 .sheet .m2-sec:has(.b2-edit) { padding-top: 17px; }
-.b2-say { margin: 22px 8px; text-align: center; font: 400 15px/1.4 var(--f-text); color: var(--c-ink-soft); }
+.b2-say { margin: 22px 8px; text-align: center; overflow-wrap: anywhere; font: 400 15px/1.4 var(--f-text); color: var(--c-ink-soft); }
 html:root body .pk-row.b2-comp { margin-bottom: 8px; }
 .b2-comp-ic { width: 18px; height: 18px; color: var(--c-warn); }
 /* вещь, которую переносят, едет поверх соседей и отбрасывает на них тень; легла — тени нет */

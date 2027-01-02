@@ -9,7 +9,7 @@ export const champion = {
         { id: 'improved-critical', n: 'Улучшенные критические попадания', en: 'Improved Critical', mods: [{ k: 'crit.range', v: 19, if: 'atk:weapon' }], note: 'только атаки оружием' },
         {
             id: 'remarkable-athlete', n: 'Выдающийся атлет', en: 'Remarkable Athlete',
-            mods: [{ k: 'check.half.up.str' }, { k: 'check.half.up.dex' }, { k: 'check.half.up.con' }],
+            mods: [{ k: 'check.half.up.str' }, { k: 'check.half.up.dex' }, { k: 'check.half.up.con' }, { k: 'jump.run', v: 'max(0, mod.str)' }],
             note: 'прыжок в длину с разбега дальше на модификатор Силы (футы)',
         },
         {

@@ -95,7 +95,7 @@ export const other = [
                         id: `strixhaven-${id}`, n,
                         choose: [
                             spellPick(`strixhaven-${id}-cantrips`, 'Два заговора факультета', { ids: cantrips, lvl: [0] }, { count: 2, ab: '$strixhaven-initiate-ab.ab' }),
-                            spellPick(`strixhaven-${id}-spell`, 'Заклинание 1 круга', { lists, lvl: [1] }, { ab: '$strixhaven-initiate-ab.ab', use: 'long', slots: true }),
+                            spellPick(`strixhaven-${id}-spell`, 'Заклинание I круга', { lists, lvl: [1] }, { ab: '$strixhaven-initiate-ab.ab', use: 'long', slots: true }),
                         ],
                     })),
                 },
@@ -182,7 +182,7 @@ export const other = [
             { id: 'protective-ward', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: [{ slot: 1 }], roll: `(slot)d6 + mod.${HIGH_SORCERY_AB}`, less: 'roll', note: 'вы или существо в 30 футах получает урон: потратить ячейку — урон уменьшается на к6 за каждый круг ячейки + модификатор характеристики заклинаний' }],
     ].map(([color, n, en, page, moon, school, act]) => ({
         id: `adept-of-the-${color}-robes`, n, en, book: 'dsotdq', page, pre: { lvl: 4, has: [`high-sorcery-${moon}`] },
-        choose: [spellPick(`adept-of-the-${color}-robes-spell`, 'Заклинание 2 круга', { lists: ALL_LISTS, lvl: [2], school }, { ab: HIGH_SORCERY_AB, use: 'long', slots: true })],
+        choose: [spellPick(`adept-of-the-${color}-robes-spell`, 'Заклинание II круга', { lists: ALL_LISTS, lvl: [2], school }, { ab: HIGH_SORCERY_AB, use: 'long', slots: true })],
         acts: [act],
     })),
     {
@@ -195,7 +195,7 @@ export const other = [
                 from: {
                     opts: [['good', 'Доброе', 'cleric'], ['neutral', 'Нейтральное', 'druid'], ['evil', 'Злое', 'warlock']].map(([id, n, list]) => ({
                         id: `divinely-favored-${id}`, n,
-                        choose: [spellPick(`divinely-favored-${id}-spell`, 'Заклинание 1 круга', { lists: [list], lvl: [1] }, { ab: '$divinely-favored-ab.ab', use: 'long', slots: true })],
+                        choose: [spellPick(`divinely-favored-${id}-spell`, 'Заклинание I круга', { lists: [list], lvl: [1] }, { ab: '$divinely-favored-ab.ab', use: 'long', slots: true })],
                     })),
                 },
             },

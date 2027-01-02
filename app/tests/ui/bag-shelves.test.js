@@ -32,7 +32,7 @@ test('большая сумка: свиток назван своим закли
   await page.waitForSelector('.b2');
   const hand = () => page.$$eval('.b2-sec[data-sec="hand"] .b2-it', (xs) => xs.map((x) => /** @type {HTMLElement} */ (x).dataset.uid));
 
-  assert.match(await page.locator('.b2-it[data-uid="z25"]').innerText(), /Огненный шар[\s\S]*свиток · 3 круг/);
+  assert.match(await page.locator('.b2-it[data-uid="z25"]').innerText(), /Огненный шар[\s\S]*свиток · III круг/);
   assert.ok(await page.$('.b2-it[data-uid="z8"] .rs-left'), 'заряды палочки на плитке');
 
   assert.deepEqual(await hand(), ['z19', 'z20', 'z29', 'z31']);

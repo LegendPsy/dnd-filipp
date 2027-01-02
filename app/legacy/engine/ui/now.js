@@ -88,7 +88,7 @@ function actItem(ctx, a) {
     const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
     const gist = give ? `${give}${GIVE_TO[id] ? ` ${GIVE_TO[id]}` : ''}` : other
         ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
-        : (((_s = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _s === void 0 ? void 0 : _s.many) && way) || cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || (a.src === 'item' && (rec === null || rec === void 0 ? void 0 : rec.n)) || '';
+        : (((_s = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _s === void 0 ? void 0 : _s.many) && way) || cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp, a.slot || undefined) : words[0]) || (a.src === 'item' && (rec === null || rec === void 0 ? void 0 : rec.n)) || '';
     const what = other ? (sp ? onMeNote(sp) : (gift === null || gift === void 0 ? void 0 : gift.note) || '')
         : sp ? (((_t = UP_WHAT[spell]) === null || _t === void 0 ? void 0 : _t.call(UP_WHAT, a.slot || sp.lvl)) || ((_u = textsOf(ctx.rules).spell(spell)) === null || _u === void 0 ? void 0 : _u.s) || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
             : giveWords(ctx, a, rec) || (a.src === 'act' ? (_v = textsOf(ctx.rules).act(a)) === null || _v === void 0 ? void 0 : _v.s : '') || '';

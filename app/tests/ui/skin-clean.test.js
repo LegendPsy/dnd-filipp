@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLASS_SKINS, LOOK_PARTS, SKINS, cleanLook, coverClass, skinClass, wholeLook, wholeOf } from '../../engine/ui/skin.js';
+import { CLASS_SKINS, cleanLook, coverClass, saveLook, savedLook, skinClass, SKINS } from '../../engine/ui/skin.js';
 
 const APP = fileURLToPath(new URL('../../', import.meta.url));
 /** @param {string} dir @param {RegExp} re */
@@ -87,8 +87,8 @@ test('скин класса: только имена «Огранки» и св�
   const base = bare(read(BASE)), known = new Set([...base.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
   for (const s of CLASS_SKINS) {
     const f = `skins/${s}/skin.css`, t = bare(read(f)), rules = [...t.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
-    // у каждой части свой класс: из файла можно взять один щит или одно сердце
-    assert.deepEqual([...new Set(rules.map((m) => m[1].trim()))], ['@font-face', ...LOOK_PARTS.map((p) => `.lk-${p}-${s}`)], f);
+    // скин цельный: один класс на файл
+    assert.deepEqual([...new Set(rules.map((m) => m[1].trim()))], ['@font-face', `.lk-${s}`], f);
     const names = rules.filter((m) => m[1].trim() !== '@font-face').flatMap((m) => m[2].split(';').map((d) => d.split(':')[0].trim()).filter(Boolean));
     assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], `${f}: имя задано дважды`);
     assert.deepEqual(names.filter((n) => !known.has(n)), [], `${f}: такого имени в «Огранке» нет`);
@@ -97,28 +97,30 @@ test('скин класса: только имена «Огранки» и св�
   }
 });
 
-test('каждое имя облика принадлежит одной части: части разных скинов не спорят', () => {
-  /** Чьё имя: у всех скинов ответ один. @type {Map<string, string>} */ const own = new Map();
-  /** @type {string[]} */ const bad = [];
+test('скин класса не трогает запасы: они у всех одни', () => {
   for (const s of CLASS_SKINS) {
-    for (const [, p, inner] of bare(read(`skins/${s}/skin.css`)).matchAll(/\.lk-(\w+)-\w+\s*\{([^{}]*)\}/g)) {
-      for (const [, n] of inner.matchAll(/(--[\w-]+)\s*:/g)) {
-        if ((own.get(n) ?? p) !== p) bad.push(`${n}: ${own.get(n)} и ${p} (${s})`);
-        own.set(n, p);
-      }
-    }
+    if (s === 'carnival') continue; // у него запасы нарисованы свои, одобрено отдельно
+    assert.doesNotMatch(bare(read(`skins/${s}/skin.css`)), /--(art-res|art-rest|res-mask|[mi]-res-[\w-]+)\s*:/, s);
   }
-  assert.deepEqual(bad, []);
-  assert.ok(own.size > 200);
 });
 
-test('вид собирается из частей, чужие имена становятся «Огранкой»', () => {
-  assert.equal(coverClass(wholeLook()), 'skin-cut');
-  assert.equal(coverClass({ ...wholeLook(), shield: 'wizard', heart: 'cleric' }), 'skin-cut lk-shield-wizard lk-heart-cleric');
-  assert.deepEqual(cleanLook({ shield: 'bard', heart: '../x', что: 1 }), { ...wholeLook(), shield: 'bard' });
-  assert.deepEqual(cleanLook(null), wholeLook());
-  assert.equal(wholeOf(wholeLook('monk')), 'monk');
-  assert.equal(wholeOf({ ...wholeLook('monk'), num: 'cut' }), '');
+test('вид надевается целиком, чужие имена становятся «Огранкой», прежняя запись по частям читается', () => {
+  assert.equal(coverClass('cut'), 'skin-cut');
+  assert.equal(coverClass('wizard'), 'skin-cut lk-wizard');
+  for (const v of ['../x', '', null, undefined, { shield: 'bard' }]) assert.equal(cleanLook(v), 'cut');
+  const kv = new Map(), had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (/** @type {string} */ k) => kv.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => kv.set(k, v), removeItem: (/** @type {string} */ k) => kv.delete(k) } });
+  try {
+    const was = (/** @type {any} */ v) => { kv.set('app-dress:a', JSON.stringify(v)); return savedLook('a'); };
+    assert.equal(was({ shield: 'monk', heart: 'monk', num: 'monk' }), 'monk', 'был целый');
+    assert.equal(was({ shield: 'monk', heart: 'bard', num: 'monk' }), 'cut', 'был собран из разных');
+    assert.equal(was('нет такого'), 'cut');
+    saveLook('a', 'wizard');
+    assert.equal(savedLook('a'), 'wizard');
+    assert.equal(savedLook('b'), 'cut', 'у другого героя своё');
+    saveLook('a', 'cut');
+    assert.equal(kv.size, 0);
+  } finally { if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete (/** @type {any} */ (globalThis)).localStorage; }
 });
 
 test('у каждого имени есть значение, и каждое имя нужно', () => {

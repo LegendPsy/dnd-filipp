@@ -74,6 +74,13 @@ export function fitPlaces(side, places) {
     addEventListener('resize', fit);
 }
 const HINT_TYPES = /(?<![а-яё])(?:огонь|огн[её]м|холод(?:ом)?|молни[а-яё]*|электричеств[а-яё]*|звук(?:ом)?|кислот[а-яё]*|яд(?:ом)?|некротическ[а-яё]*|психическ[а-яё]*|силов[а-яё]*|излучени[а-яё]*|дробящ[а-яё]*|колющ[а-яё]*|рубящ[а-яё]*)(?:\s+(?:энерги|пол)[а-яё]*)?(?![а-яё])/gi;
+function oneDice(s) {
+    const hit = [...s.matchAll(/(?:^| \+ )(\d*)к(\d+)(?: \+ (\d+))? ([а-яё]+)/g)];
+    if (hit.length < 2 || hit.map((m) => m[0]).join('') !== s || hit.some((m) => m[2] !== hit[0][2]))
+        return '';
+    const n = hit.reduce((a, m) => a + Number(m[1] || 1), 0), plus = hit.reduce((a, m) => a + Number(m[3] || 0), 0);
+    return `${n}к${hit[0][2]}${plus ? ` + ${plus}` : ''} ${[...new Set(hit.map((m) => m[4]))].join(', ')}`;
+}
 export function hintAlts(t) {
     const out = [];
     const add = (x) => { x = x.replace(/\s+/g, ' ').trim(); if (x && x !== t && !out.includes(x))
@@ -93,6 +100,11 @@ export function hintAlts(t) {
     add(s);
     s = s.replace(/(Сл \d+) [А-ЯЁ][а-яё]+/g, '$1');
     add(s);
+    const one = oneDice(s.replace(/^[+−-]\d+ · /, ''));
+    if (one) {
+        add(s.replace(/^[+−-]\d+ · /, ''));
+        add(one);
+    }
     const bare = s.replace(HINT_TYPES, '').replace(/\s+/g, ' ').replace(/\s+(·|\+)\s*$/, '').trim();
     if (bare !== s && /\d/.test(bare)) {
         if (!/·/.test(bare))
@@ -122,7 +134,7 @@ export function itemAlts(t) {
     const s = t.split(' · ')[0].replace(/\s+/g, ' ');
     const cut = s.replace(/(Сила|Ловкость|Телосложение|Интеллект|Мудрость|Харизма)/, (m) => ABBR[m]).replace(' без доспеха', '').replace('дыхание под водой', 'дыхание в воде')
         .replace(/^(сопротивление|иммунитет):? .+$/, '$1').replace(/^(места заняты): .+$/, '$1').replace(/^преимущество: .+$/, 'навык ▲');
-    return [cut, SHORTER[cut] || '', /^[А-ЯЁ][а-яё]+ [а-яё ]+$/.test(cut) ? 'своё умение' : ''].filter(Boolean);
+    return [cut, SHORTER[cut] || '', /^([А-ЯЁ][а-яё]+ [а-яё ]+|действует .+)$/.test(cut) ? 'особое умение' : ''].filter(Boolean);
 }
 export function shortHint(h) {
     if (h.dataset.short === undefined || !h.closest('.ft-new'))

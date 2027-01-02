@@ -38,7 +38,8 @@ export function spentWords(r) {
 export function backWords(r) {
   const on = [].concat(r?.on || []);
   if (on.includes('short')) return 'Вернётся после короткого или долгого отдыха.';
-  if (on.includes('long') || on.includes('dawn')) return 'Вернётся после долгого отдыха.';
+  const part = Number(r?.back?.short) || 0; // часть возвращает и короткий (Чародейское восстановление)
+  if (on.includes('long') || on.includes('dawn')) return part > 0 && !r.gain ? `Вернётся после долгого отдыха, после короткого только ${part}.` : 'Вернётся после долгого отдыха.';
   return on.includes('days') ? 'Срок в днях стоит в описании. Прошёл — отметьте это в карточке вещи.' : '';
 }
 

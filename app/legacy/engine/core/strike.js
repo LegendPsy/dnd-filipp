@@ -23,6 +23,19 @@ export function strikeSay(a, dc) {
         return null;
     return { ...(a.save ? { save: a.save.ab, dc: dc(a.save.dc), ...(a.save.half ? { half: true } : {}) } : {}), ...(a.cond ? { cond: a.cond.map((x) => x.id) } : {}), ...(note ? { note } : {}) };
 }
+export function nowAct(a, hp) {
+    var _a;
+    const h = (a.onHit || []).find((y) => y.half);
+    if (!h)
+        return a;
+    const rest = a.onHit.filter((y) => y !== h);
+    const out = { ...a, ...(hp && ((_a = hp.cur) !== null && _a !== void 0 ? _a : hp.max) * 2 <= hp.max ? { dmg: strikeParts(a, h.id) } : {}) };
+    if (rest.length)
+        out.onHit = rest;
+    else
+        delete out.onHit;
+    return out;
+}
 export function strikeParts(a, how) {
     const own = a.dmg || [];
     const h = how && (a.onHit || []).find((y) => y.id === how);
