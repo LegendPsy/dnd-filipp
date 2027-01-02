@@ -281,7 +281,8 @@ function bookSay(ctx, b) {
   const list = inBook(ctx, b), off = offOf(ctx, list);
   if (!off.length) return 'берём всю';
   if (off.length === list.length) return 'не берём';
-  return off.length <= 3 ? `берём, кроме: ${names(off)}` : 'берём по частям';
+  const on = list.filter((i) => !off.includes(i));
+  return off.length <= 3 ? `берём, кроме: ${names(off)}` : on.length <= 3 ? `берём только: ${names(on)}` : 'берём по частям';
 }
 /** Решали ли об этой книге или о чём-то из неё. @param {Ctx} ctx @param {string} b */
 const bookSaid = (ctx, b) => Object.keys(said(ctx)).some((k) => (k.startsWith('book:') ? k.slice(5).split('/')[0] : T(ctx).item(k)?.book) === b);
@@ -366,16 +367,17 @@ function flagTile(ctx, i, tell) {
 
 /** Книги списком. @param {Ctx} ctx */
 function booksPage(ctx) {
+  const late = T(ctx).list().next;
   const row = (/** @type {string} */ b) => {
     const r = pickRow(BOOKS[b]?.n || b, ' ', () => bookPage(ctx, b), { go: true }), s = r.querySelector('.pk-row-t > span');
     r.dataset.book = b;
-    return { el: keep(r, () => { if (s) s.textContent = bookSay(ctx, b); r.classList.toggle('is-on', bookSaid(ctx, b)); }), n: BOOKS[b]?.n || b, g: MAIN.includes(b) ? '' : 'more' };
+    return { el: keep(r, () => { if (s) s.textContent = bookSay(ctx, b); r.classList.toggle('is-on', bookSaid(ctx, b)); }), n: BOOKS[b]?.n || b, g: MAIN.includes(b) ? '' : late.books.includes(b) ? 'late' : 'more' };
   };
-  const rest = Object.keys(T(ctx).list().books).filter((b) => !MAIN.includes(b) && !CORE.has(b)).sort((a, b) => (BOOKS[a]?.n || a).localeCompare(BOOKS[b]?.n || b, 'ru'));
+  const rest = Object.keys(T(ctx).list().books).filter((b) => !MAIN.includes(b) && !late.books.includes(b) && !CORE.has(b)).sort((a, b) => (BOOKS[a]?.n || a).localeCompare(BOOKS[b]?.n || b, 'ru'));
   ctx.drawer.push({
     title: 'Книги', sub: 'что берёт ваш стол', self: true,
     body: (/** @type {HTMLElement} */ box) => box.append(el('p', 'drawer-text', 'Книгу можно взять всю, по частям или не брать. «Книга игрока» у всех: из неё не берут только отдельные вещи.'),
-      pickList('table.books', [...MAIN.filter((b) => inBook(ctx, b).length), ...rest].map(row), { rows: true, find: 'Найти книгу', groups: [{ key: '' }, { key: 'more', title: 'Приключения и другие книги', fold: true }] })),
+      pickList('table.books', [...[...MAIN, ...late.books].filter((b) => inBook(ctx, b).length), ...rest].map(row), { rows: true, find: 'Найти книгу', groups: [{ key: '' }, { key: 'late', title: `Книги ${late.n} года`, bare: true }, { key: 'more', title: 'Приключения и другие книги', fold: true }] })),
   });
 }
 
@@ -417,7 +419,8 @@ function rulesPage(ctx) {
 /** Раздел по вещам: сверху то, о чём стол уже решил, и то, у чего две версии. @param {Ctx} ctx @param {string} id @param {string} title @param {string[]} kinds */
 function sectPage(ctx, id, title, kinds) {
   const list = T(ctx).items().filter((i) => kinds.includes(i.kind)).sort(byName), own = said(ctx);
-  const head = (/** @type {Item} */ i) => (Object.hasOwn(own, i.k) ? 'own' : T(ctx).years(i.k).length ? 'two' : '');
+  const { fresh: late, next } = T(ctx).list(), fresh = new Set(late);
+  const head = (/** @type {Item} */ i) => (Object.hasOwn(own, i.k) ? 'own' : T(ctx).years(i.k).length ? 'two' : fresh.has(i.k) ? 'fresh' : '');
   const HEADS = /** @type {Record<string, string>} */ ({ cls: 'Классы', feat: 'Остальные черты', race: 'Расы', bg: 'Предыстории' });
   const g = (/** @type {Item} */ i) => head(i) || HEADS[i.kind] || groupOf(ctx, i)[0];
   const rest = list.filter((i) => !head(i));
@@ -429,7 +432,7 @@ function sectPage(ctx, id, title, kinds) {
       const t = tileEl(tileOf(ctx, { kind: 'opt', id: i.k, n: i.n, gist: valueSay(ctx, i.k) }), () => thingPage(ctx, i.k));
       t.dataset.key = i.k;
       return { el: keep(t, () => { setHint(t, valueSay(ctx, i.k)); setPicked(t, Object.hasOwn(said(ctx), i.k)); }), n: i.n, g: g(i) };
-    }), { seek: true, groups: [{ key: 'own', title: 'Решено за вашим столом', bare: true }, { key: 'two', title: 'Есть в двух версиях', bare: true }, ...folds.map((k) => ({ key: k, title: word.get(k) || k, fold: true }))] })),
+    }), { seek: true, groups: [{ key: 'own', title: 'Решено за вашим столом', bare: true }, { key: 'two', title: 'Есть в двух версиях', bare: true }, { key: 'fresh', title: `Появилось в ${next.n} году`, fold: true }, ...folds.map((k) => ({ key: k, title: word.get(k) || k, fold: true }))] })),
   });
 }
 

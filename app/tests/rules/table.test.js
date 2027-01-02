@@ -10,6 +10,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { R24, TIED } from '../../rules/2024/index.js';
 import { KINDS, makeTables, tableKey, tableRules } from '../../rules/table.js';
 import { checkRules } from '../../engine/format/check.js';
+import { BOOKS } from '../../engine/format/dict.js';
 import { TABLE_WORDS } from '../../texts/ru/table.js';
 import { tableWords } from '../../tools/ledger-2024.js';
 import { mayTake, offered, onList, wasOnList } from '../../engine/format/allow.js';
@@ -19,10 +20,19 @@ const T = makeTables();
 const at = (mix, opt) => ({ edition: '2014', house: { ...(mix ? { mix } : {}), ...(opt ? { opt } : {}) } });
 /** Все ключи записей 2024 года. */
 const YEARS = Object.entries(R24).flatMap(([kind, m]) => Object.keys(m).map((id) => `${kind}:${id}`));
+/** Новое: записи целиком, в 2014 их не было. */
+const FRESH = Object.entries(R24).flatMap(([kind, m]) => (kind === 'rule' ? [] : Object.entries(m).filter(([, r]) => typeof r === 'object').map(([id]) => `${kind}:${id}`)));
+/** Набор без нового: то, что стол получает из 2014. @param {any} b */
+const old = (b) => JSON.stringify(Object.fromEntries(Object.entries(b).map(([k, l]) => [k, Array.isArray(l) ? l.filter((x) => x.off !== 'new' || x.year !== '2024') : l])));
 
-test('без исключений набор побайтно тот же, что rules2014()', () => {
+test('без исключений набор побайтно тот же, что rules2014(), а новое из 2024 года в нём только с меткой «не берём»', () => {
   const was = JSON.stringify(rules2014());
-  for (const h of [undefined, {}, at(), at({}), at(undefined, { tce: false }), at(undefined, { tce: true, swaps: true })]) assert.equal(JSON.stringify(tableRules(h)), was);
+  for (const h of [undefined, {}, at(), at({}), at(undefined, { tce: false }), at(undefined, { tce: true, swaps: true })]) {
+    const b = tableRules(h);
+    assert.equal(old(b), was);
+    const late = Object.entries(KINDS).flatMap(([kind, list]) => b[list].filter((/** @type {any} */ r) => r.year).map((/** @type {any} */ r) => `${kind}:${r.id}`));
+    assert.deepEqual(late.sort(), [...FRESH].sort());
+  }
 });
 
 test('стол узнаётся по решениям, а не по порядку, в котором их принимали', () => {
@@ -42,8 +52,14 @@ test('запись 2024 года: есть чему отличаться, год
   const base = T.of({}), next = T.of({ edition: '2024' });
   for (const [kind, list] of Object.entries(KINDS)) for (const id of Object.keys(/** @type {any} */ (R24)[kind] || {})) {
     const a = /** @type {any} */ (base)[list].get(id), b = /** @type {any} */ (next)[list].get(id);
-    assert.ok(a, `${kind}:${id} — правка записи, которой нет`);
     assert.equal(b.year, '2024');
+    assert.equal(b.id, id);
+    if (FRESH.includes(`${kind}:${id}`)) {
+      assert.ok(a.off === 'new' && !b.off && b.n && b.en && b.book && b.page, `${kind}:${id}: новая запись — целиком, в основе 2014 не предлагается`);
+      assert.ok(b.text?.s && b.text?.f, `${kind}:${id} без слов`);
+      continue;
+    }
+    assert.ok(a && !a.year, `${kind}:${id} — правка записи, которой нет`);
     assert.notDeepEqual({ ...b, year: undefined, page: undefined, text: undefined }, { ...a, year: undefined, page: undefined, text: undefined }, `${kind}:${id} ничем не отличается`);
     assert.ok(b.text?.s && b.text?.f, `${kind}:${id}: слова 2014 года про эту запись уже неправда, нужны свои`);
   }
@@ -155,9 +171,14 @@ test('решения одного стола не задевают другой:
 
 test('справочник знает, что бывает разного года и какие есть книги', () => {
   const l = T.list();
-  assert.deepEqual([...l.years].sort(), [...YEARS].sort());
+  assert.deepEqual([...l.years, ...l.fresh].sort(), [...YEARS].sort());
+  assert.deepEqual([...l.fresh].sort(), [...FRESH].sort());
   assert.ok(l.books.tce.cf > 30 && l.books.tce.spell > 15, JSON.stringify(l.books.tce));
   assert.equal(l.books.undefined, undefined);
+  // каждая книга, где одно новое, стоит в списке книг 2024 года: иначе экран положит её к приключениям
+  const late = Object.keys(l.books).filter((b) => T.now(at(), `book:${b}`) === 'no');
+  assert.deepEqual([...l.next.books].sort(), late.sort());
+  assert.ok(late.every((b) => BOOKS[b]), 'у книги есть имя');
 });
 
 test('экрану: вещи с именами, годы, решения; слова «чем отличается» те же, что в ведомости', () => {
@@ -196,4 +217,32 @@ test('год и книги знает только rules/: в engine/ нет н�
   };
   walk(root);
   assert.deepEqual(bad, []);
+});
+
+test('новое из 2024 года: в основе 2014 его нет, пока не взяли его само или его книгу; передумали — взятое остаётся у героя', () => {
+  const k = 'feat:martial-weapon-training', see = (/** @type {any} */ h) => { const x = T.of(h).feats.get('martial-weapon-training'); return [T.now(h, k), mayTake(h, T.of(h), x), !!x]; };
+  assert.deepEqual([T.years(k), T.list().fresh.includes(k), T.list().years.includes(k)], [[], true, false]);
+  assert.deepEqual(see(at()), ['no', false, true], 'запись на месте, но не предлагается');
+  assert.deepEqual(see({ edition: '2024' }), ['yes', true, true]);
+  for (const v of ['yes', '2024']) {
+    assert.equal(T.can(k, v), true, v);
+    const h = at(T.set(at(), { k, v }).mix);
+    assert.deepEqual([h.house.mix, ...see(h)], [{ [k]: 'yes' }, 'yes', true, true]);
+    assert.equal(T.set(h, { k, v: 'no' }), undefined, 'передумали: так и было в основе');
+    assert.equal(T.set(h, { k }), undefined);
+  }
+  assert.deepEqual(see(at({ [k]: '2024' })), ['yes', true, true], 'и записанное годом читается так же');
+  assert.equal(T.can(k, '2014'), false);
+  // новое из главной книги — отдельная книга для решений: сама «Книга игрока» 2014 тут ни при чём
+  assert.equal(T.item(k)?.book, 'phb24');
+  const b = at(T.set(at(), { k: 'book:phb24', v: 'yes' }).mix);
+  assert.deepEqual([b.house.mix, ...see(b)], [{ 'book:phb24': 'yes' }, 'yes', true, true]);
+  assert.deepEqual(see(at({ 'book:phb': 'yes' })), ['no', false, true]);
+  assert.equal(T.now(at(), 'book:phb24'), 'no');
+  assert.deepEqual(T.set(b, { k, v: 'no' }).mix, { 'book:phb24': 'yes', [k]: 'no' });
+  assert.equal(T.set(b, { k: 'book:phb24', v: 'no' }), undefined);
+  // в основе 2024 всё наоборот: есть само, убрать — исключение
+  const late = { edition: '2024' };
+  assert.equal(T.set(late, { k, v: 'yes' }), undefined);
+  assert.deepEqual(T.set(late, { k, v: 'no' }), { mix: { [k]: 'no' } });
 });

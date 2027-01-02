@@ -24,7 +24,7 @@ import { optOn } from './dict.js';
  * @property {(k: string, v: string) => boolean} can  есть ли такое решение: вещь или книга известна, год у неё есть
  * @property {(hero: any, cmd: {k?: any, v?: any, list?: Array<{k: string, v?: string}>}) => any} set  house после решения; сам герой не меняется
  * @property {(hero: any, k: string) => string} now  что действует: год, 'yes', 'no', у книги ещё 'part'
- * @property {() => {years: string[], books: Record<string, Record<string, number>>}} list  у чего две версии; книги и сколько в них чего
+ * @property {() => {years: string[], fresh: string[], next: {n: string, books: string[]}, books: Record<string, Record<string, number>>}} list  у чего две версии; что появилось только во второй; вторая: её год и новые книги; все книги и сколько в них чего
  * @property {(hero: any) => string} base  основа стола: её год
  * @property {(k: string) => string[]} years  годы, между которыми выбирают; версия одна — пусто
  * @property {(hero: any) => Record<string, string>} said  все решения стола, и те, что записаны по-старому (house.opt.tce, house.rules.insp_any)

@@ -273,31 +273,33 @@ export function buildIndex(rules) {
   const m = new Map();
   /** @param {string|undefined} n @param {string} ref */
   const W = textsOf(rules);
+  // чего стол не берёт (Base.off), на то слова в текстах не ссылаются: за этим столом такой вещи нет
+  const live = (/** @type {any} */ map) => all(map).filter((/** @type {any} */ x) => !x.off);
   const put = (n, ref) => { const k = String(n || '').trim().toLowerCase(); if (k && !m.has(k)) m.set(k, ref); };
   for (const t of W.rules()) put(t.n, 'rule:' + t.id);
   for (const [id, n] of Object.entries(CONDITIONS)) if (W.cond(id)) put(/** @type {string} */ (n), 'cond:' + id);
-  for (const s of all(rules?.spells)) if (W.spell(s.id)) put(s.n, 'spell:' + s.id);
+  for (const s of live(rules?.spells)) if (W.spell(s.id)) put(s.n, 'spell:' + s.id);
   for (const b of BASIC_ACTS || []) if (/** @type {Record<string,string>} */ (BASIC_TEXT)[b.id]) put(b.n, 'basic:' + b.id);
-  for (const f of all(rules?.feats)) if (W.feat(f.id) || W.any(f.id)) put(f.n, 'feat:' + f.id);
-  for (const c of all(rules?.classes)) {
+  for (const f of live(rules?.feats)) if (W.feat(f.id) || W.any(f.id)) put(f.n, 'feat:' + f.id);
+  for (const c of live(rules?.classes)) {
     if (W.cls(c.id)) put(c.n, 'cls:' + c.id);
     for (const f of c.feats || []) if (W.feature({ id: f.id, cls: c.id })) put(f.n, `cf:${c.id}:${f.id}`);
   }
-  for (const s of all(rules?.subclasses)) {
+  for (const s of live(rules?.subclasses)) {
     if (W.feature({ id: s.id, cls: s.cls }) || W.any(s.id)) put(s.n, 'sub:' + s.id);
     for (const f of s.feats || []) if (W.feature({ id: f.id, cls: s.cls, from: s.id })) put(f.n, `cf:${s.id}:${f.id}`);
   }
-  for (const o of all(rules?.options)) if (W.feature({ id: o.id, kind: 'option' })) put(o.n, 'opt:' + o.id);
+  for (const o of live(rules?.options)) if (W.feature({ id: o.id, kind: 'option' })) put(o.n, 'opt:' + o.id);
   for (const [id, g] of Object.entries(GIFTS)) put(/** @type {any} */ (g).n, 'gift:' + id);
-  for (const r of all(rules?.races)) {
+  for (const r of live(rules?.races)) {
     if (W.race(r.id)) put(r.n, 'race:' + r.id);
     for (const f of r.feats || []) if (W.raceFeat(r.id, f.id)) put(f.n, `rf:${r.id}:${f.id}`);
   }
   for (const [id, n] of Object.entries(LANGS)) if (langTexts[id]) put(/** @type {string} */ (n), 'lang:' + id);
   for (const [id, x] of Object.entries(SKILLS)) if (W.any(id)) put(/** @type {any} */ (x).n, 'skill:' + id);
   for (const [id, n] of Object.entries(DAMAGE)) if (damageTexts[id]) put(/** @type {string} */ (n), 'dmg:' + id);
-  for (const b of all(rules?.backgrounds)) if (W.bg(b.id)) put(b.n, 'bg:' + b.id);
-  for (const it of all(rules?.items)) if (W.item(it.id)) put(it.n, 'item:' + it.id);
+  for (const b of live(rules?.backgrounds)) if (W.bg(b.id)) put(b.n, 'bg:' + b.id);
+  for (const it of live(rules?.items)) if (W.item(it.id)) put(it.n, 'item:' + it.id);
   return m;
 }
 

@@ -60,7 +60,7 @@ const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0))
 
 // ————— столы —————
 
-const LIST = T.list(), TOPICS = LIST.years, BOOKS = Object.keys(LIST.books);
+const LIST = T.list(), TOPICS = [...LIST.years, ...LIST.fresh], FRESH = new Set(LIST.fresh), BOOKS = Object.keys(LIST.books);
 /** Стол из решений. Решения принимают по одному, как игрок. @param {Table} t @returns {Any} house */
 function houseOf(t) {
   /** @type {Any} */
@@ -78,7 +78,7 @@ const named = () => [
   { n: 'Таша целиком', list: [{ k: 'book:tce', v: 'yes' }] },
   ...Object.keys(LIST.books.tce).flatMap((p) => [{ n: `book:tce/${p} берём`, list: [{ k: `book:tce/${p}`, v: 'yes' }] }, { n: `book:tce/${p} не берём`, list: [{ k: `book:tce/${p}`, v: 'no' }] }]),
   // без Книги игрока не собрать героя (в ней сами классы): её берут разделами, среди случайных
-  ...BOOKS.filter((b) => b !== 'phb').map((b) => ({ n: `книга ${b} не берём`, list: [{ k: `book:${b}`, v: 'no' }] })),
+  ...BOOKS.filter((b) => b !== 'phb').map((b) => (T.now({}, `book:${b}`) === 'no' ? { n: `книга ${b} берём`, list: [{ k: `book:${b}`, v: 'yes' }] } : { n: `книга ${b} не берём`, list: [{ k: `book:${b}`, v: 'no' }] })),
 ];
 
 /** Все вещи, о которых можно решать, по видам. */
@@ -177,7 +177,14 @@ function checkSet(house, t, log) {
   const innerSaid = said.some((k) => k.startsWith('cf:')) || [...bookSaid].some((b) => LIST.books[b]?.cf);
   for (const [kind, list] of Object.entries(KINDS)) {
     for (const r of set[list]) {
-      const key = `${kind}:${r.id}`, was = JSON.parse(BASE_JSON.get(key)), year = mix[key] === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, OWN.has(key) ? undefined : was.book);
+      const key = `${kind}:${r.id}`;
+      // новое из 2024: в основе 2014 его нет, пока не взяли его само или его книгу
+      if (FRESH.has(key)) {
+        const yes = ruleOf(mix, kind, r.id, T.item(key)?.book) === 'yes';
+        if (r.year !== '2024' || (yes ? r.off : r.off !== 'new') || (T.now({ edition: '2014', house }, key) !== 'no') !== yes) log.add(`${key}: новое ${yes ? 'взято' : 'не взято'}, а метка ${r.off}`, at);
+        continue;
+      }
+      const was = JSON.parse(BASE_JSON.get(key)), year = mix[key] === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, OWN.has(key) ? undefined : was.book);
       if (r.year !== year) log.add(`${key}: год ${r.year || '2014'}, а решено ${year || '2014'}`, at);
       if (say === 'no' ? r.off !== 'new' : r.off) log.add(`${key}: решено «${say || 'как в основе'}», а метка ${r.off}`, at);
       if (say === 'yes' && r.opt) log.add(`${key}: стол берёт, а умение всё ещё ждёт согласия`, at);
@@ -186,7 +193,8 @@ function checkSet(house, t, log) {
       if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(r) !== BASE_JSON.get(key)) log.add(`${key}: о ней не решали, а запись другая`, at);
     }
     if (kind === 'bg' || kind === 'race') for (const r of set[list]) if (!r.off && !r.archive) deadEnds(kind, r, set, house, (w) => log.add(`${kind}:${r.id}: ${w}`, at));
-    if (set[list].length !== BUNDLE[list].length) log.add(`${list}: записей ${set[list].length} вместо ${BUNDLE[list].length}`, at);
+    const all = BUNDLE[list].length + LIST.fresh.filter((k) => k.startsWith(`${kind}:`)).length;
+    if (set[list].length !== all) log.add(`${list}: записей ${set[list].length} вместо ${all}`, at);
   }
 }
 
