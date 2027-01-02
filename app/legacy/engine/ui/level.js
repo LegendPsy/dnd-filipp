@@ -1,11 +1,11 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/level.js
-import { leveler } from '../create/levelup.js';
+import { tableLeveler } from '../create/levelup.js';
 import { asideEntry } from '../core/level-fit.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS, optOn } from '../format/dict.js';
-import { pickText, featureText, sayLines } from '../../texts/ru/describe.js';
-import { spellTexts } from '../../texts/ru/spells/index.js';
+import { sayLines } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { classHints } from '../../texts/ru/create.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
@@ -27,13 +27,7 @@ import { partHead, stepHead } from './heads.js';
 import { pickRow, rowList } from './rows.js';
 import { edgeMelt } from './melt.js';
 import { sureAsk } from './ask-box.js';
-const mech = new WeakMap();
-export function levelerOf(rules) {
-    let L = mech.get(rules);
-    if (!L)
-        mech.set(rules, (L = leveler(rules)));
-    return L;
-}
+export const levelerOf = (rules) => tableLeveler(rules);
 const listOf = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
 const HEART = '<path d="M12 19.6C7.4 15.9 4.2 13 4.2 9.3c0-2.5 1.9-4.3 4.2-4.3 1.5 0 2.8.8 3.6 2.1C12.8 5.8 14.1 5 15.6 5c2.3 0 4.2 1.8 4.2 4.3 0 3.7-3.2 6.6-7.8 10.3z"/>';
 function stepIcon(s, cls) {
@@ -396,7 +390,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const list = opts.filter((o) => own(o) || opts.off !== 'rule');
         const picks = list.map((o) => {
             const mine = own(o);
-            const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || classHints[(o.id)] || '';
+            const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || (o.gm === 'gave' ? 'мастер разрешил' : classHints[(o.id)] || '');
             const b = tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist }), () => pickClass(o), { lit: true });
             b.dataset.id = o.id;
             b.classList.toggle('is-off', !o.ok);
@@ -426,6 +420,18 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         }
         drawDock();
     }
+    function allowClass(o) {
+        const b = linkBtn('Мастер разрешает и так? Взять класс', () => {
+            var _a;
+            if (ctx.play({ t: 'gm.set', k: 'cls', id: o.id, v: 1 }).no)
+                return;
+            ctx.redraw();
+            pickClass({ ...o, ok: true });
+            (_a = body.querySelector(`[data-id="${o.id}"]`)) === null || _a === void 0 ? void 0 : _a.scrollIntoView({ block: 'nearest' });
+        }, 'lv-link');
+        b.dataset.allow = 'cls';
+        return b;
+    }
     function classDock() {
         var _a;
         const opts = L.classes(hero());
@@ -435,7 +441,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const ref = 'cls:' + o.id;
         const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
         if (!o.ok) {
-            dock.append(sayCard({ n: o.n, s: `${o.why === opts.ownWhy ? '' : 'Пока нельзя. '}${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap }));
+            dock.append(sayCard({ n: o.n, s: `${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap }));
+            if (o.gm === 'may')
+                dock.append(allowClass(o));
             return;
         }
         const feats = (((_a = L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))) === null || _a === void 0 ? void 0 : _a.feats) || []).map((f) => f.n);
@@ -447,13 +455,14 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const f = ((_a = q.data) === null || _a === void 0 ? void 0 : _a.from) || {};
         if (q.kind === 'sub') {
             const r = ctx.rules.subclasses.get(oid);
-            return featureText(({ id: oid, cls: r === null || r === void 0 ? void 0 : r.cls })) || pickText('sub', { id: oid });
+            const W = textsOf(ctx.rules);
+            return W.feature({ id: oid, cls: r === null || r === void 0 ? void 0 : r.cls }) || W.pick('sub', { id: oid });
         }
         if (f.spells)
-            return spellTexts[oid];
+            return textsOf(ctx.rules).spell(oid);
         if (q.kind === 'asi' || f.feats)
-            return featureText(({ id: oid, kind: 'feat' }));
-        return pickText(((_b = q.data) === null || _b === void 0 ? void 0 : _b.id) || q.id, { id: oid }, f);
+            return textsOf(ctx.rules).feature({ id: oid, kind: 'feat' });
+        return textsOf(ctx.rules).pick(((_b = q.data) === null || _b === void 0 ? void 0 : _b.id) || q.id, { id: oid }, f);
     }
     const refOf = (q, oid) => { var _a; return (q.kind === 'sub' ? 'sub:' + oid : q.kind === 'asi' ? 'feat:' + oid : optionRef((_a = q.data) === null || _a === void 0 ? void 0 : _a.from, oid)); };
     function read(q, oid) {
@@ -626,7 +635,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
                 const names = (ids) => ids.map((fid) => { var _a; return (rec.feats || []).find((f) => f.id === fid) || ((_a = ctx.rules.features.get(fid)) === null || _a === void 0 ? void 0 : _a.f); }).filter((f) => f === null || f === void 0 ? void 0 : f.n);
                 for (const [k, ids] of Object.entries((rec === null || rec === void 0 ? void 0 : rec.levels) || {})) {
                     for (const f of names((ids))) {
-                        const ft = featureText(({ id: f.id, kind: 'subclass', from: sid, cls: rec.cls }));
+                        const ft = textsOf(ctx.rules).feature({ id: f.id, kind: 'subclass', from: sid, cls: rec.cls });
                         const ref = `cf:${sid}:${f.id}`;
                         list.append(pickRow(f.n, (ft === null || ft === void 0 ? void 0 : ft.s) || '', () => descSheet(ctx, ref), { side: `${k} уровень`, go: true }));
                     }
@@ -1231,8 +1240,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             return;
         }
         const own = Object.keys(ctx.sheet.levels || {});
-        const was = saved();
-        askCls = own.length > 1 || !!(was === null || was === void 0 ? void 0 : was.cls);
+        const begun = saved(), was = begun && fits(begun.dr.cls) ? begun : null;
+        askCls = own.length > 1 || !!(was === null || was === void 0 ? void 0 : was.cls) || !!(begun && !was);
         const last = (_a = hero().build.lv[hero().build.lv.length - 1]) === null || _a === void 0 ? void 0 : _a.cls;
         kept.clear();
         dr = draft((was === null || was === void 0 ? void 0 : was.dr.cls) || last || own[0], was === null || was === void 0 ? void 0 : was.dr);
@@ -1245,7 +1254,12 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const s = now();
         look = answerOf(s)[0] || null;
         byFeat = s.kind === 'asi' && !!((_c = (_b = s.q) === null || _b === void 0 ? void 0 : _b.value) === null || _c === void 0 ? void 0 : _c.feat);
+        if (begun && !was) {
+            look = begun.dr.cls;
+            kept.set(begun.dr.cls, begun.dr);
+        }
     }
+    const fits = (cls) => L.classes(hero()).some((o) => o.id === cls && o.ok);
     function prev() {
         if (!raise || busy)
             return;
@@ -1301,6 +1315,12 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         if (need() !== lvl) {
             open = false;
             layer.hidden = true;
+            return;
+        }
+        if (!past && !fits(dr.cls)) {
+            save();
+            begin();
+            render();
             return;
         }
         dr = L.start(hero(), dr.cls, dr);

@@ -4,7 +4,7 @@ import { el, useBtn, sayMarked } from './parts.js';
 import { actsOf } from '../drawer.js';
 import { tile, tileEl, costOpen } from '../tile.js';
 import { markPlace } from '../place.js';
-import { actText } from '../../../texts/ru/describe.js';
+import { textsOf } from '../texts.js';
 import { actSheet, atkFrom, noLine } from './fight.js';
 import { callSheet } from './summon.js';
 import { sumPick } from './summon2.js';
@@ -37,7 +37,7 @@ function noEcho(ctx, a) {
     ctx.drawer.push({
         title: a.n, sub: 'эха рядом нет',
         body: (box) => {
-            const t = actText(a);
+            const t = textsOf(ctx.rules).act(a);
             if ((t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s))
                 sayMarked(box, t.f || t.s);
             actsOf(box).append(useBtn(() => callSheet(ctx, { kind: 'act', act: actOf(ctx, CALL) }), { label: 'Призвать эхо' }), el('p', 'drawer-foot', 'Сначала призовите эхо, потом это умение появится на его листе.'));

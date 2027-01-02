@@ -13,11 +13,12 @@
 
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits, offered } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
+import { houseWith } from '../core/things.js';
 import { STEPS } from './steps.js';
-import { campaignOf, campAllows } from './campaign.js';
+import { enough, EVEN, mayTake, offered, shown, tableOf } from '../format/allow.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
@@ -39,30 +40,69 @@ class Sink {
 }
 
 /**
- * @typedef {{id: string, n: string, ok: boolean, why?: string}} Option
+ * off — стол этого не берёт, но без него отвечать нечем (allow.js, enough)
+ * @typedef {{id: string, n: string, ok: boolean, why?: string, off?: boolean}} Option
  * @typedef {{
  *   id: string, step: import('./steps.js').StepId, kind: string, title: string, n: number,
  *   options: Option[], value: any, rec: any, need: boolean, done: boolean, ask?: string, todo?: string, about?: string, flex?: boolean, from?: any
  * }} Question
+ * Стол на выбор в первом вопросе: id, имя, слова; house и edition — его правила (нет house — «свой набор»: остаётся то, что в черновике);
+ * rec — этот ответ стоит сам. Список даёт экран (ui/create/desks.js), без него вопроса нет.
+ * @typedef {{id: string, n: string, s?: string, edition?: string, house?: any, rec?: boolean}} Desk
  * @typedef {{
- *   v: 1, books: 'all'|string[], house: any, camp?: string|null,
+ *   v: 1, desk?: string|null, books: 'all'|string[], house: any, camp?: string|null,
  *   cls: string|null, sub: string|null, race: string|null, rsub: string|null, bg: string|null,
  *   gen: string|null, base: Record<string, number>|null, rolls: Array<{dice:number[], drop:number, total:number}>|null,
  *   picks0: Record<string, any>, picks1: Record<string, any>,
  *   gear: {mode: 'kit'|'gold'|null, pick: Record<string, any>, gold: {dice:number[], gp:number}|null},
  *   name: string, portrait: string|null, vibe?: boolean|null, prep?: Record<string, string[]>,
- *   adv?: Record<string, 0|1>, lvl?: number
- * }} Draft adv — чей ответ: 1 поставил совет, 0 дал (или убрал) сам игрок; lvl — с какого уровня начинает (нет — с 1)
+ *   adv?: Record<string, 0|1>, lvl?: number, edition?: string
+ * }} Draft adv — чей ответ: 1 поставил совет, 0 дал (или убрал) сам игрок; lvl — с какого уровня начинает (нет — с 1);
+ *   edition — основа правил стола (нет — как у набора), исключения из неё лежат в house.mix
  */
 
 /** Последний уровень героя. */
 export const MAX_LVL = D.XP_LEVELS.length;
 
 /**
- * @param {any} bundle правила (RulesBundle) @param {{quick?: Record<string, any>}} [opt]
+ * @param {any} from правила: набор (RulesBundle) или уже собранные (makeRules, makeTables) @param {{quick?: Record<string, any>, desks?: Desk[]}} [opt]
  */
-export function creator(bundle, opt = {}) {
-  const rules = makeRules(bundle);
+export function creator(from, opt = {}) {
+  const set = from?.classes instanceof Map ? from : makeRules(from);
+  if (!set.table) return creating(set, opt);
+  // у черновика свой стол (house.mix, edition): вопросы задаёт набор, собранный для него
+  /** @type {WeakMap<object, ReturnType<typeof creating>>} */
+  const by = new WeakMap();
+  const at = (/** @type {any} */ dr) => {
+    const r = tableOf(set, dr);
+    let C = by.get(r);
+    if (!C) by.set(r, (C = creating(r, opt)));
+    return C;
+  };
+  const C = at({});
+  /** @type {ReturnType<typeof creating>} */
+  const out = { ...C, start: (o) => at(o || {}).start(o), rulesOf: (dr) => at(dr).rules };
+  for (const k of /** @type {const} */ (['questions', 'advise', 'roll', 'status', 'stops', 'finish', 'preview'])) {
+    /** @type {any} */ (out)[k] = (/** @type {Draft} */ dr, /** @type {any[]} */ ...a) => /** @type {any} */ (at(dr))[k](dr, ...a);
+  }
+  // новые правила: ответы, которых за этим столом больше нет, снимаются, советы пересматриваются
+  const reseat = (/** @type {Draft} */ d0, /** @type {any} */ house, /** @type {any} */ edition, /** @type {any} */ desk, /** @type {0|1} */ by = 0) => {
+    const { edition: _e, ...rest } = structuredClone(d0);
+    const dr = { ...rest, ...(edition ? { edition } : {}), house: house || {} };
+    return at(dr).answer(dr, 'table', desk, by);
+  };
+  out.table = (d0, cmd) => reseat(d0, set.table?.set(d0, cmd), d0.edition, 'own');
+  out.house = (d0, kind, k, on) => reseat(d0, houseWith(d0, kind, k, on, set.table).house, d0.edition, 'own');
+  out.answer = (d0, id, v, by) => {
+    const desk = id === 'table' ? opt.desks?.find((x) => x.id === v) : undefined;
+    return desk?.house ? reseat(d0, structuredClone(desk.house), desk.edition, v, by) : at(d0).answer(d0, id, v, by);
+  };
+  return out;
+}
+
+/** Создание по одному собранному набору. @param {any} rules @param {{quick?: Record<string, any>, desks?: Desk[]}} opt */
+function creating(rules, opt) {
+  const bundle = rules.bundle;
   const quick = opt.quick || {};
 
   // ——— откуда каждый выбор: шаг и имя ———
@@ -115,18 +155,28 @@ export function creator(bundle, opt = {}) {
     return choices.get(d.id)?.c.n || d.id;
   };
 
-  /** Мир героя прячет запись (её нет в выборах вовсе). @param {Draft} dr @param {any} rec @param {string} [inherit] @param {string} [race] */
-  const inCamp = (dr, rec, inherit, race) => campAllows(campaignOf(rules, dr.camp), rec, { inherit, race, kin: race ? rules.races.get(race)?.kin : undefined });
+  /** Мир героя прячет запись (её нет в выборах вовсе). @param {Draft} dr @param {any} rec @param {string} [inherit] @param {string} [race] @param {boolean} [even] и то, чего стол не берёт */
+  const inCamp = (dr, rec, inherit, race, even) => shown(dr, rules, rec, { inherit, race, even });
   const hasCamps = (rules.campaigns?.size || 0) > 1;
 
-  /** Запись включена: книга, необязательное правило, мир героя. @param {Draft} dr @param {any} rec @param {string} [inherit] */
-  const allowed = (dr, rec, inherit) => {
-    if (!inCamp(dr, rec, inherit)) return false;
-    const bk = rec?.book || inherit;
-    if (Array.isArray(dr.books) && bk && !dr.books.includes(bk)) return false;
-    if (rec?.opt && !D.optOn(dr.house, rec.opt)) return false;
-    return true;
-  };
+  /** Запись включена: книга, необязательное правило, мир героя. @param {Draft} dr @param {any} rec @param {string} [inherit] @param {boolean} [even] */
+  const allowed = (dr, rec, inherit, even) => mayTake(dr, rules, rec, { inherit, even });
+  /**
+   * Кто ты (класс, подкласс, раса, разновидность, предыстория): на такой вопрос отвечают обязательно, пустым стол его не оставит.
+   * @param {Draft} dr @param {any[]} recs @param {(r: any) => {inherit?: string, race?: string}} [o] @returns {Option[]}
+   */
+  const offer = (dr, recs, o = () => ({})) => enough((even) => recs.filter((r) => inCamp(dr, r, o(r).inherit, o(r).race, even))
+    .map((r) => ({ id: r.id, n: r.n, ok: allowed(dr, r, o(r).inherit, even), ...(r.off ? { off: true } : {}) })));
+  /** @param {Draft} dr @param {string | null | undefined} cls */
+  const subsOf = (dr, cls) => offer(dr, [...rules.subclasses.values()].filter((s) => s.cls === cls));
+  /** @param {Draft} dr @param {any} race */
+  const kinsOf = (dr, race) => offer(dr, race?.subs || [], () => ({ inherit: race.book, race: race.id }));
+  /** @param {Draft} dr */
+  const classesOf = (dr) => offer(dr, [...rules.classes.values()]);
+  /** @param {Draft} dr */
+  const racesOf = (dr) => offer(dr, [...rules.races.values()], (r) => ({ race: r.id }));
+  /** @param {Draft} dr */
+  const bgsOf = (dr) => offer(dr, [...rules.backgrounds.values()]);
 
   // ——— черновик → запись героя ———
   /** @param {Draft} dr @param {boolean} [real] */
@@ -148,7 +198,7 @@ export function creator(bundle, opt = {}) {
     if (dr.portrait) who.portrait = dr.portrait;
     /** @type {any} */
     const hero = {
-      fmt: 1, id: 'new', edition: '2014', books: dr.books, who, build,
+      fmt: 1, id: 'new', edition: rules.edition, books: dr.books, who, build,
       state: { hp: { cur: 0, temp: 0 } }, bag: { items: [], money: {} },
     };
     if (dr.house && Object.keys(dr.house).length) hero.house = dr.house;
@@ -215,25 +265,25 @@ export function creator(bundle, opt = {}) {
     return bg?.kit ? rules.backgrounds.get(dr.gear.pick['gear:kit']) || null : bg;
   };
   /** Чьё снаряжение можно взять в «Свою предысторию». @param {Draft} dr */
-  const kits = (dr) => [...rules.backgrounds.values()].filter((g) => !g.kit && allowed(dr, g));
+  const kits = (dr) => enough((even) => [...rules.backgrounds.values()].filter((g) => !g.kit && allowed(dr, g, undefined, even)));
 
-  /** Кандидаты выбора по его источнику. @param {Draft} dr @param {any} d */
-  const candidates = (dr, d) => {
+  /** Кандидаты выбора по его источнику. @param {Draft} dr @param {any} d @param {boolean} [even] и то, чего стол не берёт @returns {any[]} */
+  const candidates = (dr, d, even) => {
     const f = d.from;
     // вариант со своей книгой (умение чужой предыстории) виден там же, где видна эта книга
-    if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(dr, o)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
-    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
+    if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(dr, o, undefined, even)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
+    if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
     if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {
-      return offered(rules.items)
+      return offered(rules.items, even)
         .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
         .map((it) => ({ id: it.id, n: it.n }));
     }
     if (f.dmg) return f.dmg.map((/** @type {string} */ t) => ({ id: t, n: /** @type {Record<string,string>} */ (D.DAMAGE)[t] || t }));
     if (f.feats) {
       return [...rules.feats.values()]
-        .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x))
+        .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x, undefined, even))
         .map((x) => ({ id: x.id, n: x.n }));
     }
     if (f.creatures) return offered(rules.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
@@ -245,7 +295,7 @@ export function creator(bundle, opt = {}) {
         if (f.spells.lvl === 'slot+0') lvls.unshift(0);
       }
       return [...rules.spells.values()]
-        .filter((s) => lvls.includes(s.lvl) && allowed(dr, s))
+        .filter((s) => lvls.includes(s.lvl) && allowed(dr, s, undefined, even))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
         .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
     }
@@ -273,6 +323,9 @@ export function creator(bundle, opt = {}) {
     return out;
   };
 
+  /** Запись ответа, о которой решает стол. @param {any} f from выбора @param {any} id @returns {any} */
+  const recOf = (f, id) => (f?.opts ? f.opts.find((/** @type {any} */ o) => o.id === id)
+    : (f?.feats ? rules.feats : f?.spells ? rules.spells : f?.grp ? rules.options : f?.tools ? rules.items : undefined)?.get(id));
   /** Ответ на выбор списком. @param {any} v */
   const asList = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
   /** id черты из ответа: 'lucky' или {feat:'observant', ab:{…}}. @param {any} v @returns {string|undefined} */
@@ -357,20 +410,27 @@ export function creator(bundle, opt = {}) {
     }
   };
 
-  /** Кандидаты, которые правила разрешают и которые не заводят в тупик. @param {Draft} dr @param {any} d */
+  /**
+   * Кандидаты, которые правила разрешают и которые не заводят в тупик, и почему нельзя дать тот или иной ответ.
+   * @param {Draft} dr @param {any} d @returns {{cands: any[], why: Map<string, string>}}
+   */
   const fitting = (dr, d) => {
-    const cands = candidates(dr, d);
-    const bad = rejected(dr, d, cands);
-    return cands.filter((c) => !bad.has(c.id) && !deadEnd(dr, d, c.id));
+    /** @type {Map<string, string>} */
+    const why = new Map();
+    const cands = enough((even) => candidates(dr, d, even), d.n, (list) => {
+      const bad = rejected(dr, d, list);
+      const out = list.filter((c) => !bad.has(c.id) && !deadEnd(dr, d, c.id));
+      for (const [id, x] of blocked(dr, d, out)) why.set(id, x);
+      return { free: out.filter((c) => !why.has(c.id)).length, out };
+    });
+    return { cands, why };
   };
   /**
    * Вариант задаёт свой вопрос, а отвечать на него нечем: черта из книги, которой в этом мире нет.
    * @param {Draft} dr @param {any} d @param {string} id
    */
   const deadEnd = (dr, d, id) => {
-    const f = d.from;
-    const rec = f.opts ? f.opts.find((/** @type {any} */ o) => o.id === id) : f.grp ? rules.options.get(id) : f.feats ? rules.feats.get(id) : null;
-    return (rec?.choose || []).some((/** @type {any} */ c) => c.from?.feats && !candidates(dr, { ...d, from: c.from }).length);
+    return (recOf(d.from, id)?.choose || []).some((/** @type {any} */ c) => c.from?.feats && !candidates(dr, { ...d, from: c.from }, true).length);
   };
   /**
    * Что выбрать нельзя и почему: этим герой уже владеет, это уже знает, компетентность без владения. Заклинание закрыто,
@@ -392,13 +452,23 @@ export function creator(bundle, opt = {}) {
   };
 
   /**
+   * Черта, которую обещает предыстория, уже пришла от расы: выбирать нечего, но сказать об этом надо.
+   * @param {any} d @param {any[]} all @returns {Question}
+   */
+  const gotQuestion = (d, all) => ({
+    id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: 0, rec: null, need: true, done: true, value: undefined,
+    options: d.from.feats.map((/** @type {string} */ id) => ({ id, n: rules.feats.get(id)?.n || id, ok: false, why: 'у вас уже есть' })),
+    about: 'Эта черта у вас уже есть, а взять её можно один раз. Хотите две разные: выберите другую черту у расы.',
+  });
+
+  /**
    * Вопрос по выбору формата.
    * @param {Draft} dr @param {any} d @param {any[]} all все выборы черновика @returns {Question}
    */
   const dueQuestion = (dr, d, all) => {
+    if (d.got) return gotQuestion(d, all);
     // то, что правила не разрешают (не тот список, книга выключена), не показываем вовсе
-    const cands = fitting(dr, d);
-    const why = blocked(dr, d, cands);
+    const { cands, why } = fitting(dr, d);
     // свободных не хватает (нужны два языка из трёх, а два герой знает): повтор книга не запрещает, выбирать есть из чего
     const lack = cands.filter((c) => !why.has(c.id)).length < d.n && !wantsProf(d.from);
     const know = d.from?.spells ? knownSpells(dr, d) : null;
@@ -418,6 +488,7 @@ export function creator(bundle, opt = {}) {
       id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
       rec: adviceFor(dr, d, opts), need: true, done: have === d.n,
       todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
+      ...(cands.some((c) => recOf(d.from, c.id)?.off) ? { about: EVEN } : {}),
     };
   };
 
@@ -450,7 +521,7 @@ export function creator(bundle, opt = {}) {
     if (dups < 1) return null;
     const v = dr.picks0[id];
     const order = abOrder(dr);
-    const all = kind === 'skill' ? Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n })) : candidates(dr, { from: { tools: 'any' } });
+    const all = kind === 'skill' ? Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n })) : enough((even) => candidates(dr, { from: { tools: 'any' } }, even), dups, (l) => ({ free: l.filter((o) => !had.has(o.id)).length, out: l }));
     const options = all.map((/** @type {{id: string, n: string}} */ o) => ({ ...o, ok: !had.has(o.id), why: had.get(o.id) }));
     const ok = options.filter((/** @type {Option} */ o) => o.ok);
     if (kind === 'skill') ok.sort((/** @type {Option} */ a, /** @type {Option} */ b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab));
@@ -467,7 +538,7 @@ export function creator(bundle, opt = {}) {
     /** @type {Question[]} */
     const qs = [];
     /** @param {Omit<Question, 'done'> & {done?: boolean}} q */
-    const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...q });
+    const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...(q.options.some((o) => o.off) ? { about: EVEN } : {}), ...q });
     const cls = dr.cls ? rules.classes.get(dr.cls) : null;
     const race = dr.race ? rules.races.get(dr.race) : null;
     const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
@@ -481,6 +552,13 @@ export function creator(bundle, opt = {}) {
     /** @param {string} step */
     const picksOf = (step) => pickQs.filter((q) => q.step === step);
 
+    // 0 правила: от них зависит, что предложат все следующие вопросы
+    if (opt.desks) {
+      push({
+        id: 'table', step: hasCamps ? 'world' : 'class', kind: 'table', title: 'Правила', ask: 'По каким правилам играет ваша компания?', n: 1, value: dr.desk ?? null,
+        rec: opt.desks.find((x) => x.rec)?.id ?? null, need: true, options: opt.desks.map((x) => ({ id: x.id, n: x.n, s: x.s, ok: true })),
+      });
+    }
     // 0 мир: что мастер разрешает (только если в правилах есть миры)
     if (hasCamps) {
       push({
@@ -496,26 +574,26 @@ export function creator(bundle, opt = {}) {
     // 1 класс
     push({
       id: 'class', step: 'class', kind: 'class', title: 'Класс', n: 1, value: dr.cls, rec: null, need: true,
-      options: [...rules.classes.values()].filter((c) => inCamp(dr, c)).map((c) => ({ id: c.id, n: c.n, ok: allowed(dr, c) })),
+      options: classesOf(dr),
     });
     qs.push(...picksOf('class'));
     // 2 источник силы (подкласс на 1 уровне)
     if (cls && cls.sub.at === 1) {
       push({
         id: 'sub', step: 'source', kind: 'sub', title: cls.sub.n, n: 1, value: dr.sub, rec: null, need: true,
-        options: [...rules.subclasses.values()].filter((s) => s.cls === cls.id && inCamp(dr, s)).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s) })),
+        options: subsOf(dr, cls.id),
       });
       qs.push(...picksOf('source'));
     }
     // 3 род
     push({
       id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
-      options: [...rules.races.values()].filter((r) => inCamp(dr, r, undefined, r.id)).map((r) => noFeat({ id: r.id, n: r.n, ok: allowed(dr, r) }, r)),
+      options: racesOf(dr).map((o) => noFeat(o, rules.races.get(o.id))),
     });
     if (race?.subs?.length) {
       push({
         id: 'race-sub', step: 'race', kind: 'race-sub', title: 'Разновидность', n: 1, value: dr.rsub, rec: null, need: true,
-        options: race.subs.filter((/** @type {any} */ s) => inCamp(dr, s, race.book, race.id)).map((/** @type {any} */ s) => ({ id: s.id, n: s.n, ok: allowed(dr, s, race.book) })),
+        options: kinsOf(dr, race),
       });
     }
     const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
@@ -554,7 +632,7 @@ export function creator(bundle, opt = {}) {
     push({
       id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
       rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
-      options: [...rules.backgrounds.values()].filter((g) => inCamp(dr, g)).map((g) => noFeat({ id: g.id, n: g.n, ok: allowed(dr, g) }, g)),
+      options: bgsOf(dr).map((o) => noFeat(o, rules.backgrounds.get(o.id))),
     });
     qs.push(...picksOf('past'));
     // 6 умения
@@ -686,19 +764,18 @@ export function creator(bundle, opt = {}) {
   };
 
   // ——— ответы ———
-  /** Новый черновик. @param {{books?: 'all'|string[], house?: any, camp?: string}} [o] @returns {Draft} */
+  /** Новый черновик. @param {{books?: 'all'|string[], house?: any, camp?: string, edition?: string}} [o] @returns {Draft} */
   const start = (o = {}) => ({
+    ...(o.edition ? { edition: o.edition } : {}),
     v: 1, books: o.books || 'all', house: o.house || {}, camp: o.camp && rules.campaigns?.has(o.camp) ? o.camp : null,
     cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
     picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {}, adv: {},
   });
 
-  /** Ответ выбора, которого в мире героя нет (черта, заклинание, вариант группы). @param {Draft} dr @param {any} d Due @param {any} id */
+  /** Ответ выбора, которого в мире героя или за этим столом нет (черта, заклинание, вариант). @param {Draft} dr @param {any} d Due @param {any} id */
   const hiddenPick = (dr, d, id) => {
-    if (typeof id !== 'string') return false;
-    const f = d.from || {};
-    const rec = f.feats ? rules.feats.get(id) : f.spells ? rules.spells.get(id) : f.grp ? rules.options.get(id) : null;
-    return !!rec && !inCamp(dr, rec);
+    const rec = typeof id === 'string' ? recOf(d.from, id) : null;
+    return !!rec && !allowed(dr, rec) && !fitting(dr, d).cands.some((c) => c.id === id);
   };
 
   /**
@@ -817,7 +894,8 @@ export function creator(bundle, opt = {}) {
     if (fid) {
       v = dr.picks0[fid] ?? dr.picks1[fid];
       if (rules.feats.has(featId(v) || '')) v = v?.ab;
-    } else if (id === 'scores') v = dr.base;
+    } else if (id === 'table') v = dr.desk;
+    else if (id === 'scores') v = dr.base;
     else if (id === 'gear-mode') v = dr.gear.mode;
     else if (id.startsWith('gear:')) v = dr.gear.pick[id];
     else if (id.startsWith('prep:')) v = dr.prep?.[id.slice(5)];
@@ -827,7 +905,7 @@ export function creator(bundle, opt = {}) {
   };
 
   /** После этих ответов прежние советы могут уже не подходить: герой стал другим. */
-  const WHO = new Set(['camp', 'class', 'sub', 'race', 'race-sub', 'bg']);
+  const WHO = new Set(['camp', 'table', 'class', 'sub', 'race', 'race-sub', 'bg']);
 
   /**
    * Ответить на вопрос. Возвращает новый черновик (старый не меняется).
@@ -864,6 +942,26 @@ export function creator(bundle, opt = {}) {
     return !q || q.kind === 'gold' || q.rec === null || q.rec === undefined ? d0 : answer(d0, id, q.rec, 1);
   };
 
+  /** То, чего в новом мире (за новым столом) нет, снимается: класс, подкласс, раса, разновидность, предыстория. @param {Draft} dr */
+  const fitWorld = (dr) => {
+    const race = dr.race ? rules.races.get(dr.race) : null;
+    /** @param {Option[]} list @param {string | null} id */
+    const gone = (list, id) => !!id && !list.some((o) => o.id === id);
+    if (gone(classesOf(dr), dr.cls)) {
+      dr.cls = null;
+      dr.sub = null;
+      dr.picks1 = {};
+      dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
+    }
+    // подкласс берут позже (класс другого года): при создании его больше не спрашивают
+    if (gone(subsOf(dr, dr.cls), dr.sub) || rules.classes.get(dr.cls || '')?.sub.at !== 1) dr.sub = null;
+    if (race && gone(racesOf(dr), race.id)) {
+      dr.race = null;
+      dr.rsub = null;
+    } else if (gone(kinsOf(dr, race), dr.rsub)) dr.rsub = null;
+    if (gone(bgsOf(dr), dr.bg)) dr.bg = null;
+  };
+
   /** Записать ответ и убрать то, что после него не годится. @param {Draft} d0 @param {string} id @param {any} value @returns {Draft} */
   const put = (d0, id, value) => {
     const dr = structuredClone(d0);
@@ -878,25 +976,14 @@ export function creator(bundle, opt = {}) {
       case 'camp': {
         if (!none && !rules.campaigns?.has(value)) throw new Error(`мира «${value}» нет в правилах`);
         dr.camp = none ? null : value;
-        // то, чего в новом мире нет, снимается: класс, подкласс, раса, разновидность, предыстория
-        const race = dr.race ? rules.races.get(dr.race) : null;
-        if (dr.cls && !inCamp(dr, rules.classes.get(dr.cls))) {
-          dr.cls = null;
-          dr.sub = null;
-          dr.picks1 = {};
-          dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
-        }
-        if (dr.sub && !inCamp(dr, rules.subclasses.get(dr.sub))) dr.sub = null;
-        if (race && !inCamp(dr, race, undefined, race.id)) {
-          dr.race = null;
-          dr.rsub = null;
-        } else if (race && dr.rsub) {
-          const s = race.subs?.find((/** @type {any} */ x) => x.id === dr.rsub);
-          if (s && !inCamp(dr, s, race.book, race.id)) dr.rsub = null;
-        }
-        if (dr.bg && !inCamp(dr, rules.backgrounds.get(dr.bg))) dr.bg = null;
+        fitWorld(dr);
         break;
       }
+      // правила стола поменяла сама команда (reseat выше): здесь снимается то, чего за этим столом нет
+      case 'table':
+        if (opt.desks) dr.desk = none ? null : value;
+        fitWorld(dr);
+        break;
       case 'class':
         if (dr.cls !== value) {
           dr.cls = none ? null : value;
@@ -1101,5 +1188,11 @@ export function creator(bundle, opt = {}) {
     }
   };
 
-  return { rules, start, questions, answer, advise, roll, status, stops, finish, preview };
+  /** Правила этого черновика: экран берёт записи отсюда. @type {(dr: Draft) => any} */
+  const rulesOf = () => rules;
+  /** Решение стола в черновике: {k, v} или {list} (как table.set). Без справочника столов решать нечем. @type {(dr: Draft, cmd: {k?: string, v?: string, list?: any[]}) => Draft} */
+  const table = (dr) => dr;
+  /** Домашнее правило в черновике, как house.set. @type {(dr: Draft, kind: 'opt'|'rules', k: string, on: boolean) => Draft} */
+  const house = (dr) => dr;
+  return { rules, rulesOf, table, house, start, questions, answer, advise, roll, status, stops, finish, preview };
 }

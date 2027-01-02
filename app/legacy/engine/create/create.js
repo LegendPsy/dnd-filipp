@@ -2,11 +2,12 @@
 // Исходник: engine/create/create.js
 import * as D from '../format/dict.js';
 import { makeRules, eachFeature } from '../format/check.js';
-import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits, offered } from '../format/hero.js';
+import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
+import { houseWith } from '../core/things.js';
 import { STEPS } from './steps.js';
-import { campaignOf, campAllows } from './campaign.js';
+import { enough, EVEN, mayTake, offered, shown, tableOf } from '../format/allow.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
@@ -21,9 +22,40 @@ class Sink {
     }
 }
 export const MAX_LVL = D.XP_LEVELS.length;
-export function creator(bundle, opt = {}) {
+export function creator(from, opt = {}) {
+    const set = (from === null || from === void 0 ? void 0 : from.classes) instanceof Map ? from : makeRules(from);
+    if (!set.table)
+        return creating(set, opt);
+    const by = new WeakMap();
+    const at = (dr) => {
+        const r = tableOf(set, dr);
+        let C = by.get(r);
+        if (!C)
+            by.set(r, (C = creating(r, opt)));
+        return C;
+    };
+    const C = at({});
+    const out = { ...C, start: (o) => at(o || {}).start(o), rulesOf: (dr) => at(dr).rules };
+    for (const k of (['questions', 'advise', 'roll', 'status', 'stops', 'finish', 'preview'])) {
+        (out)[k] = (dr, ...a) => (at(dr))[k](dr, ...a);
+    }
+    const reseat = (d0, house, edition, desk, by = 0) => {
+        const { edition: _e, ...rest } = structuredClone(d0);
+        const dr = { ...rest, ...(edition ? { edition } : {}), house: house || {} };
+        return at(dr).answer(dr, 'table', desk, by);
+    };
+    out.table = (d0, cmd) => { var _a; return reseat(d0, (_a = set.table) === null || _a === void 0 ? void 0 : _a.set(d0, cmd), d0.edition, 'own'); };
+    out.house = (d0, kind, k, on) => reseat(d0, houseWith(d0, kind, k, on, set.table).house, d0.edition, 'own');
+    out.answer = (d0, id, v, by) => {
+        var _a;
+        const desk = id === 'table' ? (_a = opt.desks) === null || _a === void 0 ? void 0 : _a.find((x) => x.id === v) : undefined;
+        return (desk === null || desk === void 0 ? void 0 : desk.house) ? reseat(d0, structuredClone(desk.house), desk.edition, v, by) : at(d0).answer(d0, id, v, by);
+    };
+    return out;
+}
+function creating(rules, opt) {
     var _a;
-    const rules = makeRules(bundle);
+    const bundle = rules.bundle;
     const quick = opt.quick || {};
     const choices = new Map();
     const addChoices = (list, step) => {
@@ -75,18 +107,16 @@ export function creator(bundle, opt = {}) {
             return 'Навыки класса';
         return ((_a = choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.c.n) || d.id;
     };
-    const inCamp = (dr, rec, inherit, race) => { var _a; return campAllows(campaignOf(rules, dr.camp), rec, { inherit, race, kin: race ? (_a = rules.races.get(race)) === null || _a === void 0 ? void 0 : _a.kin : undefined }); };
+    const inCamp = (dr, rec, inherit, race, even) => shown(dr, rules, rec, { inherit, race, even });
     const hasCamps = (((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.size) || 0) > 1;
-    const allowed = (dr, rec, inherit) => {
-        if (!inCamp(dr, rec, inherit))
-            return false;
-        const bk = (rec === null || rec === void 0 ? void 0 : rec.book) || inherit;
-        if (Array.isArray(dr.books) && bk && !dr.books.includes(bk))
-            return false;
-        if ((rec === null || rec === void 0 ? void 0 : rec.opt) && !D.optOn(dr.house, rec.opt))
-            return false;
-        return true;
-    };
+    const allowed = (dr, rec, inherit, even) => mayTake(dr, rules, rec, { inherit, even });
+    const offer = (dr, recs, o = () => ({})) => enough((even) => recs.filter((r) => inCamp(dr, r, o(r).inherit, o(r).race, even))
+        .map((r) => ({ id: r.id, n: r.n, ok: allowed(dr, r, o(r).inherit, even), ...(r.off ? { off: true } : {}) })));
+    const subsOf = (dr, cls) => offer(dr, [...rules.subclasses.values()].filter((s) => s.cls === cls));
+    const kinsOf = (dr, race) => offer(dr, (race === null || race === void 0 ? void 0 : race.subs) || [], () => ({ inherit: race.book, race: race.id }));
+    const classesOf = (dr) => offer(dr, [...rules.classes.values()]);
+    const racesOf = (dr) => offer(dr, [...rules.races.values()], (r) => ({ race: r.id }));
+    const bgsOf = (dr) => offer(dr, [...rules.backgrounds.values()]);
     const heroOf = (dr, real) => {
         var _a;
         const ten = {};
@@ -105,7 +135,7 @@ export function creator(bundle, opt = {}) {
         if (dr.portrait)
             who.portrait = dr.portrait;
         const hero = {
-            fmt: 1, id: 'new', edition: '2014', books: dr.books, who, build,
+            fmt: 1, id: 'new', edition: rules.edition, books: dr.books, who, build,
             state: { hp: { cur: 0, temp: 0 } }, bag: { items: [], money: {} },
         };
         if (dr.house && Object.keys(dr.house).length)
@@ -166,19 +196,19 @@ export function creator(bundle, opt = {}) {
         const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
         return (bg === null || bg === void 0 ? void 0 : bg.kit) ? rules.backgrounds.get(dr.gear.pick['gear:kit']) || null : bg;
     };
-    const kits = (dr) => [...rules.backgrounds.values()].filter((g) => !g.kit && allowed(dr, g));
-    const candidates = (dr, d) => {
+    const kits = (dr) => enough((even) => [...rules.backgrounds.values()].filter((g) => !g.kit && allowed(dr, g, undefined, even)));
+    const candidates = (dr, d, even) => {
         const f = d.from;
         if (f.opts)
-            return f.opts.filter((o) => allowed(dr, o)).map((o) => ({ id: o.id, n: o.n }));
+            return f.opts.filter((o) => allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
         if (f.grp)
-            return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && inCamp(dr, o)).map((o) => ({ id: o.id, n: o.n }));
+            return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}) && allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
         if (f.skills)
             return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((s) => { var _a; return ({ id: s, n: ((_a = D.SKILLS[s]) === null || _a === void 0 ? void 0 : _a.n) || s }); });
         if (f.langs)
             return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((s) => ({ id: s, n: D.LANGS[s] || s }));
         if (f.tools) {
-            return offered(rules.items)
+            return offered(rules.items, even)
                 .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
                 .map((it) => ({ id: it.id, n: it.n }));
         }
@@ -186,7 +216,7 @@ export function creator(bundle, opt = {}) {
             return f.dmg.map((t) => ({ id: t, n: (D.DAMAGE)[t] || t }));
         if (f.feats) {
             return [...rules.feats.values()]
-                .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x))
+                .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x, undefined, even))
                 .map((x) => ({ id: x.id, n: x.n }));
         }
         if (f.creatures)
@@ -200,7 +230,7 @@ export function creator(bundle, opt = {}) {
                     lvls.unshift(0);
             }
             return [...rules.spells.values()]
-                .filter((s) => lvls.includes(s.lvl) && allowed(dr, s))
+                .filter((s) => lvls.includes(s.lvl) && allowed(dr, s, undefined, even))
                 .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
                 .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
         }
@@ -221,6 +251,11 @@ export function creator(bundle, opt = {}) {
                 out.add(c.id);
         }
         return out;
+    };
+    const recOf = (f, id) => {
+        var _a;
+        return ((f === null || f === void 0 ? void 0 : f.opts) ? f.opts.find((o) => o.id === id)
+            : (_a = ((f === null || f === void 0 ? void 0 : f.feats) ? rules.feats : (f === null || f === void 0 ? void 0 : f.spells) ? rules.spells : (f === null || f === void 0 ? void 0 : f.grp) ? rules.options : (f === null || f === void 0 ? void 0 : f.tools) ? rules.items : undefined)) === null || _a === void 0 ? void 0 : _a.get(id));
     };
     const asList = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
     const featId = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' && !Array.isArray(v) ? v.feat : undefined);
@@ -300,14 +335,19 @@ export function creator(bundle, opt = {}) {
         }
     };
     const fitting = (dr, d) => {
-        const cands = candidates(dr, d);
-        const bad = rejected(dr, d, cands);
-        return cands.filter((c) => !bad.has(c.id) && !deadEnd(dr, d, c.id));
+        const why = new Map();
+        const cands = enough((even) => candidates(dr, d, even), d.n, (list) => {
+            const bad = rejected(dr, d, list);
+            const out = list.filter((c) => !bad.has(c.id) && !deadEnd(dr, d, c.id));
+            for (const [id, x] of blocked(dr, d, out))
+                why.set(id, x);
+            return { free: out.filter((c) => !why.has(c.id)).length, out };
+        });
+        return { cands, why };
     };
     const deadEnd = (dr, d, id) => {
-        const f = d.from;
-        const rec = f.opts ? f.opts.find((o) => o.id === id) : f.grp ? rules.options.get(id) : f.feats ? rules.feats.get(id) : null;
-        return ((rec === null || rec === void 0 ? void 0 : rec.choose) || []).some((c) => { var _a; return ((_a = c.from) === null || _a === void 0 ? void 0 : _a.feats) && !candidates(dr, { ...d, from: c.from }).length; });
+        var _a;
+        return (((_a = recOf(d.from, id)) === null || _a === void 0 ? void 0 : _a.choose) || []).some((c) => { var _a; return ((_a = c.from) === null || _a === void 0 ? void 0 : _a.feats) && !candidates(dr, { ...d, from: c.from }, true).length; });
     };
     const blocked = (dr, d, cands) => {
         var _a, _b, _c;
@@ -326,10 +366,16 @@ export function creator(bundle, opt = {}) {
         const sh = sheetWithout(dr, d);
         return sh ? uselessOf(f, cands, sh) : new Map();
     };
+    const gotQuestion = (d, all) => ({
+        id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: 0, rec: null, need: true, done: true, value: undefined,
+        options: d.from.feats.map((id) => { var _a; return ({ id, n: ((_a = rules.feats.get(id)) === null || _a === void 0 ? void 0 : _a.n) || id, ok: false, why: 'у вас уже есть' }); }),
+        about: 'Эта черта у вас уже есть, а взять её можно один раз. Хотите две разные: выберите другую черту у расы.',
+    });
     const dueQuestion = (dr, d, all) => {
         var _a, _b;
-        const cands = fitting(dr, d);
-        const why = blocked(dr, d, cands);
+        if (d.got)
+            return gotQuestion(d, all);
+        const { cands, why } = fitting(dr, d);
         const lack = cands.filter((c) => !why.has(c.id)).length < d.n && !wantsProf(d.from);
         const know = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.spells) ? knownSpells(dr, d) : null;
         const opts = cands.map((c) => {
@@ -349,6 +395,7 @@ export function creator(bundle, opt = {}) {
             id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
             rec: adviceFor(dr, d, opts), need: true, done: have === d.n,
             todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
+            ...(cands.some((c) => { var _a; return (_a = recOf(d.from, c.id)) === null || _a === void 0 ? void 0 : _a.off; }) ? { about: EVEN } : {}),
         };
     };
     const halfFeatQuestion = (dr, d, step) => {
@@ -373,7 +420,7 @@ export function creator(bundle, opt = {}) {
             return null;
         const v = dr.picks0[id];
         const order = abOrder(dr);
-        const all = kind === 'skill' ? Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n })) : candidates(dr, { from: { tools: 'any' } });
+        const all = kind === 'skill' ? Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n })) : enough((even) => candidates(dr, { from: { tools: 'any' } }, even), dups, (l) => ({ free: l.filter((o) => !had.has(o.id)).length, out: l }));
         const options = all.map((o) => ({ ...o, ok: !had.has(o.id), why: had.get(o.id) }));
         const ok = options.filter((o) => o.ok);
         if (kind === 'skill')
@@ -385,9 +432,9 @@ export function creator(bundle, opt = {}) {
         };
     };
     const questions = (dr) => {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+        var _a, _b, _c, _d, _f, _g, _h, _j, _k, _l, _m, _o, _p;
         const qs = [];
-        const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...q });
+        const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...(q.options.some((o) => o.off) ? { about: EVEN } : {}), ...q });
         const cls = dr.cls ? rules.classes.get(dr.cls) : null;
         const race = dr.race ? rules.races.get(dr.race) : null;
         const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
@@ -400,39 +447,45 @@ export function creator(bundle, opt = {}) {
             return half ? [q, half] : [q];
         });
         const picksOf = (step) => pickQs.filter((q) => q.step === step);
+        if (opt.desks) {
+            push({
+                id: 'table', step: hasCamps ? 'world' : 'class', kind: 'table', title: 'Правила', ask: 'По каким правилам играет ваша компания?', n: 1, value: (_a = dr.desk) !== null && _a !== void 0 ? _a : null,
+                rec: (_c = (_b = opt.desks.find((x) => x.rec)) === null || _b === void 0 ? void 0 : _b.id) !== null && _c !== void 0 ? _c : null, need: true, options: opt.desks.map((x) => ({ id: x.id, n: x.n, s: x.s, ok: true })),
+            });
+        }
         if (hasCamps) {
             push({
-                id: 'camp', step: 'world', kind: 'camp', title: 'Мир или приключение', n: 1, value: (_a = dr.camp) !== null && _a !== void 0 ? _a : null, rec: 'any', need: true,
+                id: 'camp', step: 'world', kind: 'camp', title: 'Мир или приключение', n: 1, value: (_d = dr.camp) !== null && _d !== void 0 ? _d : null, rec: 'any', need: true,
                 options: [...rules.campaigns.values()].map((c) => ({ id: c.id, n: c.n, ok: true })),
             });
         }
         push({
-            id: 'level', step: hasCamps ? 'world' : 'class', kind: 'level', title: 'Начальный уровень', ask: 'С какого уровня начинаете?', n: 1, value: (_b = dr.lvl) !== null && _b !== void 0 ? _b : 1, rec: null, need: true,
+            id: 'level', step: hasCamps ? 'world' : 'class', kind: 'level', title: 'Начальный уровень', ask: 'С какого уровня начинаете?', n: 1, value: (_f = dr.lvl) !== null && _f !== void 0 ? _f : 1, rec: null, need: true,
             options: Array.from({ length: MAX_LVL }, (_, i) => ({ id: String(i + 1), n: String(i + 1), ok: true })),
         });
         push({
             id: 'class', step: 'class', kind: 'class', title: 'Класс', n: 1, value: dr.cls, rec: null, need: true,
-            options: [...rules.classes.values()].filter((c) => inCamp(dr, c)).map((c) => ({ id: c.id, n: c.n, ok: allowed(dr, c) })),
+            options: classesOf(dr),
         });
         qs.push(...picksOf('class'));
         if (cls && cls.sub.at === 1) {
             push({
                 id: 'sub', step: 'source', kind: 'sub', title: cls.sub.n, n: 1, value: dr.sub, rec: null, need: true,
-                options: [...rules.subclasses.values()].filter((s) => s.cls === cls.id && inCamp(dr, s)).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s) })),
+                options: subsOf(dr, cls.id),
             });
             qs.push(...picksOf('source'));
         }
         push({
             id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
-            options: [...rules.races.values()].filter((r) => inCamp(dr, r, undefined, r.id)).map((r) => noFeat({ id: r.id, n: r.n, ok: allowed(dr, r) }, r)),
+            options: racesOf(dr).map((o) => noFeat(o, rules.races.get(o.id))),
         });
-        if ((_c = race === null || race === void 0 ? void 0 : race.subs) === null || _c === void 0 ? void 0 : _c.length) {
+        if ((_g = race === null || race === void 0 ? void 0 : race.subs) === null || _g === void 0 ? void 0 : _g.length) {
             push({
                 id: 'race-sub', step: 'race', kind: 'race-sub', title: 'Разновидность', n: 1, value: dr.rsub, rec: null, need: true,
-                options: race.subs.filter((s) => inCamp(dr, s, race.book, race.id)).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s, race.book) })),
+                options: kinsOf(dr, race),
             });
         }
-        const rsub = (_d = race === null || race === void 0 ? void 0 : race.subs) === null || _d === void 0 ? void 0 : _d.find((s) => s.id === dr.rsub);
+        const rsub = (_h = race === null || race === void 0 ? void 0 : race.subs) === null || _h === void 0 ? void 0 : _h.find((s) => s.id === dr.rsub);
         for (const f of [...((race === null || race === void 0 ? void 0 : race.feats) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.feats) || [])]) {
             if (!f.asi)
                 continue;
@@ -463,11 +516,11 @@ export function creator(bundle, opt = {}) {
                 done: !prob, todo: prob || undefined, about: dr.gen === 'roll' && !dr.rolls ? 'Бросьте кубики.' : undefined,
             });
         }
-        const qbg = (_e = quick[dr.cls || '']) === null || _e === void 0 ? void 0 : _e.bg;
+        const qbg = (_j = quick[dr.cls || '']) === null || _j === void 0 ? void 0 : _j.bg;
         push({
             id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
             rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
-            options: [...rules.backgrounds.values()].filter((g) => inCamp(dr, g)).map((g) => noFeat({ id: g.id, n: g.n, ok: allowed(dr, g) }, g)),
+            options: bgsOf(dr).map((o) => noFeat(o, rules.backgrounds.get(o.id))),
         });
         qs.push(...picksOf('past'));
         qs.push(...picksOf('skills').filter((q) => !wantsProf(q.from)));
@@ -482,7 +535,7 @@ export function creator(bundle, opt = {}) {
             const n = Math.min(p.max, p.options.length);
             if (n < 1)
                 continue;
-            const v = asList((_f = dr.prep) === null || _f === void 0 ? void 0 : _f[p.cls]);
+            const v = asList((_k = dr.prep) === null || _k === void 0 ? void 0 : _k[p.cls]);
             push({
                 id: `prep:${p.cls}`, step: 'magic', kind: 'pick', title: 'Заклинания на первый день', n, value: v.length ? v : undefined,
                 rec: prepAdvice(p, n), need: true, done: v.length === n,
@@ -505,15 +558,15 @@ export function creator(bundle, opt = {}) {
             if (dr.gear.mode === 'kit') {
                 if (bg === null || bg === void 0 ? void 0 : bg.kit) {
                     const v = dr.gear.pick['gear:kit'];
-                    const q0 = (_g = quick[dr.cls || '']) === null || _g === void 0 ? void 0 : _g.bg;
+                    const q0 = (_l = quick[dr.cls || '']) === null || _l === void 0 ? void 0 : _l.bg;
                     const from = kits(dr);
                     push({
                         id: 'gear:kit', step: 'gear', kind: 'bg', title: 'Снаряжение какой предыстории', n: 1, value: v,
-                        rec: from.some((g) => g.id === q0) ? q0 : (_j = (_h = from[0]) === null || _h === void 0 ? void 0 : _h.id) !== null && _j !== void 0 ? _j : null, need: true, options: from.map((g) => ({ id: g.id, n: g.n, ok: true })),
+                        rec: from.some((g) => g.id === q0) ? q0 : (_o = (_m = from[0]) === null || _m === void 0 ? void 0 : _m.id) !== null && _o !== void 0 ? _o : null, need: true, options: from.map((g) => ({ id: g.id, n: g.n, ok: true })),
                     });
                 }
                 const shut = shutGear(dr);
-                for (const [src, list] of ([['cls', cls.equip || []], ['bg', ((_k = kitOf(dr)) === null || _k === void 0 ? void 0 : _k.equip) || []]])) {
+                for (const [src, list] of ([['cls', cls.equip || []], ['bg', ((_p = kitOf(dr)) === null || _p === void 0 ? void 0 : _p.equip) || []]])) {
                     for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
                         const v = dr.gear.pick[g.id];
                         push({
@@ -595,17 +648,15 @@ export function creator(bundle, opt = {}) {
     const start = (o = {}) => {
         var _a;
         return ({
+            ...(o.edition ? { edition: o.edition } : {}),
             v: 1, books: o.books || 'all', house: o.house || {}, camp: o.camp && ((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.has(o.camp)) ? o.camp : null,
             cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
             picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {}, adv: {},
         });
     };
     const hiddenPick = (dr, d, id) => {
-        if (typeof id !== 'string')
-            return false;
-        const f = d.from || {};
-        const rec = f.feats ? rules.feats.get(id) : f.spells ? rules.spells.get(id) : f.grp ? rules.options.get(id) : null;
-        return !!rec && !inCamp(dr, rec);
+        const rec = typeof id === 'string' ? recOf(d.from, id) : null;
+        return !!rec && !allowed(dr, rec) && !fitting(dr, d).cands.some((c) => c.id === id);
     };
     const prune = (dr, just) => {
         var _a, _b, _c, _d;
@@ -733,6 +784,8 @@ export function creator(bundle, opt = {}) {
             if (rules.feats.has(featId(v) || ''))
                 v = v === null || v === void 0 ? void 0 : v.ab;
         }
+        else if (id === 'table')
+            v = dr.desk;
         else if (id === 'scores')
             v = dr.base;
         else if (id === 'gear-mode')
@@ -747,7 +800,7 @@ export function creator(bundle, opt = {}) {
             v = (_c = dr.picks0[id]) !== null && _c !== void 0 ? _c : dr.picks1[id];
         return v !== null && v !== void 0 ? v : undefined;
     };
-    const WHO = new Set(['camp', 'class', 'sub', 'race', 'race-sub', 'bg']);
+    const WHO = new Set(['camp', 'table', 'class', 'sub', 'race', 'race-sub', 'bg']);
     const answer = (d0, id, value, by = 0) => {
         let dr = put(d0, id, value);
         const adv = (dr.adv = { ...(dr.adv || {}), [id]: by });
@@ -775,8 +828,29 @@ export function creator(bundle, opt = {}) {
         const q = questions(d0).find((x) => x.id === id);
         return !q || q.kind === 'gold' || q.rec === null || q.rec === undefined ? d0 : answer(d0, id, q.rec, 1);
     };
+    const fitWorld = (dr) => {
+        var _a;
+        const race = dr.race ? rules.races.get(dr.race) : null;
+        const gone = (list, id) => !!id && !list.some((o) => o.id === id);
+        if (gone(classesOf(dr), dr.cls)) {
+            dr.cls = null;
+            dr.sub = null;
+            dr.picks1 = {};
+            dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
+        }
+        if (gone(subsOf(dr, dr.cls), dr.sub) || ((_a = rules.classes.get(dr.cls || '')) === null || _a === void 0 ? void 0 : _a.sub.at) !== 1)
+            dr.sub = null;
+        if (race && gone(racesOf(dr), race.id)) {
+            dr.race = null;
+            dr.rsub = null;
+        }
+        else if (gone(kinsOf(dr, race), dr.rsub))
+            dr.rsub = null;
+        if (gone(bgsOf(dr), dr.bg))
+            dr.bg = null;
+    };
     const put = (d0, id, value) => {
-        var _a, _b, _c;
+        var _a, _b;
         const dr = structuredClone(d0);
         const none = value === null || value === undefined || value === '';
         switch (id) {
@@ -791,28 +865,14 @@ export function creator(bundle, opt = {}) {
                 if (!none && !((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.has(value)))
                     throw new Error(`мира «${value}» нет в правилах`);
                 dr.camp = none ? null : value;
-                const race = dr.race ? rules.races.get(dr.race) : null;
-                if (dr.cls && !inCamp(dr, rules.classes.get(dr.cls))) {
-                    dr.cls = null;
-                    dr.sub = null;
-                    dr.picks1 = {};
-                    dr.gear = { mode: dr.gear.mode, pick: {}, gold: null };
-                }
-                if (dr.sub && !inCamp(dr, rules.subclasses.get(dr.sub)))
-                    dr.sub = null;
-                if (race && !inCamp(dr, race, undefined, race.id)) {
-                    dr.race = null;
-                    dr.rsub = null;
-                }
-                else if (race && dr.rsub) {
-                    const s = (_b = race.subs) === null || _b === void 0 ? void 0 : _b.find((x) => x.id === dr.rsub);
-                    if (s && !inCamp(dr, s, race.book, race.id))
-                        dr.rsub = null;
-                }
-                if (dr.bg && !inCamp(dr, rules.backgrounds.get(dr.bg)))
-                    dr.bg = null;
+                fitWorld(dr);
                 break;
             }
+            case 'table':
+                if (opt.desks)
+                    dr.desk = none ? null : value;
+                fitWorld(dr);
+                break;
             case 'class':
                 if (dr.cls !== value) {
                     dr.cls = none ? null : value;
@@ -918,7 +978,7 @@ export function creator(bundle, opt = {}) {
                     const picks = d.lv ? dr.picks1 : dr.picks0;
                     if (none || !asList(value).length)
                         delete picks[id];
-                    else if ((_c = d.from) === null || _c === void 0 ? void 0 : _c.feats) {
+                    else if ((_b = d.from) === null || _b === void 0 ? void 0 : _b.feats) {
                         const fid = featId(value);
                         picks[id] = value && typeof value === 'object' ? value : featId(picks[id]) === fid ? picks[id] : fid;
                     }
@@ -1036,5 +1096,8 @@ export function creator(bundle, opt = {}) {
             return null;
         }
     };
-    return { rules, start, questions, answer, advise, roll, status, stops, finish, preview };
+    const rulesOf = () => rules;
+    const table = (dr) => dr;
+    const house = (dr) => dr;
+    return { rules, rulesOf, table, house, start, questions, answer, advise, roll, status, stops, finish, preview };
 }

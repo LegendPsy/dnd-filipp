@@ -15,7 +15,7 @@ import { resLook, slotGems } from '../res.js';
 import { tray, settle } from '../picks.js';
 import { tile } from '../tile.js';
 import { soulCell } from '../souls.js';
-import { optionTexts } from '../../../texts/ru/features/index.js';
+import { textsOf } from '../texts.js';
 import { noLine, askNeed, openPinned, atkSheet } from './fight.js';
 
 export { el, btn, useBtn };
@@ -196,12 +196,12 @@ export function acts(ctx, place, ids) {
 }
 
 // ——— взятые варианты (метамагия, воззвания) ———
-/** @param {string} id @returns {{s?: string, f?: string, up?: string}} */
-export const optText = (id) => /** @type {any} */ (optionTexts)[id] || {};
+/** @param {any} ctx @param {string} id @returns {{s?: string, f?: string, up?: string}} */
+export const optText = (ctx, id) => textsOf(ctx.rules).opt(id) || {};
 /** Описание варианта целиком. @param {any} ctx @param {any} o @param {string} [sub] */
 export function optSheet(ctx, o, sub) {
   win(ctx, o.n, sub || '', (box) => {
-    const t = optText(o.id);
+    const t = optText(ctx, o.id);
     sayMarked(box, t.f || t.s || o.note || '');
     if (t.up) sayMarked(box, t.up);
   });

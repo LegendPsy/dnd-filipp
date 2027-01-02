@@ -19,7 +19,9 @@ const PIC = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w
 /** Чародей, у которого уже выпала эта строка. @param {number} n @param {boolean} [pic] */
 const wild = (n, pic) => () => { const h = /** @type {any} */ (structuredClone(SORC5)); if (pic) h.who.portrait = PIC; h.state.surge = { table: 'wild-surge', rolls: [n] }; h.state.hp.cur = 12; return h; };
 const pick = (/** @type {number} */ n) => ({ t: 'surge.pick', roll: n });
-const lines = Object.keys(scenes.ROWS).map((id) => Number(id.split('-')[1]));
+const ids = Object.keys(scenes.ROWS), lines = ids.filter((id) => /-\d+$/.test(id)).map((id) => Number(id.split('-')[1]));
+/** Гости таблицы 2024 года: кто пришёл, решает второй бросок (к4). @type {[string, number][]} */
+const GUESTS = [['surge-duodrone', 1], ['surge-flumph', 2], ['surge-monodrone', 3]];
 
 testPart({ name: 'волна, первая половина', scenes, uses: [['surge-blink', ['tile.deed', wild(43), 'fight', [pick(43)], [{ t: 'use', act: 'surge-blink' }]]]] });
 
@@ -36,6 +38,25 @@ test('волна: рисунок есть у каждой строки перв�
   assert.deepEqual(Object.keys(GROW), ['spell-bombardment']);
 });
 for (const i of [0, 1, 2, 3]) test(`волна: строки играют, прерываются и не оставляют следов (${i + 1} из 4)`, () => playAll(browser, server, lines.filter((_, k) => k % 4 === i).map((n, k) => /** @type {Play} */ (['surge.row', wild(n, k % 2 === 0), 'fight', [], [pick(n)]]))));
+
+test('волна 2024 года: гость со второго броска приходит своим рисунком и не оставляет следов', async () => {
+  const mix = { house: { mix: { 'sub:wild-magic': '2024' } } };
+  const rows = /** @type {any} */ (standRules(mix).tables.get('wild-surge')).t.rows.find((/** @type {any} */ r) => r.id === 'surge-guest').sub.rows;
+  assert.deepEqual(ids.filter((id) => !/-\d+$/.test(id)).sort(), GUESTS.map(([id]) => id).sort());
+  await Promise.all(GUESTS.map(async ([id, die]) => {
+    assert.equal(rows.find((/** @type {any} */ r) => r.lo === die).id, id);
+    const { ctx, page, errors } = await openAt(browser, server, { ...wild(5, true)(), ...mix }, 'fight');
+    await page.evaluate((n) => { crypto.getRandomValues = (/** @type {any} */ a) => { a[0] = n - 1; return a; }; }, die);
+    assert.equal(await play(page, [pick(5)]), 'surge.row', id);
+    await page.locator('.live-fx').waitFor({ state: 'attached' });
+    await still(page);
+    const end = await face(page);
+    assert.equal(end.left, 0, id);
+    assert.deepEqual(end, await fresh(page), id);
+    assert.deepEqual(errors, [], id);
+    await ctx.close();
+  }));
+});
 
 test('волна на компьютере: новое встаёт в строку «Действует», следов нет', async () => {
   const { ctx, page, errors } = await openAt(browser, server, wild(23, true)(), 'fight', { viewport: { width: 1366, height: 800 }, hasTouch: false, isMobile: false });

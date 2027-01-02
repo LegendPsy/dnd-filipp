@@ -34,6 +34,7 @@ import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
+import { itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
@@ -45,12 +46,13 @@ import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore, surpOpen } from '../../core/time.js';
 import { anchorNext, forgetTap } from '../cards.js';
-import { surgeTurn, surgeCard, SURGE_ACT } from '../surge.js';
+import { surgeTurn, surgeCard, tameBtn, SURGE_ACT, TAME_ACT } from '../surge.js';
+import { surgeTable } from '../surge-result.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { afterTexts } from '../../../texts/ru/spells/after.js';
-import { actText } from '../../../texts/ru/describe.js';
+import { saidIn } from '../eff-words.js';
 import { signed, plural, roman, minsWords, spellFacts, spellTime, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { throwOrUse, throwCard } from '../throw-card.js';
@@ -65,6 +67,7 @@ import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { heroRow, footBtn } from '../foot.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
+import { ownFoot } from '../table.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, resClass, costPips, resPipsEl, slotGems, slotWords, leftOf, backWords, timesWords, backShort } from '../res.js';
 import { concSign, linkDesc } from '../marks.js';
@@ -674,6 +677,7 @@ export function autoWords(ctx, a) {
     return when.length ? `Срабатывает само: ${[...new Set(when)].join('; или ')}. Нажимать ничего не нужно.` : 'Срабатывает само. Нажимать ничего не нужно.';
 }
 export function surgeOpen(ctx, ask) {
+    var _a;
     const a = (ctx.sheet.acts || []).find((x) => x.id === SURGE_ACT);
     if (!a)
         return;
@@ -682,7 +686,7 @@ export function surgeOpen(ctx, ask) {
     if (at)
         anchorNext(at);
     ctx.drawer.push({
-        title: actN(a), sub: ask ? 'Мастер попросил бросок? Если нет, просто закройте' : 'после заклинания',
+        title: actN(a), sub: !ask ? 'после заклинания' : ((_a = surgeTable(ctx)) === null || _a === void 0 ? void 0 : _a.slot) ? 'Бросать необязательно: не хотите, просто закройте' : 'Мастер попросил бросок? Если нет, просто закройте',
         body: (box) => {
             var _a;
             const flow = el('div', 'ft-flow');
@@ -2642,7 +2646,7 @@ export function atkSheet(ctx, a, mode = {}) {
                     info.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
                 if (a.kind === 'act') {
                     const view = (ctx.sheet.acts || []).find((v) => v.id === a.act);
-                    const t = view ? actText(view) : null;
+                    const t = view ? textsOf(ctx.rules).act(view) : null;
                     const better = liftText(ctx, view);
                     if (better)
                         sayMarked(info, better);
@@ -2656,7 +2660,7 @@ export function atkSheet(ctx, a, mode = {}) {
                         say(info, (view === null || view === void 0 ? void 0 : view.note) || ctx.rules.acts.get(a.act).a.note);
                 }
                 if (rec) {
-                    const t = spellTexts[rec.id];
+                    const t = textsOf(ctx.rules).spell(rec.id);
                     farLine(ctx, info, rec);
                     if (t === null || t === void 0 ? void 0 : t.f)
                         sayMarked(info, t.f);
@@ -4415,7 +4419,7 @@ export function spellSheet(ctx, x, mode = {}) {
                 ['Когда', rec.when && [].concat(rec.when).map((w) => TRIG_SHORT[w]).filter(Boolean).join(', ')], ['Класс', clsFact(ctx, rec, sp, mode)]]);
             let dl = facts();
             box.append(dl);
-            const t = spellTexts[rec.id];
+            const t = textsOf(ctx.rules).spell(rec.id);
             farLine(ctx, box, rec);
             spellTerms(ctx, box, rec);
             if (t === null || t === void 0 ? void 0 : t.f)
@@ -4489,7 +4493,7 @@ function wayPool(ctx, a, pool) {
 const WAY_WORDS = { action: 'Действием', bonus: 'Бонусным', reaction: 'Реакцией' };
 export function actSheet(ctx, a, note, done, me, did) {
     var _a, _b, _c;
-    if (a.item && a.spell) {
+    if (itemCast(a)) {
         itemSpellSheet(ctx, a, note, me);
         return;
     }
@@ -4522,7 +4526,7 @@ export function actSheet(ctx, a, note, done, me, did) {
     }
     if (a.one)
         a = a.one.ways.find((x) => x.id === a.id) || a;
-    const t = actText(a);
+    const t = textsOf(ctx.rules).act(a);
     const def = ((_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a) || {};
     const pw = done ? null : powerCard(ctx, a);
     const stock = pw ? [] : spendOf(ctx, a), marks = pw ? [] : marksOf(ctx, { kind: 'act', act: a });
@@ -4566,6 +4570,9 @@ export function actSheet(ctx, a, note, done, me, did) {
             const better = liftText(ctx, a);
             if (better)
                 sayMarked(box, better);
+            const mine = pw ? '' : textsOf(ctx.rules).actLine(a, def.note, ctx.sheet.acts);
+            if (mine && !saidIn(mine, (t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || ''))
+                say(box, mine);
             if (pw)
                 pw.text(box);
             else if (t === null || t === void 0 ? void 0 : t.f)
@@ -4579,6 +4586,9 @@ export function actSheet(ctx, a, note, done, me, did) {
             const sv = pw ? '' : saveWords(ctx, a, done);
             if (sv)
                 box.append(el('p', 'drawer-foot act-save', sv));
+            const table = done ? null : ownFoot(ctx, a.src);
+            if (table)
+                box.append(table);
             if (!done)
                 remind(ctx, box, 'use', { with: a.id });
             const top = actsOf(box);
@@ -4605,6 +4615,11 @@ export function actSheet(ctx, a, note, done, me, did) {
             }
             if (a.id === SURGE_ACT) {
                 surgeCard(ctx, host);
+                return;
+            }
+            const tame = a.id === TAME_ACT && tameBtn(ctx);
+            if (tame) {
+                host.append(tame);
                 return;
             }
             const blow = ({ end: (r1) => actDone(ctx, (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1, blow.cmd) });
@@ -4970,9 +4985,12 @@ function itemSpellSheet(ctx, a, note, me) {
             const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.item];
             const facts = factBox([['Из вещи', (_b = a.src) === null || _b === void 0 ? void 0 : _b.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? leftOf(ch.left, ch.max) : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
                 ['Дальность', f.range], ['Длительность', f.dur]]);
+            if (f.own)
+                say(box, f.own);
             box.append(facts);
             for (const n of f.notes)
-                say(box, n);
+                if (n !== f.own)
+                    say(box, n);
             if (f.text)
                 sayMarked(box, f.text);
             if (!note)

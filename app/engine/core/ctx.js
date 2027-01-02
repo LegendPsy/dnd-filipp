@@ -260,6 +260,8 @@ export class Ctx {
       ...(e.word !== undefined ? { word: e.word } : {}),
       // кому этот урон, когда не цели удара (actions.js whomOf)
       whom: e.whom ? { ...e.whom } : undefined,
+      // число волны дикой магии за этим столом; e.at занято: это время броска
+      wave: e.wave,
       // на к20 крайнее число, и у героя есть умение на него (Хаотическая вспышка): окно броска назовёт его само
       edge: this.edgeActs(e),
     });
@@ -399,8 +401,8 @@ export class Ctx {
    * Бросок костей урона, лечения и прочего по формуле.
    * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
    * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, any>, crit?: boolean,
-   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, adv?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean}} o
-   *   crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
+   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, adv?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean, wave?: number}} o
+   *   wave — число, на котором случается волна дикой магии (его показывает экран); crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
    *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу;
    *   adv — бросок самой вещи или умения с преимуществом (act.rollAdv): к20 бросают два, в счёт больший;
    *   max — урон по максимуму: кубик не бросается, каждая кость — наибольшая (волна дикой магии)
@@ -447,6 +449,7 @@ export class Ctx {
     if (o.max) e.max = true;
     if (o.adv && out.length > 1 && out[0].d === 20) e.adv = 1;
     if (o.whom) e.whom = o.whom;
+    if (o.wave) e.wave = o.wave;
     // из чего прибавка: названное вызывающим (модификатор Силы, +10 мощного удара) или видное в формуле
     // («2d8 + mod.cha», «(slot)d8 + spell.mod»); остаток — числом из формулы
     const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {

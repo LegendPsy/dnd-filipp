@@ -1,16 +1,15 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/create/prep.js
-import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, onClassList } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared } from '../format/hero.js';
+import { mayTake, onList, tableOf } from '../format/allow.js';
 import { derive } from '../core/derive.js';
-import { campaignOf, campAllows } from './campaign.js';
 const quiet = { add() { }, errs: [] };
-export function prepPlan(hero, rules) {
-    var _a, _b, _c;
+export function prepPlan(hero, rulesIn) {
+    var _a;
+    const rules = tableOf(rulesIn, hero);
     const w = walkHero(hero, rules, (quiet));
     const sh = derive(hero, rules);
     const st = hero.state || {};
-    const tce = ((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) === true;
-    const camp = campaignOf(rules, hero.camp);
     const out = [];
     for (const sc of sh.spellcasting || []) {
         if (!sc.prep)
@@ -23,17 +22,16 @@ export function prepPlan(hero, rules) {
         const isBook = cast.kind === 'book';
         const pool = isBook
             ? bookOf(w, sc.cls, st).map((id) => rules.spells.get(id)).filter(Boolean)
-            : [...rules.spells.values()].filter((s) => onClassList(s, cast.list, tce, sc.adds));
-        const books = Array.isArray(hero.books) ? hero.books : null;
+            : [...rules.spells.values()].filter((s) => onList(hero, s, cast.list, sc.adds));
         const options = pool
-            .filter((s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || ((!books || !s.book || books.includes(s.book)) && campAllows(camp, s))))
+            .filter((s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || mayTake(hero, rules, s)))
             .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
             .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl, ritual: !!s.ritual }));
         const ids = new Set(options.map((o) => o.id));
         out.push({
             cls: sc.cls, n: (cls === null || cls === void 0 ? void 0 : cls.n) || sc.cls, max: sc.prep.max, book: isBook,
             always: [...always].map((id) => rules.spells.get(id)).filter((s) => s && s.lvl <= top).map((s) => ({ id: s.id, n: s.n, lvl: s.lvl })),
-            have: (((_c = st.prep) === null || _c === void 0 ? void 0 : _c[sc.cls]) || []).filter((id) => ids.has(id)),
+            have: (((_a = st.prep) === null || _a === void 0 ? void 0 : _a[sc.cls]) || []).filter((id) => ids.has(id)),
             options,
         });
     }

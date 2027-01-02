@@ -8,7 +8,7 @@ import { signed } from '../words.js';
 import { beingGlyph } from '../being-signs.js';
 import { rollInfo } from '../../core/rolls.js';
 import { SKILLS } from '../../format/dict.js';
-import { featureText } from '../../../texts/ru/describe.js';
+import { textsOf } from '../texts.js';
 import { foesOf, foesName, landGlyph, landIn, low } from '../foes-lands.js';
 const pic = (html) => { const s = el('span'); s.innerHTML = html; return (s.firstElementChild); };
 export function foeStock(ctx) {
@@ -68,7 +68,7 @@ export function foeSheet(ctx) {
             const next = [lvl < 6 ? `на 6 уровне ещё ${e && t ? 'один враг и местность' : e ? 'один враг' : 'одна местность'}` : '', lvl < 10 && t ? 'на 10 уровне ещё одна местность' : '', lvl < 14 && e ? 'на 14 уровне ещё один враг' : ''].filter(Boolean);
             if (next.length)
                 root.append(el('p', 'ps-note fo-next', `Дальше: ${next.join(', ')}.`));
-            const text = ['favored-enemy', 'natural-explorer'].map((id) => { var _a; const f = (ctx.sheet.feats || []).find((y) => y.id === id); return f ? ((_a = featureText(f)) === null || _a === void 0 ? void 0 : _a.f) || '' : ''; }).filter(Boolean).join('\n');
+            const text = ['favored-enemy', 'natural-explorer'].map((id) => { var _a; const f = (ctx.sheet.feats || []).find((y) => y.id === id); return f ? ((_a = textsOf(ctx.rules).feature(f)) === null || _a === void 0 ? void 0 : _a.f) || '' : ''; }).filter(Boolean).join('\n');
             if (text) {
                 const full = el('div'), more = moreBtn(() => { more.remove(); sayMarked(full, text); });
                 root.append(full, more);

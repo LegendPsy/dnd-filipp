@@ -1,9 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/now.js
 import { CONDITIONS, DAMAGE, GIFTS } from '../format/dict.js';
-import { conditionTexts, condGist } from '../../texts/ru/features/conditions.js';
-import { spellTexts } from '../../texts/ru/spells/index.js';
-import { actText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { markedBy } from '../core/foes.js';
 import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
 import { entryOf } from '../core/whose.js';
@@ -11,7 +9,7 @@ import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js'
 import { el, say, sayMarked } from './tabs/parts.js';
 import { softBtn } from './kit.js';
 import { actName, beadNow, concRings, concWords, giftShort, leftWords, onMeTagShort, zoneRow } from './tabs/fight.js';
-import { EXH_STEPS } from './tabs/character.js';
+import { exhWords } from './tabs/character.js';
 import { actRef, descLink } from './desc.js';
 import { effSays, effWords, saidIn } from './eff-words.js';
 import { VESSEL } from '../core/vessel.js';
@@ -29,7 +27,6 @@ import { standCost } from '../core/life.js';
 const SIDES = ([[['hold', 'Держу'], ['good', 'Помогает'], ['them', 'На других']], [['bad', 'Мешает']]]);
 const cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
 const leftShort = (t) => (!t || t === 'special' || t === 'inst' ? '' : SPAN_WORDS[t] || span(t));
-const EXH_SHORT = ['помеха проверкам', 'скорость пополам', 'помеха броскам', 'хиты пополам', 'скорость 0', 'смерть'];
 const GIVE_TO = { 'aura-of-protection': 'к спасброскам', 'flash-of-genius': 'к броску', 'emboldening-bond': 'к броску' };
 const gistShort = (s) => s.replace(/^защита: /, '').replace(/(^| · )концентрация$/, '').replace(/^.*на выбор( из \d+)?$/, '')
     .replace(/^преимущество на /, 'преим. на ').replace(/ая энергия/g, 'ая');
@@ -68,7 +65,7 @@ function giveWords(ctx, a, rec) {
     return [note, more, ...gifts].filter(Boolean).map((t) => cap(t)).join('. ').replace(/([.!?…])\. /g, '$1 ');
 }
 function actItem(ctx, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2;
     const same = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((x) => x.id === a.id).length > 1, at = same ? ctx.hero.state.act.indexOf(a) : undefined;
     const st = ctx.hero.state || {};
     const other = a.src === 'other';
@@ -93,16 +90,16 @@ function actItem(ctx, a) {
         ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
         : (((_s = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _s === void 0 ? void 0 : _s.many) && way) || cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || (a.src === 'item' && (rec === null || rec === void 0 ? void 0 : rec.n)) || '';
     const what = other ? (sp ? onMeNote(sp) : (gift === null || gift === void 0 ? void 0 : gift.note) || '')
-        : sp ? (((_t = UP_WHAT[spell]) === null || _t === void 0 ? void 0 : _t.call(UP_WHAT, a.slot || sp.lvl)) || ((_u = spellTexts[spell]) === null || _u === void 0 ? void 0 : _u.s) || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
-            : giveWords(ctx, a, rec) || (a.src === 'act' ? (_v = actText(a.id)) === null || _v === void 0 ? void 0 : _v.s : '') || '';
+        : sp ? (((_t = UP_WHAT[spell]) === null || _t === void 0 ? void 0 : _t.call(UP_WHAT, a.slot || sp.lvl)) || ((_u = textsOf(ctx.rules).spell(spell)) === null || _u === void 0 ? void 0 : _u.s) || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
+            : giveWords(ctx, a, rec) || (a.src === 'act' ? (_v = textsOf(ctx.rules).act(a)) === null || _v === void 0 ? void 0 : _v.s : '') || '';
     const bead = !other && ((rec === null || rec === void 0 ? void 0 : rec.hook) === 'bead' || (rec === null || rec === void 0 ? void 0 : rec.hook) === 'contingency') && ((_w = a.opts) === null || _w === void 0 ? void 0 : _w.spell) ? beadNow(ctx, a.opts.spell) : null;
     const it = {
         key: `act:${a.id}${same ? `:${at}` : ''}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
         ic: ONME_ICON[id] || ((_x = ONME_GROUPS.find((g) => g.k === k)) === null || _x === void 0 ? void 0 : _x.ic) || 'act-on-me',
         gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
-        facts: [leftShort(a.left) ? leftWords(a.left) : '', !other && (sp === null || sp === void 0 ? void 0 : sp.lvl) && a.slot > sp.lvl && !UP_WHAT[spell] && ((_y = spellTexts[spell]) === null || _y === void 0 ? void 0 : _y.up) ? `наложено ячейкой ${roman(a.slot)} круга. ${spellTexts[spell].up.replace(/\.$/, '')}` : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', (bead === null || bead === void 0 ? void 0 : bead.when) ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+        facts: [leftShort(a.left) ? leftWords(a.left) : '', !other && (sp === null || sp === void 0 ? void 0 : sp.lvl) && a.slot > sp.lvl && !UP_WHAT[spell] && ((_y = textsOf(ctx.rules).spell(spell)) === null || _y === void 0 ? void 0 : _y.up) ? `наложено ячейкой ${roman(a.slot)} круга. ${String((_z = textsOf(ctx.rules).spell(spell)) === null || _z === void 0 ? void 0 : _z.up).replace(/\.$/, '')}` : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', (bead === null || bead === void 0 ? void 0 : bead.when) ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
             other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
-        acts: ((_z = ctx.sheet.look) === null || _z === void 0 ? void 0 : _z.own) && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
+        acts: ((_0 = ctx.sheet.look) === null || _0 === void 0 ? void 0 : _0.own) && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
                 n: a.conc ? 'Прекратить' : 'Закончить',
                 run: (tell) => {
                     var _a, _b;
@@ -114,8 +111,8 @@ function actItem(ctx, a) {
     };
     if (bead)
         it.acts.unshift({ n: 'Выпустить', run: bead.open });
-    if (a.conc && ((_0 = st.conc) === null || _0 === void 0 ? void 0 : _0.id) === a.id) {
-        if ((_1 = st.concDue) === null || _1 === void 0 ? void 0 : _1.length)
+    if (a.conc && ((_1 = st.conc) === null || _1 === void 0 ? void 0 : _1.id) === a.id) {
+        if ((_2 = st.concDue) === null || _2 === void 0 ? void 0 : _2.length)
             it.acts.push({ n: 'Бросить спасбросок за урон', run: (tell) => concCheck(ctx, tell, true) });
         it.acts.push({ n: 'Мастер просит спасбросок', run: (tell) => concCheck(ctx, tell) });
     }
@@ -154,7 +151,7 @@ function condItem(ctx, c) {
     const twin = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).filter((x) => x.id === c.id).length > 1;
     const it = {
         key: `cond:${c.id}${twin ? `:${c.by}` : ''}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[(c.id)] || c.id, ref: `cond:${c.id}`,
-        ic: 'cond', gist: c.id === 'poisoned' && c.by ? c.by : condGist[c.id] || '', left: leftShort(c.left), what: c.id === 'prone' ? proneWords(ctx.sheet, ((_b = conditionTexts[c.id]) === null || _b === void 0 ? void 0 : _b.s) || '') : ((_c = conditionTexts[c.id]) === null || _c === void 0 ? void 0 : _c.s) || '',
+        ic: 'cond', gist: c.id === 'poisoned' && c.by ? c.by : textsOf(ctx.rules).condGist(c.id), left: leftShort(c.left), what: c.id === 'prone' ? proneWords(ctx.sheet, ((_b = textsOf(ctx.rules).cond(c.id)) === null || _b === void 0 ? void 0 : _b.s) || '') : ((_c = textsOf(ctx.rules).cond(c.id)) === null || _c === void 0 ? void 0 : _c.s) || '',
         facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : '', c.sp ? ((_e = (_d = ctx.rules.spells.get(c.sp)) === null || _d === void 0 ? void 0 : _d.on) === null || _e === void 0 ? void 0 : _e.note) || '' : ''].filter(Boolean), acts: [],
     };
     if (c.id === 'prone') {
@@ -195,9 +192,10 @@ export function nowList(ctx) {
             acts: [{ n: 'Снять', run: (tell) => { const r = ctx.play({ t: 'ill.off', n }); tell(r.no ? r.no.n : `«${n}» снята.`); } }] });
     }
     if (st.exh) {
+        const say = exhWords(ctx.rules, st.exh);
         out.push({
-            key: 'exh', grp: 'bad', n: `${CONDITIONS.exhaustion} ${st.exh}`, ref: 'cond:exhaustion', ic: 'cond', gist: EXH_SHORT[st.exh - 1], left: '',
-            what: `${cap(EXH_STEPS.slice(0, st.exh).join('; '))}. Долгий отдых с едой и водой снимает одну ступень.`, facts: [`ступень ${st.exh} из 6`],
+            key: 'exh', grp: 'bad', n: `${CONDITIONS.exhaustion} ${st.exh}`, ref: 'cond:exhaustion', ic: 'cond', gist: say.short, left: '',
+            what: `${cap(say.all.join('; '))}. ${say.rest}`, facts: [`ступень ${st.exh} из 6`],
             acts: [{ n: 'Снять ступень', run: (tell) => { const r = ctx.play({ t: 'exh.set', n: st.exh - 1 }); tell(r.no ? r.no.n : 'Одна ступень истощения снята.'); } }],
         });
     }

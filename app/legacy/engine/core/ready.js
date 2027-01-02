@@ -33,3 +33,4 @@ export function usesOf(hero, rules) {
     const old = !list.some((x) => x.rdy !== undefined);
     return list.map((it) => ({ it, on: it.eq !== undefined || !!it.rdy || (old && it.rdy === undefined) }));
 }
+export const itemCast = (a) => { var _a; return !!(a === null || a === void 0 ? void 0 : a.spell) && (!!a.item || ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'item'); };

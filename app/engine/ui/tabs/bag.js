@@ -8,7 +8,8 @@ import { resPipsEl, leftOf } from '../res.js';
 import { scrollToBook } from '../book.js';
 import { bookOnItem } from './spell-book.js';
 import { DAMAGE, COINS, CONDITIONS } from '../../format/dict.js';
-import { castOf, offered, onClassList } from '../../format/hero.js';
+import { castOf } from '../../format/hero.js';
+import { offered, onList } from '../../format/allow.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { storeOnItem } from './store-item.js';
 import { infuseOnItem } from './infuse.js';
@@ -20,7 +21,7 @@ import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actR
 import { loadOf } from '../../core/load.js';
 import { coinBoard, minus } from '../coin-board.js';
 import { tipRow } from '../tips.js';
-import { itemText } from '../../../texts/ru/items/index.js';
+import { itemWords } from '../texts.js';
 import { actRef, descSheet } from '../desc.js';
 import { tileOf, tileEl, wayTile } from '../tile.js';
 import { markPlace, wholeWords } from '../place.js';
@@ -594,9 +595,8 @@ function scrollPicker(ctx, wrap, it, raw, show, out) {
   const lvl = raw.scroll;
   wrap.append(el('span', 'tk-field-n', lvl ? `Какое заклинание ${roman(lvl)} круга записано на свитке?` : 'Какой заговор записан на свитке?'));
   say(wrap, 'Это решает мастер или находка. Читать свиток можно, только если заклинание есть в списке вашего класса.');
-  const tce = ctx.hero.house?.opt?.tce === true;
   const lists = (ctx.sheet.spellcasting || []).map((/** @type {any} */ x) => [castOf(ctx.rules, x.cls, ctx.sheet.subs?.[x.cls])?.list, x.adds]).filter((/** @type {any[]} */ x) => x[0]);
-  const mine = /** @type {any[]} */ (offered(ctx.rules.spells)).filter((s) => s.lvl === lvl && lists.some((/** @type {any[]} */ [l, adds]) => onClassList(s, l, tce, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+  const mine = /** @type {any[]} */ (offered(ctx.rules.spells)).filter((s) => s.lvl === lvl && lists.some((/** @type {any[]} */ [l, adds]) => onList(ctx.hero, s, l, adds))).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
   if (!mine.length) { wrap.append(el('p', 'drawer-text', 'В списках ваших классов заклинаний этого круга нет: этот свиток вам не прочесть.')); return; }
   const acts = pickActs();
   const mark = chooseOne(acts, {
@@ -641,7 +641,7 @@ function curseBlock(ctx, box, it, rec, show, out) {
   const wrap = el('div', 'bg-own bg-curse');
   wrap.append(el('b', 'bg-curse-h', 'Проклятие'));
   // своё описание проклятия (поле c текста вещи) есть только у проклятых вещей и видно лишь после срабатывания
-  const own = itemText(rec.id)?.c;
+  const own = itemWords(rec)?.c;
   if (own) sayItem(wrap, own);
   else say(wrap, cu.note ? cu.note[0].toUpperCase() + cu.note.slice(1) + '.' : 'Что делает проклятие, скажет мастер.');
   const lock = (cu.lock || []).map((/** @type {string} */ k) => LOCK_WORDS[k]).filter(Boolean);
@@ -678,7 +678,7 @@ function sayItem(box, text) {
  */
 export function textBlock(box, it, rec, mean = []) {
   if (!rec || it?.hid) return;
-  const t = itemText(rec.id);
+  const t = itemWords(rec);
   const wrap = el('div', 'bg-text');
   wrap.dataset.text = rec.id;
   const full = t ? t.f || t.s : rec.note ? rec.note[0].toUpperCase() + rec.note.slice(1) + '.' : '';

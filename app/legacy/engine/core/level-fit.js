@@ -1,6 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/level-fit.js
-import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds, onClassList } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds } from '../format/hero.js';
+import { wasOnList } from '../format/allow.js';
+import { rowsOf } from '../format/check.js';
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd, summonsGrown } from './summons.js';
@@ -10,7 +12,7 @@ const PARTS = ['slots', 'res', 'hd', 'prep', 'pick', 'pickOpen', 'modes', 'modes
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
 const same = (a, b) => JSON.stringify(a !== null && a !== void 0 ? a : null) === JSON.stringify(b !== null && b !== void 0 ? b : null);
 function ownActs(c, w) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const out = new Set();
     const scan = (list) => { var _a; for (const a of list || []) {
         out.add(a.id);
@@ -18,12 +20,12 @@ function ownActs(c, w) {
     } };
     for (const o of w.owned) {
         scan(o.f.acts);
-        scan((_a = o.f.table) === null || _a === void 0 ? void 0 : _a.rows);
+        scan(rowsOf(o.f.table));
     }
-    for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || [])
-        scan((_c = c.rules.items.get(it.id)) === null || _c === void 0 ? void 0 : _c.acts);
+    for (const it of ((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || [])
+        scan((_b = c.rules.items.get(it.id)) === null || _b === void 0 ? void 0 : _b.acts);
     for (const sp of c.rules.spells.values())
-        if ((_d = sp.eff) === null || _d === void 0 ? void 0 : _d.acts)
+        if ((_c = sp.eff) === null || _c === void 0 ? void 0 : _c.acts)
             scan(sp.eff.acts);
     return out;
 }
@@ -87,7 +89,7 @@ function fitActs(c, w) {
         delete st.modesOpen;
 }
 function fitSpells(c, w, up) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c;
     const st = c.st, R = c.rules;
     const casts = (cid) => (w.levels[cid] ? castOf(R, cid, w.subs[cid]) : null);
     const top = (cid, cast) => maxSpellLvl(cast, R.classes.get(cid), w.levels[cid]);
@@ -112,16 +114,15 @@ function fitSpells(c, w, up) {
             continue;
         }
         const book = cast.kind === 'book' ? new Set(bookOf(w, cid, st)) : null;
-        const tce = ((_b = (_a = c.h.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) === true;
         const always = new Set(alwaysPrepared(w, cid));
         const adds = classAdds(w.owned, cast.list);
-        const lim = up ? Infinity : (_e = (_d = (_c = c.sheet().spellcasting.find((x) => x.cls === cid)) === null || _c === void 0 ? void 0 : _c.prep) === null || _d === void 0 ? void 0 : _d.max) !== null && _e !== void 0 ? _e : 0;
+        const lim = up ? Infinity : (_c = (_b = (_a = c.sheet().spellcasting.find((x) => x.cls === cid)) === null || _a === void 0 ? void 0 : _a.prep) === null || _b === void 0 ? void 0 : _b.max) !== null && _c !== void 0 ? _c : 0;
         let n = 0;
         st.prep[cid] = (list).filter((id) => {
             const sp = R.spells.get(id);
             if (!sp || sp.lvl < 1 || sp.lvl > max)
                 return false;
-            if (book ? !book.has(id) : !onClassList(sp, cast.list, tce, adds))
+            if (book ? !book.has(id) : !wasOnList(c.h, R, sp, cast.list, adds))
                 return false;
             return always.has(id) || ++n <= lim;
         });

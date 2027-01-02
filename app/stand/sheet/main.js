@@ -190,9 +190,9 @@ const live = makeLive({ Socket: fakeSockets({ rings: fake.rings }).Socket });
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage, live };
 // правая шторка: ?right=party — старая «Партия» (стенд); раскладка «Умений и магии» — шестерёнкой в шторке
 // лист стенда виден проверкам: герой как он сейчас — APP_SHEET.journal.hero
-const show = (/** @type {any} */ more = {}) => (/** @type {any} */ (window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, learn, ...more, archive: q.has('archive'), right: q.get('right') || 'magic' }));
+const show = (/** @type {any} */ more = {}) => (/** @type {any} */ (window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(hero), tab, party, learn, ...more, archive: q.has('archive'), right: q.get('right') || 'magic' }));
 // «Обучение» по «?», как в приложении; после урока лист возвращается с тем же героем
-const learn = makeLearn(root, { rules: standRules(), show: (t) => show({ journal: /** @type {any} */ (window).APP_SHEET.journal, tab: t }) });
+const learn = makeLearn(root, { get rules() { return standRules(/** @type {any} */ (window).APP_SHEET.journal.hero); }, show: (t) => show({ journal: /** @type {any} */ (window).APP_SHEET.journal, tab: t }) });
 // ?skin=wizard — скин класса поверх «Огранки»; без него — вид, выбранный на стенде в «Оформлении». Лист открывается уже в нём
 wearLook(q.has('skin') ? q.get('skin') : savedLook()).then(() => {
   show();

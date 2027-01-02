@@ -2,7 +2,8 @@
 // Исходник: engine/core/things.js
 import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
-import { castOf, onClassList, walkHero } from '../format/hero.js';
+import { castOf, walkHero } from '../format/hero.js';
+import { onList, tableOf } from '../format/allow.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -164,15 +165,14 @@ export function itemDrop(c, cmd) {
     c.dirty();
 }
 export function storeWhy(c, s, sp) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d;
     const lo = (_b = (_a = s.lvl) !== null && _a !== void 0 ? _a : s.min) !== null && _b !== void 0 ? _b : 1;
     const hi = (_d = (_c = s.lvl) !== null && _c !== void 0 ? _c : s.max) !== null && _d !== void 0 ? _d : 9;
     if (sp.lvl < lo || sp.lvl > hi)
         return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
     if (s.long && ['bonus', 'reaction'].includes(sp.time))
         return `«${sp.n}» накладывают ${sp.time === 'bonus' ? 'бонусным действием' : 'реакцией'}, а эта вещь принимает заклинания, которые накладывают действием или от минуты`;
-    const tce = ((_f = (_e = c.h.house) === null || _e === void 0 ? void 0 : _e.opt) === null || _f === void 0 ? void 0 : _f.tce) === true;
-    if (s.cls && !s.cls.some((x) => { var _a, _b; return onClassList(sp, (_b = (_a = castOf(c.rules, x)) === null || _a === void 0 ? void 0 : _a.list) !== null && _b !== void 0 ? _b : x, tce, new Set()); })) {
+    if (s.cls && !onList(c.h, sp, s.cls.map((x) => { var _a, _b; return (_b = (_a = castOf(c.rules, x)) === null || _a === void 0 ? void 0 : _a.list) !== null && _b !== void 0 ? _b : x; }))) {
         return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((x) => { var _a, _b; return ((_b = (_a = c.rules.classes.get(x)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : x).toLowerCase(); }).join(' или ')}`;
     }
     return null;
@@ -532,19 +532,16 @@ export function inspSet(c, cmd) {
 function used(c, house) {
     const before = new Report(), after = new Report();
     walkHero(c.h, c.rules, before);
-    walkHero({ ...c.h, house }, c.rules, after);
+    const next = { ...c.h, house };
+    walkHero(next, tableOf(c.rules, next), after);
     return after.errs.some((e) => !before.errs.includes(e));
 }
-export function houseSet(c, cmd) {
-    const [kind, k] = cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null];
-    if (!kind)
-        c.no('bad', 'Выберите правило из списка');
-    const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
-    if (!Object.hasOwn(dict, k))
-        c.no('bad', 'Такого правила нет');
-    const house = { ...(c.h.house || {}) };
+export function houseWith(hero, kind, k, on, table) {
+    var _a, _b;
+    const split = k === 'swaps' && !on && ((_b = (_a = hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b.tce) && table;
+    const house = { ...((split ? split.set(hero, { k: 'book:tce/cf', v: 'yes' }) : hero.house) || {}) };
     const part = { ...(house[kind] || {}) };
-    if (cmd.on)
+    if (on)
         part[k] = true;
     else
         delete part[k];
@@ -552,6 +549,16 @@ export function houseSet(c, cmd) {
         house[kind] = part;
     else
         delete house[kind];
+    return { house, split: !!split };
+}
+export function houseSet(c, cmd) {
+    const [kind, k] = (cmd.opt !== undefined ? ['opt', cmd.opt] : cmd.rule !== undefined ? ['rules', cmd.rule] : [null, null]);
+    if (!kind)
+        c.no('bad', 'Выберите правило из списка');
+    const dict = kind === 'opt' ? D.OPTIONAL : D.HOUSE_RULES;
+    if (!Object.hasOwn(dict, k))
+        c.no('bad', 'Такого правила нет');
+    const { house, split } = houseWith(c.h, kind, k, !!cmd.on, c.rules.table);
     if (!cmd.on && used(c, house)) {
         const two = k === 'multi' ? [...new Set(c.h.build.lv.map((e) => { var _a; return ((_a = c.rules.classes.get(e.cls)) === null || _a === void 0 ? void 0 : _a.n) || e.cls; }))] : [];
         c.no('in-use', two.length > 1 ? `У героя уже не один класс: ${two.join(', ')}. Чтобы выключить правило, отмените в «Пути героя» уровни второго класса`
@@ -561,6 +568,10 @@ export function houseSet(c, cmd) {
         c.h.house = house;
     else
         delete c.h.house;
+    if (split) {
+        c.rules = tableOf(c.rules, c.h);
+        c._subst = null;
+    }
     c.dirty();
     c.emit('house', { k: `${kind}.${k}`, on: !!cmd.on });
 }

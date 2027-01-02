@@ -11,7 +11,7 @@ import { ownEff } from '../core/onme.js';
 export { effMods, helpsOwnRoll, ownEff, rollActs };
 import { formNow, heroCtx, offSheet } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
-import { ruleTips } from '../../texts/ru/rules.js';
+import { textsOf } from './texts.js';
 import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
@@ -175,7 +175,7 @@ export function mountSide(app, ctx) {
     const layout = () => { fit2(body); lowMark(); panel.dataset.fit = '1'; };
     const keyOf = (cmd) => `${cmd.t}-${cmd.ab || ''}-${cmd.skill || ''}`;
     function draw() {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e;
         const s = ctx.sheet;
         const f = formNow(ctx);
         const n = f ? f : s;
@@ -280,8 +280,9 @@ export function mountSide(app, ctx) {
         const initInfo = () => info.show({
             title: 'Инициатива', sub: 'число героя',
             body: (box) => {
+                var _a;
                 box.append(numTop({ n: 'Инициатива', v: signed(init) }, fromRoll(s, { kind: 'init' }, init)));
-                for (const t of ruleTips.init.f.split('\n'))
+                for (const t of (((_a = textsOf(ctx.rules).rule('init')) === null || _a === void 0 ? void 0 : _a.f) || '').split('\n'))
                     box.append(el('p', 'drawer-text', t));
                 box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
             },
@@ -290,9 +291,9 @@ export function mountSide(app, ctx) {
         body.append(top);
         if (blocks && f)
             body.append(blocksNote(`в облике «${f.n}»`));
-        const all2 = { chk: [], sv: [], sk: [], help: [{ n: 'Инициатива', sub: ruleTips.init.s, open: initInfo }] };
+        const all2 = { chk: [], sv: [], sk: [], help: [{ n: 'Инициатива', sub: ((_a = textsOf(ctx.rules).rule('init')) === null || _a === void 0 ? void 0 : _a.s) || '', open: initInfo }] };
         for (const ab of ABILITIES) {
-            const check = f ? f.mod[ab] + (((_b = (_a = s.checks) === null || _a === void 0 ? void 0 : _a[ab]) !== null && _b !== void 0 ? _b : s.mod[ab]) - s.mod[ab]) : (_d = (_c = s.checks) === null || _c === void 0 ? void 0 : _c[ab]) !== null && _d !== void 0 ? _d : s.mod[ab];
+            const check = f ? f.mod[ab] + (((_c = (_b = s.checks) === null || _b === void 0 ? void 0 : _b[ab]) !== null && _c !== void 0 ? _c : s.mod[ab]) - s.mod[ab]) : (_e = (_d = s.checks) === null || _d === void 0 ? void 0 : _d[ab]) !== null && _e !== void 0 ? _e : s.mod[ab];
             const name = ABILITY_NAMES[ab];
             const chk = rb('check', name, check, { t: 'roll.check', ab }, undefined, `Проверка: ${name}`);
             chk.setAttribute('aria-label', `Проверка: ${name} ${signed(check)}`);
@@ -313,6 +314,7 @@ export function mountSide(app, ctx) {
             const abInfo = () => info.show({
                 title: name, sub: 'характеристика',
                 body: (sb) => {
+                    var _a;
                     sb.append(numTop({ n: name, v: String(n.scores[ab]), mod: signed(n.mod[ab]), ab: true }, abilityFrom(n.scores[ab], n.mod[ab])), el('p', 'drawer-text', tx.lead));
                     sb.append(infoRow('Проверка', tx.chk, chk, undefined, true));
                     sb.append(infoRow('Спасбросок', tx.sv, sv, n.saves[ab].prof ? 1 : 0));
@@ -321,7 +323,7 @@ export function mountSide(app, ctx) {
                         sb.append(infoRow(SKILLS[id].n, skillTexts[id], b, n.skills[id].prof));
                     }
                     if (f && ab === 'dex')
-                        sb.append(infoRow('Инициатива', ruleTips.init.s, initB));
+                        sb.append(infoRow('Инициатива', ((_a = textsOf(ctx.rules).rule('init')) === null || _a === void 0 ? void 0 : _a.s) || '', initB));
                     sb.append(el('p', 'si-foot', ROLLS_FOOT));
                 },
             });

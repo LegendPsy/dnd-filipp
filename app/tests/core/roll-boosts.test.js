@@ -71,6 +71,15 @@ test('Поток хаоса: преимущество на следующий б
   assert.equal(last(s2).adv, 0, 'следующий — обычный');
 });
 
+test('взятое на бросок и не потраченное за ночь гаснет: запас вернулся, двух преимуществ утром нет (СМ-10)', () => {
+  const on = ok(hero(), { t: 'use', act: 'tides-of-chaos' }).hero;
+  assert.ok(has(ok(on, { t: 'rest.short' }).hero, 'tides-of-chaos'), 'короткий отдых запаса не возвращает, и взятое остаётся');
+  const r = ok(on, { t: 'rest.long' }).hero;
+  assert.ok(!has(r, 'tides-of-chaos'));
+  assert.equal(derive(r, rules).res['tides-of-chaos'].left, 1);
+  assert.equal(rollInfo(derive(r, rules), { kind: 'skill', skill: 'stealth' }).adv, 0);
+});
+
 test('Поток хаоса: передумал до броска — отмена возвращает использование', () => {
   const r = ok(hero(), { t: 'use', act: 'tides-of-chaos' });
   const e = ok(r.hero, { t: 'act.end', id: 'tides-of-chaos' });

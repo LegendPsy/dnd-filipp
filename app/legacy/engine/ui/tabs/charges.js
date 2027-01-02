@@ -4,7 +4,7 @@ import { evaluate } from '../../format/formula.js';
 import { shownBy } from '../../core/says.js';
 import { triggerText } from '../../core/offers.js';
 import { plural, roman, span, spellFacts } from '../words.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { tellOf } from '../tell.js';
 import { el, btn, useBtn } from './parts.js';
 import { costPips, resPipsEl, leftOf } from '../res.js';
@@ -23,7 +23,7 @@ export function itemSpells(ctx, uid) {
 const CONC_END = /(?:; нужна концентрация|(?:,| или)(?: при потере(?: вашей)? концентрации| когда вы (?:теряете|потеряете) концентрацию)| по истечении минуты или при потере вашей концентрации)/g;
 export function itemSpellFacts(ctx, a) {
     var _a, _b, _c, _d;
-    const rec = ctx.rules.spells.get(a.spell), raw = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a, t = spellTexts[rec.id];
+    const rec = ctx.rules.spells.get(a.spell), raw = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a, t = textsOf(ctx.rules).spell(rec.id);
     const f = spellFacts(rec, (_c = (_b = ctx.sheet.attacks) === null || _b === void 0 ? void 0 : _b.find((x) => x.with === rec.id)) === null || _c === void 0 ? void 0 : _c.far, ctx.sheet);
     const me = ((_d = raw.tgt) === null || _d === void 0 ? void 0 : _d.self) === 'only';
     let text = String((t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s) || '');
@@ -37,10 +37,10 @@ export function itemSpellFacts(ctx, a) {
     }
     const note = raw.note ? raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.') : '';
     return {
-        time: COST_WORDS[raw.cost] || (/^\d+ /.test(raw.cost || '') ? span(raw.cost) : f.time),
+        time: raw.cost === 'special' ? '' : COST_WORDS[raw.cost] || (/^\d+ /.test(raw.cost || '') ? span(raw.cost) : f.time),
         range: me ? 'на себя' : f.range, dur: raw.spellDur ? span(raw.spellDur) : f.dur,
         dc: a.dc !== undefined && (rec.save || /спасброс/i.test(text)) ? `Сл ${a.dc}` : '',
-        text, notes: [note, rec.conc && raw.noConc ? 'Вещь держит заклинание сама: концентрация не нужна.' : ''].filter(Boolean),
+        text, own: note, notes: [note, rec.conc && raw.noConc ? 'Вещь держит заклинание сама: концентрация не нужна.' : ''].filter(Boolean),
     };
 }
 const nPay = (a) => (a.pay || []).find((p) => p.charges === 'n');

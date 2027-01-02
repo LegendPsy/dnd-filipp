@@ -10,8 +10,7 @@
 //
 // Движение: ярлычок выдвигается от слова (от своего хвостика) коротким ходом и так же уходит. Сам не появляется.
 
-import { ruleTips } from '../../texts/ru/rules.js';
-import { conditionTexts } from '../../texts/ru/features/conditions.js';
+import { textsOf } from './texts.js';
 import { plain } from '../../texts/markup.js';
 import { descOf, descSheet } from './desc.js';
 import { tipOf, tipSheet } from './tips.js';
@@ -55,7 +54,7 @@ export function hintOf(ctx, t) {
   }
   const key = t.dataset.tip;
   if (key) {
-    const tip = tipOf(key);
+    const tip = tipOf(ctx, key);
     if (!tip) return null;
     const text = tip.s || essence(tip.f);
     return { title: tip.n, text, more: plain(tip.f).length > text.length + 12 ? () => tipSheet(ctx, key) : null };
@@ -65,7 +64,7 @@ export function hintOf(ctx, t) {
   if (!TERMS.has(kind)) return null;
   const d = descOf(ctx, ref);
   if (!d) return null;
-  const short = kind === 'rule' ? ruleTips[id]?.s : kind === 'cond' ? conditionTexts[id]?.s : '';
+  const short = kind === 'rule' ? textsOf(ctx.rules).rule(id)?.s : kind === 'cond' ? textsOf(ctx.rules).cond(id)?.s : '';
   const text = short || essence(d.text);
   if (!text) return null;
   return { title: d.title, text, more: plain(d.text).length > text.length + 12 ? () => descSheet(ctx, ref) : null };

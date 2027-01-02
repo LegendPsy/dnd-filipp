@@ -28,6 +28,9 @@ export {};
  * @property {string[]} [tags]   слова из dict.TAGS
  * @property {string} [fx]       id авторского эффекта (этап G); пока нет — общий ответ панели
  * @property {string} [note]     заметка для разработчика
+ * @property {string} [year]     год издания, если запись не из основы стола (ставит сборщик rules/table.js)
+ * @property {'new'|'all'} [off]  решение стола «не берём» (ставит сборщик): 'new' — новым не предлагать, взятое остаётся; 'all' — умения у героя нет
+ * @property {{s: string, f?: string}} [text]  свои слова записи: строка на карточке и описание. У записей 2014 года они лежат в texts/ru по id
  * @property {string} [archive]  запись в архиве, здесь причина («черновик Unearthed Arcana»): новым героям и в поиске
  *   не предлагается, у готового героя работает как прежде; вернуть — убрать поле (Алексей 2026-12-25: «неофициальное в архив»)
  */
@@ -129,7 +132,12 @@ export {};
 /**
  * Таблица на кости (Волна дикой магии). Строка — умение «само» (cost 'auto') с диапазоном выпавшего lo–hi;
  * строки идут подряд от 1 до die без дыр. Эффект строки с dur 'special' и roll длится выпавшее на roll число дней.
- * @typedef {{id:Id, n:string, die:number, rows:Array<Act & {lo:number, hi:number}>}} Table
+ * at — на каком числе к20 случается (нет — на 1); slot — только от заклинания, на которое потратили ячейку; auto — ресурс («Поток
+ * хаоса»): пока он потрачен, такое заклинание возвращает его и приводит волну само, без к20.
+ * @typedef {{id:Id, n:string, die:number, rows:TableRow[], at?:number, slot?:true, auto?:Id}} Table
+ * Строка: sub — второй бросок («бросьте к8, чтобы узнать какая»), его исходы — такие же строки; every — id строки, все исходы которой
+ * случаются разом; text — свои слова: f — фраза таблицы, r — итог по числам (texts/ru/features/surge-results.js).
+ * @typedef {Act & {lo:number, hi:number, sub?:{die:number, rows:TableRow[]}, every?:Id, text?:{f:string, r?:(x:any) => any}}} TableRow
  */
 
 /**
@@ -469,7 +477,7 @@ export {};
  *   time: Time, when?: string,
  *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string}, royal?: number|string,
  *   dur: Dur, conc?: boolean,
- *   lists: Id[], listsOpt?: Id[],
+ *   lists: Id[], listsOpt?: Id[], listsWas?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>,
  *   zone?: true|'cast',
  *   grant?: {n:number, only:string},
@@ -616,7 +624,8 @@ export {};
  * @property {HeroState} state
  * @property {{items: BagItem[], money: Record<string, number>}} bag
  * @property {Record<string, any>} [prefs]     привычки игрока: плитки «Боя», закреплённое, loved — любимые звери Дикого облика
- * @property {{opt?: Record<string, boolean>, rules?: Record<string, any>}} [house]
+ * @property {{opt?: Record<string, boolean>, rules?: Record<string, any>, mix?: Record<string, string>}} [house]  mix — правила стола:
+ *   исключения из основы (edition), ключ 'feat:lucky' → '2024' | '2014' | 'yes' | 'no' (rules/table.js)
  * @property {Array<Mod & {note?:string}>} [over]
  * @property {any[]} [log]
  */

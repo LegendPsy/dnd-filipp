@@ -2,7 +2,7 @@
 // Исходник: engine/ui/eff-words.js
 import { effMods, NOW_MOD } from '../core/gather.js';
 import { condText } from '../core/when.js';
-import { SKILLS, DAMAGE, CONDITIONS } from '../format/dict.js';
+import { SKILLS, DAMAGE, CONDITIONS, SIZES } from '../format/dict.js';
 const AB_GEN = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
 const AB_DAT = ({ str: 'Силе', dex: 'Ловкости', con: 'Телосложению', int: 'Интеллекту', wis: 'Мудрости', cha: 'Харизме' });
 const AB_NOM = ({ str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' });
@@ -79,6 +79,12 @@ function sheetWords(m) {
         return `${({ fly: 'полёт', swim: 'плавание', climb: 'лазание' })[r[1]]}${n ? ` ${n} футов` : ''}`;
     if (k === 'breathe.water')
         return 'дыхание под водой';
+    if (k === 'size' && n)
+        return 'вы становитесь крупнее на ступень';
+    if (k === 'size' && m.v < 0)
+        return 'вы становитесь мельче на ступень';
+    if (k === 'size.min' && n !== null)
+        return `размер не меньше, чем «${Object.values(SIZES)[n]}»`;
     if (k === 'no.action')
         return 'нельзя совершать действия';
     if (k === 'no.bonus')

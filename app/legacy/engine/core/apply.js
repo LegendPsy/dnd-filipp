@@ -3,6 +3,7 @@
 import { ammoPick } from './ammo.js';
 import { checkCommand } from '../format/messages.js';
 import { checkHero } from '../format/hero.js';
+import { tableOf } from '../format/allow.js';
 import { makeRules } from '../format/check.js';
 import { rollDie } from './dice.js';
 import { Ctx, Refuse, d20Total } from './ctx.js';
@@ -21,6 +22,7 @@ import { runeSet } from './runes.js';
 import { shadeDrop, shadeNote } from './shades.js';
 import { gmReset, gmSet } from './gm.js';
 import * as things from './things.js';
+import { tableSet } from './table.js';
 import * as surge from './surge.js';
 import { pickSet } from './repick.js';
 import * as foes from './foes.js';
@@ -321,6 +323,7 @@ const RUN = {
     'level.swap': things.levelSwap,
     'insp.set': things.inspSet,
     'house.set': things.houseSet,
+    'table.set': tableSet,
     'gm.set': gmSet,
     'gm.reset': gmReset,
     'store.set': artificer.storeSet,
@@ -353,9 +356,9 @@ const RUN = {
     'mark.move': foes.markMove,
 };
 const built = new WeakMap();
-export function rulesOf(rules) {
+export function rulesOf(rules, hero) {
     if ((rules === null || rules === void 0 ? void 0 : rules.classes) instanceof Map)
-        return rules;
+        return tableOf(rules, hero);
     let r = built.get(rules);
     if (!r) {
         r = makeRules(rules);
@@ -365,7 +368,7 @@ export function rulesOf(rules) {
 }
 export function apply(hero, cmd, rulesIn, env = {}) {
     var _a;
-    const rules = rulesOf(rulesIn);
+    const rules = rulesOf(rulesIn, hero);
     const bad = checkCommand(cmd);
     if (bad.length) {
         console.warn(bad[0]);
@@ -409,7 +412,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
             return { hero, events: [], out: {}, no: refusal(err, cmd, c) };
         throw err;
     }
-    const errs = checkHero(c.h, rules);
+    const errs = checkHero(c.h, c.rules);
     if (errs.length) {
         const before = new Set(checkHero(hero, rules));
         const after = errs.filter((e) => !before.has(e));

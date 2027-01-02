@@ -1,0 +1,199 @@
+// @ts-check
+// «Правила стола»: сборщик набора (rules/table.js). Без исключений набор тот же, что был; с ними — каждая вещь одной версии,
+// а что стол не берёт, помечено. Игра по такому набору: tests/core/table.test.js.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { rules2014 } from '../../rules/2014/index.js';
+import { R24, TIED } from '../../rules/2024/index.js';
+import { KINDS, makeTables, tableKey, tableRules } from '../../rules/table.js';
+import { checkRules } from '../../engine/format/check.js';
+import { TABLE_WORDS } from '../../texts/ru/table.js';
+import { tableWords } from '../../tools/ledger-2024.js';
+import { mayTake, offered, onList, wasOnList } from '../../engine/format/allow.js';
+
+const T = makeTables();
+/** Герой, от которого набору нужен только стол. @param {Record<string, string>} [mix] @param {any} [opt] @returns {any} */
+const at = (mix, opt) => ({ edition: '2014', house: { ...(mix ? { mix } : {}), ...(opt ? { opt } : {}) } });
+/** Все ключи записей 2024 года. */
+const YEARS = Object.entries(R24).flatMap(([kind, m]) => Object.keys(m).map((id) => `${kind}:${id}`));
+
+test('без исключений набор побайтно тот же, что rules2014()', () => {
+  const was = JSON.stringify(rules2014());
+  for (const h of [undefined, {}, at(), at({}), at(undefined, { tce: false }), at(undefined, { tce: true, swaps: true })]) assert.equal(JSON.stringify(tableRules(h)), was);
+});
+
+test('стол узнаётся по решениям, а не по порядку, в котором их принимали', () => {
+  assert.equal(tableKey(at({ 'feat:lucky': '2024', 'book:tce': 'no' })), tableKey(at({ 'book:tce': 'no', 'feat:lucky': '2024' })));
+  assert.notEqual(tableKey(at({ 'feat:lucky': '2024' })), tableKey(at()));
+  assert.equal(T.of(at({ 'feat:lucky': '2024', 'book:tce': 'no' })), T.of(at({ 'book:tce': 'no', 'feat:lucky': '2024' })), 'один стол — один набор');
+  assert.equal(T.of(at()), T.of({}));
+});
+
+test('каждая запись 2024 года по отдельности и все вместе проходят проверку формата', () => {
+  for (const k of YEARS) assert.deepEqual(checkRules(tableRules(at({ [k]: '2024' }))), [], k);
+  assert.deepEqual(checkRules(tableRules(at(Object.fromEntries(YEARS.map((k) => [k, '2024']))))), []);
+  assert.deepEqual(checkRules(tableRules({ edition: '2024' })), []);
+});
+
+test('запись 2024 года: есть чему отличаться, год и свои слова на месте', () => {
+  const base = T.of({}), next = T.of({ edition: '2024' });
+  for (const [kind, list] of Object.entries(KINDS)) for (const id of Object.keys(/** @type {any} */ (R24)[kind] || {})) {
+    const a = /** @type {any} */ (base)[list].get(id), b = /** @type {any} */ (next)[list].get(id);
+    assert.ok(a, `${kind}:${id} — правка записи, которой нет`);
+    assert.equal(b.year, '2024');
+    assert.notDeepEqual({ ...b, year: undefined, page: undefined, text: undefined }, { ...a, year: undefined, page: undefined, text: undefined }, `${kind}:${id} ничем не отличается`);
+    assert.ok(b.text?.s && b.text?.f, `${kind}:${id}: слова 2014 года про эту запись уже неправда, нужны свои`);
+  }
+  for (const [id, x] of Object.entries(R24.rule)) assert.ok(x.text || Object.keys(x.cond || {}).every((c) => next.conditions.get(c)?.text), `rule:${id} без слов`);
+});
+
+test('основа 2024 с вещью 2014 года — та же вещь, что в основе 2014', () => {
+  const r = T.of({ edition: '2024', house: { mix: { 'feat:lucky': '2014' } } });
+  assert.deepEqual(r.feats.get('lucky'), T.of({}).feats.get('lucky'));
+  assert.equal(r.feats.get('lightly-armored').year, '2024');
+  // требование «4 уровень» есть только там, где каждый начинает с черты происхождения
+  assert.equal(r.feats.get('lightly-armored').pre.lvl, 4);
+  assert.equal(T.of(at({ 'feat:lightly-armored': '2024' })).feats.get('lightly-armored').pre, undefined);
+});
+
+test('связка: вещи, которые 2024 год поменял вместе, меняют год вместе', () => {
+  for (const pair of TIED) for (const k of pair) {
+    const h = T.set(at(), { k, v: '2024' });
+    for (const x of pair) assert.equal(h.mix[x], '2024', `${k} тянет ${x}`);
+    assert.equal(T.set(at(h.mix), { k, v: '2014' }), undefined, 'и возвращаются вместе');
+  }
+});
+
+test('«Котёл Таши» частями: частное сильнее общего, последнее слово о книге снимает прежние частности', () => {
+  const now = (/** @type {any} */ h, /** @type {string} */ k) => T.now(h, k);
+  const fresh = at();
+  // пока стол молчит, необязательное из Таши не действует, остальное из неё доступно, как и было
+  assert.equal(now(fresh, 'book:tce'), 'part');
+  assert.equal(now(fresh, 'cf:monk:focused-aim'), 'no');
+  assert.equal(now(fresh, 'feat:crusher'), 'yes');
+  // не берём книгу, но одно заклинание из неё берём
+  let h = at(T.set(fresh, { k: 'book:tce', v: 'no' }).mix);
+  assert.equal(now(h, 'book:tce'), 'no');
+  h = at(T.set(h, { k: 'spell:mind-sliver', v: 'yes' }).mix);
+  assert.deepEqual([now(h, 'spell:mind-sliver'), now(h, 'spell:booming-blade'), now(h, 'feat:crusher'), now(h, 'book:tce')], ['yes', 'no', 'no', 'part']);
+  const r = T.of(h);
+  const given = new Set(offered(r.spells).map((/** @type {any} */ s) => s.id));
+  assert.deepEqual([given.has('mind-sliver'), given.has('booming-blade'), given.has('fire-bolt')], [true, false, true]);
+  assert.equal(mayTake(h, r, r.subclasses.get('aberrant-mind')), false, 'подкласс из Таши не предлагается');
+  // раздел книги
+  h = at(T.set(h, { k: 'book:tce/spell', v: 'yes' }).mix);
+  assert.deepEqual([now(h, 'spell:booming-blade'), now(h, 'feat:crusher'), h.house.mix['spell:mind-sliver']], ['yes', 'no', undefined]);
+  // слово обо всей книге сказано позже: частности сняты
+  h = at(T.set(h, { k: 'book:tce', v: 'yes' }).mix);
+  assert.deepEqual(h.house.mix, { 'book:tce': 'yes' });
+  assert.equal(now(h, 'book:tce'), 'yes');
+  // годы вещей решением о книге не меняются
+  assert.equal(T.set(at({ 'feat:lucky': '2024' }), { k: 'book:phb', v: 'no' }).mix['feat:lucky'], '2024');
+});
+
+test('решение, которое и так действует, исключением не становится; «как в основе» снимает всё', () => {
+  assert.equal(T.set(at(), { k: 'feat:lucky', v: '2014' }), undefined);
+  assert.equal(T.set(at(), { k: 'feat:crusher', v: 'yes' }), undefined);
+  assert.equal(T.set(at({ 'feat:lucky': '2024', 'rule:exhaustion': '2024' }), { k: 'feat:lucky' }).mix['feat:lucky'], undefined);
+  assert.equal(T.set(at({ 'feat:lucky': '2024', 'book:tce': 'no' }), { k: '*' }), undefined);
+  assert.equal(T.set(at({ 'book:tce': 'yes' }, { swaps: true }), { k: '*' }), undefined, 'вместе с Ташей уходят и её замены');
+  assert.deepEqual(T.set(at(undefined, { tce: true, feats: true }), { k: '*' }), { opt: { feats: true } });
+});
+
+test('прежнее согласие «Дополнительные умения классов» действует, как было, и переезжает при первом решении о книге', () => {
+  const old = at(undefined, { tce: true });
+  assert.equal(T.now(old, 'cf:monk:focused-aim'), 'yes');
+  assert.equal(T.of(old), T.of({}), 'пока о книге не решали, набор прежний');
+  const h = T.set(old, { k: 'book:tce/spell', v: 'no' });
+  // замены при росте (swaps) входили в то же согласие: о них никто не просил, они остаются (СМ-4)
+  assert.deepEqual(h, { opt: { swaps: true }, mix: { 'book:tce/cf': 'yes', 'book:tce/opt': 'yes', 'book:tce/spell': 'no' } });
+  assert.equal(T.now({ house: h }, 'cf:monk:focused-aim'), 'yes');
+  assert.deepEqual(T.set(old, { k: 'book:tce/cf', v: 'no' }), { mix: { 'book:tce/opt': 'yes', 'book:tce/cf': 'no' } }, 'не берём умения — не берём и замены');
+  assert.deepEqual(T.set(at({ 'book:tce': 'yes', 'book:tce/cf': 'no' }), { k: 'book:tce/cf' }), { opt: { swaps: true }, mix: { 'book:tce': 'yes' } }, 'раздел снова как вся книга, и замены с ним');
+});
+
+test('вещь, пришедшая вместе с хозяином из той же книги, уходит только с ним: вливания, руны, разновидность расы (СМ-6)', () => {
+  const off = (/** @type {any} */ h, /** @type {string} */ grp) => { const all = [...T.of(h).options.values()].filter((o) => o.grp === grp); return [all.filter((o) => o.off).length, all.length]; };
+  const h = at({ 'book:tce/opt': 'no' });
+  for (const grp of ['artificer-infusion', 'rune']) assert.equal(off(h, grp)[0], 0, grp);
+  assert.ok(off(h, 'maneuver')[0] > 0, 'приёмы, которые Таша добавила воину из другой книги, не берём');
+  assert.equal(off(at({ 'book:xge': 'no' }), 'arcane-shot')[0], 0);
+  assert.ok(off(at({ 'book:xge': 'no' }), 'invocation')[0] > 0);
+  // в счёт книги они не идут, но решить о каждой по отдельности можно
+  assert.equal(T.list().books.tce.opt, [...T.of({}).options.values()].filter((o) => o.book === 'tce' && o.opt).length);
+  const one = at({ 'opt:enhanced-weapon': 'no' });
+  assert.deepEqual([T.can('opt:enhanced-weapon', 'no'), T.now(one, 'opt:enhanced-weapon'), T.now(one, 'book:tce/opt')], [true, 'no', T.now(at(), 'book:tce/opt')]);
+  // раса взята, а книга нет: её разновидности с ней; разновидность из чужой книги подчиняется своей
+  const r = T.of(at({ 'book:phb': 'no', 'book:mtf': 'no', 'race:elf': 'yes' })).races.get('elf');
+  assert.deepEqual([r.off, r.subs.find((/** @type {any} */ s) => s.id === 'high').off, r.subs.find((/** @type {any} */ s) => s.book === 'mtf').off], [undefined, undefined, 'new']);
+});
+
+test('расширенный список заклинаний класса: берём, не берём, взятое раньше остаётся верным', () => {
+  const s0 = [...T.of({}).spells.values()].find((s) => s.listsOpt?.includes('sorcerer'));
+  const see = (/** @type {any} */ h) => { const r = T.of(h), s = r.spells.get(s0.id); return [onList(h, s, ['sorcerer']), wasOnList(h, r, s, ['sorcerer'])]; };
+  assert.deepEqual(see(at()), [false, true]);
+  assert.deepEqual(see(at({ 'book:tce/cf': 'yes' })), [true, true]);
+  assert.deepEqual(see(at({ 'cf:sorcerer:sorcerer-extra-spells': 'yes' })), [true, true]);
+  assert.deepEqual(see(at({ 'book:tce/cf': 'yes', 'cf:sorcerer:sorcerer-extra-spells': 'no' })), [false, true]);
+});
+
+test('о чём решать нельзя: нет такой вещи, нет второй версии, не то слово', () => {
+  for (const [k, v] of [['feat:lucky', '2024'], ['feat:lucky', 'no'], ['rule:exhaustion', '2024'], ['book:tce', 'no'], ['book:tce/spell', 'yes'], ['cf:monk:focused-aim', 'yes'], ['race:elf/drow', 'no']]) assert.equal(T.can(k, v), true, `${k} ${v}`);
+  for (const [k, v] of [['feat:nope', 'no'], ['feat:crusher', '2024'], ['rule:exhaustion', 'no'], ['rule:nope', '2024'], ['book:nope', 'no'], ['book:tce/nope', 'no'], ['feat:lucky', 'maybe'], ['feat', 'no'], ['', 'no']]) assert.equal(T.can(k, v), false, `${k} ${v}`);
+});
+
+test('решения одного стола не задевают другой: общие записи не портятся', () => {
+  const was = JSON.stringify(tableRules());
+  T.of(at(Object.fromEntries(YEARS.map((k) => [k, '2024']))));
+  T.of(at({ 'book:tce': 'no', 'book:xge': 'no' }));
+  assert.equal(JSON.stringify(tableRules()), was);
+  assert.equal(T.of({}).feats.get('lucky').year, undefined);
+});
+
+test('справочник знает, что бывает разного года и какие есть книги', () => {
+  const l = T.list();
+  assert.deepEqual([...l.years].sort(), [...YEARS].sort());
+  assert.ok(l.books.tce.cf > 30 && l.books.tce.spell > 15, JSON.stringify(l.books.tce));
+  assert.equal(l.books.undefined, undefined);
+});
+
+test('экрану: вещи с именами, годы, решения; слова «чем отличается» те же, что в ведомости', () => {
+  assert.deepEqual(T.years('feat:lucky'), ['2014', '2024']);
+  assert.deepEqual(T.years('feat:alert-xxx'), []);
+  assert.equal(T.item('sub:wild-magic')?.n, 'Дикая магия');
+  assert.deepEqual(T.refs('rule:longRest'), ['rule:long']);
+  const tce = T.items({ book: 'tce' });
+  assert.equal(tce.length, Object.values(T.list().books.tce).reduce((a, b) => a + b, 0), 'список и счёт книги сходятся');
+  assert.ok(tce.every((i) => i.n && T.can(i.k, 'no')), 'о каждой вещи из списка можно решить');
+  assert.deepEqual(Object.keys(TABLE_WORDS), T.list().years);
+  const file = readFileSync(fileURLToPath(new URL('../../texts/ru/table.js', import.meta.url)), 'utf8');
+  assert.equal(file, tableWords(T.list().years), 'соберите заново: node tools/ledger-2024.js words');
+});
+
+test('вдохновение-переброс, включённое по-старому домашним правилом, — решение о вдохновении: видно и снимается', () => {
+  const h = { edition: '2014', house: { rules: { insp_any: true, feet: true } } };
+  assert.equal(T.now(h, 'rule:insp'), '2024');
+  assert.deepEqual(T.said(h), { 'rule:insp': '2024' });
+  assert.deepEqual(T.set(h, { k: 'rule:insp', v: '2014' }), { rules: { feet: true } });
+  assert.deepEqual(T.set(h, { k: '*' }), { rules: { feet: true } });
+});
+
+test('год и книги знает только rules/: в engine/ нет ни года, ни книги в условии', () => {
+  const root = fileURLToPath(new URL('../../engine', import.meta.url));
+  /** @type {string[]} */
+  const bad = [];
+  const walk = (/** @type {string} */ d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) { walk(p); continue; }
+      if (!e.name.endsWith('.js') || /engine.shell.(version|loadmap)\.js$/.test(p)) continue;
+      const code = readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+      if (/2024/.test(code)) bad.push(p.slice(root.length + 1));
+    }
+  };
+  walk(root);
+  assert.deepEqual(bad, []);
+});

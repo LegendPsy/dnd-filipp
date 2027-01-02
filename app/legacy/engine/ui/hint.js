@@ -1,7 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/hint.js
-import { ruleTips } from '../../texts/ru/rules.js';
-import { conditionTexts } from '../../texts/ru/features/conditions.js';
+import { textsOf } from './texts.js';
 import { plain } from '../../texts/markup.js';
 import { descOf, descSheet } from './desc.js';
 import { tipOf, tipSheet } from './tips.js';
@@ -29,7 +28,7 @@ export function hintOf(ctx, t) {
     }
     const key = t.dataset.tip;
     if (key) {
-        const tip = tipOf(key);
+        const tip = tipOf(ctx, key);
         if (!tip)
             return null;
         const text = tip.s || essence(tip.f);
@@ -42,7 +41,7 @@ export function hintOf(ctx, t) {
     const d = descOf(ctx, ref);
     if (!d)
         return null;
-    const short = kind === 'rule' ? (_a = ruleTips[id]) === null || _a === void 0 ? void 0 : _a.s : kind === 'cond' ? (_b = conditionTexts[id]) === null || _b === void 0 ? void 0 : _b.s : '';
+    const short = kind === 'rule' ? (_a = textsOf(ctx.rules).rule(id)) === null || _a === void 0 ? void 0 : _a.s : kind === 'cond' ? (_b = textsOf(ctx.rules).cond(id)) === null || _b === void 0 ? void 0 : _b.s : '';
     const text = short || essence(d.text);
     if (!text)
         return null;
