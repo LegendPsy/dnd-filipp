@@ -63,7 +63,8 @@ export async function picMark(text) {
  *   по уровням; gone — когда удалён (мс), 0 — живой
  *
  * @typedef {Object} Cloud
- * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean, ch?: string, gone?: boolean, over?: boolean} | Fail>} save
+ * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean, ch?: string, gone?: boolean, over?: boolean, was?: any} | Fail>} save
+ *   was — запись другого устройства, поверх которой легла наша (без портрета; сервер прежнего вида её не шлёт)
  *   ch — канал героя, в который сервер звонит о новых сохранениях (live.js); gone — записано, но герой удалён; over — не записано
  * @property {(id: string, have?: {rev: number, hero: any}) => Promise<None | {ok: true, found: true, rev: number, hero: any, same?: boolean, ch?: string} | Fail>} load
  *   have — что уже есть на телефоне: новее нет → same: true и без героя; портрет прежний → сервер его не шлёт
@@ -159,7 +160,7 @@ export function makeCloud(o = {}) {
       if (r.data?.over) return { ok: true, rev: base || 0, conflict: false, gone: true, over: true };
       const rev = Number(r.data?.rev);
       if (!Number.isInteger(rev)) return { ok: false, why: 'непонятный ответ сервера' };
-      return { ok: true, rev, conflict: !!r.data?.conflict, ...(r.data?.ch ? { ch: r.data.ch } : {}), ...(r.data?.gone ? { gone: true } : {}) };
+      return { ok: true, rev, conflict: !!r.data?.conflict, ...(r.data?.ch ? { ch: r.data.ch } : {}), ...(r.data?.was ? { was: r.data.was } : {}), ...(r.data?.gone ? { gone: true } : {}) };
     },
     async load(id, have) {
       if (!cloudId(id)) return { ok: true, found: false };

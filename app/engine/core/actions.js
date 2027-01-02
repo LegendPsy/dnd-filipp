@@ -2546,7 +2546,7 @@ function madeKinds(c, make) {
 function makeIn(c, rec, id) {
   copyOut(c, rec.id);
   const said = c.out.uid;
-  itemAdd(c, { id });
+  itemAdd(c, { id }, true); // созданное уйдёт вместе с эффектом: в стопку к своим не ложится
   const { uid } = c.out;
   c.out.uid = said;
   c.h.bag.items.find((/** @type {any} */ x) => x.uid === uid).via = rec.id;
@@ -2567,7 +2567,7 @@ function copyIn(c, rec, base) {
     c.no('need', `«${item.n}»: из чего она?`, { need: { field: 'base', n: /** @type {Record<string, string>} */ ({ armor: 'Какой доспех', ammo: 'Какие боеприпасы' })[item.base.cat] || 'Какое оружие', from, words: Object.fromEntries(from.map((id) => [id, c.rules.items.get(id).n])) } });
   }
   copyOut(c, rec.id);
-  itemAdd(c, { id: item.id, ...(base !== undefined ? { base } : {}) });
+  itemAdd(c, { id: item.id, ...(base !== undefined ? { base } : {}) }, true);
   const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === c.out.uid);
   it.via = rec.id;
   if (c.rules.items.get(it.id)?.magic?.attune && attunedCount(c.h, c.rules) < Math.max(3, c.sheet().x?.attune ?? 0)) it.att = true;

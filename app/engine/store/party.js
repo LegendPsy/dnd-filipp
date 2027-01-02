@@ -168,7 +168,34 @@ export function stockIn(x, rules) {
  */
 
 /** @param {any} p @returns {p is Party} */
-const isParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string' && Array.isArray(p.members);
+const looksParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string' && Array.isArray(p.members);
+/** Партия ли это; карточки соратников заодно приводятся к своему виду. @param {any} p @returns {p is Party} */
+const isParty = (p) => {
+  if (!looksParty(p)) return false;
+  p.members = p.members.filter((m) => m && typeof m === 'object');
+  for (const m of p.members) m.card = cardIn(m.card);
+  return true;
+};
+
+const isStr = (/** @type {any} */ v) => typeof v === 'string', isNum = (/** @type {any} */ v) => Number.isFinite(v);
+const isHp = (/** @type {any} */ v) => Array.isArray(v) && v.length >= 2 && v.every(isNum);
+const strings = (/** @type {any} */ v) => Array.isArray(v) && v.every(isStr);
+/** Каким бывает поле карточки (cardOf). @type {Record<string, (v: any) => boolean>} */
+const CARD = {
+  n: isStr, cls: isStr, race: isStr, look: isStr, down: isStr, form: isStr, lvl: isNum, ac: isNum, hp: isHp, fhp: isHp,
+  cond: strings, langs: strings, hands: strings, worn: strings, conc: (v) => isStr(v) || v === 1 || v === true,
+  eff: (v) => Array.isArray(v) && v.every((x) => x && isStr(x.n)),
+  money: (v) => !!v && typeof v === 'object' && Object.values(v).every(isNum),
+};
+/**
+ * Карточка, пришедшая с сервера: он проверяет только размер. Поле не того вида выбрасываем, остальное показываем: одна испорченная
+ * карточка не должна закрывать партию всем (СД-12). Незнакомое поле (друг на более новой версии) не трогаем.
+ * @param {any} card
+ */
+export function cardIn(card) {
+  if (!card || typeof card !== 'object' || Array.isArray(card)) return {};
+  return Object.fromEntries(Object.entries(card).filter(([k, v]) => (CARD[k] ? CARD[k](v) : v !== null)));
+}
 
 /**
  * Связь с партией на сервере.

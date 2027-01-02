@@ -7,7 +7,7 @@
 --
 -- История: D4 (2026-12-05), мягкое удаление (2026-12-05), портреты отдельно (2026-12-26), звонок «есть новое» (2026-12-26),
 --          пределы (2026-12-27), удалённый герой: 30 дней можно вернуть, потом стирается (2026-12-27),
---          хозяин героя (2026-12-27).
+--          хозяин героя (2026-12-27), запись, поверх которой легла новая, в ответе (2027-01-02).
 begin;
 
 -- ── звонок «есть новое» ──
@@ -184,7 +184,8 @@ create trigger app_hero_ring after update of rev on public.app_heroes
 
 -- Записать героя. p_base — ревизия, от которой телефон считал свою запись.
 -- Если на сервере уже другая ревизия (писало другое устройство), прежняя запись сервера уходит в историю
--- (why = conflict), новая встаёт сверху: ничего не теряется. Ответ {rev, conflict, ch}; ch — канал героя.
+-- (why = conflict), новая встаёт сверху: ничего не теряется. Ответ {rev, conflict, ch}; ch — канал героя. При споре в ответе ещё was — та самая
+-- прежняя запись без портрета: телефон прибавит к своей перекладывания с партией, которых не видел (engine/store/session.js, settleForks).
 -- Портрет: лежит в p_data (старые телефоны, новая картинка) — сервер сам вынимает его в app_hero_pics;
 -- p_pic — отпечаток вместо картинки: «портрет прежний». Такого у сервера нет → {no: 'pic'}, НИЧЕГО не записано,
 -- телефон шлёт героя ещё раз, с картинкой.
@@ -268,7 +269,7 @@ begin
     delete from public.app_hero_pics p where p.hero_id = p_id and p.mark is distinct from v_mark
       and not exists (select 1 from public.app_hero_history h where h.hero_id = p_id and h.pic = p.mark);
   end if;
-  return jsonb_build_object('rev', v_rev, 'conflict', v_conf, 'ch', v_ch) || case when v_gone is null then '{}'::jsonb else '{"gone": true}'::jsonb end;
+  return jsonb_build_object('rev', v_rev, 'conflict', v_conf, 'ch', v_ch) || case when v_conf then jsonb_build_object('was', v_old) else '{}'::jsonb end || case when v_gone is null then '{}'::jsonb else '{"gone": true}'::jsonb end;
 end $$;
 
 -- Прочитать героя: {rev, data, updated_at, ch} или null, если такого нет. Портрет на месте.

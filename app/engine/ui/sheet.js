@@ -131,6 +131,9 @@ import { covered } from './covers.js';
 // back — обратная сторона монетки (Алексей 2026-12-20): своей кнопки внизу у вкладки нет, она на обороте вкладки back.
 // Открыт «Персонаж» — нажал его ещё раз: вкладка переворачивается, как монетка, и открывается «Отыгрыш»; так же
 // «Предметы» ↔ «Экипировка». Монетка лежит той стороной, на которую упала, пока её снова не перевернут (flipTab).
+/** «Отменить» дошло до перекладывания с партией (store/post.js). */
+const PARTY_LAST = 'Последним вы меняли общее партии, и «Отменить» этого не возвращает: забрать назад можно в «Партии». Нажмите «Отменить» ещё раз, и вернётся ход до этого';
+
 /**
  * Вкладка вещей: в облике, где вещами не пользуются, вместо полок и мест — где вещи сейчас (form.js bodyThings).
  * @param {'bag'|'gear'} id @param {(pane: HTMLElement, ctx: any) => void} mount
@@ -526,6 +529,8 @@ export function mountSheet(root, opts) {
   /** Команды шагов журнала (для подписи «отменить что»): идут вровень с j.past; шаги до открытия листа неизвестны. */
   /** @type {any[]} */
   let steps = [];
+  /** «Отменить» упёрлось в перекладывание с партией, и игроку об этом сказано: номер перекладывания (post.js). Второе нажатие идёт дальше. */
+  let told = 0;
   /** @type {Record<string, any>} */
   const ui = {};
   /**
@@ -584,8 +589,11 @@ export function mountSheet(root, opts) {
       let r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont?.facts), ord0, now);
       // шаг назад: монеты и вещи, перешедшие с тех пор в партию или из неё, остаются там, где они теперь (store/post.js)
       if (cmd.t === 'undo' && !r.no) {
-        const up = party.post.catchUp(r.journal);
-        r = up.no ? { ...r, journal: before, events: [], no: up.no } : { ...r, journal: up.journal };
+        const up = party.post.catchUp(r.journal), num = before.num || 0;
+        // последним было перекладывание, а не ход: молча отменить ход до него нельзя (ПТ-4)
+        const last = !up.no && num > (r.journal.num || 0) && told !== num;
+        if (last) told = num;
+        r = last ? { ...r, journal: before, events: [], no: { code: 'party-last', go: 'party', n: PARTY_LAST } } : up.no ? { ...r, journal: before, events: [], no: up.no } : { ...r, journal: up.journal };
       }
       if (!r.no) {
         // первая команда из карточки с шагами начинает применение: «Отменить всё» вернёт лист сюда
@@ -1417,8 +1425,9 @@ export function mountSheet(root, opts) {
     app.append(ask);
   }
 
-  /** Героя сменили с другого устройства: та же вкладка, тот же лист, новые числа. @param {import('../core/journal.js').Journal} j2 */
-  function swap(j2) {
+  /** Героя сменили с другого устройства: та же вкладка, тот же лист, новые числа. beside — героем сыграли в соседней закладке:
+   * начатое там применение её же, не трогаем. @param {import('../core/journal.js').Journal} j2 @param {boolean} [beside] */
+  function swap(j2, beside) {
     if (j2.hero === j.hero) return;
     j = j2;
     // прошлые шаги и кубики на столе были у прежнего героя
@@ -1427,7 +1436,7 @@ export function mountSheet(root, opts) {
     memo = null;
     sess = null;
     useRun = null;
-    left?.clear();
+    if (!beside) left?.clear();
     usedCard = false;
     sheet = know();
     if (!app.isConnected) return; // поверх идёт урок: лист покажет нового героя, когда вернётся

@@ -1351,6 +1351,11 @@ export function checkHero(hero, rulesIn) {
     const back = hero.prefs.back;
     if (!Array.isArray(back) || back.length > 20 || back.some((/** @type {any} */ x) => !isObj(x) || !isInt(x.lvl) || x.lvl < 2 || x.lvl > 21)) r.add('hero.prefs.back', 'отложенное до нового уровня: список {lvl, …}');
   }
+  if (hero.prefs?.moved !== undefined) {
+    // перекладывания с партией, учтённые в этой записи (store/post.js)
+    const moved = hero.prefs.moved;
+    if (!Array.isArray(moved) || moved.length > 30 || moved.some((/** @type {any} */ x) => !isObj(x) || typeof x.op !== 'string' || !isObj(x.move) || !isInt(x.at))) r.add('hero.prefs.moved', 'перекладывания с партией: список до 30, {op, move, at}');
+  }
   if (hero.prefs?.see !== undefined) {
     // что героя видит партия (core/see.js)
     const see = hero.prefs.see;
