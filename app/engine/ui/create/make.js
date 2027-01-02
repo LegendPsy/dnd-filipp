@@ -68,7 +68,8 @@ const bookName = (b) => (b && /** @type {Record<string, {n: string}>} */ (D.BOOK
 export function mountCreate(root, opts) {
   enablePress(document);
   const c = creator(opts.rules, { quick: opts.quick || {} });
-  const rules = c.rules;
+  /** Правила стола этого черновика: записи для экрана берутся отсюда. */
+  const known = () => c.rulesOf(d);
 
   /** @type {any} */
   let d = opts.saved?.d && opts.saved.d.v === 1 ? opts.saved.d : c.start();
@@ -273,7 +274,7 @@ export function mountCreate(root, opts) {
   /** На каком уровне остановились. */
   function begunAt() {
     const { hero } = up ? c.finish(d) : { hero: null };
-    return hero ? raised(hero, up, rules, aim()).build.lv.length : 1;
+    return hero ? raised(hero, up, known(), aim()).build.lv.length : 1;
   }
   /** Уровни со второго по выбранный: окно уровня на месте вопросов, потом снова сюда или герой готов. @param {any} base герой 1 уровня */
   function raise(base) {
@@ -287,7 +288,7 @@ export function mountCreate(root, opts) {
     };
     drawer.hide();
     mountRaise(root, {
-      hero: raised(base, up, rules, aim()), rules, aim: aim(), begun: up?.begun,
+      hero: raised(base, up, known(), aim()), rules: known(), aim: aim(), begun: up?.begun,
       onStep: (hero, begun) => { up = { ...pack(base, hero), begun }; save(); },
       onMenu: opts.onMenu,
       onBack: back,
@@ -335,17 +336,17 @@ export function mountCreate(root, opts) {
   function drawOptions(q) {
     const multi = q.n > 1;
     const rec = (Array.isArray(q.rec) ? q.rec : [q.rec]).map(idOf);
-    const items = q.options.map((/** @type {any} */ o, /** @type {number} */ i) => ({ o, a: aboutOf(rules, d, q, o), i }));
+    const items = q.options.map((/** @type {any} */ o, /** @type {number} */ i) => ({ o, a: aboutOf(known(), d, q, o), i }));
     const spells = items.some((/** @type {any} */ x) => x.o.lvl !== undefined);
-    const byBook = ['race', 'bg'].includes(q.kind) || (q.kind === 'pick' && items.some((/** @type {any} */ x) => rules.feats.get(x.o.id)));
+    const byBook = ['race', 'bg'].includes(q.kind) || (q.kind === 'pick' && items.some((/** @type {any} */ x) => known().feats.get(x.o.id)));
     if (byBook) items.sort((/** @type {any} */ x, /** @type {any} */ y) => bookRank(x.a.book) - bookRank(y.a.book) || x.i - y.i);
     if (spells) items.sort((/** @type {any} */ x, /** @type {any} */ y) => x.o.lvl - y.o.lvl);
     const groupOf = (/** @type {any} */ x) => (spells ? lvlTitle(x.o.lvl) : byBook ? bookName(x.a.book) || 'Другие книги'
-      : q.kind === 'camp' ? CAMP_GROUP[rules.campaigns?.get(x.o.id)?.kind] || '' : '');
+      : q.kind === 'camp' ? CAMP_GROUP[known().campaigns?.get(x.o.id)?.kind] || '' : '');
     const nameOf = (/** @type {any} */ o) => cap(q.kind === 'gear-mode' ? o.n.replace(/ \(.*\)$/, '') : ruDice(o.n));
     const rows = items.some((/** @type {any} */ x) => nameOf(x.o).length > LONG_NAME);
     // плитке заклинания нужен герой: от него сложность и урон
-    const ctx = spells ? { rules, sheet: c.preview(d), hero: { state: {} } } : { rules };
+    const ctx = spells ? { rules: known(), sheet: c.preview(d), hero: { state: {} } } : { rules: known() };
 
     /** Чьи слова под списком. */
     let look = '';
@@ -363,9 +364,9 @@ export function mountCreate(root, opts) {
     /** @type {Array<{b: HTMLElement, x: any}>} */
     const tiles = items.map((/** @type {any} */ x) => {
       const n = nameOf(x.o);
-      const gist = [gistOf(rules, d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
-      const sp = spells ? rules.spells.get(x.o.id) : null;
-      const ware = q.kind === 'gear-any' ? rules.items?.get(x.o.id) : null;
+      const gist = [gistOf(known(), d, q, x.o), rec.includes(x.o.id) && !x.o.why ? 'советуем' : ''].filter(Boolean).join(' · ');
+      const sp = spells ? known().spells.get(x.o.id) : null;
+      const ware = q.kind === 'gear-any' ? known().items?.get(x.o.id) : null;
       const b = rows ? pickRow(n, gist, () => tap(x), { cls: 'mk-opt' })
         : tileEl(tileOf(ctx, sp ? { kind: 'book', rec: sp } : ware ? { kind: 'ware', rec: ware } : { kind: 'opt', id: x.o.id, n, gist }), () => tap(x), { cls: 'mk-opt', lit: true });
       b.dataset.id = x.o.id;
@@ -576,7 +577,7 @@ export function mountCreate(root, opts) {
   // ——— золото ———
   /** @param {any} q */
   function drawGold(q) {
-    const cls = rules.classes.get(d.cls);
+    const cls = known().classes.get(d.cls);
     const box = el('div', 'mk-scores');
     if (!q.value) {
       box.append(el('p', 'mk-hint', `Начальное золото: ${ruDice(cls?.gold || '')} золотых. Бросок один, переиграть нельзя.`));
@@ -637,11 +638,11 @@ export function mountCreate(root, opts) {
   function heroCard(st, qs = null) {
     // готовый герой с вещами: класс доспеха и хиты те же, что откроются в листе
     const sheet = c.preview(d, { full: st.ready });
-    const race = rules.races.get(d.race);
+    const race = known().races.get(d.race);
     const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === d.rsub);
-    const cls = rules.classes.get(d.cls);
-    const sub = rules.subclasses.get(d.sub);
-    const bg = rules.backgrounds.get(d.bg);
+    const cls = known().classes.get(d.cls);
+    const sub = known().subclasses.get(d.sub);
+    const bg = known().backgrounds.get(d.bg);
     // пока числа не расставлены, в карточке только слова
     const ready = d.cls && (!qs || qs.some((/** @type {any} */ x) => x.kind === 'scores' && x.done));
     return cardOf({ name: d.name, sheet: ready ? sheet : null,

@@ -53,9 +53,8 @@ import { anchorNext, forgetTap } from '../cards.js';
 import { surgeTurn, surgeCard, SURGE_ACT } from '../surge.js';
 import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { afterTexts } from '../../../texts/ru/spells/after.js';
-import { actText } from '../../../texts/ru/describe.js';
 import { signed, plural, roman, minsWords, spellFacts, spellTime, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { throwOrUse, throwCard } from '../throw-card.js';
@@ -2767,13 +2766,13 @@ export function atkSheet(ctx, a, mode = {}) {
         // умение-атака: его описание (своё или заметка), откуда оно
         if (a.kind === 'act') {
           const view = (ctx.sheet.acts || []).find((/** @type {any} */ v) => v.id === a.act);
-          const t = view ? actText(view) : null;
+          const t = view ? textsOf(ctx.rules).act(view) : null;
           const better = liftText(ctx, view);
           if (better) sayMarked(info, better);
           if (gunSay(a.act)) say(info, gunSay(a.act)); else if (t?.f) sayMarked(info, t.f); else if (t?.s) sayMarked(info, t.s); else if (view?.note || ctx.rules.acts?.get?.(a.act)?.a?.note) say(info, view?.note || ctx.rules.acts.get(a.act).a.note);
         }
         if (rec) {
-          const t = spellTexts[rec.id];
+          const t = textsOf(ctx.rules).spell(rec.id);
           farLine(ctx, info, rec);
           if (t?.f) sayMarked(info, t.f); else if (t?.s) sayMarked(info, t.s);
           if (t?.up) sayMarked(info, t.up);
@@ -4652,7 +4651,7 @@ export function spellSheet(ctx, x, mode = {}) {
         ['Когда', rec.when && [].concat(rec.when).map((/** @type {string} */ w) => TRIG_SHORT[w]).filter(Boolean).join(', ')], ['Класс', clsFact(ctx, rec, sp, mode)]]);
       let dl = facts();
       box.append(dl);
-      const t = spellTexts[rec.id];
+      const t = textsOf(ctx.rules).spell(rec.id);
       farLine(ctx, box, rec);
       spellTerms(ctx, box, rec);
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
@@ -4754,7 +4753,7 @@ export function actSheet(ctx, a, note, done, me, did) {
   const g = done ? null : actGroup(ctx.sheet, ctx.rules, a);
   if (g?.id === 'lay-on-hands') { handsSheet(ctx, a.one || !a.cure ? 'heal' : 'cure'); return; }
   if (a.one) a = a.one.ways.find((/** @type {any} */ x) => x.id === a.id) || a;
-  const t = actText(a);
+  const t = textsOf(ctx.rules).act(a);
   const def = ctx.rules.acts?.get?.(a.id)?.a || {};
   // свой запас умения стоит плашкой «Осталось», знак с плитки внутри неё; остальные знаки строкой под названием
   // сила псионики и приём стихий: короткий текст, сколько костей или ци останется, одна кнопка (power.js)

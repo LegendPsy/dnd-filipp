@@ -18,6 +18,7 @@ import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { itemName } from './item-name.js';
+import { tableOf, works } from '../format/allow.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
@@ -143,7 +144,7 @@ const kinFits = (a, it) => (a.hook === 'kin' ? !it.kin : !a.kin || a.kin === it.
  *   «Мастер разрешил»: в нём останется, откуда каждое владение (core/gm.js)
  */
 export function derive(hero, rulesIn, opt = {}) {
-  const rules = rulesIn?.classes instanceof Map ? rulesIn : makeRules(rulesIn);
+  const rules = tableOf(rulesIn?.classes instanceof Map ? rulesIn : makeRules(rulesIn), hero);
   const report = new Report();
   const w = walkHero(hero, rules, report);
   /** @type {string[]} что не удалось посчитать (ошибки записи героя и формул) */
@@ -153,7 +154,6 @@ export function derive(hero, rulesIn, opt = {}) {
   const lvl = Math.max(1, w.lvl);
   // бонус мастерства; камень Йоун мастерства прибавляет к нему (pb.add) — после сбора изменений
   let pb = D.PROF_BONUS[Math.min(20, lvl) - 1];
-  const books = hero.books;
   const firstCls = b.lv?.[0]?.cls;
   const race = rules.races.get(b.race);
   const sub = race?.subs?.find((/** @type {any} */ s) => s.id === b.sub);
@@ -161,12 +161,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const { ref, sub: subst } = makeSubst(rules, w.picked);
 
   /** Действует ли запись правил у этого героя: книга включена, необязательное правило включено. @param {any} rec */
-  const allowed = (rec) => {
-    if (!rec) return false;
-    if (rec.opt && !D.optOn(hero.house, rec.opt)) return false;
-    if (Array.isArray(books) && rec.book && !books.includes(rec.book)) return false;
-    return true;
-  };
+  const allowed = (rec) => works(hero, rec);
 
   // ——— вещи: что надето и что в руках ———
   /** @param {any} it */
@@ -415,8 +410,14 @@ export function derive(hero, rulesIn, opt = {}) {
     addMods(body0 ? (o.f.mods || []).filter((/** @type {any} */ m) => !bodyOwn(o.kind, m.k)) : o.f.mods, ow, ownerLvl(ow), true);
   }
   if (gm) addMods(gm.nums, GM_SRC);
-  const exhRec = rules.conditions.get('exhaustion');
-  for (let i = 0; i < exh; i++) addMods(exhRec?.steps?.[i], { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
+  // ступени складываются: одно и то же число разных ступеней (−2 и ещё −2) — одна строка, а не по строке на ступень
+  /** @type {any[]} */
+  const exhMods = [];
+  for (const m of (rules.conditions.get('exhaustion')?.steps || []).slice(0, exh).flat()) {
+    const at = typeof m.v === 'number' ? exhMods.findIndex((x) => x.k === m.k && typeof x.v === 'number') : -1;
+    if (at < 0) exhMods.push(m); else exhMods[at] = { ...exhMods[at], v: exhMods[at].v + m.v };
+  }
+  addMods(exhMods, { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
   for (const x of items) {
     const free = freeOf(x);
     if (!free && !itemOn(x)) continue;

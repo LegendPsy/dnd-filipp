@@ -37,7 +37,7 @@ function ruled(base, was) {
   /** @type {any} */
   const house = { ...(base.house || {}) };
   const from = JSON.parse(was.key).house || {}, now = was.hero.house || {};
-  for (const kind of ['opt', 'rules']) {
+  for (const kind of ['opt', 'rules', 'mix']) {
     const part = { ...(house[kind] || {}) };
     for (const k of new Set([...Object.keys(from[kind] || {}), ...Object.keys(now[kind] || {})])) {
       if (part[k] !== from[kind]?.[k]) continue;

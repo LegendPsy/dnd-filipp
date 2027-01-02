@@ -107,7 +107,7 @@ function partSheet(ctx, part) {
     if (l.length) {
       box.append(head('Что вложить'), rows(l.map((o) => {
         const x = list.find((/** @type {any} */ y) => y.inf === o.id);
-        return row(shortN(o), '', x ? `сейчас ${inWhere(ctx, x)}` : optText(o.id).s || '', () => infuseOne(ctx, o, part), x ? 'is-on' : '');
+        return row(shortN(o), '', x ? `сейчас ${inWhere(ctx, x)}` : optText(ctx, o.id).s || '', () => infuseOne(ctx, o, part), x ? 'is-on' : '');
       })));
     } else box.append(note('Среди выученных вливаний для этой части ничего нет. Новые учат, когда растёт уровень.'));
     box.append(note(part === 'weapon' ? 'Вливание останется на месте, даже если вы перестроите доспех: оно ляжет на оружие новой модели.' : 'В каждую часть помещается одно вливание. Оно работает, пока доспех на вас.'));
@@ -118,7 +118,7 @@ function partSheet(ctx, part) {
 export function infuseOne(ctx, o, part) {
   const deed = deedOf(o), aid = deed.id, { list, max, free } = infusions(ctx.hero, ctx.rules, ctx.sheet), used = list.find((/** @type {any} */ x) => x.id === aid);
   win(ctx, shortN(o), used ? `вложено: ${low(whereOf(ctx, used))}` : 'вливание', (box, top, out) => {
-    const t = optText(o.id);
+    const t = optText(ctx, o.id);
     sayMarked(box, t.f || t.s || '');
     if (t.up) sayMarked(box, t.up);
     if (used) {
@@ -161,6 +161,6 @@ export function infuseOnItem(ctx, box, it) {
   if (!l.length) return;
   box.append(head(l.length > 1 ? 'Вливания' : 'Вливание'), rows(l.map((/** @type {any} */ x) => {
     const o = optOf(ctx, x.inf);
-    return row(shortN(o), x.opts.part ? low(/** @type {any} */ (ARMOR_PARTS)[x.opts.part]) : '', (optText(o.id).s || '') + idleWord(ctx, x), () => infuseOne(ctx, o), 'is-on');
+    return row(shortN(o), x.opts.part ? low(/** @type {any} */ (ARMOR_PARTS)[x.opts.part]) : '', (optText(ctx, o.id).s || '') + idleWord(ctx, x), () => infuseOne(ctx, o), 'is-on');
   })));
 }
