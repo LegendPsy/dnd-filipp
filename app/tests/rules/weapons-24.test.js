@@ -100,6 +100,7 @@ test('Задевающее: промах двуручным мечом рани�
   assert.equal(row(h, 'm').mastery, 'graze');
   const r = run(h, [{ t: 'attack', with: 'm' }, { t: 'attack', with: 'm', mode: 'miss' }], [2]);
   assert.equal(total(r), 3, JSON.stringify(r.out));
+  assert.deepEqual(r.hero.log.at(-1).parts, [{ n: 'модификатор Силы', v: 3 }], 'сказано, откуда число');
   // не освоено — промах это промах
   const plain = run(fight(hero(sword, { mix: ON, kinds: ['longsword', 'dagger', 'mace'] })), [{ t: 'attack', with: 'm' }, { t: 'attack', with: 'm', mode: 'miss' }], [2]);
   assert.equal(total(plain), 0);
