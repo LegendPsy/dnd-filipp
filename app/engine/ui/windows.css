@@ -64,7 +64,7 @@
 .hero-top .vit-hp .tile-v .tile-l { font: 500 12px/1 var(--f-text); }
 .hero-top .vit-hp .tile-v b { font: 700 16px/1 var(--f-num); }
 .hero-top .vit-hp .tile-v small { font: 500 12px/1 var(--f-num); }
-.hero-top .vit-hp .hp-hint { display: block; margin-top: 5px; padding-right: var(--heart); font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); text-align: left; white-space: nowrap; }
+.hero-top .vit-hp .hp-hint { display: block; padding-top: 5px; padding-right: var(--heart); font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); text-align: left; white-space: nowrap; }
 .hero-top .vit-hp.is-zero .hp-hint { display: flex; align-items: center; gap: 4px; }
 .hero-top .ch-subb { appearance: none; border: 0; background: none !important; box-shadow: none !important; padding: 0; min-height: 0; text-align: left; overflow: hidden; }
 .hero-top .ch-subb .ch-sub { font-size: max(11px, calc(clamp(9.5px, 2.8vw, 11.5px) * var(--sub-fit, 1))); width: max-content; padding-right: calc(var(--heart) * .55); }
