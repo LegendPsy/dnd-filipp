@@ -298,7 +298,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const owner = /** @type {Owner} */ ({ kind: 'spell', id: sp?.id, n: sp?.n, slot: a.slot ?? sp?.lvl, cls: a.opts?.cls, ...extraOwn(eff, a) });
       // «преимущество в ваш следующий ход» (Меткий удар): в ход, когда наложено, ещё не действует
       const early = eff?.from === 'next-turn' && st.turn?.me && a.opts?.r === st.turn.round;
-      if (eff && onSelf(sp, a)) { if (!early) selfEff.push({ a, rec: sp, eff, owner }); } else if (sp?.eff?.acts) castEff.push({ a, eff: sp.eff, owner });
+      if (eff && onSelf(sp, a)) { if (!early) selfEff.push({ a, rec: sp, eff, owner }); } else if (sp?.eff?.acts && !early) castEff.push({ a, eff: sp.eff, owner });
     } else {
       const basic = a.src === 'basic' ? D.BASIC_ACTS.find((x) => x.id === a.id) : undefined;
       const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (() => {

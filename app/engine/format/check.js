@@ -765,13 +765,15 @@ function doPart(r, path, o, ctx) {
     if (!Array.isArray(o.dmg) || !o.dmg.length) r.add(path + '.dmg', 'ждал список частей урона');
     else o.dmg.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
       const p = `${path}.dmg[${i}]`;
-      if (!shape(r, p, d, ['d', 't'], ['apart', 'half', 'crit', 'up', 'both', 'hurt', 'miss', 'more'])) return;
+      if (!shape(r, p, d, ['d', 't'], ['apart', 'half', 'crit', 'up', 'both', 'hurt', 'miss', 'more', 'leap'])) return;
       num(r, p + '.d', d.d, ctx);
       // выпало on — ещё одна такая же кость, всего не больше max (Чародейский всплеск)
       if (d.more !== undefined && shape(r, p + '.more', d.more, ['on', 'max'], [])) {
         if (!isInt(d.more.on) || d.more.on < 1) r.add(p + '.more.on', 'число на кости');
         num(r, p + '.more.max', d.more.max, ctx);
       }
+      // на двух костях одно число — снаряд скачет на новую цель, не больше max раз (Цветной шарик)
+      if (d.leap !== undefined && shape(r, p + '.leap', d.leap, ['max'], [])) num(r, p + '.leap.max', d.leap.max, ctx);
       // урон критического попадания целиком, вместо двойных костей
       if (d.up !== undefined && d.up !== true) r.add(p + '.up', 'только true: часть, которая появляется со старшей ячейки');
       if (d.crit !== undefined) num(r, p + '.crit', d.crit, ctx);

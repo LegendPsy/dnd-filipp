@@ -43,7 +43,7 @@ import { itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
-import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
+import { ONME_GROUPS, ONME_ICON, onMeShort, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL, slotTo } from '../../core/offers.js';
 import { thingName } from '../../core/spend.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
@@ -1460,7 +1460,7 @@ export function othersSheet(ctx, back) {
       const tile = (r, k, short) => {
         const g = ONME_GROUPS.find((x) => x.k === k);
         const card = signTile(ONME_ICON[r.id] || g?.ic || 'act-on-me', r.n, () => { if (held) { held = false; return; } onMeDetail(ctx, r, back); },
-          { sub: short ? ONME_SHORT[r.id] || (r.g ? giftShort(r.g) : onMeTagShort(r.sp)) : '' });
+          { sub: short ? onMeShort(r.id, r.sp) || (r.g ? giftShort(r.g) : onMeTagShort(r.sp)) : '' });
         card.dataset.onme = r.id;
         card.dataset.kind = k || 'other';
         const head = /** @type {HTMLElement} */ (card.firstElementChild);
@@ -3183,7 +3183,7 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
     const cmd = { t: 'attack', ...base, mode: crit ? 'crit' : 'dmg', ...(foe ? { foe } : {}), ...(add.length ? { add } : {}), ...(savage ? { savage: true } : {}) };
     const shown = (/** @type {any} */ r) => {
       dmgResult(ctx, flow, r, base);
-      if (r.out.chaos?.leap) flow.append(leapAsk(ctx, flow, a, base));
+      if (r.out.leap) flow.append(leapAsk(ctx, flow, a, base));
       afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
       edgeTiles(ctx, flow);
       if (!base.opp && !base.ready) twfNext(ctx, flow, a);
@@ -3249,7 +3249,7 @@ function addPicker(flow, o) {
 const kindsOf = (by) => { const w = Object.keys(by || {}).map((t) => dmgWord(t)).filter(Boolean); return w.length ? `: ${w.join(', ')}` : ''; };
 
 /**
- * Снаряд хаоса, на двух к8 выпало одно число: снаряд перескакивает на другое существо в 30 футах — новая атака и новый
+ * Снаряд хаоса и Цветной шарик 2024 года, на двух костях выпало одно число: снаряд перескакивает на другое существо в 30 футах — новая атака и новый
  * урон, ячейка уже заплачена. Кнопка бросает эту атаку в том же окне; цель на «Поле боя» другая, поэтому не передаётся.
  * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {any} base
  */
@@ -3269,7 +3269,7 @@ function leapAsk(ctx, flow, a, base) {
     ctx.redraw();
     hitResult(ctx, flow, a, next, logOf(ctx, r.out.attack?.roll));
   });
-  box.append(el('p', 'ft-note', 'На двух к8 одно число: снаряд перескакивает на другое существо в 30 футах от цели. Мастер назовёт кого.'), go, out);
+  box.append(el('p', 'ft-note', 'На двух костях одно число: снаряд перескакивает на другое существо в 30 футах от цели. Мастер назовёт кого.'), go, out);
   return box;
 }
 
