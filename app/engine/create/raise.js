@@ -12,6 +12,7 @@
 // Проверка: tests/create/raise.test.js.
 
 import { apply } from '../core/apply.js';
+import { gmClamp } from '../core/gm.js';
 import { prepPlan } from './prep.js';
 
 /** @typedef {{key: string, hero: any}} Raised взятое в черновике создания: от какого героя шли и что вышло */
@@ -31,7 +32,9 @@ function mark(hero, change) {
 /**
  * Правила мастера, включённые уже на уровнях (второй класс, черты, замены): создание о них не знает, и герой, собранный
  * заново после смены ответа, терял бы их вместе с уровнями, которые на них держатся. Что в самом создании поменяли, то и
- * верно; чего там не трогали, берётся с уровней. @param {any} base @param {Raised} was @returns {any}
+ * верно; чего там не трогали, берётся с уровней. Так же и решения мастера об этом герое (build.gm: класс, который
+ * разрешили и без 13): уровни соберутся заново с первого, поэтому решение в силе с него же.
+ * @param {any} base @param {Raised} was @returns {any}
  */
 function ruled(base, was) {
   /** @type {any} */
@@ -46,6 +49,11 @@ function ruled(base, was) {
     if (Object.keys(part).length) house[kind] = part; else delete house[kind];
   }
   const { house: _was, ...rest } = base;
+  const gm = was.hero.build?.gm;
+  if (Array.isArray(gm)) {
+    rest.build = { ...base.build, gm };
+    gmClamp(rest.build, 1);
+  }
   return Object.keys(house).length ? { ...rest, house } : rest;
 }
 

@@ -1015,8 +1015,9 @@ function walkRaw(hero, rules, r) {
     const fresh = !levels[e.cls];
     if (fresh && i > 0) {
       if (!opt('multi')) r.add(path, 'мультикласс выключен (house.opt.multi)');
-      for (const id of [...Object.keys(levels), e.cls]) {
-        if (!meets(rules.classes.get(id)?.multi?.need)) r.add(path, `мультикласс: не хватает характеристик для «${id}»`);
+      // мастер разрешил этот класс и так (build.gm, cls): не держат ни его требование, ни требования прежних классов
+      if (!gave(`cls.${e.cls}`)) for (const id of [...Object.keys(levels), e.cls]) {
+        if (!gave(`cls.${id}`) && !meets(rules.classes.get(id)?.multi?.need)) r.add(path, `мультикласс: не хватает характеристик для «${id}»`);
       }
     }
     const k = (levels[e.cls] = (levels[e.cls] || 0) + 1);

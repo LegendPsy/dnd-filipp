@@ -19,6 +19,7 @@
 
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
+import { gmNow } from '../format/gm.js';
 import { walkHero, checkHero, slotTop, sharedSwap, grpFits, offered } from '../format/hero.js';
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
@@ -41,8 +42,9 @@ class Sink {
 
 /**
  * Вариант: ok — можно взять; why — почему нельзя (или что сейчас); lvl — круг заклинания; v — число сейчас;
- * lack — то же «почему» двумя словами, на плитку («Мудрость 13, у вас 10»).
- * @typedef {{id: string, n: string, ok: boolean, why?: string, lack?: string, lvl?: number, v?: number}} Option
+ * lack — то же «почему» двумя словами, на плитку («Мудрость 13, у вас 10»); gm — характеристик не хватает, но мастер
+ * может разрешить класс и так ('may') или уже разрешил ('gave', решение cls в build.gm).
+ * @typedef {{id: string, n: string, ok: boolean, why?: string, lack?: string, gm?: 'may'|'gave', lvl?: number, v?: number}} Option
  * Чего не хватает до требования: характеристика словами, сколько нужно, сколько есть (у «Сила или Ловкость» — обе).
  * @typedef {{n: string, v: number, has: number[]}} Lack
  * Вопрос. src — умение, которое задаёт этот вопрос (его имя и описание экран ставит под заголовок); bad — прежний ответ
@@ -167,13 +169,14 @@ export function leveler(rules) {
   };
   /** «Ловкость 13 (у вас 10) и Мудрость 13 (у вас 12)». @param {Lack[]} list */
   const lackWords = (list) => list.map((x) => `${x.n} ${x.v} (у вас ${x.has.join(' и ')})`).join(', ');
-  /** То же на плитку: одна характеристика — и сколько есть, несколько — только что нужно. @param {Lack[]} list */
-  const lackShort = (list) => (list.length === 1 && list[0].has.length === 1 ? `${list[0].n} ${list[0].v}, у вас ${list[0].has[0]}` : list.map((x) => `${x.n} ${x.v}`).join(' и '));
+  /** То же на плитку: одна характеристика — и сколько есть, несколько — только что нужно. Число одно на новую строку не падает. @param {Lack[]} list */
+  const lackShort = (list) => (list.length === 1 && list[0].has.length === 1 ? `${list[0].n} ${list[0].v}, у\u00a0вас\u00a0${list[0].has[0]}` : list.map((x) => `${x.n}\u00a0${x.v}`).join(' и '));
 
   /**
    * Какие классы можно взять новым уровнем. Свои классы — всегда; другой — если мастер разрешил второй класс и
-   * характеристик хватает и новому, и каждому прежнему. Почему нельзя, сказано у каждого (why), а общее для всех —
-   * у списка: off 'rule' — мастер ещё не разрешил, 'own' — свой же класс не дотягивает до 13 (ownWhy), 'max' — 20 уровней.
+   * характеристик хватает и новому, и каждому прежнему (или мастер разрешил этот класс и так: «Мастер разрешил», cls).
+   * Почему нельзя, сказано у каждого (why), а общее для всех — у списка: off 'rule' — мастер ещё не разрешил,
+   * 'own' — свой же класс не дотягивает до 13 (ownWhy), 'max' — 20 уровней.
    * @param {any} hero
    * @returns {Option[] & {off?: 'rule'|'own'|'max', ownWhy?: string}}
    */
@@ -186,22 +189,27 @@ export function leveler(rules) {
       if (c) out.push({ id, n: c.n, ok: true, v: nextK(hero, id) });
     }
     const { scores } = scoresNow(hero);
-    const short = own.map((id) => ({ c: R.classes.get(id), lack: lackOf(scores, R.classes.get(id)?.multi?.need) })).filter((x) => x.lack.length);
+    const said = gmNow(hero.build.gm);
+    /** Мастер разрешил этот класс, сколько бы ни было характеристик. @param {string} id */
+    const free = (id) => (said.get(`cls.${id}`)?.v ?? 0) > 0;
+    const short = own.filter((id) => !free(id)).map((id) => ({ c: R.classes.get(id), lack: lackOf(scores, R.classes.get(id)?.multi?.need) })).filter((x) => x.lack.length);
     const ownNeed = short.map((x) => `«${x.c.n}»: ${lackWords(x.lack)}`).join('; ');
-    if (ownNeed) out.ownWhy = `Второй класс пока нельзя: требование есть и у своего класса. ${ownNeed}.`;
+    if (ownNeed) out.ownWhy = `Требование есть и у своего класса. ${ownNeed}.`;
     if (hero.build.lv.length >= 20) out.off = 'max';
     else if (!opt(hero, 'multi')) out.off = 'rule';
     else if (short.length) out.off = 'own';
     for (const c of R.classes.values()) {
       if (own.includes(c.id) || !allowed(hero, c)) continue;
       const lack = lackOf(scores, c.multi?.need);
+      const closed = out.off === 'max' || out.off === 'rule', few = lack.length > 0 || short.length > 0;
       /** @type {Option} */
-      const o = { id: c.id, n: c.n, ok: !out.off && !lack.length, v: 1 };
+      const o = { id: c.id, n: c.n, ok: !closed && (!few || free(c.id)), v: 1, ...(few && !closed ? { gm: free(c.id) ? 'gave' : 'may' } : {}) };
+      if (o.ok) { out.push(o); continue; }
       if (out.off === 'max') o.why = 'Уже 20 уровень: выше герой не растёт.';
       else if (out.off === 'rule') o.why = 'Второй класс берут, только если мастер разрешил.';
       // не хватает и новому, и своему: сказать про оба, иначе поднял бы одно, а класс не открылся
       else if (lack.length) { o.why = `Нужно: ${lackWords(lack)}${ownNeed ? `, а ещё требование своего класса. ${ownNeed}` : ''}.`; o.lack = lackShort(lack); }
-      else if (out.off) o.why = out.ownWhy;
+      else o.why = out.ownWhy;
       out.push(o);
     }
     return out;
