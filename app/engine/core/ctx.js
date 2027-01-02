@@ -451,9 +451,10 @@ export class Ctx {
     if (o.at) e.at = o.at;
     // из чего прибавка: названное вызывающим (модификатор Силы, +10 мощного удара) или видное в формуле
     // («2d8 + mod.cha», «(slot)d8 + spell.mod»); остаток — числом из формулы
-    const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha))\b/g)].map((m) => {
+    const fromF = o.parts ? [] : [...String(f).matchAll(/\+\s*(spell\.mod|mod\.(str|dex|con|int|wis|cha)|clvl|lvl|pb)\b(?!\s*[*/.])/g)].map((m) => {
       const v = Number(this.vars(o.owner, o.more)(m[1])) || 0;
-      return { n: m[1] === 'spell.mod' ? 'модификатор заклинательной характеристики' : `модификатор ${AB_GEN[m[2]]}`, v };
+      const WORD = { 'spell.mod': 'модификатор заклинательной характеристики', lvl: 'уровень героя', clvl: o.owner?.cls ? `уровень в классе «${this.rules.classes.get(o.owner.cls)?.n || o.owner.cls}»` : 'уровень героя', pb: 'бонус мастерства' };
+      return { n: /** @type {Record<string, string>} */ (WORD)[m[1]] || `модификатор ${AB_GEN[m[2]]}`, v };
     });
     const given = o.parts || fromF;
     if (e.mod && given.length) {

@@ -96,7 +96,7 @@ export function attackCost(hero, rules, a) {
   // удар чужого тела бонусным действием (укус после «Прыжка на добычу»)
   if (a.kind === 'creature') return a.cost || 'action';
   if (a.kind !== 'spell') return 'action';
-  return rules.spells.get(a.with)?.time || 'action';
+  return a.cost || rules.spells.get(a.with)?.time || 'action';
 }
 
 /** Атаки по порядку: оружие в руках, заклинания, оружие не в руках, удар без оружия. @param {any} hero @param {any} sheet */

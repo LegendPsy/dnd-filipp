@@ -44,7 +44,7 @@ export const itemKin = [
     ab: { str: 16, dex: 15, con: 14, int: 2, wis: 13, cha: 8 }, senses: { pp: 11 }, cr: 1, xp: 200,
     traits: [
       { id: 'krasis-1-amphibious', n: 'Амфибия', note: 'дышит и воздухом, и под водой' },
-      { id: 'krasis-1-legs', n: 'Устойчивые ноги', note: 'преимущество на проверки и спасброски Силы и Ловкости, когда его пытаются сбить с ног' },
+      { id: 'krasis-1-legs', n: 'Устойчивые ноги', mods: ['save', 'check'].flatMap((k) => ['str', 'dex'].map((a) => ({ k: `adv.${k}-${a}`, if: 'vs:prone' }))), note: 'преимущество на проверки и спасброски Силы и Ловкости, когда его пытаются сбить с ног' },
     ],
     actions: [
       { id: 'krasis-1-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'krasis-1-bite', n: 1 }, { a: 'krasis-1-claws', n: 1 }] },
@@ -286,7 +286,7 @@ export const itemKin = [
     ab: { str: 16, dex: 11, con: 14, int: 11, wis: 11, cha: 15 }, saves: { con: 4, wis: 2 }, senses: { pp: 10 }, cr: 3, xp: 700,
     traits: [
       { id: 'knight-langs', n: 'Языки', note: 'любой один язык, обычно Общий' },
-      { id: 'knight-brave', n: 'Храбрость', note: 'преимущество на спасброски от испуга' },
+      { id: 'knight-brave', n: 'Храбрость', mods: [{ k: 'adv.save', if: 'vs:frightened' }], note: 'преимущество на спасброски от испуга' },
     ],
     actions: [
       { id: 'knight-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'knight-greatsword', n: 2 }] },
@@ -347,7 +347,7 @@ export const itemKin = [
       { id: 'shadow-nonmagic', prop: { nm: {  } }, n: 'Стойкость к простому оружию', note: 'сопротивление дробящему, колющему и рубящему урону от немагического оружия (говорит мастер)' },
       { id: 'shadow-amorphous', n: 'Аморфный', note: 'проходит через щель шириной в дюйм, не протискиваясь' },
       { id: 'shadow-shadow-stealth', n: 'Тень в тени', note: 'в тусклом свете и темноте прячется бонусным действием, бонус Скрытности +6' },
-      { id: 'shadow-sunlight-weakness', n: 'Слабость к солнцу', note: 'под солнечным светом атаки, проверки и спасброски с помехой' },
+      { id: 'shadow-sunlight-weakness', n: 'Слабость к солнцу', mods: [{ k: 'dis.attack', if: 'light:sun' }, { k: 'dis.check', if: 'light:sun' }, { k: 'dis.save', if: 'light:sun' }], note: 'под солнечным светом атаки, проверки и спасброски с помехой' },
     ],
     actions: [
       { id: 'shadow-strength-drain', n: 'Вытягивание силы', cost: 'action', atk: 'melee-weapon', hit: 4, reach: 5, dmg: [{ d: '2d6 + 2', t: 'necro' }], note: 'Сила цели меньше на 1к4 до короткого или продолжительного отдыха; Сила 0 — смерть; из погибшего незлого гуманоида через 1к4 часа встаёт новая тень' },

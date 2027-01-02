@@ -632,6 +632,7 @@ export function derive(hero, rulesIn, opt = {}) {
   };
   /** Есть ли флаг. @param {string} k @param {RollCtx} [c] */
   const flag = (k, c) => bag.get(k, c, hpOk).length > 0;
+  const sunSafe = flag('immune.sunlight');
   /** Наибольшее (или undefined). @param {string} k @param {RollCtx} [c] */
   const most = (k, c) => {
     const l = bag.get(k, c, hpOk);
@@ -1526,8 +1527,11 @@ export function derive(hero, rulesIn, opt = {}) {
       const plus = keys.flatMap((k) => bag.get(`dmg.${k}`, ctx, hpOk)).filter((e) => !(e.once === 'cast' && rep && rep > 1)).reduce((acc, e) => acc + val(e), 0);
       return { d: dice(d.d, ow, more, plus), t };
     });
+    const own = spellList.find((/** @type {any} */ x) => x.id === s.id && x.time)?.time;
     const row = {
       with: s.id, kind: 'spell', cls: s.cls, lvl: rec.lvl, range,
+      // своё время у этого героя («Картомант»: заклинание из карты бонусным действием): по нему подпись, место на «Бое» и трата
+      ...(!s.shot && own ? { cost: own } : {}),
       hit: rec.atk ? s.atk : undefined,
       dc: rec.save ? s.dc : undefined, save: rec.save?.ab, full: rec.save?.full || undefined, half: rec.save?.half || (rec.lvl === 0 && rec.save && rec.dmg && flag('save.half.cantrip')) || undefined,
       far: farOf(s.id, ctxOf(s, rec)),
@@ -1827,6 +1831,8 @@ export function derive(hero, rulesIn, opt = {}) {
   const defense = {
     res: DMG.filter((t) => plainRes.includes(t) || orRes.includes(t)),
     imm: DMG.filter((t) => flag(`imm.${t}`) || (orRes.includes(t) && plainRes.includes(t))),
+    // иммунитет был и без «.or»: такой урон не просто пропадает, а лечит на половину (маски драконов, ОЩ-211)
+    absorb: DMG.filter((t) => orRes.includes(t) && flag(`imm.${t}`)),
     vuln: dmgFlags('vuln'),
     cimm: Object.keys(D.CONDITIONS).filter((c) => flag(`cimm.${c}`)),
     immune: Object.keys(D.TAGS).filter((t) => flag(`immune.${t}`)),
@@ -1956,7 +1962,8 @@ export function derive(hero, rulesIn, opt = {}) {
     hdHealAdd: sum('hd.heal.add'),
     exhShort: sum('exh.short'),
     warn,
-    hints: bag.hints.map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
+    // особенность расы, которую вещь отменяет («Глазная повязка пройдохи» и солнце, ОЩ-212), вопроса в окне броска не задаёт
+    hints: bag.hints.filter((e) => !(sunSafe && e.k.startsWith('dis.') && e.ask.includes('light:sun'))).map((e) => ({ k: e.k, v: e.v, if: e.if, ask: e.ask, roll: e.roll, src: e.src })),
     house: hero.house?.rules ?? {},
     form: /** @type {any} */ (null),
     /** Тело, в котором герой сейчас, если оно что-то запрещает (core/forms.js); null — своё и без запретов. */

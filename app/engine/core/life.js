@@ -259,8 +259,11 @@ export function damage(c, cmd) {
     const ask = askDefense(c, sh, cmd);
     const has = (/** @type {string} */ k) => sh.defense[k].includes(type) || ask.has(k) || (form && (Array.isArray(form[k]) ? form[k].includes(type) : false));
     if (has('imm')) {
+      // иммунитет уже был, а маска дракона его повторяет: половина пришедшего возвращается хитами (defense.absorb)
+      const back = sh.defense.absorb?.includes(type) ? Math.floor(n / 2) : 0;
       n = 0;
       res = 'imm';
+      if (back) { healBy(c, back); c.out.absorbed = back; }
     } else {
       if (resHit || has('res')) {
         n = Math.floor(n / 2);
@@ -298,7 +301,7 @@ export function damage(c, cmd) {
   if (type && (res || (sh.defense.res.includes(type) && sh.defense.vuln.includes(type)))) {
     const from = (/** @type {string} */ k) => sh.defense.from?.[`${k}.${type}`] || [];
     const src = (/** @type {string} */ k) => sh.defense.src?.[`${k}.${type}`] || [];
-    c.out.def = res ? { k: res, type, from: from(res), src: src(res) } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
+    c.out.def = res ? { k: res, type, from: from(res), src: src(res), back: c.out.absorbed } : { k: 'both', type, from: [...from('res'), ...from('vuln')], src: [...src('res'), ...src('vuln')] };
   }
   if (n <= 0) return;
   rageSaw(c, { hurt: true });

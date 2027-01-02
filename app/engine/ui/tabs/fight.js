@@ -1718,7 +1718,7 @@ export function defenseWords(sheet, what, when) {
   const NAME = { imm: 'Иммунитет', res: 'Сопротивление', vuln: 'Уязвимость' };
   const k = when === 'after' ? what.k : ['imm', 'res', 'vuln'].filter((x) => sheet.defense?.[x]?.includes(type));
   const list = Array.isArray(k) ? k : [k];
-  if (list.includes('imm')) return `${NAME.imm} к виду «${word}»${from('imm')}: ${when === 'after' ? 'урона нет' : HOW.imm}.`;
+  if (list.includes('imm')) return `${NAME.imm} к виду «${word}»${from('imm')}: ${when === 'after' ? 'урона нет' : HOW.imm}${when === 'after' ? (what.back ? `, вам вернулось ${what.back} ${plural(what.back, 'хит', 'хита', 'хитов')}` : '') : sheet.defense?.absorb?.includes(type) ? ', а половина вернётся хитами' : ''}.`;
   if (list.includes('both') || (list.includes('res') && list.includes('vuln'))) return `Сопротивление и уязвимость к виду «${word}» гасят друг друга: урон как есть.`;
   if (list.includes('res')) return `${NAME.res} к виду «${word}»${from('res')}: ${when === 'after' ? 'урон уменьшен вдвое' : HOW.res}.`;
   if (list.includes('vuln')) return `${NAME.vuln} к виду «${word}»${from('vuln')}: ${when === 'after' ? 'урон удвоен' : HOW.vuln}.`;
@@ -4985,7 +4985,9 @@ export function actRollWords(ctx, r) {
     delete sum.dmg;
     return ` Атаки: ${line}. Урон — только у попавших.` + Object.entries(sum).map(([k, v]) => ` ${ROLL_KIND[k]} ${v}.`).join('') + tableWords(ctx, r);
   }
-  const parts = Object.entries(sum).map(([k, v]) => ` ${ROLL_KIND[k]} ${v}.`);
+  // два броска по одной таблице, из которых берут один («Контролируемый всплеск»): числа рядом, а не суммой
+  const two = (r.out.use.rows || []).length > 1 ? ids.map((id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'die').map((/** @type {any} */ e) => e.total) : [];
+  const parts = Object.entries(sum).map(([k, v]) => ` ${ROLL_KIND[k]} ${k === 'die' && two.length > 1 ? two.join(' и ') : v}.`);
   return parts.join('') + tableWords(ctx, r) + rollsLine(ctx, { out: { cast: r.out.cast, dmg: r.out.dmg } });
 }
 

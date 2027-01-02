@@ -6,11 +6,11 @@ import { CANNON } from '../../core/artificer.js';
 import { gunName, isCannon } from '../own.js';
 import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
-import { CONDITIONS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
+import { CONDITIONS, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { offered } from '../../format/allow.js';
 import { textsOf } from '../texts.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
-import { signed, roman, spellFacts } from '../words.js';
+import { signed, roman, spellFacts, kindWords } from '../words.js';
 import { partHead } from '../heads.js';
 import { el, useBtn, say, sayMarked, vals, modeRow } from './parts.js';
 import { throwCard } from '../throw-card.js';
@@ -564,8 +564,7 @@ function infoPart(ctx, box, x) {
   const fact = (k, v) => addFact(facts, k, v);
   /** Перечень: каждое значение отдельной меткой. @param {string} k @param {string[]} v */
   const factList = (k, v) => { if (v.length) addFact(facts, k, vals('', v)); };
-  fact('Существо', s.made ? `${SIZES[/** @type {keyof typeof SIZES} */ (s.size)] || ''} ${ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения'}`.trim()
-    : [SIZES[/** @type {keyof typeof SIZES} */ (s.size)], (CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (s.type)] || '').toLowerCase()].filter(Boolean).join(' '));
+  fact('Существо', s.made ? kindWords(s.size, '', ctx.rules.spells.has(s.via) ? 'создание заклинания' : 'создание умения') : kindWords(s.size, s.type));
   // чем призван: нажимается, описание заклинания или умения (Алексей 2026-12-18: источник всегда можно почитать)
   const viaN = ctx.rules.spells.get(s.via)?.n || ctx.sheet.acts.find((/** @type {any} */ a) => a.id === s.via)?.n || ctx.rules.acts.get(s.via)?.a?.n;
   if (viaN) {

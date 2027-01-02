@@ -175,7 +175,7 @@ export const glory = {
       // Бонусным действием за канал на 10 минут: преимущество на Атлетику и Акробатику; переносите, толкаете, тянете и поднимаете вдвое больше;
       // прыжки в длину и высоту на 10 футов дальше (за счёт перемещения).
       id: 'peerless-athlete', n: 'Божественный канал: Непревзойдённый атлет', en: 'Channel Divinity: Peerless Athlete',
-      acts: [{ id: 'peerless-athlete', n: 'Непревзойдённый атлет', cost: 'bonus', pay: CHANNEL, range: 'self', eff: { id: 'peerless-athlete', dur: '10 min', mods: [{ k: 'adv.skill-athletics' }, { k: 'adv.skill-acrobatics' }, { k: 'carry.mul', v: 2 }] }, note: 'прыжки в длину и в высоту на 10 футов дальше (тратят перемещение как обычно)' }],
+      acts: [{ id: 'peerless-athlete', n: 'Непревзойдённый атлет', cost: 'bonus', pay: CHANNEL, range: 'self', eff: { id: 'peerless-athlete', dur: '10 min', mods: [{ k: 'adv.skill-athletics' }, { k: 'adv.skill-acrobatics' }, { k: 'carry.mul', v: 2 }, { k: 'say.speed', v: 'прыжки в длину и в высоту на 10 футов дальше' }] }, note: 'прыжки в длину и в высоту на 10 футов дальше (тратят перемещение как обычно)' }],
     },
     {
       // Скорость ходьбы +10 футов; союзник, начинающий ход в 5 футах от вас (с 18 уровня — в 10), получает +10 к ходьбе до конца хода, если вы не недееспособны.
