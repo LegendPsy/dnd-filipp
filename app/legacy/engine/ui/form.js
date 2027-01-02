@@ -14,6 +14,7 @@ import { itemSheet } from './tabs/bag.js';
 import { noLine } from './tabs/fight.js';
 import { descSheet, hasDesc } from './desc.js';
 import { featSheet } from './magic.js';
+import { CREATURE_TYPES } from '../format/dict.js';
 import { BODY_GO, heroSheet, heroWords } from '../core/forms.js';
 import { derive } from '../core/derive.js';
 import { summonMeta } from '../core/summons.js';
@@ -70,7 +71,7 @@ export function formMark(ctx) {
     return b;
 }
 export function leavePlan(ctx) {
-    var _a;
+    var _a, _b, _c, _d, _e, _f, _g;
     const s = ctx.sheet;
     const look = s.look;
     if (!look)
@@ -90,17 +91,18 @@ export function leavePlan(ctx) {
     }
     const own = s.hp;
     const via = viaOf(ctx, f.via);
-    rows.push({ k: 'Хиты', v: `Станут вашими: ${own.cur} из ${own.max}. Хиты облика (${f.hp.cur}) пропадут.` });
+    const spare = f.hp.own && ((_a = st.hp) === null || _a === void 0 ? void 0 : _a.from) === f.via ? f.hp.temp : 0;
+    rows.push({ k: 'Хиты', v: !f.hp.own ? `Станут вашими: ${own.cur} из ${own.max}. Хиты облика (${f.hp.cur}) пропадут.` : `Они и так ваши: ${own.cur} из ${own.max}.${spare ? ` Временные хиты облика (${spare}) пропадут.` : ''}` });
     const left = leftText(ctx);
     if (left)
         rows.push({ k: 'Время', v: `${left[0].toUpperCase() + left.slice(1)}. Оно пропадёт.` });
-    if (((_a = st.conc) === null || _a === void 0 ? void 0 : _a.id) === f.via)
+    if (((_b = st.conc) === null || _b === void 0 ? void 0 : _b.id) === f.via)
         rows.push({ k: 'Концентрация', v: `Закончится: ею держится «${via.n}».` });
     rows.push({ k: 'Вернётся', v: [s.off.some((x) => x.kind === 'spell') ? 'заклинания' : '', 'умения', s.shows.gear ? '' : 'вещи', 'ваши плитки на «Бое»'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) + '.' });
     const again = via.spell ? `Чтобы превратиться снова, «${via.n}» придётся наложить ещё раз.`
         : via.left ? (via.left.left > 0 ? `Чтобы превратиться снова, потратите ещё один «${via.n}»: ${leftOf(via.left.left, via.left.max)}.` : `Превратиться снова не выйдет до отдыха: «${via.n}» потрачен весь.`)
             : 'То, что вы потратили на облик, не вернётся.';
-    return { n: f.n, rows, cmd: { t: 'form.leave' }, ...(via.spell ? {} : { cost: 'bonus' }), again };
+    return { n: f.n, rows, cmd: { t: 'form.leave' }, ...(via.spell && !(((_c = via.spell.form) === null || _c === void 0 ? void 0 : _c.leave) && ((_d = st.conc) === null || _d === void 0 ? void 0 : _d.id) !== f.via) ? {} : { cost: (_g = (_f = (_e = via.spell) === null || _e === void 0 ? void 0 : _e.form) === null || _f === void 0 ? void 0 : _f.leave) !== null && _g !== void 0 ? _g : 'bonus' }), again };
 }
 export function leaveSheet(ctx) {
     var _a;
@@ -169,7 +171,7 @@ export function formInfo(ctx) {
     ctx.drawer.show({
         title: f.n, sub: ['ваш облик', leftText(ctx)].filter(Boolean).join(' · '),
         body: (box) => {
-            var _a, _b, _c, _d;
+            var _a, _b, _c, _d, _e, _f, _g;
             const list = el('dl', 'fm-then');
             const row = (k, v) => { if (v)
                 list.append(el('dt', '', k), el('dd', '', v)); };
@@ -181,8 +183,10 @@ export function formInfo(ctx) {
             say(box, f.kind === 'poly'
                 ? 'Вкладки сейчас показывают это существо: его характеристики, ум, спасброски и атаки. Боковые шторки по-прежнему ваши: умения, заклинания и вещи стоят там тусклыми и вернутся вместе с вашим телом.'
                 : 'Вкладки сейчас показывают этот облик и то, что в этом теле можно. Сила, Ловкость и Телосложение его; Интеллект, Мудрость, Харизма и ваши владения остались с вами. Боковые шторки по-прежнему ваши: чего в этом теле нельзя, там тускло.');
-            say(box, 'Урон сначала снимает хиты облика. Когда они кончатся, облик спадёт сам, а лишний урон перейдёт на ваши хиты.');
-            if ((_d = (_c = ctx.rules.spells.get(f.via)) === null || _c === void 0 ? void 0 : _c.form) === null || _d === void 0 ? void 0 : _d.thp)
+            const thp = (_g = ((_d = (_c = ctx.rules.spells.get(f.via)) === null || _c === void 0 ? void 0 : _c.form) !== null && _d !== void 0 ? _d : (_f = (_e = ctx.rules.acts.get(f.via)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.form)) === null || _g === void 0 ? void 0 : _g.thp;
+            say(box, !f.hp.own ? 'Урон сначала снимает хиты облика. Когда они кончатся, облик спадёт сам, а лишний урон перейдёт на ваши хиты.'
+                : `Хиты в этом облике ваши собственные, а хиты облика пришли временными: урон сначала снимает их. ${thp === 'out' ? 'Когда временные кончатся, облик спадёт сам.' : 'Кончатся временные — облик останется, пока длится заклинание.'}`);
+            if (thp === true && !f.hp.own)
                 say(box, 'Хиты облика здесь временные: лечение идёт вашим собственным хитам, а другие временные хиты эти не заменят.');
             const traits = ((c === null || c === void 0 ? void 0 : c.traits) || []).filter((t) => t.n && t.note);
             if (traits.length) {
@@ -264,7 +268,7 @@ export function enterSheet(ctx, act, from) {
     const limits = only ? [hours] : [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих', hours];
     creatureSheet(ctx, {
         title: act.n, pips: r ? { id: res, r } : null, from, go: 'Принять облик', loved: !only,
-        text: `${only ? 'Стать элементалем' : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
+        text: `${only ? 'Стать элементалем' : fm.types ? `Принять облик: ${fm.types.map((t) => CREATURE_TYPES[t].toLowerCase()).join(', ')}` : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
         pick: (id, out) => {
             const r1 = ctx.play({ t: 'form.enter', via: act.id, creature: id });
             if (r1.no) {

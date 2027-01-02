@@ -12,6 +12,8 @@ export function spentWords(r) {
         return 'уже было в этот ход';
     if (on.includes('days'))
         return 'уже было, срок ещё не прошёл';
+    if (on.length && on.every((x) => x === 'never'))
+        return r.gain ? 'пока пусто' : 'потрачено';
     return on.length && on.every((x) => x === 'rage') ? 'уже было, вернётся с новой Яростью' : SPENT_WORDS;
 }
 export function backWords(r) {

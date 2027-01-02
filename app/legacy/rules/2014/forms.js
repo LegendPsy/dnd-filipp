@@ -10,6 +10,7 @@ export const forms = {
         poly: { self: false, mind: false, gear: 'melt', gearOn: false, hold: false, hands: 'no', voice: 'no', cast: 'no' },
         shapes: { self: false, mind: true, gear: 'melt', gearOn: false, hold: false, hands: 'no', voice: 'no', cast: 'no' },
         shape: { self: true, mind: true, gear: 'ask', gearOn: true, hold: true, hands: 'creature', voice: 'creature', cast: 'yes' },
+        mask: { self: false, mind: true, gear: 'ask', gearOn: true, hold: true, hands: 'creature', voice: 'yes', cast: 'yes' },
     },
     looks: [
         'starry-form-archer', 'starry-form-chalice', 'starry-form-dragon', 'symbiotic-entity',

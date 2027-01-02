@@ -131,7 +131,7 @@ export function fightStart(c, cmd = {}) {
         delete c.st.shots;
         recharge(c, ['init']);
     }
-    if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
+    if (cmd.surp) {
         if (c.sheet().defense.immune.includes('surprised'))
             c.out.alert = true;
         else {
@@ -174,7 +174,7 @@ export function fightEnd(c) {
     c.dirty();
 }
 export function turnStart(c, cmd = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _x;
     const st = c.st;
     if (!st.turn)
         fightStart(c);
@@ -191,7 +191,7 @@ export function turnStart(c, cmd = {}) {
     }
     const was = st.turn.surp ? { was: 'surp' } : {};
     st.turn = { ...st.turn, round: st.turn.round + 1, me: true, used: {}, ...was };
-    if (st.turn.surp)
+    if (st.turn.surp && c.rules.play.surprise === 'skip-turn')
         c.out.surp = true;
     c.emit('turn', { phase: 'start', round: st.turn.round });
     c.dawn = true;
@@ -213,8 +213,8 @@ export function turnStart(c, cmd = {}) {
         const t = (eff === null || eff === void 0 ? void 0 : eff.turn) || ((_h = (_g = eff === null || eff === void 0 ? void 0 : eff.pick) === null || _g === void 0 ? void 0 : _g.find((w) => { var _a; return w.id === ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.way); })) === null || _h === void 0 ? void 0 : _h.turn);
         if (!t || !(st.act || []).includes(a))
             continue;
-        if (t.thp !== undefined && (a.src === 'other' || ((_j = a.opts) === null || _j === void 0 ? void 0 : _j.self)) && !((_k = st.death) === null || _k === void 0 ? void 0 : _k.dead)) {
-            tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: (_l = a.opts) === null || _l === void 0 ? void 0 : _l.cls }, { slot: a.slot }), eff.temp ? a.id : undefined);
+        if (t.thp !== undefined && (a.src === 'other' || ((_j = a.opts) === null || _j === void 0 ? void 0 : _j.self) || (a.src === 'act' && ((_k = a.opts) === null || _k === void 0 ? void 0 : _k.self) !== false)) && !((_l = st.death) === null || _l === void 0 ? void 0 : _l.dead)) {
+            tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: (_m = a.opts) === null || _m === void 0 ? void 0 : _m.cls }, { slot: a.slot }), eff.temp ? a.id : undefined);
         }
         if (t.heal !== undefined) {
             const e = c.dice(String(t.heal), { kind: 'heal', of: a.id, ...(c.sheet().healMax ? { max: true } : {}) });
@@ -223,14 +223,14 @@ export function turnStart(c, cmd = {}) {
         if (t.hook === 'wild-surge')
             surgeTurn(c);
     }
-    for (const v of ((_m = st.hp.cur) !== null && _m !== void 0 ? _m : 1) > 0 && !((_o = st.death) === null || _o === void 0 ? void 0 : _o.dead) ? c.sheet().acts : []) {
-        const a = (_p = c.rules.acts.get(v.id)) === null || _p === void 0 ? void 0 : _p.a;
-        if ((a === null || a === void 0 ? void 0 : a.cost) !== 'auto' || a.when !== 'turn-start' || ((_q = a.tgt) === null || _q === void 0 ? void 0 : _q.self) !== 'only' || !a.heal || v.ok === false)
+    for (const v of ((_o = st.hp.cur) !== null && _o !== void 0 ? _o : 1) > 0 && !((_p = st.death) === null || _p === void 0 ? void 0 : _p.dead) ? c.sheet().acts : []) {
+        const a = (_q = c.rules.acts.get(v.id)) === null || _q === void 0 ? void 0 : _q.a;
+        if ((a === null || a === void 0 ? void 0 : a.cost) !== 'auto' || a.when !== 'turn-start' || ((_r = a.tgt) === null || _r === void 0 ? void 0 : _r.self) !== 'only' || !a.heal || v.ok === false)
             continue;
         const sh = c.sheet();
-        healBy(c, c.dice(a.heal, { kind: 'heal', of: a.id, owner: { cls: (_r = v.src) === null || _r === void 0 ? void 0 : _r.cls }, ...(sh.healMax ? { max: true } : {}) }).total);
+        healBy(c, c.dice(a.heal, { kind: 'heal', of: a.id, owner: { cls: (_s = v.src) === null || _s === void 0 ? void 0 : _s.cls }, ...(sh.healMax ? { max: true } : {}) }).total);
     }
-    if (((_s = st.hp.cur) !== null && _s !== void 0 ? _s : 1) <= 0 && !st.form && !((_t = st.death) === null || _t === void 0 ? void 0 : _t.dead) && !((_u = st.death) === null || _u === void 0 ? void 0 : _u.stable) && c.sheet().flags.autoStable) {
+    if (((_t = st.hp.cur) !== null && _t !== void 0 ? _t : 1) <= 0 && !((_u = st.form) === null || _u === void 0 ? void 0 : _u.hp) && !((_v = st.death) === null || _v === void 0 ? void 0 : _v.dead) && !((_x = st.death) === null || _x === void 0 ? void 0 : _x.stable) && c.sheet().flags.autoStable) {
         steady(c);
     }
 }
@@ -316,6 +316,17 @@ export function restShort(c, cmd) {
         c.no('no-hd', have ? `Костей хитов осталось ${have}: потратьте не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
     delete c.st.did;
     tick(c, 3600);
+    if (sh.restSave && !cmd.far) {
+        const e = c.d20({ kind: 'save', ab: 'con' }, { dc: sh.restSave.dc, of: 'rest-short' });
+        c.out.restSave = { ok: !!e.ok, roll: e.id };
+        if (!e.ok) {
+            endOn(c, 'rest-end');
+            endOn(c, 'rest-short');
+            c.out.say = [...(c.out.say || []), { n: sh.restSave.n || 'Короткий отдых', v: 'отдых ничего не дал: земля вытянула силы. Кости хитов целы' }];
+            c.emit('rest', { kind: 'short', lost: true });
+            return;
+        }
+    }
     let healed = 0;
     let need = want;
     const st = c.st;

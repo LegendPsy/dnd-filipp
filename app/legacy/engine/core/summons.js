@@ -2,14 +2,15 @@
 // Исходник: engine/core/summons.js
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
-import { offered } from '../format/allow.js';
-import { makeSubst } from './mods.js';
+import { beings, kinId } from '../format/kin.js';
+import { makeSubst, sumCtx, sumRes } from './mods.js';
 import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
 import { breakConc, endAct } from './life.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts, nowAct } from './strike.js';
 import { hardy, poolLeft, poolOf } from './being.js';
+import { basicAct } from '../format/basic.js';
 const TURN_DEFAULT = 'after-me';
 const ORDER_DEFAULT = 'none';
 const NO_ACT = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
@@ -25,7 +26,7 @@ export function substOf(c, s) {
     return makeSubst(c.rules, picked).sub;
 }
 function ownerOf(s) {
-    return { kind: 'creature', id: s.id, cls: s.cls, slot: s.slot };
+    return { kind: 'creature', id: s.id, cls: s.cls, ...(s.ab ? { ab: s.ab } : {}), slot: s.slot };
 }
 function dcOf(c, s, dc) {
     if (s.invest)
@@ -37,6 +38,10 @@ function numOf(c, s, f) {
     if (typeof f === 'number')
         return f;
     return c.num(substOf(c, s)(f), ownerOf(s), { slot: (_a = s.slot) !== null && _a !== void 0 ? _a : 0 });
+}
+function everyOf(c, s, x) {
+    const f = propsOf(x).every;
+    return f === undefined ? 0 : numOf(c, s, f);
 }
 function find(c, uid) {
     const s = (c.st.sum || []).find((x) => x.uid === uid);
@@ -84,7 +89,7 @@ export const isSwarm = (x) => x.sub === 'swarm';
 function fromList(c, sum, cap) {
     const big = sum.from.size !== undefined ? SIZE_ORDER.indexOf(sum.from.size) : SIZE_ORDER.length;
     const types = ([]).concat(sum.from.type);
-    return offered(c.rules.creatures)
+    return beings(c.rules, sum.from)
         .filter((x) => types.includes(x.type) && (sum.from.sub === undefined ? !isSwarm(x) : x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
         .map((x) => x.id);
 }
@@ -131,8 +136,10 @@ export function summonPlan(c, sum, opts, owner, more, via) {
         const cap = sum.from.cr !== undefined ? c.num(sum.from.cr, owner, more) : Math.max(...(sum.table || [{ cr: 30 }]).map((t) => t.cr));
         from = fromList(c, sum, cap);
     }
+    const twin = (v) => twinIn(from, v);
     if (!id)
         c.no('need', 'Кого призвать?', { need: { field: 'creature', n: 'Существо', from } });
+    id = (twin(id));
     if (!from.includes(id)) {
         const x = rules.creatures.get(id);
         if (!x)
@@ -162,7 +169,7 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     const each = [id];
     if (sum.each) {
         for (let i = 2; i <= n; i++) {
-            const v = opts[`creature${i}`];
+            const v = twin(opts[`creature${i}`]);
             if (v !== 'same' && !from.includes(v)) {
                 c.no('need', `«${x.n}» и ещё ${n - i + 1}. ${i === 2 ? 'Кто второй' : i === 3 ? 'Кто третий' : 'Кто следующий'}?`, { need: { field: `creature${i}`, n: 'Существо', from: ['same', ...from], words: { same: `Такой же: ${x.n}`, ...Object.fromEntries(from.map((y) => { var _a, _b; return [y, (_b = (_a = rules.creatures.get(y)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : y]; })) } } });
             }
@@ -251,6 +258,8 @@ export function putSummons(c, o) {
         proto.slot = o.slot;
     if (o.cls)
         proto.cls = o.cls;
+    else if (o.ab)
+        proto.ab = o.ab;
     if (o.pick)
         proto.pick = o.pick;
     const turn = (_c = o.turn) !== null && _c !== void 0 ? _c : TURN_DEFAULT;
@@ -311,7 +320,10 @@ function summonBoost(c, x, via, as) {
     var _a, _b, _c;
     const sp = c.rules.spells.get((_c = (_b = (_a = c.rules.acts.get(via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.spell) !== null && _c !== void 0 ? _c : via);
     const thp = (sp === null || sp === void 0 ? void 0 : sp.school) === 'conjuration' && hasFeat(c, 'durable-summons') ? { thp: 30 } : {};
-    return { ...summonHp(c, x, via, as), ...thp };
+    const one = summonHp(c, x, via, as);
+    const sh = c.sheet();
+    const plus = sh.changes.get('sum.hp', sumCtx(c.rules, via), sh.hpOk).reduce((s, e) => s + sh.valueOf(e), 0);
+    return { ...one, hp: one.hp + plus, ...thp };
 }
 function summonHp(c, x, via, as) {
     var _a, _b, _c, _d, _e;
@@ -344,7 +356,7 @@ export function summonCast(c, sum, plan, via, owner, more, meta) {
         return;
     }
     putSummons(c, {
-        ...plan, ...summonMeta(sum), via, slot: meta.slot, cls: meta.cls, turn: sum.turn, order: sum.order, fresh: !sum.keep, max: sum.max !== undefined ? c.num(sum.max, owner, more) : undefined,
+        ...plan, ...summonMeta(sum), via, slot: meta.slot, cls: meta.cls, ab: meta.ab, turn: sum.turn, order: sum.order, fresh: !sum.keep, max: sum.max !== undefined ? c.num(sum.max, owner, more) : undefined,
         thp: sum.thp !== undefined ? c.num(sum.thp, owner, more) : undefined,
         hp: sum.hp !== undefined ? c.num(sum.hp, owner, more) : undefined,
         ctrl: sum.ctrl !== undefined ? ctrlFor(sum.ctrl, slot) : undefined,
@@ -389,13 +401,15 @@ export function summonAdd(c, cmd) {
         pick: Object.keys(pick).length ? pick : undefined, turn: raw === null || raw === void 0 ? void 0 : raw.turn, order: raw === null || raw === void 0 ? void 0 : raw.order, opts: cmd.opts, ...(raw ? summonMeta(raw) : {}),
     });
 }
+const twinIn = (from, v) => { var _a; return (from.includes(v) ? v : (_a = from.find((y) => kinId(y) === kinId(v))) !== null && _a !== void 0 ? _a : v); };
 function rolledAdd(c, cmd, raw) {
     var _a;
     const got = (_a = c.st.sumRoll) === null || _a === void 0 ? void 0 : _a[cmd.via];
     if (!got)
         c.no('no-roll', 'Сначала наложите заклинание: кубик решит, сколько их придёт', { go: 'cast' });
     const from = fromList(c, raw, got.cr);
-    if (!cmd.creature || !from.includes(cmd.creature)) {
+    const id = twinIn(from, cmd.creature);
+    if (!id || !from.includes(id)) {
         c.no('need', `Выпало ${got.d}: нужен один вид с показателем опасности не выше ${crWord(got.cr)}`, { need: { field: 'creature', n: 'Существо', from } });
     }
     const rest = { ...c.st.sumRoll };
@@ -404,7 +418,7 @@ function rolledAdd(c, cmd, raw) {
         c.st.sumRoll = rest;
     else
         delete c.st.sumRoll;
-    putSummons(c, { creature: cmd.creature, n: got.n, via: cmd.via, slot: got.slot, cls: got.cls, turn: raw.turn, order: raw.order, fresh: true, ...summonMeta(raw) });
+    putSummons(c, { creature: id, n: got.n, via: cmd.via, slot: got.slot, cls: got.cls, turn: raw.turn, order: raw.order, fresh: true, ...summonMeta(raw) });
 }
 export function summonEnd(c, cmd) {
     var _a, _b;
@@ -668,6 +682,7 @@ function dmgList(c, s, v) {
     const out = substOf(c, s)(v);
     return Array.isArray(out) ? out : out ? [out] : [];
 }
+const resGiven = (c, s, x) => [...dmgList(c, s, x.res), ...sumRes(c.sheet().changes, c.rules, s.via, c.sheet().hpOk)];
 const WEAPON_DMG = ['blunt', 'pierce', 'slash'];
 export function summonHurt(c, cmd) {
     var _a, _b, _c;
@@ -704,7 +719,7 @@ export function summonHurt(c, cmd) {
             res = 'imm';
         }
         else {
-            if (stone || dmgList(c, s, x.res).includes(cmd.type) || (nmOn && !nm.imm)) {
+            if (stone || resGiven(c, s, x).includes(cmd.type) || (nmOn && !nm.imm)) {
                 n = Math.floor(n / 2);
                 res = 'res';
             }
@@ -764,7 +779,7 @@ function sumSave(c, s, x, ab, dc, o) {
     const conds = s.cond || [];
     const auto = ['str', 'dex'].includes(ab) && conds.some((k) => ['paralyzed', 'stunned', 'unconscious', 'petrified'].includes(k));
     const base = ((_a = x.saves) === null || _a === void 0 ? void 0 : _a[ab]) !== undefined ? numOf(c, s, x.saves[ab]) : Math.floor((((_c = (_b = x.ab) === null || _b === void 0 ? void 0 : _b[ab]) !== null && _c !== void 0 ? _c : 10) - 10) / 2);
-    const mod = base + (s.pb ? c.num('pb', ownerOf(s)) : 0);
+    const mod = base + (s.pb ? c.num('pb', ownerOf(s)) : 0) + everyOf(c, s, x);
     const adv = [(_d = o.adv) !== null && _d !== void 0 ? _d : 0];
     if (o.magic && propsOf(x).magicRes)
         adv.push(1);
@@ -808,7 +823,7 @@ export function summonCheck(c, cmd) {
         c.no('bad', 'Какая характеристика или навык?');
     const score = s.kind === 'steed' && ab === 'int' ? Math.max(6, (_b = (_a = x.ab) === null || _a === void 0 ? void 0 : _a.int) !== null && _b !== void 0 ? _b : 10) : (_d = (_c = x.ab) === null || _c === void 0 ? void 0 : _c[ab]) !== null && _d !== void 0 ? _d : 10;
     const base = Math.floor((score - 10) / 2);
-    const mod = skill !== undefined && ((_e = x.skills) === null || _e === void 0 ? void 0 : _e[skill]) !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base;
+    const mod = (skill !== undefined && ((_e = x.skills) === null || _e === void 0 ? void 0 : _e[skill]) !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base) + everyOf(c, s, x);
     const adv = [(_f = cmd.adv) !== null && _f !== void 0 ? _f : 0];
     const why = [];
     for (const t of x.traits || []) {
@@ -1377,6 +1392,12 @@ function atkAdv(c, s, x, a, cmd) {
                 else if (cmd.near === undefined)
                     ask.push('near');
             }
+            else if (w === 'hp:half') {
+                if (s.hp.cur * 2 <= hpMaxOf(c, s)) {
+                    adv.push(1);
+                    why.push(`${t.n}: хитов половина или меньше`);
+                }
+            }
             else if (w.startsWith('target:')) {
                 const want = w.slice(7).split('|');
                 if (foe && want.some((k) => tags.includes(k))) {
@@ -1410,8 +1431,9 @@ export function summonAttack(c, cmd) {
         const dc = (v) => dcOf(c, s, v);
         const apart = strikeParts(a, cmd.how).map((d, i) => (d.apart ? rolls[i] : '')).filter(Boolean);
         if (ch && cmd.charge) {
+            const sub = substOf(c, s);
             for (const d of ch.dmg || [])
-                rolls.push(c.dice(String(d.d), { kind: 'dmg', of: a.id, tags: [d.t], owner: ownerOf(s), more: { slot: (_b = s.slot) !== null && _b !== void 0 ? _b : 0 }, crit: mode === 'crit' }).id);
+                rolls.push(c.dice(String(d.d), { kind: 'dmg', of: a.id, tags: [String(sub(d.t))], owner: ownerOf(s), more: { slot: (_b = s.slot) !== null && _b !== void 0 ? _b : 0 }, crit: mode === 'crit' }).id);
             c.out.charge = chargeSay(ch, dc);
         }
         const say = strikeSay(a, dc);
@@ -1474,7 +1496,7 @@ export function summonUse(c, cmd) {
     var _a, _b, _c;
     const s = find(c, cmd.uid);
     const x = c.rules.creatures.get(s.id);
-    const basic = D.BASIC_ACTS.find((b) => b.id === cmd.act && ['dodge', 'dash', 'disengage', 'help', 'hide'].includes(b.id));
+    const basic = ['dodge', 'dash', 'disengage', 'help', 'hide'].includes(cmd.act) ? basicAct(c.rules, cmd.act) : undefined;
     const a = (_a = actOf(x, cmd.act)) !== null && _a !== void 0 ? _a : basic;
     if (!a)
         c.no('bad', 'У него нет такого действия');

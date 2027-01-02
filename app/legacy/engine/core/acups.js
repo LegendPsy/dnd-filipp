@@ -4,6 +4,7 @@ import * as D from '../format/dict.js';
 import { derive } from './derive.js';
 import { naturalSlot } from './wear.js';
 import { condsText } from './when.js';
+import { basicAct } from '../format/basic.js';
 const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.natural', 'ac.min']);
 const HARD_KEYS = new Set(['dis.attacked', 'noadv.attacked']);
 const hasKey = (mods, keys) => (mods || []).some((m) => m && typeof m.k === 'string' && keys.has(m.k));
@@ -100,7 +101,7 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
         }
     }
     for (const id of ['cover-half', 'cover-three']) {
-        const b = D.BASIC_ACTS.find((x) => x.id === id);
+        const b = basicAct(rules, id);
         if (!b)
             continue;
         if (isOn(id, ['basic'])) {
@@ -111,7 +112,7 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
         if (ac > now)
             ups.push({ kind: 'basic', id, n: b.n, cost: b.cost, ac, note: id === 'cover-half' ? 'низкая стена, мебель, другое существо' : 'бойница, толстый ствол дерева' });
     }
-    const dodge = D.BASIC_ACTS.find((x) => x.id === 'dodge');
+    const dodge = basicAct(rules, 'dodge');
     if (dodge)
         ups.push({ kind: 'hard', id: 'dodge', n: dodge.n, cost: dodge.cost, ac: null, on: isOn('dodge', ['basic']) || undefined, note: 'атаки по вам с помехой до вашего хода' });
     const items = ((_c = hero.bag) === null || _c === void 0 ? void 0 : _c.items) || [];

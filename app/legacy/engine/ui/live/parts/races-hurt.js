@@ -5,7 +5,7 @@ import { woundType } from '../wounds.js';
 import { fxStage } from '../../roll-fx/stage.js';
 import { hold, once, ring, TAU } from './feats-kit.js';
 const ACT = 'relentless-endurance';
-const hp = (s) => { var _a, _b, _c; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) ? 0 : ((_c = (_b = s.hero.state) === null || _b === void 0 ? void 0 : _b.hp) === null || _c === void 0 ? void 0 : _c.cur) || 0); };
+const hp = (s) => { var _a, _b, _c, _d; return (((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.hp) ? 0 : ((_d = (_c = s.hero.state) === null || _c === void 0 ? void 0 : _c.hp) === null || _d === void 0 ? void 0 : _d.cur) || 0); };
 const spent = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.res) === null || _b === void 0 ? void 0 : _b[ACT]) || 0; };
 const DRAIN = [90, 520], KNEEL = [380, 760], HARD = [1080, 1300], HEAVE = [[1340, 1560], [1700, 1920], [2060, 2260]], END = 2820;
 function sinew(x, y, L, dir, h) { const l = [[x, y]], n = 12; for (let i = 1; i <= n; i++)

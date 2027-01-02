@@ -681,7 +681,7 @@ export {};
  * @property {Array<{id:string, n:string, down?:true}>} [foes]  цели боя (тред Б3): имя и «у цели 0 хитов»; хитов врагов не ведём
  * @property {{act:string, n:number, more:{slot?:number, n?:number, die?:number}, type?:string}} [blow]  удар вещью по шагам: атака брошена, урон ждёт «Попал» (use {mode: 'dmg'})
  * @property {{spell:string, slot:number, own:{cls?:string, ab?:string, dc?:number, atk?:number, fixed?:boolean}}} [shot]  атака заклинания, наложенного вещью (свиток): её урон ещё не бросили
- * @property {{spell:string, left:number, n:number, slot?:number}} [rays]  лучи заклинания «по одному» (Палящий луч), которые ещё не бросили: left из n
+ * @property {{spell:string, left:number, n:number, slot?:number, cls?:string, via?:string}} [rays]  лучи заклинания «по одному» (Палящий луч), которые ещё не бросили: left из n
  */
 
 /**

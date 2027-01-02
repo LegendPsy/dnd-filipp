@@ -14,7 +14,7 @@ import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
 import { actGroup, BAR_POOLS } from '../../core/places.js';
 import { ammoBack, ammoLack } from '../../core/ammo.js';
-import { attackCls, entryOf, shotCls, spellRow } from '../../core/whose.js';
+import { attackCls, entryOf, shotCls, shotVia, spellRow } from '../../core/whose.js';
 import { cellKind } from '../../core/slots.js';
 import { grabSave } from '../../core/grab.js';
 import { bodyBasic } from '../../core/forms.js';
@@ -4015,7 +4015,7 @@ export function blowNext(ctx, flow, a, r, o) {
   ctx.ui.insp = false;
   const rolls = o.ids.map((id) => logOf(ctx, id));
   if (o.cast) {
-    const base = { with: o.cast.spell, ...(o.cast.slot ? { slot: o.cast.slot } : {}), ...(o.cast.via ? { via: o.cast.via } : {}) };
+    const base = { with: o.cast.spell, ...(o.cast.slot ? { slot: o.cast.slot } : {}) };
     if (rolls.length > 1) o.rays = raysStep(ctx, flow, base, rolls.length, rolls, o.rays);
     else hitResult(ctx, flow, ctx.sheet.shot || { with: o.cast.spell, kind: 'spell' }, base, rolls[0]);
     return true;
@@ -4072,7 +4072,8 @@ const atPicked = (ctx) => { const foe = pickedFoe(ctx); return foe ? { foe } : {
  */
 export function dmgEvent(ctx, base, ids) {
   const spell = ctx.rules.spells.has(base.with) ? base.with : undefined, cls = spell && (base.cls ?? shotCls(ctx.hero.log, spell));
-  return { t: 'my-dmg', rolls: ids || [], with: base.with, ...atPicked(ctx), ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}), ...(spell && base.via ? { via: base.via } : {}) };
+  const via = spell && shotVia(ctx.hero.log, spell);
+  return { t: 'my-dmg', rolls: ids || [], with: base.with, ...atPicked(ctx), ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}), ...(via ? { via } : {}) };
 }
 
 /**

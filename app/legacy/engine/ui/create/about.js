@@ -125,7 +125,7 @@ function tailWords(n, s = '') {
     return t.length <= 42 && !t.includes('. ') && !low(t).includes(low(n)) ? t.charAt(0).toLowerCase() + t.slice(1) : '';
 }
 export function gistOf(rules, d, q, o) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g;
     if (!o.ok && o.why)
         return o.why;
     switch (q.kind) {
@@ -150,6 +150,9 @@ export function gistOf(rules, d, q, o) {
     const ft = q.kind === 'pick' ? rules.feats.get(o.id) : null;
     if (ft === null || ft === void 0 ? void 0 : ft.text)
         return ft.text.g || '';
+    const own = q.kind === 'pick' && ((_g = (_f = rules.options.get(o.id)) === null || _f === void 0 ? void 0 : _f.text) === null || _g === void 0 ? void 0 : _g.g);
+    if (own)
+        return own;
     if (optHints[o.id])
         return optHints[o.id];
     if (q.kind === 'pick' && q.options.every((x) => skillN(x.id)))

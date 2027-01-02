@@ -3,6 +3,7 @@
 import * as D from '../format/dict.js';
 import { walkHero } from '../format/hero.js';
 import { mayTake, tableOf } from '../format/allow.js';
+import { beings } from '../format/kin.js';
 class Errs {
     constructor() {
         this.list = [];
@@ -72,7 +73,7 @@ export function restPicks(hero, rulesIn) {
     for (const o of w.owned) {
         const c = (_c = o.f.rest) === null || _c === void 0 ? void 0 : _c.swap;
         if (c && ((_d = w.picked.get(c)) === null || _d === void 0 ? void 0 : _d.length))
-            put(c, rules.choices.get(c).c.from, { kind: 'one', n: o.f.n });
+            put(c, rules.choices.get(c).c.from, { kind: 'one', n: o.f.n, ...(o.f.rest.all ? { all: true } : {}) });
     }
     return out;
 }
@@ -93,7 +94,7 @@ function pool(hero, rules, f) {
     if (f.dmg)
         return f.dmg;
     if (f.creatures)
-        return [...rules.creatures.values()].filter((x) => x.type === f.creatures.type).map((x) => x.id);
+        return beings(rules, f.creatures).filter((x) => x.type === f.creatures.type).map((x) => x.id);
     return [];
 }
 function clsFits(w, f, id) {
@@ -165,16 +166,17 @@ export function pickSet(c, cmd) {
             c.no('none', `«${e.n}»: сейчас выбирать не из чего`);
         const v = opts[field];
         if (v === undefined || !from.includes(v))
-            c.no('need', n, { need: { field, n, from, words: words(f, from), ...(f.spells ? { spells: true } : f.dmg ? { dmg: true } : {}) } });
+            c.no('need', n, { need: { field, n, from, pick: e.c, words: words(f, from), ...(f.spells ? { spells: true } : f.dmg ? { dmg: true } : {}) } });
         return (v);
     };
     if (e.kind === 'one') {
         if (!e.now.includes(opts.out))
-            c.no('need', `${e.n}: что убрать?`, { need: { field: 'out', n: 'Убрать', from: e.now, words: words(e.from, e.now), ...(e.from.spells ? { spells: true } : {}) } });
+            c.no('need', `${e.n}: что убрать?`, { need: { field: 'out', n: 'Убрать', from: e.now, pick: e.c, words: words(e.from, e.now), ...(e.from.spells ? { spells: true } : {}) } });
         const at = c.h.build.lv.findIndex((x) => { var _a; return (_a = x.picks) === null || _a === void 0 ? void 0 : _a[e.c]; }) + 1;
         const v = ask(`${e.n}: что взять вместо «${pickName(c.rules, e.from, opts.out)}»?`, e.from, fresh(c.sheet(), e.from, fits(c.h, c.rules, (ids) => withBuild(c.h, at, { [e.c]: ids }), e.from, e.now)));
         c.h.build = swapIn(c.h, e.c, opts.out, v).build;
-        c.st.pickOpen = c.st.pickOpen.filter((x) => x !== e.c);
+        if (!e.all)
+            c.st.pickOpen = c.st.pickOpen.filter((x) => x !== e.c);
         if (!c.st.pickOpen.length)
             delete c.st.pickOpen;
         c.emit('pick', { c: e.c, v });

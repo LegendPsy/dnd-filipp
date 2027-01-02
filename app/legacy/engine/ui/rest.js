@@ -6,6 +6,7 @@ import { signed, roman, plural } from './words.js';
 import { remind } from './remind.js';
 import { el } from './tabs/parts.js';
 import { stepBtn, deedBtn } from './kit.js';
+import { modeSwitch } from './modes.js';
 import { noLine } from './tabs/fight.js';
 import { endsOf } from './ends.js';
 import { itemName } from '../core/item-name.js';
@@ -37,7 +38,7 @@ function resWord(ctx, id, y) {
 }
 export function restGain(ctx, kind) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
-    const r = apply(ctx.hero, { t: kind === 'short' ? 'rest.short' : 'rest.long' }, ctx.rules);
+    const r = apply(ctx.hero, kind === 'short' ? { t: 'rest.short', far: true } : { t: 'rest.long' }, ctx.rules);
     if (r.no)
         return { no: r.no, back: [], ends: [] };
     const a = ctx.sheet, b = derive(r.hero, ctx.rules);
@@ -189,6 +190,15 @@ function restPane(ctx, r, no0, again) {
         line('Закончится:', gain.ends);
     if (!gain.back.length && !gain.ends.length)
         pane.append(el('p', 'rs-line', 'Умения и ячейки, которые он возвращает, и так полны.'));
+    const guard = r.kind === 'short' ? ctx.sheet.restSave : null;
+    let far = false;
+    if (guard) {
+        pane.append(modeSwitch([{ v: false, n: 'Рядом' }, { v: true, n: 'Дальше 10\u00a0миль' }], far, (v) => { far = v; tell(); }, { label: 'От последнего ночлега', key: 'far' }));
+        const why = el('p', 'rs-line');
+        const tell = () => { why.textContent = far ? `«${guard.n}»: земля здесь не тянет сил, отдых обычный.` : `«${guard.n}»: сначала спасбросок Телосложения, Сл ${guard.dc}. Провал: час прошёл, а отдых ничего не дал.`; };
+        tell();
+        pane.append(why);
+    }
     const hd = r.kind === 'short' ? hdPick(ctx) : null;
     if (hd)
         pane.append(hd.node);
@@ -210,7 +220,7 @@ function restPane(ctx, r, no0, again) {
             after(ctx.play({ t: 'rest.long' }));
             return;
         }
-        const res = ctx.play({ t: 'rest.short', ...hd === null || hd === void 0 ? void 0 : hd.cmd() }, () => ctx.redraw());
+        const res = ctx.play({ t: 'rest.short', ...hd === null || hd === void 0 ? void 0 : hd.cmd(), ...(far ? { far: true } : {}) }, () => ctx.redraw());
         after(res);
         if ((_a = res.out) === null || _a === void 0 ? void 0 : _a.rested)
             (_b = ctx.trayTotal) === null || _b === void 0 ? void 0 : _b.call(ctx, { total: res.out.rested.healed, apart: (res.out.gifts || []).map((g) => `${g.n}: ещё ${g.v}${g.temp ? ' временных' : ''}`) });

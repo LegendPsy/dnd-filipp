@@ -1,24 +1,27 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/forms.js
 import { splitIf } from './mods.js';
+import { kinId } from '../format/kin.js';
 export function bodyOf(st, rules) {
-    var _a;
+    var _a, _b, _c;
     const f = st === null || st === void 0 ? void 0 : st.form;
     const c = f && rules.creatures.get(f.id);
     if (!c)
         return null;
     const kind = formKind(f, rules);
-    const k = rules.forms.kinds[kind];
-    if (!k)
+    const kin = rules.forms.kinds[kind];
+    if (!kin)
         return null;
-    const hands = k.hands === 'creature' && rules.forms.handed.includes(c.id);
+    const k = { ...kin, ...(((_b = (_a = rules.spells.get(f.via)) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.body) || {}) };
+    const hands = k.hands === 'creature' && rules.forms.handed.includes(kinId(c.id));
     const gear = k.gear === 'ask' && (f.gear === undefined ? k.gearOn : f.gear === 'on');
     return {
         kind, key: c.id, n: c.n, via: f.via, c, self: k.self, mind: k.mind, gear, hold: gear && k.hold && hands, ask: k.gear === 'ask',
-        hands, voice: k.voice === 'creature' ? !!((_a = c.langs) === null || _a === void 0 ? void 0 : _a.length) : k.voice === 'yes', body: false,
+        hands, voice: k.voice === 'creature' ? !!((_c = c.langs) === null || _c === void 0 ? void 0 : _c.length) : k.voice === 'yes', body: false,
         cast: k.cast === 'yes' ? 'yes' : 'no', ...(k.list ? { list: k.list } : {}), atk: true,
     };
 }
+export const hpIn = (st) => { var _a, _b; return (_b = (_a = st === null || st === void 0 ? void 0 : st.form) === null || _a === void 0 ? void 0 : _a.hp) !== null && _b !== void 0 ? _b : st === null || st === void 0 ? void 0 : st.hp; };
 export const formKind = (f, rules) => { var _a, _b, _c, _d, _e, _f, _g; return (_g = (_a = f.kind) !== null && _a !== void 0 ? _a : (_f = ((_c = (_b = rules.spells.get(f.via)) === null || _b === void 0 ? void 0 : _b.form) !== null && _c !== void 0 ? _c : (_e = (_d = rules.acts.get(f.via)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.form)) === null || _f === void 0 ? void 0 : _f.kind) !== null && _g !== void 0 ? _g : 'wild'; };
 export function castBody(body, rules, flag, o) {
     var _a;

@@ -2,10 +2,10 @@
 // Исходник: engine/core/offers.js
 import * as D from '../format/dict.js';
 import { Ctx, Refuse } from './ctx.js';
-import { DICE_V, foeSides, cast, use, anyRollOk, spellHas } from './actions.js';
+import { DICE_V, foeSides, cast, use, anyRollOk, spellHas, spellOwner } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
-import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits, dieGiven, hitNat, faceWords } from './when.js';
+import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits, dieGiven, hitNat, faceWords, onBlow } from './when.js';
 import { OTHER, foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
@@ -13,7 +13,7 @@ import { diceText } from './derive.js';
 import { toDice } from '../format/formula.js';
 import { spendable, spendMods, spendName, effSpend } from './spend.js';
 import { ownersOf, shotCls, spellRow } from './whose.js';
-import { hdWays, payWith, slotsBack, BACK_WORDS } from './slots.js';
+import { bySlot, byCastSlot, hdWays, payWith, slotsBack, BACK_WORDS } from './slots.js';
 export function attackRow(sh, st, id, cls) {
     var _a;
     if (!id)
@@ -25,10 +25,18 @@ export function attackRow(sh, st, id, cls) {
         || sh.attacks.find((a) => a.uid === id) || spellRow(sh, id, cls) || sh.attacks.find((a) => a.with === id) || null;
 }
 export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-twenty']);
+export function fixOf(rules, o) {
+    var _a, _b, _c, _d, _e;
+    if (o.kind !== 'spell')
+        return (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, o.id)) === null || _c === void 0 ? void 0 : _c.a;
+    const rec = (_e = (_d = rules.spells) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, o.id);
+    return rec && (rec.hook === 'reroll-fail' || AFTER_ROLL.has(rec.hook)) ? rec : undefined;
+}
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss' || t === 'nat1';
+export const slotTo = (cmd, slot) => (cmd.spell ? { ...cmd, slot } : { ...cmd, opts: { ...cmd.opts, slot } });
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 export function offers(hero, ev, rulesIn) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _u, _v, _w, _x;
     const rules = rulesOf(rulesIn, hero);
     const base = new Ctx(hero, rules, { src: () => 0 });
     const sh = base.sheet();
@@ -109,6 +117,8 @@ export function offers(hero, ev, rulesIn) {
             continue;
         if (raw.kinds && evRoll && !kindFits(raw.kinds, evRoll))
             continue;
+        if (raw.hook === 'reroll-fail' && raw.to !== undefined && evRoll && !(evRoll.nat < raw.to))
+            continue;
         if (evRoll && dieGiven(raw, evRoll, hero.log || []))
             continue;
         if ((castRec || after) && raw.cost === 'auto')
@@ -117,7 +127,7 @@ export function offers(hero, ev, rulesIn) {
             continue;
         if (view.ok === false)
             continue;
-        const cond = raw.if ? sub(raw.if) : undefined;
+        const cond = raw.if ? sub.any(raw.if) : undefined;
         if (raw.if && typeof cond !== 'string')
             continue;
         const fit = fitIf(cond, ctx);
@@ -149,8 +159,17 @@ export function offers(hero, ev, rulesIn) {
             opts.roll = ev.roll;
         if (raw.hook === 'divination-slot' && castRec)
             opts.lvl = Math.max(castRec.lvl, (_j = ev.slot) !== null && _j !== void 0 ? _j : 0);
+        if (ev.t === 'cast' && castRec && byCastSlot(raw))
+            opts.slot = Math.max(castRec.lvl, (_k = ev.slot) !== null && _k !== void 0 ? _k : 0);
+        if (castRec && ev.t === 'cast' && (raw.pay || []).some((p) => p.lvl)) {
+            if (!ev.slot || !castRec.lvl)
+                continue;
+            opts.lvl = ev.slot;
+        }
         if (after)
             Object.assign(opts, afterOpts(raw, ev, rolled, castRec === null || castRec === void 0 ? void 0 : castRec.lvl));
+        if (ev.t === 'damage' && ev.type && (view.dmg || []).some((d) => Array.isArray(d.t) && d.t.includes(ev.type)))
+            opts.type = ev.type;
         sayDice(o, raw, opts, sh);
         const paySlot = (raw.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
@@ -166,7 +185,7 @@ export function offers(hero, ev, rulesIn) {
             o.can = false;
             o.no = { code: 'nothing', n: 'Все кости лечения выпали не ниже среднего: перебрасывать нечего' };
         }
-        else if (paySlot && !((_k = o.slots) === null || _k === void 0 ? void 0 : _k.length)) {
+        else if (paySlot && !((_l = o.slots) === null || _l === void 0 ? void 0 : _l.length)) {
             o.can = false;
             const back = slotsBack(sh, paySlot.slot === 'any' ? 1 : paySlot.slot, paySlot.own);
             o.no = { code: 'no-slot', n: `Ячейки кончились. ${BACK_WORDS[back]}`, go: back === 'short' ? 'rest.short' : 'rest.long' };
@@ -176,9 +195,9 @@ export function offers(hero, ev, rulesIn) {
         }
         if (raw.hook === 'drake-strike' && opts.type && o.dmg)
             o.dmg = o.dmg.map((d) => ({ ...d, t: opts.type }));
-        if (((_l = o.need) === null || _l === void 0 ? void 0 : _l.field) === 'alt' && ev.t === 'my-hit') {
+        if (((_m = o.need) === null || _m === void 0 ? void 0 : _m.field) === 'alt' && ev.t === 'my-hit') {
             opts.alt = true;
-            o.pay = (_m = o.need.words) === null || _m === void 0 ? void 0 : _m.true;
+            o.pay = (_o = o.need.words) === null || _o === void 0 ? void 0 : _o.true;
             delete o.need;
             judge(o, dry((c) => { c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
         }
@@ -205,6 +224,29 @@ export function offers(hero, ev, rulesIn) {
         const what = evRoll.back[0].res === evRoll.back[0].by ? 'использование' : 'кость';
         list.push({ id: 'die-back', kind: 'back', n: `Не помогло: вернуть ${what}`, cost: 'free', can: true, ...(ev.t === 'miss' ? { auto: true } : {}), note: `«${n}»: ${what} тратится, только если бросок удался`, cmd: { t: 'die.back', roll: evRoll.id } });
     }
+    const blowOffers = (rec, s) => {
+        var _a;
+        return (((_a = rec.eff) === null || _a === void 0 ? void 0 : _a.pick) || [null]).map((w) => {
+            var _a;
+            const pay = payWith(sh, rules, rec);
+            const { t: _t, spell: _s, ...how } = (pay.cmd || {});
+            const o = { id: w ? `${s.id}:${w.id}` : s.id, kind: 'spell', n: w && w !== rec.eff.pick[0] ? `${rec.n}: ${w.n.toLowerCase()}` : rec.n, cost: (_a = s.time) !== null && _a !== void 0 ? _a : rec.time, can: true, ...(rec.note ? { note: rec.note } : {}) };
+            const cmd = { spell: s.id, ...how, ...(w ? { opts: { way: w.id } } : {}) };
+            if (pay.slots)
+                o.slots = pay.slots;
+            judge(o, dry((c) => {
+                c.moment = true;
+                cast(c, { t: 'cast', ...cmd });
+                const act = c.sheet().acts.find((a) => { var _a; const raw = (_a = rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a; return a.from === s.id && (raw === null || raw === void 0 ? void 0 : raw.next) && whenFits(raw, trig); });
+                if (act === null || act === void 0 ? void 0 : act.dmg)
+                    o.dmg = act.dmg;
+                if (act === null || act === void 0 ? void 0 : act.save)
+                    o.save = act.save;
+            }));
+            o.cmd = cmd;
+            return o;
+        });
+    };
     const spellSeen = new Set();
     for (const s of castRec || after || sumRoll ? [] : sh.spells) {
         if (spellSeen.has(s.id))
@@ -213,7 +255,13 @@ export function offers(hero, ev, rulesIn) {
         if (!rec || !whenFits(rec, trig))
             continue;
         spellSeen.add(s.id);
-        const o = { id: s.id, kind: 'spell', n: rec.n, cost: (_o = s.time) !== null && _o !== void 0 ? _o : rec.time, can: true };
+        if (ev.t === 'my-hit' || (ev.t === 'miss' && onBlow(rec))) {
+            if (!fitIf(rec.if, ctx).ok)
+                continue;
+            list.push(...blowOffers(rec, s));
+            continue;
+        }
+        const o = { id: s.id, kind: 'spell', n: rec.n, cost: (_p = s.time) !== null && _p !== void 0 ? _p : rec.time, can: true };
         const srow = spellRow(sh, s.id, s.cls);
         if (srow === null || srow === void 0 ? void 0 : srow.dmg)
             o.dmg = [{ d: srow.dmg, t: srow.t }];
@@ -229,24 +277,34 @@ export function offers(hero, ev, rulesIn) {
         if (pay.slots)
             o.slots = pay.slots;
         Object.assign(cmd, pay.cmd);
-        judge(o, dry((c) => cast(c, cmd)));
-        o.cmd = cmd;
+        const fix = ev.roll !== undefined && fixOf(rules, o);
+        if (fix && (evRoll === null || evRoll === void 0 ? void 0 : evRoll.sum))
+            continue;
+        if (fix)
+            cmd.opts = { ...cmd.opts, roll: ev.roll };
+        judge(o, dry((c) => { c.inDmg = rec.less !== undefined; c.viaReroll = (fix === null || fix === void 0 ? void 0 : fix.hook) === 'reroll-fail'; return cast(c, cmd); }));
+        o.cmd = (fix === null || fix === void 0 ? void 0 : fix.hook) === 'reroll-fail' ? { t: 'reroll', roll: ev.roll, via: s.id, ...(Object.keys(pay.cmd || {}).length ? { cast: pay.cmd } : {}) } : cmd;
+        if (rec.less !== undefined) {
+            if (rec.roll)
+                o.roll = diceText(toDice(sub(rec.roll), base.vars({ cls: s.cls }, { slot: pay.lvl })));
+            o.cmd = { t: 'hp.damage', ...(ev.n !== undefined ? { n: ev.n } : {}), ...(ev.type ? { type: ev.type } : {}), dodge: true, by: s.id };
+        }
         list.push(o);
     }
     const oneUsed = ev.t === 'my-hit' ? [...((evRoll === null || evRoll === void 0 ? void 0 : evRoll.one) || []), ...(hero.state.ride && row && hero.state.ride.with === (row.uid || row.with) ? [hero.state.ride.by] : [])].map((id) => { var _a, _b; return (_b = (_a = rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hitOne; }) : [];
     for (let i = list.length - 1; i >= 0 && oneUsed.length; i--) {
-        const one = (_q = (_p = rules.acts.get(list[i].id)) === null || _p === void 0 ? void 0 : _p.a) === null || _q === void 0 ? void 0 : _q.hitOne;
+        const one = (_r = (_q = rules.acts.get(list[i].id)) === null || _q === void 0 ? void 0 : _q.a) === null || _r === void 0 ? void 0 : _r.hitOne;
         if (one && oneUsed.includes(one))
             list.splice(i, 1);
     }
     for (let i = list.length - 1; i >= 0; i--) {
-        const by = (_s = (_r = rules.acts.get(list[i].id)) === null || _r === void 0 ? void 0 : _r.a) === null || _s === void 0 ? void 0 : _s.needs;
+        const by = (_v = (_u = rules.acts.get(list[i].id)) === null || _u === void 0 ? void 0 : _u.a) === null || _v === void 0 ? void 0 : _v.needs;
         if (by && !list.some((x) => x.id === by && x.can))
             list.splice(i, 1);
     }
     if (ev.t === 'attack' && (evRoll === null || evRoll === void 0 ? void 0 : evRoll.kind) === 'attack') {
         for (let i = list.length - 1; i >= 0; i--) {
-            const raw = list[i].kind === 'act' ? (_t = rules.acts.get(list[i].id)) === null || _t === void 0 ? void 0 : _t.a : undefined;
+            const raw = list[i].kind === 'act' ? (_w = rules.acts.get(list[i].id)) === null || _w === void 0 ? void 0 : _w.a : undefined;
             if ((raw === null || raw === void 0 ? void 0 : raw.save) && !raw.ride && !raw.hook && [].concat(raw.when).join() === 'attack')
                 list.splice(i, 1);
         }
@@ -254,7 +312,7 @@ export function offers(hero, ev, rulesIn) {
     if ((evRoll === null || evRoll === void 0 ? void 0 : evRoll.kind) === 'attack' && evRoll.fumble && (ev.t === 'attack' || ev.t === 'miss')) {
         for (let i = list.length - 1; i >= 0; i--) {
             const o = list[i];
-            const raw = o.kind === 'act' ? (_u = rules.acts.get(o.id)) === null || _u === void 0 ? void 0 : _u.a : undefined;
+            const raw = o.kind === 'act' ? (_x = rules.acts.get(o.id)) === null || _x === void 0 ? void 0 : _x.a : undefined;
             const adds = o.kind === 'spend' || (raw === null || raw === void 0 ? void 0 : raw.hook) === 'add-to-roll' || (ev.t === 'attack' && (raw === null || raw === void 0 ? void 0 : raw.hook) !== 'lucky');
             if (adds && !o.auto)
                 list.splice(i, 1);
@@ -275,7 +333,7 @@ export function offers(hero, ev, rulesIn) {
     return { list, trig: [...trig], ...(row ? { row } : {}), ...(plus.length ? { plus } : {}) };
 }
 export const AROUND = ['attacked', 'missed-me', 'ally-attacked', 'ally-hit', 'ally-damage', 'see-cast', 'other-roll', 'adv-roll',
-    'enemy-leaves', 'enter-reach', 'near-enter', 'start-turn-near', 'end-turn-near', 'near-death', 'kill', 'fall', 'pushed',
+    'enemy-leaves', 'enter-reach', 'near-enter', 'start-turn-near', 'end-turn-near', 'near-death', 'kill', 'fall', 'pushed', 'ally-pushed',
     'save', 'charm-try', 'magic-missile', 'ally-save', 'ally-fail', 'check-or-save', 'foe-attacks', 'echo-gone', 'enter-flame', 'i-spoke', 'move'];
 export function moments(hero, rulesIn) {
     var _a, _b, _c, _d, _e;
@@ -303,11 +361,14 @@ export function moments(hero, rulesIn) {
             put(t, rec.n);
     }
     const list = AROUND.filter((t) => by.has(t)).map((t) => ({ t, n: triggerText(t).replace(/\s*\(.*\)$/, ''), names: [...(by.get(t) || [])] }));
-    const zones = (((_e = hero.state) === null || _e === void 0 ? void 0 : _e.act) || []).filter((a) => { var _a; return a.src === 'spell' && ((_a = rules.spells.get(a.id)) === null || _a === void 0 ? void 0 : _a.zone); });
+    const zones = (((_e = hero.state) === null || _e === void 0 ? void 0 : _e.act) || []).filter((a) => { var _a; return a.src === 'spell' && ((_a = rules.spells.get(a.id)) === null || _a === void 0 ? void 0 : _a.zone); }).map((a) => rules.spells.get(a.id));
     if (zones.length)
-        list.push({ t: 'zone', n: 'существо вошло в вашу область или начало в ней ход', names: zones.map((a) => rules.spells.get(a.id).n), zone: zones.map((a) => a.id) });
+        list.push({ t: 'zone', n: [...new Set(zones.map((s) => zoneWhen(s).it))].join('; '), names: zones.map((s) => s.n), zone: zones.map((s) => s.id) });
     return list;
 }
+export const zoneWhen = (rec) => (rec.zoneAt === 'end'
+    ? { it: 'существо оказалось в вашей области или закончило в ней ход', who: 'оказался в области или закончил в ней ход' }
+    : { it: 'существо вошло в вашу область или начало в ней ход', who: 'вошёл в область или начал в ней ход' });
 function afterOpts(raw, ev, rolled, own) {
     const o = { rolls: rolled.map((x) => x.id) };
     if (ev.spell)
@@ -353,7 +414,7 @@ function castCtx(rec, sh, ev) {
     const entry = ownersOf(sh, rec.id).find((x) => x.cls === ev.cls) || sh.spells.find((x) => x.id === rec.id);
     const types = (rec.dmg || []).flatMap((d) => [].concat(d.t)).filter((t) => typeof t === 'string' && D.DAMAGE[(t)]);
     return {
-        full: true, spell: true, spellId: rec.id, cls: entry === null || entry === void 0 ? void 0 : entry.cls, lvl: (_a = ev.slot) !== null && _a !== void 0 ? _a : rec.lvl, school: rec.school, has: spellHas(rec), time: rec.time,
+        full: true, spell: true, spellId: rec.id, cls: entry === null || entry === void 0 ? void 0 : entry.cls, lvl: (_a = ev.slot) !== null && _a !== void 0 ? _a : rec.lvl, school: rec.school, has: spellHas(rec), time: rec.time, ...(ev.via === 'res' || (ev.via === 'free' && rec.lvl > 0) ? { gratis: true } : {}), ...(rec.lvl > 0 && bySlot(ev.via, entry) ? { slotted: true } : {}),
         type: ev.type ? [ev.type] : types, atk: new Set(rec.atk ? ['spell', rec.atk.startsWith('melee') ? 'melee' : 'ranged'] : []), weapon: new Set(),
     };
 }
@@ -403,7 +464,7 @@ export function hitPlan(hero, q, rulesIn) {
             const raw = (_d = rules.acts.get(view.id)) === null || _d === void 0 ? void 0 : _d.a;
             if (!(raw === null || raw === void 0 ? void 0 : raw.crit) || view.ok === false || !whenFits(raw, new Set(['my-hit'])))
                 continue;
-            const cond = raw.if ? base.subst()(raw.if) : undefined;
+            const cond = raw.if ? base.subst().any(raw.if) : undefined;
             const fit = fitIf(typeof cond === 'string' ? cond : undefined, ctx);
             if (fit.ok && !fit.ask.length)
                 out.autoCrit = raw.n || view.id;
@@ -472,7 +533,7 @@ export function selfCare(hero, kind, rulesIn) {
         seen.add(s.id);
         const cmd = { t: 'cast', spell: rec.id, opts: { self: true } };
         const o = { id: rec.id, kind: 'spell', n: rec.n, cost: (_a = s.time) !== null && _a !== void 0 ? _a : rec.time, can: true };
-        const owner = { cls: s.cls, ab: !s.cls ? s.ab : undefined };
+        const owner = spellOwner(s);
         const pay = payWith(sh, rules, rec);
         const sl = (pay.slots || []).filter((lvl) => ok(dry((c) => cast(c, { ...cmd, slot: lvl }))));
         if (sl.length) {

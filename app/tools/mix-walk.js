@@ -31,6 +31,7 @@ import { KINDS, makeTables, tableRules } from '../rules/table.js';
 import { rule as RULE24 } from '../rules/2024/rule.js';
 import { creator } from '../engine/create/create.js';
 import { lateAnswer, tableAsks, tableLeveler } from '../engine/create/levelup.js';
+import { COMMANDS } from '../engine/format/dict.js';
 import { checkHero } from '../engine/format/hero.js';
 import { apply } from '../engine/core/apply.js';
 import { derive } from '../engine/core/derive.js';
@@ -364,8 +365,10 @@ function press(h, cmd, d) {
     const now = J([need.field, v]);
     if (v === undefined || now === last) return r;
     last = now;
-    if (need.field === 'slot' && c.t === 'cast') c.slot = v;
-    c.opts = { ...c.opts, [need.field]: v };
+    // ответ кладут туда, куда его кладёт окно: в своё поле команды (ярость в конце хода) или в общие ответы
+    const own = /** @type {Record<string, {f?: object}>} */ (COMMANDS)[c.t]?.f || {};
+    if (Object.hasOwn(own, need.field)) c[need.field] = v;
+    if (Object.hasOwn(own, 'opts')) c.opts = { ...c.opts, [need.field]: v };
   }
   return { no: { code: 'loop', n: 'вопросы не кончаются' } };
 }
@@ -502,9 +505,10 @@ function swap(h, to, d, bad, log, fresh) {
   for (const id of Object.keys(g.state.res || {})) if (had[id] && !has[id]) bad(`после смены правил запаса ${id} нет, а потраченное из него осталось в записи`);
   // взятое не пропало: ответы на прежние вопросы те же. Заново отвечают только там, где прежний ответ в этих правилах не годится
   let redone = false;
-  for (const [i, e] of h.build.lv.entries()) for (const [id, v] of Object.entries(e.picks || {})) {
-    if (J(g.build.lv[i].picks[id]) === J(v)) continue;
-    const mine = cmd.picks?.[i + 1]?.[id];
+  // ответы создания (номер 0) такие же: черта происхождения и её заклинания
+  for (const [i, e] of [h.build, ...h.build.lv].entries()) for (const [id, v] of Object.entries(e.picks || {})) {
+    if (J((i ? g.build.lv[i - 1] : g.build).picks?.[id]) === J(v)) continue;
+    const mine = cmd.picks?.[i]?.[id];
     if (mine === undefined) bad(`смена правил изменила взятое: ${id}`);
     // прибавка черты была другой (в 2014 «Знаток тяжёлых доспехов» поднимает только Силу) — назад вернётся новая
     else if (mine?.feat !== (v?.feat ?? v) || v?.ab) redone = true;
@@ -531,16 +535,16 @@ function swap(h, to, d, bad, log, fresh) {
 // ————— 5. чужих не задевает —————
 
 /** Есть ли у героя вещь темы: выбрал сам или, если это заклинание, подготовил либо получил от класса. @param {Any} h @param {string} topic @param {Set<string>} spells */
-const holds = (h, topic, spells) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`) || (topic.startsWith('spell:') && spells.has(topic.slice(6)));
+const holds = (h, topic, spells) => topic.startsWith('rule:') || J([h.build, h.bag]).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`) || (topic.startsWith('spell:') && spells.has(topic.slice(6)));
 /**
  * Сначала все чужие темы разом: лист прежний — значит, ни одна его не трогает. По одной они идут, только если что-то изменилось: тем уже
  * сотни, и по листу на каждую полный обход длился бы часами. @param {Any} h герой за столом 2014 @param {(s: string) => void} bad
  */
 function strangers(h, bad) {
   const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id));
-  // вместе с вещью могло прийти общее правило («Мастер оружия» и мастерство): оно касается всех, такую тему здесь не спрашиваем
-  const wide = (/** @type {string} */ k) => Object.keys(T.set(h, { k, v: '2024' }).mix).some((x) => x !== k && x.startsWith('rule:'));
-  const alien = TOPICS.filter((k) => !holds(h, k, spells) && !wide(k));
+  // вместе с вещью приходит связанное с ней (TIED): общее правило («Мастер оружия» и мастерство) касается всех, а вторая черта
+  // связки может быть и у героя («Знаток лёгких доспехов» ведёт за собой средние) — такую тему здесь не спрашиваем
+  const alien = TOPICS.filter((k) => !Object.keys(T.set(h, { k, v: '2024' }).mix).some((x) => holds(h, x, spells)));
   const taken = (/** @type {string[]} */ list) => list.reduce((x, k) => ({ ...x, house: T.set(x, { k, v: '2024' }) }), h), all = taken(alien);
   if (face(h) === face(all)) return;
   let found = false;

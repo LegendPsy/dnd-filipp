@@ -7,12 +7,14 @@ import { SOULS, soulsOf } from '../core/souls.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
-import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
+import { onOne } from '../core/ctx.js';
+import { AFTER_ROLL, fixOf, foeSaid, offers, slotTo } from '../core/offers.js';
 import { sayLines } from '../../texts/ru/describe.js';
 import { textsOf } from './texts.js';
+import { numField } from './fields.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
-import { plural, roman } from './words.js';
+import { plural, roman, ABILITY_OF } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
 import { tileOf, tileEl, wayTile } from './tile.js';
@@ -20,7 +22,7 @@ import { markPlace, wholeWords } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
-import { condsText, kindFits } from '../core/when.js';
+import { condsText, kindFits, nextBlow } from '../core/when.js';
 import { attackCls, spellRow } from '../core/whose.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
@@ -379,22 +381,23 @@ export function pairAfter(m, list) {
 export { REST_WHEN };
 export const AFTER_EVENT = ({ check: 'fail-check', skill: 'fail-check', init: 'fail-check', save: 'fail-save', death: 'fail-save', conc: 'fail-save' });
 export function afterWill(rules, hero, sh, q) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const evs = q.kind === 'attack'
         ? [{ t: 'attack', with: (_b = (_a = q.attack) === null || _a === void 0 ? void 0 : _a.uid) !== null && _b !== void 0 ? _b : (_c = q.attack) === null || _c === void 0 ? void 0 : _c.with }, { t: 'miss', with: (_e = (_d = q.attack) === null || _d === void 0 ? void 0 : _d.uid) !== null && _e !== void 0 ? _e : (_f = q.attack) === null || _f === void 0 ? void 0 : _f.with }]
         : AFTER_EVENT[q.kind] ? [{ t: AFTER_EVENT[q.kind] }] : [];
     const out = [];
     for (const ev of evs) {
         for (const o of offers(hero, (ev), rules).list) {
-            if (o.kind !== 'act' || o.auto || out.some((x) => x.id === o.id))
+            const fix = o.kind === 'act' || o.kind === 'spell' ? fixOf(rules, o) : undefined;
+            if ((o.kind !== 'act' && !fix) || o.auto || out.some((x) => x.id === o.id))
                 continue;
-            const { hook, kinds } = ((_j = (_h = (_g = rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, o.id)) === null || _j === void 0 ? void 0 : _j.a) || {};
-            if (kinds && q.kind !== 'attack' && !kindFits(kinds, { kind: q.kind, of: (_k = q.skill) !== null && _k !== void 0 ? _k : q.ab }))
+            const { hook, kinds } = fix || {};
+            if (kinds && q.kind !== 'attack' && !kindFits(kinds, { kind: q.kind, of: (_g = q.skill) !== null && _g !== void 0 ? _g : q.ab }))
                 continue;
             const fits = q.kind === 'attack' ? true : hook === 'reroll-fail' || AFTER_ROLL.has(hook);
             if (!fits)
                 continue;
-            const ok = o.can || !!o.need || ((_l = o.no) === null || _l === void 0 ? void 0 : _l.code) === 'need' || (q.kind === 'death' && ((_o = o.no) === null || _o === void 0 ? void 0 : _o.code) === 'zero');
+            const ok = o.can || !!o.need || ((_h = o.no) === null || _h === void 0 ? void 0 : _h.code) === 'need' || (q.kind === 'death' && ((_j = o.no) === null || _j === void 0 ? void 0 : _j.code) === 'zero');
             if (ok)
                 out.push({ id: o.id, n: o.n });
         }
@@ -446,7 +449,7 @@ const diceLine = (e) => {
 };
 const noteLine = (n) => (n ? `${n[0].toUpperCase()}${n.slice(1)}${/[.!?]$/.test(n) ? '' : '.'}` : '');
 function dmgModel(rules, spec, q, sh0) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
     const hero = spec.base.hero;
     const cmd0 = spec.cmd;
     const onKeys = new Set(spec.on.map((x) => x.key));
@@ -479,7 +482,7 @@ function dmgModel(rules, spec, q, sh0) {
     const sh1 = r0.no ? sh0 : derive(r0.journal.hero, rules);
     const done = new Set(adds0.map((c) => JSON.stringify(c)));
     for (const x of o.list.flatMap((v) => byType(v, rules))) {
-        if (x.auto || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd)))
+        if (x.auto || nextBlow(rules, x.id) || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd)))
             continue;
         if (!x.can) {
             if ((_d = x.no) === null || _d === void 0 ? void 0 : _d.n)
@@ -491,30 +494,44 @@ function dmgModel(rules, spec, q, sh0) {
             nope.push({ n: x.n, no: r1.no.n });
             continue;
         }
-        const def = ((_h = (_f = (_e = rules.acts) === null || _e === void 0 ? void 0 : _e.get) === null || _f === void 0 ? void 0 : _f.call(_e, (_g = x.cmd) === null || _g === void 0 ? void 0 : _g.act)) === null || _h === void 0 ? void 0 : _h.a) || ((_k = (_j = rules.spells) === null || _j === void 0 ? void 0 : _j.get) === null || _k === void 0 ? void 0 : _k.call(_j, (_l = x.cmd) === null || _l === void 0 ? void 0 : _l.act)) || {};
-        const t = textsOf(rules).act({ id: ((_o = x.cmd) === null || _o === void 0 ? void 0 : _o.act) || x.id });
-        const cry = wailWords(sh0, ((_p = x.cmd) === null || _p === void 0 ? void 0 : _p.act) || x.id);
+        const id = ((_e = x.cmd) === null || _e === void 0 ? void 0 : _e.spell) || ((_f = x.cmd) === null || _f === void 0 ? void 0 : _f.act) || x.id;
+        const def = (((_g = x.cmd) === null || _g === void 0 ? void 0 : _g.spell) ? (_j = (_h = rules.spells) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, id) : ((_o = (_l = (_k = rules.acts) === null || _k === void 0 ? void 0 : _k.get) === null || _l === void 0 ? void 0 : _l.call(_k, id)) === null || _o === void 0 ? void 0 : _o.a) || ((_q = (_p = rules.spells) === null || _p === void 0 ? void 0 : _p.get) === null || _q === void 0 ? void 0 : _q.call(_p, id))) || {};
+        const t = ((_r = x.cmd) === null || _r === void 0 ? void 0 : _r.spell) ? textsOf(rules).spell(id) : textsOf(rules).act({ id });
+        const cry = wailWords(sh0, id);
         const dice = (x.dmg || []).filter((d) => String(d.d) !== '0');
-        const what = [dice.length ? dice.map((d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+        const whatOf = (list) => [list.length ? list.map((d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+        const what = whatOf(dice);
+        const costBy = (r) => costOf({ cost: x.cost || def.cost }, sh1, derive(r.journal.hero, rules), r0.no ? hero : r0.journal.hero, r.journal.hero, id);
         items.push({
             key: 'add:' + x.id,
             n: x.n,
             what: (cry === null || cry === void 0 ? void 0 : cry.what) || what || addWord(def, x),
-            cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, ((_q = x.cmd) === null || _q === void 0 ? void 0 : _q.act) || x.id),
-            text: (cry === null || cry === void 0 ? void 0 : cry.text) || [((_r = x.ask) === null || _r === void 0 ? void 0 : _r.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? sayLines(t).join('\n') : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
+            cost: costBy(r1),
+            text: (cry === null || cry === void 0 ? void 0 : cry.text) || [((_s = x.ask) === null || _s === void 0 ? void 0 : _s.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? sayLines(t).join('\n') : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
             patch: { add: [x.cmd] },
             ...(dice.length || cry ? {} : { mute: true }),
-            ...(((_s = def.pay) === null || _s === void 0 ? void 0 : _s.some((p) => p.res === SOULS)) ? { souls: { names: soulsOf(hero, sh0), src: (_t = sh0.res[SOULS]) === null || _t === void 0 ? void 0 : _t.src } } : {}),
+            ...(((_t = x.slots) === null || _t === void 0 ? void 0 : _t.length) > 1 ? {
+                slots: x.slots,
+                slotAt: (s) => {
+                    var _a;
+                    const add = slotTo(x.cmd, s);
+                    const r = play(spec.base, { ...cur, mode: 'dmg', add: [...adds0, add] }, rules, {});
+                    const mine = r.no ? [] : (((_a = r.out) === null || _a === void 0 ? void 0 : _a.adds) || []).filter((y) => { var _a, _b; return y.act === id || ((_b = (_a = def.eff) === null || _a === void 0 ? void 0 : _a.acts) === null || _b === void 0 ? void 0 : _b.some((a) => a.id === y.act)); }).flatMap((y) => y.rolls);
+                    const rolls = r.no ? [] : (r.events || []).filter((e) => e.t === 'roll' && mine.includes(e.id));
+                    return { what: whatOf(rolls.map((e) => { var _a, _b; return ({ d: `${e.dice.length}d${(_a = e.dice[0]) === null || _a === void 0 ? void 0 : _a.d}`, t: (_b = e.tags) === null || _b === void 0 ? void 0 : _b[0] }); })) || what, cost: r.no ? [] : costBy(r), patch: { add: [add] } };
+                },
+            } : {}),
+            ...(((_u = def.pay) === null || _u === void 0 ? void 0 : _u.some((p) => p.res === SOULS)) ? { souls: { names: soulsOf(hero, sh0), src: (_v = sh0.res[SOULS]) === null || _v === void 0 ? void 0 : _v.src } } : {}),
         });
     }
-    if (((_u = q.attack) === null || _u === void 0 ? void 0 : _u.kind) === 'spell') {
+    if (((_w = q.attack) === null || _w === void 0 ? void 0 : _w.kind) === 'spell') {
         for (const mm of ['empowered', 'transmuted']) {
             if ((cur.meta || []).includes(mm) || [...onKeys].some((k) => k === 'meta:' + mm || k.startsWith(`meta:${mm}:`)))
                 continue;
             items.push(...metaItem(rules, spec.base, cur, sh0, r0, 'mm-' + mm, { meta: [mm] }, nope));
         }
     }
-    if (((_v = q.attack) === null || _v === void 0 ? void 0 : _v.savage) && !cur.savage && !onKeys.has('savage')) {
+    if (((_x = q.attack) === null || _x === void 0 ? void 0 : _x.savage) && !cur.savage && !onKeys.has('savage')) {
         items.push({ key: 'savage', n: 'Дикий атакующий', what: 'кости оружия дважды, лучшее', text: 'Перебросить кости урона оружия и взять лучший результат. Раз в ход.', patch: { savage: true } });
     }
     items.push(...inspDmg(sh0, spec, r0));
@@ -865,10 +882,13 @@ export function drawBoost(zone, m, act) {
         zone.replaceChildren();
         zone.classList.add('is-desc');
         const head = el('div', 'tb-desc-h');
-        head.append(el('b', 'tb-desc-n', it.n), el('span', 'tb-desc-w', it.what + (it.left && !on ? ` · осталось ${it.left}` : '')));
+        const gives = el('span', 'tb-desc-w', it.what + (it.left && !on ? ` · осталось ${it.left}` : ''));
+        head.append(el('b', 'tb-desc-n', it.n), gives);
         const body = el('div', 'tb-desc-t');
-        if ((_a = it.cost) === null || _a === void 0 ? void 0 : _a.length)
-            body.append(el('p', 'tb-desc-c', (on ? 'Потрачено: ' : 'Тратит: ') + it.cost.join(', ') + (on ? '. «Отменить» вернёт.' : '.') + (it.back && !on ? ` Вернётся: ${it.back.toLowerCase()}.` : '')));
+        const costSays = (c) => (on ? 'Потрачено: ' : 'Тратит: ') + c.join(', ') + (on ? '. «Отменить» вернёт.' : '.') + (it.back && !on ? ` Вернётся: ${it.back.toLowerCase()}.` : '');
+        const price = ((_a = it.cost) === null || _a === void 0 ? void 0 : _a.length) ? el('p', 'tb-desc-c', costSays(it.cost)) : null;
+        if (price)
+            body.append(price);
         const ctx0 = ZONE_CTX.get(zone) || { rules: m === null || m === void 0 ? void 0 : m.rules, sheet: m === null || m === void 0 ? void 0 : m.sheet };
         const og = it.osrc ? originBox(ctx0, actOrigin(ctx0, { src: it.osrc }, it.n), it.n, true) : null;
         if (og)
@@ -893,10 +913,24 @@ export function drawBoost(zone, m, act) {
                 var _a;
                 one = { ...it, patch: { add: (((_a = it.patch) === null || _a === void 0 ? void 0 : _a.add) || []).map((c) => ({ ...c, opts: { ...(c.opts || {}), soul: i } })) } };
             }) : null;
+            const cell = !on && it.slots && it.slotAt ? slotSwitch(it.slots, (s) => {
+                const x = (it.slotAt)(s);
+                one = { ...it, ...x };
+                gives.textContent = x.what;
+                if (price && x.cost.length)
+                    price.textContent = costSays(x.cost);
+            }) : null;
+            if (cell) {
+                if (price)
+                    price.after(cell);
+                else
+                    body.prepend(cell);
+            }
             zone.append(back, head, body, ...(soul ? [soul] : []), no, row);
         }
     }
 }
+export const slotSwitch = (slots, set) => modeSwitch(slots.map((s) => ({ v: s, n: `${roman(s)} круг` })), slots[0], set, { label: 'Ячейкой', key: 'slot', cols: Math.min(slots.length, 5) });
 export function drawBoostDone(zone, m) {
     zone.replaceChildren();
     zone.classList.remove('is-desc', 'has-why');
@@ -981,37 +1015,51 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
             out.push({ key: 'die-back', n: o.n, what: 'проверка всё равно не удалась', cost: [], text: o.note || '', cmd: o.cmd, throw: false });
             continue;
         }
-        if (o.kind !== 'act' || !o.can)
+        const spell = o.kind === 'spell';
+        const def = o.kind === 'act' || spell ? fixOf(ctx.rules, o) : undefined;
+        if ((o.kind !== 'act' && !def) || !o.can)
             continue;
-        const def = (_a = ctx.rules.acts.get(o.id)) === null || _a === void 0 ? void 0 : _a.a;
         const hook = def === null || def === void 0 ? void 0 : def.hook;
         const re = hook === 'reroll-fail';
         const next = hook === 'new-attack' && !!then;
-        if (!re && !next && !(AFTER_ROLL.has(hook) && ((_c = (_b = o.cmd) === null || _b === void 0 ? void 0 : _b.opts) === null || _c === void 0 ? void 0 : _c.roll) === roll))
+        if (!re && !next && !(AFTER_ROLL.has(hook) && ((_b = (_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll))
             continue;
-        const rid = ((_d = (sh.acts || []).find((a) => a.id === o.id)) === null || _d === void 0 ? void 0 : _d.res) || o.id;
-        const rr = (_e = sh.res) === null || _e === void 0 ? void 0 : _e[rid];
+        const rid = ((_c = (sh.acts || []).find((a) => a.id === o.id)) === null || _c === void 0 ? void 0 : _c.res) || o.id;
+        const rr = (_d = sh.res) === null || _d === void 0 ? void 0 : _d[rid];
         const view = (sh.acts || []).find((x) => x.id === o.id);
-        const tx = view ? textsOf(ctx.rules).act(view) : undefined;
-        const nums = hook === 'add-to-roll' && ((_f = o.need) === null || _f === void 0 ? void 0 : _f.field) === 'n' ? (o.need.from) : [undefined];
+        const tx = spell ? textsOf(ctx.rules).spell(o.id) : view ? textsOf(ctx.rules).act(view) : undefined;
+        const nums = hook === 'add-to-roll' && ((_e = o.need) === null || _e === void 0 ? void 0 : _e.field) === 'n' ? (o.need.from) : [undefined];
         const what = next ? 'ещё одна атака, бросок откроется следом'
             : re ? ((def === null || def === void 0 ? void 0 : def.advReroll) ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
                 : hook === 'lucky' ? 'ещё к20, берётся больший'
                     : hook === 'roll-pass' ? 'если провал: считать успехом'
-                        : hook === 'roll-twenty' ? ((def === null || def === void 0 ? void 0 : def.to) ? `на к20 считать ${def.to}` : 'если провал: на к20 считать 20')
+                        : hook === 'roll-twenty' ? ((def === null || def === void 0 ? void 0 : def.to) ? `на к20 считать ${def.to}` : t === 'miss' ? 'промах станет попаданием' : 'если провал: на к20 считать 20')
                             : `прибавить ${rollW(o.roll)}`;
         for (const v of nums)
             out.push({
-                key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-                text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
-                cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(((_g = o.cmd) === null || _g === void 0 ? void 0 : _g.opts) ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...(_h = o.cmd) === null || _h === void 0 ? void 0 : _h.opts, n: v } }) },
+                key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: spell ? payWords({ cost: o.cost, pay: ((_f = o.slots) === null || _f === void 0 ? void 0 : _f.length) ? [{ slot: o.slots[0] }] : [] }, sh, rid) : payWords(def, sh, rid),
+                text: tx ? [view && liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
+                cmd: spell ? o.cmd : re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(((_g = o.cmd) === null || _g === void 0 ? void 0 : _g.opts) ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...(_h = o.cmd) === null || _h === void 0 ? void 0 : _h.opts, n: v } }) },
                 ...(v === undefined ? {} : { way: String(v) }),
                 ...(next ? { then } : {}),
-                tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
+                tile: spell ? tileOf(ctx, { kind: 'spell', rec: def, sp: (sh.spells || []).find((x) => x.id === o.id) }) : view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
                 throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String((_j = o.roll) !== null && _j !== void 0 ? _j : ''))),
             });
     }
-    return out.concat(t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
+    return oneItems(ctx, roll).concat(out, initItems(ctx, roll), t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
+}
+export function oneItems(ctx, roll) {
+    const cap = (s) => s.slice(0, 1).toUpperCase() + s.slice(1);
+    const log = ctx.hero.log || [], i = log.findIndex((x) => x.id === roll);
+    if (!onOne(log[i]))
+        return [];
+    return offers(ctx.hero, { t: 'one' }, ctx.rules).list.filter((o) => o.kind === 'act' && o.can && !log.slice(i + 1).some((e) => e.of === o.id)).map((o) => {
+        const view = (ctx.sheet.acts || []).find((x) => x.id === o.id), tr = view === null || view === void 0 ? void 0 : view.trial;
+        return {
+            key: o.id, n: o.n, what: tr ? `выпала 1: спасбросок ${(ABILITY_OF)[tr.ab]}, Сл ${tr.dc}` : 'на к20 выпала 1', cost: [], text: cap((view === null || view === void 0 ? void 0 : view.note) || o.note || ''), src: view === null || view === void 0 ? void 0 : view.src,
+            cmd: { t: 'use', act: o.id }, tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined, throw: false,
+        };
+    });
 }
 export function takeItems(ctx, roll) {
     var _a;
@@ -1054,6 +1102,22 @@ function inspDmg(sh, spec, r0) {
     if (!rolls.some((e) => { var _a; return (_a = e.dice) === null || _a === void 0 ? void 0 : _a.length; }) || rolls.some((e) => e.sum))
         return [];
     return [{ key: 'insp-die', n: 'Вдохновение', what: 'перебросить один кубик', cost: ['вдохновение'], text: INSP_TEXT, pick: { max: 1 } }];
+}
+function initItems(ctx, roll) {
+    const e = (ctx.hero.log || []).find((x) => x.id === roll);
+    if ((e === null || e === void 0 ? void 0 : e.kind) !== 'init')
+        return [];
+    return offers(ctx.hero, { t: 'init' }, ctx.rules).list.filter((o) => o.kind === 'act' && o.can).map((o) => {
+        var _a, _b;
+        const swap = ((_b = (_a = ctx.rules.acts.get(o.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook) === 'init-swap';
+        const view = (ctx.sheet.acts || []).find((x) => x.id === o.id);
+        const tx = view ? textsOf(ctx.rules).act(view) : undefined;
+        return {
+            key: o.id, n: o.n, what: swap ? 'поменяться местом с союзником' : 'сразу после инициативы', cost: [], src: view === null || view === void 0 ? void 0 : view.src, throw: false,
+            text: (tx === null || tx === void 0 ? void 0 : tx.f) || (tx === null || tx === void 0 ? void 0 : tx.s) || '', cmd: { t: 'use', act: o.id }, ...(swap ? { num: { n: 'Инициатива союзника', min: 1, max: 40 } } : {}),
+            tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
+        };
+    });
 }
 function spendItem(ctx, o) {
     var _a, _b;
@@ -1127,7 +1191,17 @@ export function drawAfter(zone, list, apply, pick = (null)) {
             zone.replaceChildren(...prev);
             zone.className = cls;
         });
+        const num = it.num ? numField(it.num.n) : null;
         const go = deedBtn('Применить', () => {
+            if (num && it.num) {
+                const v = Number(num.inp.value);
+                if (!num.inp.value || v < it.num.min || v > it.num.max) {
+                    no.textContent = `Впишите число: ${it.num.n.toLowerCase()}`;
+                    num.inp.focus();
+                    return;
+                }
+                it = { ...it, cmd: { ...it.cmd, opts: { ...it.cmd.opts, n: v } } };
+            }
             const r = apply(it);
             if (r)
                 no.textContent = r;
@@ -1143,7 +1217,7 @@ export function drawAfter(zone, list, apply, pick = (null)) {
             return;
         }
         row.append(go);
-        zone.append(back, head, body, no, row);
+        zone.append(back, head, ...(num ? [num.lab] : []), body, no, row);
         zone.scrollTop = 0;
     }
 }
