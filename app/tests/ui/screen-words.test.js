@@ -108,3 +108,33 @@ test('«Состояния» говорят, что делать, один ра�
   assert.match(text, /3 из 3/);
   await b.ctx.close();
 });
+
+test('то же объяснение второй раз не кладётся; удар без имени не виден; два броска по таблице не складываются (ЛМ-3, ОЩ-192, ПВ-12)', async () => {
+  const { ctx, page } = await open('tab=fight');
+  const got = await page.evaluate(async () => {
+    const at = (/** @type {string} */ p) => import(new URL('../../' + p, document.baseURI).href);
+    const [{ read }, { multiCap }, { actRollWords }, { standRules }] = await Promise.all([at('engine/ui/tray-boost.js'), at('engine/ui/form.js'), at('engine/ui/tabs/fight.js'), at('stand/sheet/rules.js')]);
+    const R = standRules();
+    const zone = document.createElement('div');
+    document.body.append(zone);
+    const say = (/** @type {string} */ title) => read(zone, { title, text: 'Бросок и прибавки.' }, R);
+    const html = () => zone.textContent;
+    say('Откуда 6'); const once = html(); say('Откуда 6'); const twice = html(); say('Откуда 7'); const other = html();
+    zone.remove();
+    const log = [{ id: 'a', kind: 'die', total: 4 }, { id: 'b', kind: 'die', total: 5 }];
+    const words = (/** @type {any} */ use) => actRollWords({ hero: { log }, rules: R }, { out: { use: { act: 'x', rolls: ['a', 'b'], ...use } } });
+    return {
+      once, twice, other,
+      cap: multiCap([[{ a: 'bite', n: 1 }, { a: 'sting', n: 2 }]], (/** @type {string} */ id) => (id === 'bite' ? 'Укус' : undefined))?.textContent || '',
+      both: multiCap([[{ a: 'bite', n: 2 }]], () => 'Укус')?.textContent,
+      pick: words({ rows: ['a', 'b'] }), sum: words({}),
+    };
+  });
+  assert.equal(got.twice, got.once);
+  assert.notEqual(got.other, got.once);
+  assert.equal(got.cap, '');
+  assert.match(got.both || '', /2\s×\sУкус/);
+  assert.match(got.pick, /Выпало 4 и 5\./);
+  assert.match(got.sum, /Выпало 9\./);
+  await ctx.close();
+});

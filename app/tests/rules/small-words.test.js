@@ -41,7 +41,7 @@ test('ОЩ-211: маска при готовом иммунитете лечит
 
 test('ОЩ-211: у маски королевы выбирают свойства одной из пяти масок', () => {
   const id = 'mask-of-the-dragon-queen';
-  const r = run(itemHero(id), { t: 'use', act: sheet(itemHero(id)).acts.find((/** @type {any} */ a) => a.n === 'Свойства какой маски').id, opts: { way: 'blue' } });
+  const r = run(itemHero(id), { t: 'use', act: sheet(itemHero(id)).acts.find((/** @type {any} */ a) => a.n === 'Особые свойства').id, opts: { way: 'blue' } });
   const acts = sheet(r.hero).acts.map((/** @type {any} */ a) => a.id);
   assert.ok(acts.includes(`${id}-shock`));
   assert.ok(!acts.includes(`${id}-burn`));
@@ -50,7 +50,7 @@ test('ОЩ-211: у маски королевы выбирают свойства
 test('ОЩ-212: повязка пройдохи снимает вопрос о солнце', () => {
   const h = itemHero('dagger', { more: [] });
   h.build.race = 'elf'; h.build.sub = 'drow';
-  const q = { kind: 'skill', skill: 'perception' };
+  const q = /** @type {any} */ ({ kind: 'skill', skill: 'perception' });
   assert.match(asks(rollInfo(sheet(h), q)), /light:sun/);
   h.bag.items.push({ uid: 'kp', id: 'knaves-eye-patch', eq: 'worn', att: true });
   assert.doesNotMatch(asks(rollInfo(sheet(h), q)), /light:sun/);

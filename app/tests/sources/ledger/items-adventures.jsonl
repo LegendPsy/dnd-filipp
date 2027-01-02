@@ -135,7 +135,7 @@
 {"k":"item:junky-plus-1-dagger","b":"tftyp","p":77,"ok":"9c48abd89c","m":"ЕЧУТР"}
 {"k":"item:kagonesti-forest-shroud","b":"dsotdq","p":190,"ok":"bb13e21461","m":"ЕЧУТР"}
 {"k":"item:keystone-of-creation","b":"aitfr-avt","p":12,"w":["кости 1d12 только словами","10 фт только словами","состояние invisible только словами"],"ok":"baef2b8b98","m":"ЕЧУТР"}
-{"k":"item:knaves-eye-patch","b":"wdh","p":191,"ok":"66a6467cda","m":"ЕЧУТР"}
+{"k":"item:knaves-eye-patch","b":"wdh","p":191,"ok":"18dc215463","m":"ЕЧУТР"}
 {"k":"item:knife-of-stolen-resistance","b":"coa","p":268,"w":["состояние unconscious только словами"],"ok":"3389e17cdd","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:korolnor-scepter","b":"skt","p":234,"w":["60 фт только словами"],"ok":"5fa970d2b0","m":"ЕЧУТР"}
 {"k":"item:lantern-of-tracking-aberrations","b":"idrotf","p":314,"w":["30 фт только словами","300 фт только словами"],"ok":"f73a523510","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
@@ -157,7 +157,7 @@
 {"k":"item:macuahuitl","b":"tftyp","p":70,"ok":"10afc19ad7","m":"ЕЧУТР"}
 {"k":"item:maddgoths-helm","b":"wdmm","p":103,"ok":"9c9dfda375","m":"ЕЧУТР"}
 {"k":"item:mask-of-the-beast","b":"toa","p":207,"ok":"d7d3dcd251","m":"ЕЧУТР"}
-{"k":"item:mask-of-the-dragon-queen","b":"rot","p":94,"ok":"15dc1c6f4d","m":"ЕЧУТР"}
+{"k":"item:mask-of-the-dragon-queen","b":"rot","p":94,"ok":"019f91c15c","m":"ЕЧУТР"}
 {"k":"item:matalotok","b":"bgdia","p":224,"ok":"181c689484","m":"ЕЧУТР"}
 {"k":"item:medal-of-muscle","b":"crcotn","p":214,"ok":"6e2bfe8b96","m":"ЕЧУТР"}
 {"k":"item:medal-of-the-conch","b":"crcotn","p":214,"ok":"7523007a43","m":"ЕЧУТР"}
@@ -375,5 +375,5 @@
 {"k":"item:vind-rune-boots","b":"skt","pair":0,"ok":"f51cb29510","m":"ЕЧУТР"}
 {"k":"item:vind-rune-cloak","b":"skt","pair":0,"ok":"4c6ce13877","m":"ЕЧУТР"}
 {"k":"item:skold-rune-shield","b":"skt","pair":0,"ok":"6d3f3eb94e","m":"ЕЧУТР"}
-{"k":"item:skold-rune-weapon","b":"skt","pair":0,"ok":"d2089234af","m":"ЕЧУТР"}
+{"k":"item:skold-rune-weapon","b":"skt","pair":0,"ok":"d8390558da","m":"ЕЧУТР"}
 {"k":"item:uven-rune-weapon","b":"skt","pair":0,"ok":"960e5b47a9","m":"ЕЧУТР"}

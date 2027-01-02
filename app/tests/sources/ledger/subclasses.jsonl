@@ -94,7 +94,7 @@
 {"k":"sub:circle-of-wildfire/blazing-revival","b":"tce","p":39,"w":["состояние unconscious только словами"],"ok":"e67dc09eb3","m":"ЕЧУТР"}
 {"k":"sub:champion","b":"phb","p":72,"ok":"e3ee2c521e","m":"ЕЧУТР"}
 {"k":"sub:champion/improved-critical","b":"phb","p":72,"ok":"2333c173ab","m":"ЕЧУТР"}
-{"k":"sub:champion/remarkable-athlete","b":"phb","p":72,"ok":"8b5a9c3703","m":"ЕЧУТР"}
+{"k":"sub:champion/remarkable-athlete","b":"phb","p":72,"ok":"cce466ad2e","m":"ЕЧУТР"}
 {"k":"sub:champion/additional-fighting-style","b":"phb","p":72,"ok":"9edb8fadfe","m":"ЕЧУТР"}
 {"k":"sub:champion/superior-critical","b":"phb","p":72,"ok":"b55e574f80","m":"ЕЧУТР"}
 {"k":"sub:champion/survivor","b":"phb","p":72,"ok":"7c089cb995","m":"ЕЧУТР"}
@@ -208,7 +208,7 @@
 {"k":"sub:school-of-transmutation/master-transmuter","b":"phb","p":119,"ok":"986b07b4d2","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:war-magic","b":"xge","p":59,"ok":"ddcfb042d8","m":"ЕЧУТР"}
 {"k":"sub:war-magic/arcane-deflection","b":"xge","p":59,"ok":"6b7e3cfdd8","m":"ЕЧУТР"}
-{"k":"sub:war-magic/tactical-wit","b":"xge","p":59,"ok":"71dd31cad8","m":"ЕЧУТР"}
+{"k":"sub:war-magic/tactical-wit","b":"xge","p":59,"ok":"ed7666c7be","m":"ЕЧУТР"}
 {"k":"sub:war-magic/power-surge","b":"xge","p":59,"w":["раз за ход"],"ok":"6fb7f47a06","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:war-magic/durable-magic","b":"xge","p":59,"ok":"719032da7a","m":"ЕЧУТР"}
 {"k":"sub:war-magic/deflecting-shroud","b":"xge","p":59,"ok":"df746661ea","m":"ЕЧУТР"}
@@ -226,12 +226,12 @@
 {"k":"sub:order-of-scribes/one-with-the-word","b":"tce","p":78,"w":["кости 1d6 только словами"],"ok":"46927dda4f","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic","b":"egw","p":184,"ok":"e0b67c83df","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic/chronal-shift","b":"egw","p":184,"ok":"4d4916e07d","m":"ЕЧУТР"}
-{"k":"sub:chronurgy-magic/temporal-awareness","b":"egw","p":184,"ok":"7c45638e90","m":"ЕЧУТР"}
+{"k":"sub:chronurgy-magic/temporal-awareness","b":"egw","p":184,"ok":"f7444e0391","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic/momentary-stasis","b":"egw","p":184,"ok":"1916dd32f5","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic/arcane-abeyance","b":"egw","p":184,"ok":"500d5bc6b8","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic/convergent-future","b":"egw","p":184,"w":["состояние exhaustion только словами"],"ok":"0fbffb29f4","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic","b":"egw","p":185,"ok":"22ebb124a4","m":"ЕЧУТР"}
-{"k":"sub:graviturgy-magic/adjust-density","b":"egw","p":185,"ok":"e575d5a1ee","m":"ЕЧУТР"}
+{"k":"sub:graviturgy-magic/adjust-density","b":"egw","p":185,"ok":"e732adb195","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic/gravity-well","b":"egw","p":185,"ok":"a1b7f4a505","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic/violent-attraction","b":"egw","p":185,"ok":"2444f20f59","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic/event-horizon","b":"egw","p":185,"ok":"3639039c2f","m":"ЕЧУТР"}
@@ -456,7 +456,7 @@
 {"k":"sub:oath-of-glory","b":"tce","p":53,"ok":"c9ecabc08b","m":"ЕЧУТР"}
 {"k":"sub:oath-of-glory/glory-spells","b":"tce","p":53,"ok":"d96523a40e","m":"ЕЧУТР"}
 {"k":"sub:oath-of-glory/inspiring-smite","b":"tce","p":53,"ok":"de075cb435","m":"ЕЧУТР"}
-{"k":"sub:oath-of-glory/peerless-athlete","b":"tce","p":53,"ok":"4454563811","m":"ЕЧУТР"}
+{"k":"sub:oath-of-glory/peerless-athlete","b":"tce","p":53,"ok":"62c45081fc","m":"ЕЧУТР"}
 {"k":"sub:oath-of-glory/aura-of-alacrity","b":"tce","p":53,"w":["состояние incapacitated только словами"],"ok":"c90bc31577","m":"ЕЧУТР"}
 {"k":"sub:oath-of-glory/glorious-defense","b":"tce","p":53,"ok":"37e9f054bf","m":"ЕЧУТР"}
 {"k":"sub:oath-of-glory/living-legend","b":"tce","p":53,"ok":"1c08572350","m":"ЕЧУТР"}
@@ -479,7 +479,7 @@
 {"k":"sub:beast-master/share-spells","b":"phb","p":93,"ok":"df331fbb56","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker","b":"xge","p":41,"ok":"2edaffb120","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/gloom-stalker-magic","b":"xge","p":41,"ok":"a53d79ad78","m":"ЕЧУТР"}
-{"k":"sub:gloom-stalker/dread-ambusher","b":"xge","p":41,"ok":"191549ee6d","m":"ЕЧУТР"}
+{"k":"sub:gloom-stalker/dread-ambusher","b":"xge","p":41,"ok":"1bfd9d17bf","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/umbral-sight","b":"xge","p":41,"w":["состояние invisible только словами"],"ok":"686f116f32","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/iron-mind","b":"xge","p":41,"ok":"367105634f","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/stalkers-flurry","b":"xge","p":41,"ok":"9711fd83b8","m":"ЕЧУТР"}
@@ -519,7 +519,7 @@
 {"k":"sub:drakewarden/perfected-bond","b":"ftd","p":15,"w":["кости 1d6 только словами","кости 2d6 только словами"],"ok":"4077d0def1","m":"ЕЧУТР"}
 {"k":"sub:thief","b":"phb","p":97,"ok":"912daffb2a","m":"ЕЧУТР"}
 {"k":"sub:thief/fast-hands","b":"phb","p":97,"w":["нет кнопки с ценой action"],"ok":"288e24b9d0","m":"ЕЧУТР"}
-{"k":"sub:thief/second-story-work","b":"phb","p":97,"ok":"9c136d8bb0","m":"ЕЧУТР"}
+{"k":"sub:thief/second-story-work","b":"phb","p":97,"ok":"58b36cd6e7","m":"ЕЧУТР"}
 {"k":"sub:thief/supreme-sneak","b":"phb","p":97,"ok":"176576467a","m":"ЕЧУТР"}
 {"k":"sub:thief/use-magic-device","b":"phb","p":97,"ok":"32e242540e","m":"ЕЧУТР"}
 {"k":"sub:thief/thiefs-reflexes","b":"phb","p":97,"ok":"a9f0a2a193","m":"ЕЧУТР"}
@@ -556,7 +556,7 @@
 {"k":"sub:scout/sudden-strike","b":"xge","p":47,"ok":"b5dc0f6cdd","m":"ЕЧУТР"}
 {"k":"sub:swashbuckler","b":"xge","p":47,"ok":"0be9f4c963","m":"ЕЧУТР"}
 {"k":"sub:swashbuckler/fancy-footwork","b":"xge","p":48,"ok":"f5bca3f8a3","m":"ЕЧУТР"}
-{"k":"sub:swashbuckler/rakish-audacity","b":"xge","p":48,"ok":"9ce9aa743b","m":"ЕЧУТР"}
+{"k":"sub:swashbuckler/rakish-audacity","b":"xge","p":48,"ok":"3976da78be","m":"ЕЧУТР"}
 {"k":"sub:swashbuckler/panache","b":"xge","p":48,"w":["состояние charmed только словами"],"ok":"fd6e46da7c","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:swashbuckler/elegant-maneuver","b":"xge","p":48,"ok":"cc1509f98a","m":"ЕЧУТР"}
 {"k":"sub:swashbuckler/master-duelist","b":"xge","p":48,"ok":"d0dc04b2bb","m":"ЕЧУТР"}
@@ -579,7 +579,7 @@
 {"k":"sub:berserker/retaliation","b":"phb","p":49,"ok":"9871cb9eb7","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior","b":"phb","p":50,"ok":"df96b8e9cb","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/spirit-seeker","b":"phb","p":50,"ok":"a23cc566f5","m":"ЕЧУТР"}
-{"k":"sub:totem-warrior/totem-spirit","b":"phb","p":50,"ok":"f7702cc1f3","m":"ЕЧУТР"}
+{"k":"sub:totem-warrior/totem-spirit","b":"phb","p":50,"ok":"44e73d38cb","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/aspect-of-the-beast","b":"phb","p":50,"w":["состояние incapacitated только словами"],"ok":"9c0f0dfc7b","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/spirit-walker","b":"phb","p":50,"ok":"0abbbd0d90","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/totemic-attunement","b":"phb","p":50,"w":["состояние frightened только словами"],"ok":"268509a4ad","m":"ЕЧУТР"}
@@ -606,7 +606,7 @@
 {"k":"sub:zealot/rage-beyond-death","b":"xge","p":11,"w":["состояние unconscious только словами"],"ok":"5fa6dae48f","m":"ЕЧУТР"}
 {"k":"sub:beast","b":"tce","p":24,"ok":"f35721e134","m":"ЕЧУТР"}
 {"k":"sub:beast/form-of-the-beast","b":"tce","p":24,"ok":"056c0775cd","m":"ЕЧУТР"}
-{"k":"sub:beast/bestial-soul","b":"tce","p":24,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"2fea3cb58a","m":"ЕЧУТР"}
+{"k":"sub:beast/bestial-soul","b":"tce","p":24,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"b392095f99","m":"ЕЧУТР"}
 {"k":"sub:beast/infectious-fury","b":"tce","p":24,"ok":"e3b805aa88","m":"ЕЧУТР"}
 {"k":"sub:beast/call-the-hunt","b":"tce","p":24,"w":["кости 1d6 только словами"],"ok":"ac2346493a","m":"ЕЧУТР"}
 {"k":"sub:wild-magic-barbarian","b":"tce","p":25,"ok":"329ad7d584","m":"ЕЧУТР"}
