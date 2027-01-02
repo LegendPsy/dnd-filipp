@@ -15,7 +15,7 @@ import { beings, versionOf } from '../format/kin.js';
 import { Report } from '../format/check.js';
 import { slotOwn, ritualsOf, quickRitual, longCast } from './ritual.js';
 import { bySlot, byCastSlot, defaultWay, hdWays, slotsBack, BACK_WORDS } from './slots.js';
-import { attackCls, bestCast, ownersOf, spellRow } from './whose.js';
+import { attackCls, bestCast, ownersOf, shotVia, spellRow } from './whose.js';
 import { Refuse, actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { kindsOf } from './mods.js';
@@ -2149,8 +2149,10 @@ export function cast(c, cmd) {
     // так же вторая цель от умения (Жнец и «Леденящее прикосновение»), когда игрок её взял (opts.two)
     const pair = twin > 0 || !!(two && opts.two);
     const shots = rep + (twin || (pair ? 1 : 0));
+    // ячейки не тратили (свиток, свой запас, раз бесплатно): урон бросают потом, и чем заплачено, помнит сам бросок (shotVia)
+    const unpaid = rec.lvl > 0 && !bySlot(via, entry) ? { via } : {};
     if (cmd.one && shots > 1) {
-      st.rays = { spell: rec.id, left: shots, n: shots, ...(slot ? { slot } : {}), ...(pair ? { twin: true } : {}), ...(whose ? { cls: whose } : {}) };
+      st.rays = { spell: rec.id, left: shots, n: shots, ...(slot ? { slot } : {}), ...(pair ? { twin: true } : {}), ...(whose ? { cls: whose } : {}), ...unpaid };
     } else {
       // слово мастера (цель сбита с ног…) — ко всем лучам; вдохновение — преимущество одному броску, первому лучу
       // (как Везунчик и Знамение, включённые до броска: их тратит первый к20); условия из лотка — ко всем
@@ -2163,6 +2165,7 @@ export function cast(c, cmd) {
         const e = c.d20({ kind: 'attack', attack: f.q }, { of: rec.id, adv, advBy, yes: cmd.yes });
         if (slot) e.slot = slot;
         if (whose) e.cls = whose;
+        Object.assign(e, unpaid);
         rolls.push(e.id);
         for (const a of f.used) if ((st.act || []).includes(a)) endAct(c, a);
         // «до первой атаки» (Меткий удар) кончается на первом же луче, остальные летят без него
@@ -3038,7 +3041,8 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
  */
 function leapOn(c, rec, entry, slot, nth = 1) {
   c.out.leap = true;
-  if (c.st) c.st.rays = { spell: rec.id, left: 1, n: nth + 1, ...(slot ? { slot } : {}), ...(ownersOf(c.sheet(), rec.id).length > 1 ? { cls: entry?.cls } : {}) };
+  const via = shotVia(c.h.log, rec.id);
+  if (c.st) c.st.rays = { spell: rec.id, left: 1, n: nth + 1, ...(slot ? { slot } : {}), ...(ownersOf(c.sheet(), rec.id).length > 1 ? { cls: entry?.cls } : {}), ...(via ? { via } : {}) };
 }
 
 /**
@@ -3357,12 +3361,15 @@ export function attack(c, cmd) {
     let raySlot;
     /** @type {string|undefined} */
     let rayCls;
+    /** @type {string|undefined} */
+    let rayVia;
     if (ray) {
       if (row.kind !== 'spell' || st.rays?.spell !== row.with || !(st.rays.left > 0)) c.no('no-ray', 'Лучей этого заклинания не осталось. Наложите его снова', { go: 'cast' });
       st.rays.left -= 1;
       c.out.ray = st.rays.n - st.rays.left;
       raySlot = st.rays.slot;
       rayCls = st.rays.cls;
+      rayVia = st.rays.via;
       if (!st.rays.left) delete st.rays;
     }
     // атака, уже оплаченная умением (Шквал ударов, Атака после заговора): своей цены хода не берёт
@@ -3488,6 +3495,7 @@ export function attack(c, cmd) {
     }
     const e = c.d20({ kind: 'attack', attack: q }, { adv, advBy, of: row.with, tags: cmd.tags, yes: cmd.yes, add: cmd.power ? [{ n: 'мощный удар: −5 к попаданию ради +10 к урону', v: -5 }] : undefined });
     if (raySlot) e.slot = raySlot;
+    if (rayVia) e.via = rayVia;
     if (ray) e.ray = c.out.ray;
     // удар оплачен приёмом (Ответный удар): на эту атаку приём уже взят, второго не добавить
     if (gUsed && c.rules.acts.get(gUsed.by)?.a?.hitOne) e.one = [gUsed.by];

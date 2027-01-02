@@ -502,9 +502,10 @@ function swap(h, to, d, bad, log, fresh) {
   for (const id of Object.keys(g.state.res || {})) if (had[id] && !has[id]) bad(`после смены правил запаса ${id} нет, а потраченное из него осталось в записи`);
   // взятое не пропало: ответы на прежние вопросы те же. Заново отвечают только там, где прежний ответ в этих правилах не годится
   let redone = false;
-  for (const [i, e] of h.build.lv.entries()) for (const [id, v] of Object.entries(e.picks || {})) {
-    if (J(g.build.lv[i].picks[id]) === J(v)) continue;
-    const mine = cmd.picks?.[i + 1]?.[id];
+  // ответы создания (номер 0) такие же: черта происхождения и её заклинания
+  for (const [i, e] of [h.build, ...h.build.lv].entries()) for (const [id, v] of Object.entries(e.picks || {})) {
+    if (J((i ? g.build.lv[i - 1] : g.build).picks?.[id]) === J(v)) continue;
+    const mine = cmd.picks?.[i]?.[id];
     if (mine === undefined) bad(`смена правил изменила взятое: ${id}`);
     // прибавка черты была другой (в 2014 «Знаток тяжёлых доспехов» поднимает только Силу) — назад вернётся новая
     else if (mine?.feat !== (v?.feat ?? v) || v?.ab) redone = true;
@@ -531,7 +532,7 @@ function swap(h, to, d, bad, log, fresh) {
 // ————— 5. чужих не задевает —————
 
 /** Есть ли у героя вещь темы: выбрал сам или, если это заклинание, подготовил либо получил от класса. @param {Any} h @param {string} topic @param {Set<string>} spells */
-const holds = (h, topic, spells) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`) || (topic.startsWith('spell:') && spells.has(topic.slice(6)));
+const holds = (h, topic, spells) => topic.startsWith('rule:') || J([h.build, h.bag]).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`) || (topic.startsWith('spell:') && spells.has(topic.slice(6)));
 /**
  * Сначала все чужие темы разом: лист прежний — значит, ни одна его не трогает. По одной они идут, только если что-то изменилось: тем уже
  * сотни, и по листу на каждую полный обход длился бы часами. @param {Any} h герой за столом 2014 @param {(s: string) => void} bad

@@ -1504,7 +1504,7 @@ const effActs = new WeakMap();
 function effActSpells(rules) {
   let list = effActs.get(rules);
   if (!list) {
-    list = offered(rules.spells).filter((sp) => sp.eff?.acts?.some((/** @type {any} */ x) => x.eff || x.use));
+    list = [...rules.spells.values()].filter((sp) => sp.eff?.acts?.some((/** @type {any} */ x) => x.eff || x.use));
     effActs.set(rules, list);
   }
   return list;

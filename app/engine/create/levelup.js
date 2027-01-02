@@ -451,7 +451,10 @@ export function leveler(rules) {
   };
   /** Слова формата → слова для игрока: без путей записи и имён полей. @param {any} d @param {string} id @param {string} e */
   const human = (d, id, e) => {
-    const n = `«${nameOf(d.from.asi ? { feats: 'any' } : d.from, id)}»`;
+    const name = nameOf(d.from.asi ? { feats: 'any' } : d.from, id);
+    // ответа, которого в этих правилах нет совсем, по имени не назвать: «Бард» в «Посвящённом в магию» 2014 года
+    if (name === id) return 'Прежний ответ сюда больше не подходит: выберите другой.';
+    const n = `«${name}»`;
     if (e.includes('уже')) return `${n} у вас уже есть: выберите другое.`;
     if (e.includes('требовани')) return `${n} больше не подходит: не хватает требования. Выберите другое.`;
     if (e.includes('в книге')) return `${n}: сначала впишите в книгу заклинаний.`;

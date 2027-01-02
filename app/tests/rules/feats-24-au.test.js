@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { castWays } from '../../engine/core/gather.js';
+import { shotVia } from '../../engine/core/whose.js';
 import { checkHero, grpFits } from '../../engine/format/hero.js';
 import { T, hero, run, no, sheet, act, FIGHT, offered, advOf } from './feats24-hero.js';
 
@@ -267,6 +268,22 @@ test('«Дар бурлящей магии» (с. 33): 1 и 2 на костях 
   assert.deepEqual([u.out.after.was, u.out.after.total], [10, 13]);
   assert.ok(!offered(u.hero, ev).includes('spell-overload'));
   assert.equal(sheet(run(u.hero, [{ t: 'fight.end' }, { t: 'fight.start' }]).hero).res['spell-overload'].left, 1);
+});
+
+test('«Дар бурлящей магии»: урон после «Попал» помнит, чем заплатили: за ячейку дар предлагают, за свиток нет, и урон свитка бросается', () => {
+  const h = hero('boon-of-erupting-spellpower', { cls: 'sorcerer', ab: 'cha', n: 19, more: [['evocation-adept', 'cha']] });
+  h.bag.items = [...(h.bag.items || []), { uid: 'sc', id: 'spell-scroll-1st-level', sp: 'chaos-bolt', n: 1 }];
+  const r = run(h, [...FIGHT, { t: 'use', act: 'spell-scroll-1st-level-use', opts: { scroll: 'chaos-bolt' } }], [20, 14]);
+  const shot = r.hero.log.findLast((/** @type {any} */ x) => x.kind === 'attack');
+  assert.deepEqual([shot.of, shot.via, shotVia(r.hero.log, 'chaos-bolt')], ['chaos-bolt', 'act', 'act']);
+  // дубль на к8: снаряд скачет дальше и помнит то же самое
+  const d = run(r.hero, [{ t: 'attack', with: 'chaos-bolt', slot: 1, mode: 'dmg' }], [5, 5, 2]);
+  assert.deepEqual([d.out.sum.total > 0, d.hero.state.rays.via], [true, 'act']);
+  const ev = { t: 'my-dmg', rolls: d.out.dmg, with: 'chaos-bolt', spell: 'chaos-bolt', slot: 1 };
+  assert.ok(!offered(d.hero, { ...ev, via: shotVia(d.hero.log, 'chaos-bolt') }).includes('spell-overload'));
+  assert.ok(offered(d.hero, { ...ev, via: 'slot' }).includes('spell-overload'));
+  const next = run(d.hero, [{ t: 'attack', with: 'chaos-bolt', slot: 1, ray: true }], [12]);
+  assert.equal(shotVia(next.hero.log, 'chaos-bolt'), 'act');
 });
 
 test('«Дар владения школой магии» (с. 33): своё заклинание 1 круга по желанию, другое раз в день; второй раз — другая школа', () => {

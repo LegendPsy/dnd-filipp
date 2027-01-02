@@ -314,6 +314,19 @@ test('«Посвящённый в магию» по списку, которог
   assert.equal(asked[0], '4 magic-initiate-class');
   assert.ok(asked.length === 4 && asked.slice(1).every((x) => x.startsWith('4 magic-initiate-druid-')), asked.join(', '));
   assert.deepEqual(g.build.lv[3].picks['magic-initiate-bard-cantrips'], old['magic-initiate-bard-cantrips'], 'ответы прежнего списка спят');
+  // «Барда» среди ответов 2024 года нет: окно говорит о нём словами, а не внутренним именем записи
+  const [first] = tableAsks(R, h, T.set(h, { k: 'feat:magic-initiate', v: YEAR })).late.flatMap((x) => x.qs);
+  assert.equal(first.todo, 'Прежний ответ сюда больше не подходит: выберите другой.');
+});
+
+test('запас заклинания, которое стол больше не берёт: пока оно действует, потраченное из него законно', () => {
+  const h = made('druid', 1);
+  h.build.lv[0].picks['druid-cantrips'] = ['magic-stone', 'guidance'];
+  const cast = done(h, { t: 'cast', spell: 'magic-stone' });
+  cast.state.res = { ...cast.state.res, 'magic-stone-throw': 1 };
+  assert.ok(derive(cast, R).res['magic-stone-throw']);
+  const off = done(cast, { t: 'table.set', k: 'spell:magic-stone', v: 'no' });
+  assert.equal(derive(off, R).res['magic-stone-throw'].left, 2, 'камни те же');
 });
 
 test('черта варианта человека взята при создании: о ней спрашивают там же', () => {
