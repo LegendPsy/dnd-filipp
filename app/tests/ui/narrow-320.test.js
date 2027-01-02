@@ -50,8 +50,9 @@ async function open(q, errors) {
 }
 /** @param {import('playwright').Page} page @param {string} sel */
 async function whole(page, sel) {
-  await page.waitForTimeout(450);
-  const r = await page.evaluate(bad, sel);
+  let r = { n: 0, out: [''] };
+  // карточка ещё раскрывается: меряем, когда улеглась (на занятой машине это дольше)
+  for (let i = 0; i < 12 && (!r.n || r.out.length); i++) { await page.waitForTimeout(450); r = await page.evaluate(bad, sel); }
   assert.ok(r.n, 'есть что мерить: ' + sel);
   assert.deepEqual(r.out, [], sel);
 }

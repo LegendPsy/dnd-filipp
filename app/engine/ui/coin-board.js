@@ -89,7 +89,13 @@ export function coinBoard(o) {
     for (const [k, x] of all) if (SHORT[k] && cut(x.w)) tight.add(k);
     put();
   }
-  const tell = (/** @type {string} */ t, no = false) => { say.textContent = t; say.classList.toggle('is-no', no); say.classList.toggle('is-long', t.length > 76); };
+  // длинным словам шрифт мельче: место под них одно, иначе монеты уезжают из-под пальца. Сколько влезает, решает ширина окна
+  const tell = (/** @type {string} */ t, no = false) => {
+    say.textContent = t;
+    say.classList.toggle('is-no', no);
+    say.classList.toggle('is-long', t.length > 76);
+    if (say.scrollHeight > say.clientHeight + 1) say.classList.add('is-long');
+  };
   const calm = () => (o.told?.() ? tell(o.told(), true) : tell(o.off?.() ? '' : 'Потяните монеты на другой вид, и они обменяются по курсу.'));
 
   function draw() {
