@@ -9,7 +9,7 @@ import { build } from '../../tools/stamp.js';
 import { checkMix } from '../../tools/guard-pr.js';
 import { allTests, split, jobs, docsOnly, SLICES, REST, LIVE } from '../../tools/test-part.js';
 import { AREAS, COMMON, NIGHT, fullPlan, pack, pick } from '../../tools/test-day.js';
-import { needed, status } from '../../tools/night.js';
+import { needed, robots, status } from '../../tools/night.js';
 
 test('на телефон не уходят проверки, инструменты, описания и исходник sw', () => {
   const files = listAppFiles();
@@ -189,4 +189,6 @@ test('ночная полная: не идёт, только если после
   assert.equal(needed([], same), true);
   assert.equal(status([run('schedule', 'failure')]).red, true);
   assert.equal(status([run('schedule', 'success')]).red, false);
+  assert.match(robots([run('schedule', 'failure')]).text, /что-то нашёл/);
+  assert.equal(robots([]).red, false);
 });

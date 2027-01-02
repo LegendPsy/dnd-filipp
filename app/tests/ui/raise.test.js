@@ -188,6 +188,8 @@ test('кость хитов и жрец на компьютере: бросок 
     await page.locator('.mk-next').click();
     await page.locator('.lv-two .ft-card').nth(1).click();
     await page.locator('.r2-layer.is-open').waitFor();
+    // карточка броска ждёт справа: слева всё молчит, иначе «Взять уровень» взял бы среднее, а бросок повис бы до следующего
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.lv button')].filter((b) => { const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.width > 2 && t && b.contains(t); }).map((b) => b.textContent)), []);
     await page.locator('.r2-layer button:not([disabled])').filter({ hasText: 'Готово' }).click({ timeout: 40000 });
     await page.waitForFunction(() => !document.querySelector('.r2-layer.is-open'));
     const roll = (await page.locator('.lv-two .ft-card').nth(1).innerText()).match(/Выпало: (\d)/)?.[1];

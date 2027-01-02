@@ -39,6 +39,7 @@ export const half = (words) => has('.mode-sw-b', words);
 export const row = (words) => has('.pk-row', words);
 export const tab = (words) => has('.tab', words);
 export const foot = (words) => has('.foot-b', words);
+export const openOf = (id) => q(`.op-b[data-open="${id}"]`);
 export const x = '.drawer.is-in .drawer-close';
 export const heart = '.vit-hp';
 export const now = '.ft-now';

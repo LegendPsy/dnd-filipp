@@ -23,7 +23,7 @@ export function point(s) {
 
 /**
  * @param {any} phone
- * @param {{base: string, dir: string, log: (s: string) => void, net: (on: boolean) => Promise<void>, eyes?: string, realServer?: boolean}} o
+ * @param {{base: string, dir: string, log: (s: string) => void, net: (on: boolean) => Promise<void>, renew?: () => Promise<void>, eyes?: string, realServer?: boolean}} o
  */
 export function makeSteps(phone, o) {
   let off = { x: 0, y: 0 };
@@ -36,12 +36,16 @@ export function makeSteps(phone, o) {
     await phone.js(probe.toString());
     return phone.js(`function(name, args) { return window.__phone[name].apply(null, args); }`, name, args);
   };
-  const ready = async (ms = 60000) => {
-    const end = Date.now() + ms;
+  /** Страница открылась. @param {number} [ms] @param {boolean} [eyes] ждём пробную страницу зрения; иначе она на экране ещё прежняя, и судить рано */
+  const ready = async (ms = 60000, eyes = false) => {
+    const start = Date.now();
+    let end = start + ms;
+    const last = end + 140000; // первое открытие скачивает приложение целиком: пока качается, это не «не открылось»
     for (;;) {
-      const s = await phone.js('function() { var d = document.documentElement.dataset; return (d.ready || "") + "|" + (document.getElementById("boot") ? "грузится" : ""); }').catch(() => '');
-      if (s && s !== '|' && !s.endsWith('грузится')) { await inPage('mark'); return s; }
-      if (Date.now() > end) return 'не открылось за ' + ms / 1000 + ' с';
+      const s = await phone.js('function() { var d = document.documentElement.dataset; return (d.ready || "") + "|" + (document.getElementById("boot") ? (/Скачиваю/.test(document.getElementById("boot").textContent) ? "качает" : "") + "грузится" : ""); }').catch(() => '');
+      if (s && s !== '|' && !s.endsWith('грузится') && s.startsWith('eyes') === eyes) { await inPage('mark'); return s; }
+      if (s.endsWith('качаетгрузится')) end = Math.min(last, Math.max(end, Date.now() + 20000));
+      if (Date.now() > end) return `не открылось за ${Math.round((Date.now() - start) / 1000)} с`;
       await wait(400);
     }
   };
@@ -89,6 +93,8 @@ export function makeSteps(phone, o) {
     else if (r.menu) s += ', открылось меню долгого нажатия';
     else if (ms <= 100 && r.touch.clicky) s += ', КНОПКА ПРОМОЛЧАЛА: касание было, нажатия нет';
     s += r.changes ? `, экран ответил (${r.changes} перемен)` : ', НА ЭКРАНЕ НИЧЕГО НЕ ИЗМЕНИЛОСЬ';
+    if (r.swapped) s += '; ' + r.swapped;
+    if (r.stuck.length) s += '; ' + r.stuck.join('; ');
     if (r.errors.length) s += '; ОШИБКИ: ' + r.errors.join(' | ');
     return (aim && r.touch.on !== aim ? `целился в ${aim}, ` : '') + s;
   };
@@ -137,7 +143,7 @@ export function makeSteps(phone, o) {
   const seal = async () => {
     if (sealed) return;
     await phone.open(chart);
-    await ready(40000);
+    await ready(40000, true);
     await phone.js(`function(url) {
       var n = window.__reach = { own: '', far: '' };
       fetch(location.href, { cache: 'no-store' }).then(function() { n.own = 'да'; }, function() { n.own = 'нет'; });
@@ -194,7 +200,7 @@ export function makeSteps(phone, o) {
     eyes: async () => {
       const back = url;
       await phone.open(chart);
-      const s = await ready(40000);
+      const s = await ready(40000, true);
       if (s !== 'eyes|') return 'ЗРЕНИЕ НЕ ПРОВЕРЕНО: пробная страница ' + s;
       if (!off.y) await calibrate();
       const size = await phone.size(), file = `${o.dir}/${String(++n).padStart(3, '0')}-зрение.${phone.kind === 'ios' ? 'jpg' : 'png'}`;
@@ -309,7 +315,40 @@ export function makeSteps(phone, o) {
       const bad = crooked(r.seats);
       return `посадка: измерено ${r.seen}, ${bad.length ? 'МИМО СЕРЕДИНЫ ' + bad.length + ':\n' + bad.join('\n') : 'всё посередине'}; сверено со снимком чисел: ${same}${lie.length ? '; НЕ СОШЛОСЬ: ' + lie.join(', ') : ''}`;
     },
-    audit: async () => (await inPage('audit')).join('\n') || 'осмотр: замечаний нет',
+    audit: async () => [...(await inPage('audit')), ...(await inPage('stuck', 20))].join('\n') || 'осмотр: замечаний нет',
+    /**
+     * Обновление, как у игрока: приложение открыто, на сайт выложили новую версию, человек нажал на стрелки. Обязано прийти новое.
+     * Айфон 2027-01-01 писал «Загружаю…» вечно, а в Chrome всё обновлялось: видно это только здесь.
+     */
+    update: async () => {
+      if (!o.renew) return 'НЕ ВЫШЛО: обновлять нечего, телефон смотрит не код из папки';
+      const ask = async () => {
+        await phone.js(`function() { window.__ver = ''; fetch('engine/shell/version.js').then(function(r) { return r.text(); }).then(function(t) { window.__ver = (/VERSION = '(\\w+)'/.exec(t) || [])[1] || '?'; }, function() { window.__ver = 'нет связи'; }); }`);
+        for (let i = 0; i < 20; i++) { await wait(200); const v = await phone.js('function() { return window.__ver; }'); if (v) return String(v); }
+        return '?';
+      };
+      const keeps = () => phone.js('function() { return !!(navigator.serviceWorker && navigator.serviceWorker.controller); }');
+      // сначала прежняя версия обязана целиком лечь на телефон, как у того, кто уже играл
+      await go('');
+      for (const end = Date.now() + 90000; Date.now() < end && !(await keeps().catch(() => false));) await wait(1000);
+      if (!(await keeps())) return 'НЕ ВЫШЛО: приложение за 90 с не запомнилось на телефоне';
+      await wait(3000);
+      const was = await ask(), t = Date.now(), sec = () => Math.round((Date.now() - t) / 1000);
+      await o.renew();
+      const b = await inPage('find', '.fresh-b');
+      const how = b.ok ? await press(b.x, b.y, 60) : await go('');
+      let now = was, load = '', moved = Date.now();
+      // сколько качать, зависит от машины, поэтому судим не по часам, а по движению: проценты растут — ждём, стоят полторы минуты — зависло
+      while (Date.now() - moved < 90000 && sec() < 900) {
+        await wait(1500);
+        now = await ask().catch(() => was); // страница как раз перезагружается
+        if (/^\w{6,}$/.test(now) && now !== was) { await ready(); return `обновилось за ${sec()} с: ${was} → ${now}`; }
+        const part = (/** @type {string[]} */ (await inPage('read').catch(() => []))).join(' ').match(/\d+\s*%/)?.[0] ?? '';
+        if (part !== load) { load = part; moved = Date.now(); }
+      }
+      const says = await inPage('read').catch(() => []);
+      return `НЕ ОБНОВИЛОСЬ за ${sec()} с, всё ещё ${was} (${how}). На экране: ${says.filter((/** @type {string} */ x) => /верс|загруж|обнов/i.test(x)).join(' / ') || 'ни слова об этом'}`;
+    },
     // порт 9 — наш же замок на сервере героев, а счётчики повторов Safari шлёт без слов: это не ошибки приложения
     errors: async () => [...(await inPage('errors').catch(() => [])), ...(await phone.logs())].filter((l) => !/127\.0\.0\.1:9\b|^\{"count":/.test(l)).join('\n') || 'ошибок нет',
     js: async (_a, line) => JSON.stringify(await phone.js(`function() { return (${line.replace(/^\s*js\s+/, '')}); }`)),

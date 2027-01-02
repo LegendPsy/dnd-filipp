@@ -102,6 +102,8 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 /* идёт бросок или берут уровень: остальное ждёт, и это видно. Под кубиками лист лежит за тёмным стеклом, так же гаснут
    и соседи (шапка, шторки, вкладки, вторая страница): иначе они выглядели живыми, а на нажатия молчали (ЛМ-9) */
 .sheet[data-wide]:is(:has(> .r2-layer:not([hidden])), :has(> .lv-layer:not([hidden]))) > :is(.sheet-pane, .w-p2, .side-layer, .w-hero, .w-right, .tabbar) { pointer-events: none; }
+/* сердце включает палец само (windows.css): без этой строки оно одно отвечало посреди броска и уровня */
+.sheet[data-wide]:is(:has(> .r2-layer:not([hidden])), :has(> .lv-layer:not([hidden]))) .hero-top :is(.vit-hp > *, .hp-tap) { pointer-events: none; }
 .sheet[data-wide] > :is(.sheet-pane, .w-p2, .side-layer, .w-hero, .w-right, .tabbar) { transition: opacity .2s ease; }
 .sheet[data-wide]:has(> .lv-layer.is-open) > :is(.sheet-pane, .w-p2, .side-layer, .w-hero, .w-right, .tabbar) { opacity: .5; }
 .sheet[data-wide]:has(> .r2-layer.is-open) > .tabbar,

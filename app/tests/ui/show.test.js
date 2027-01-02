@@ -20,7 +20,7 @@ const READY = !!process.env.SHOW_READY;
 before(async () => {
   if (!READY) { const r = await build(); assert.deepEqual(r.bad, [], 'обход приложения без сбоев'); }
   server = await startServer(); browser = await launch();
-}, { timeout: 420000 });
+}, { timeout: 720000 }); // обход не меряет скорость: на медленной машине GitHub он шёл 300–420 с
 after(async () => { await browser?.close(); await server?.close(); });
 
 test('паспорт есть у каждого кода каталога', () => {
