@@ -127,6 +127,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   let at = 'new';
   /** Спросить класс: классов больше одного или игрок сам захотел другой. */
   let askCls = false;
+  /**
+   * Класс, который хотели взять, а его пока нельзя. Пока не решено, шаг «Чей уровень?» не сделан: раньше выбранным молча
+   * оставался свой класс, «Дальше» вело в него, и игрок был уверен, что взял барда (2027-01-02).
+   */
+  let wish = '';
   /** Что сейчас читают под гнёздами: id варианта на этом шаге. @type {string | null} */
   let look = null;
   /** Черта вместо характеристик (шаг «характеристики»). */
@@ -160,7 +165,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     try { if (key) kv?.setItem(key, mem); } catch { /* памяти нет: уровень помнится до закрытия приложения */ }
   };
   // взятый уровень память не стирает: нажали «Отменить» — плюс предложит продолжить с теми же ответами
-  const save = () => { if (!past) write(lvl, { dr, at, ...(askCls ? { cls: true } : {}) }); };
+  const save = () => { if (!past) write(lvl, { dr, at, ...(askCls ? { cls: true } : {}), ...(wish ? { wish } : {}) }); };
   /**
    * Уровень отменили в «Пути героя»: его выборы лежат в самой записи героя (core/level-fit.js, у каждого отменённого уровня
    * свои), и окно начнёт с них. Черновик, что остался с прошлого раза, старше: его забываем.
@@ -184,7 +189,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       out.push({ id: 'end', kind: 'end', short: 'замены', title: `Замены на ${lvl} уровне`, done: out.every((s) => s.done) && !owed() });
       return out;
     }
-    if (askCls) out.push({ id: 'class', kind: 'class', short: 'класс', title: `Чей ${lvl} уровень?`, done: true });
+    if (askCls) out.push({ id: 'class', kind: 'class', short: 'класс', title: `Чей ${lvl} уровень?`, done: !wish });
     out.push({ id: 'new', kind: 'new', q: hpQ(), short: `что даёт ${lvl} уровень`, title: `Что даёт ${lvl} уровень`, done: hpQ().done });
     for (const q of qs) {
       if (q.kind === 'hp' || q.kind === 'plus' || q.kind === 'swap' || q.auto) continue;
@@ -212,7 +217,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     at = to;
     sure = '';
     const s = now();
-    look = s.q && s.kind !== 'new' ? listOf(answerOf(s))[0] || null : null;
+    look = s.kind === 'class' ? wish || null : s.q && s.kind !== 'new' ? listOf(answerOf(s))[0] || null : null;
     byFeat = s.kind === 'asi' && !!s.q?.value?.feat;
     save();
     render(dir);
@@ -456,7 +461,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       b.classList.toggle('is-off', !o.ok);
       b.classList.toggle('is-calm', !o.ok && !o.lack);
       if (!o.ok) b.setAttribute('aria-disabled', 'true');
-      setPicked(b, dr.cls === o.id);
+      setPicked(b, !wish && dr.cls === o.id);
       return { el: b, n: o.n, g: mine ? 'own' : o.ok ? 'new' : 'no' };
     });
     box.append(pickList('lv.cls', picks, { groups: [
@@ -471,17 +476,23 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       box.append(b);
     }
   }
-  /** Нажали на класс: его черновик встаёт на место прежнего, прежний ждёт рядом. @param {Option} o */
+  /** Черновик этого класса встаёт на место прежнего, прежний ждёт рядом. @param {string} cls */
+  function turnTo(cls) {
+    wish = '';
+    if (cls !== dr.cls) {
+      kept.set(dr.cls, dr);
+      dr = draft(cls, kept.get(cls));
+    }
+    steps = stepsNow();
+  }
+  /** Нажали на класс. Его пока нельзя: не выбран никакой, пока не решат. @param {Option} o */
   function pickClass(o) {
     look = o.id;
-    if (o.ok && o.id !== dr.cls) {
-      kept.set(dr.cls, dr);
-      dr = draft(o.id, kept.get(o.id));
-      steps = stepsNow();
-      save();
-      mark(body, [o.id]);
-      drawHead();
-    }
+    if (o.ok) turnTo(o.id);
+    else { wish = o.id; steps = stepsNow(); }
+    save();
+    mark(body, o.ok ? [o.id] : []);
+    drawHead();
     drawDock();
   }
   /**
@@ -507,7 +518,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const ref = 'cls:' + o.id;
     const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
     if (!o.ok) {
-      dock.append(sayCard({ n: o.n, s: `${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap }));
+      dock.append(sayCard({ n: o.n, s: o.gm ? `${o.why} Поднимите прибавкой к характеристикам, и класс откроется.` : o.why, onTap }));
       if (o.gm === 'may') dock.append(allowClass(o));
       return;
     }
@@ -917,7 +928,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       const must = s.kind === 'end' && steps.every((x) => x === s || x.done) ? owed() : null;
       if (must) { go(must.id); return; }
       if (past && s.kind === 'end' && s.done) { trade(); return; }
-      if (!s.done) { drawDock(s.q?.bad || todo(s)); nudge(dock.querySelector('.lv-slots, .lv-gems, .lv-two') || dock.querySelector('.lv-acts')); return; }
+      if (!s.done && s.kind !== 'end') { drawDock(s.q?.bad || todo(s)); nudge(dock.querySelector('.lv-slots, .lv-gems, .lv-two, .lv-link[data-allow="cls"]') || dock.querySelector('.lv-acts')); return; }
       if (next && !(s.kind === 'end')) { go(next.id); return; }
       const left = steps.find((x) => !x.done);
       if (left) { go(left.id); return; }
@@ -927,9 +938,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (!s.done && s.kind !== 'end') { g.textContent = todo(s); g.classList.add('is-wait'); }
     else if (past && last) g.textContent = ready() ? (fresh() ? 'Заменить' : 'Ничего не менять') : 'Выбрать замену';
     else if (last) {
-      if (ready()) takeWords(g, lvl);
+      if (ready()) takeWords(g, lvl, askCls || optOn(hero().house, 'multi') ? clsName().toLowerCase() : '');
       else { g.textContent = 'Дойти до невыбранного'; }
-    } else g.textContent = `Дальше: ${next.short}`;
+    } else g.textContent = `Дальше: ${s.kind === 'class' ? clsName().toLowerCase() : next.short}`;
     row.append(g);
     return row;
   }
@@ -937,6 +948,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   function todo(s) {
     const q = s.q;
     if (s.kind === 'new') return 'Выберите хиты';
+    if (s.kind === 'class') return 'Выберите класс';
     if (!q) return 'Сделайте выбор';
     if (q.bad) return s.kind === 'asi' ? 'Выберите другую черту' : 'Выберите другое';
     if (s.plus && !s.plus.done && answerOf(s).length) return 'Выберите характеристику';
@@ -1174,14 +1186,20 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   const keysOf = (g) => gainCells(ctx.rules, g, { scores: true }).map((c) => c.k);
 
   // ——— открыть и закрыть ———
-  /** @param {HTMLElement | null} [src] знак, от которого раскрыться @param {number} [n] взятый уровень, на котором меняют выбранное */
-  function show(src = null, n = 0) {
+  /** @param {HTMLElement | null} [src] знак, от которого раскрыться @param {number} [n] взятый уровень, на котором меняют выбранное @param {string} [cls] чей уровень берут: '' — спросить */
+  function show(src = null, n = 0, cls) {
     if (open || busy) return;
     past = n ? L.past(ctx.hero, n) : null;
     if (!past && hero().build.lv.length >= 20) { ctx.grow(); return; }
     card = !!src?.closest('.drawer-layer');
     ctx.drawer.hide();
     begin();
+    if (!past && cls !== undefined) {
+      askCls = true;
+      if (cls && fits(cls)) turnTo(cls); else steps = stepsNow();
+      at = 'class';
+      look = wish || null;
+    }
     open = true;
     from = src;
     layer.hidden = false;
@@ -1199,6 +1217,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   function begin() {
     lvl = need();
     win.setAttribute('aria-label', past ? `Замены на ${lvl} уровне` : `${lvl} уровень`);
+    wish = '';
     if (past) {
       askCls = false;
       dr = past.start();
@@ -1211,21 +1230,26 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }
     const own = Object.keys(ctx.sheet.levels || {});
     const begun = saved(), was = begun && fits(begun.dr.cls) ? begun : null;
-    askCls = own.length > 1 || !!was?.cls || !!(begun && !was);
+    // уровень отменили, а второй класс за столом берут: отменяют часто ради него, поэтому «чей» спрашивают снова
+    askCls = own.length > 1 || !!was?.cls || !!(begun && !was) || !!(!raise && begun?.back && optOn(hero().house, 'multi'));
     const last = hero().build.lv[hero().build.lv.length - 1]?.cls;
     kept.clear();
     dr = draft(was?.dr.cls || last || own[0], was?.dr);
+    // хотели класс, которого было нельзя: с тех пор разрешили — он и стоит, нет — спросят снова
+    if (begun && !was) wish = begun.dr.cls;
+    else if (was?.wish && fits(was.wish)) { turnTo(was.wish); was.at = 'class'; }
+    else if (was?.wish && ctx.rules.classes.has(was.wish)) wish = was.wish;
     steps = stepsNow();
-    at = was?.at && (was.at.startsWith('swap:') || steps.some((s) => s.id === was.at)) ? was.at : askCls ? 'class' : 'new';
+    at = was?.at && !(was.back && askCls) && (was.at.startsWith('swap:') || steps.some((s) => s.id === was.at)) ? was.at : askCls ? 'class' : 'new';
     // уровень уже выбирали (вернулись к нему или поменяли ответ в создании): сразу его итог
     if (raise && was && ready() && !at.startsWith('swap:')) at = home();
     sure = '';
     headKey = '';
     const s = now();
-    look = answerOf(s)[0] || null;
+    look = s.kind === 'class' ? wish || null : answerOf(s)[0] || null;
     byFeat = s.kind === 'asi' && !!s.q?.value?.feat;
     // начатый класс больше не годится: лист спрашивает заново и говорит о нём, а ответы ждут, если его снова откроют
-    if (begun && !was) { look = begun.dr.cls; kept.set(begun.dr.cls, begun.dr); }
+    if (begun && !was) kept.set(begun.dr.cls, begun.dr);
   }
   /** Можно ли ещё взять уровень этого класса: мастер мог передумать, а характеристики упасть. @param {string} cls */
   const fits = (cls) => L.classes(hero()).some((o) => o.id === cls && o.ok);
@@ -1294,12 +1318,12 @@ function drafts(text) {
 /**
  * Начатый и не законченный следующий уровень героя: черновик из памяти устройства, а нет его — выборы отменённого уровня.
  * @param {string | null | undefined} text @param {any} hero @param {any} rules
- * @returns {{lvl: number, dr: LevelDraft, at: string, cls?: boolean} | null}
+ * @returns {{lvl: number, dr: LevelDraft, at: string, cls?: boolean, wish?: string, back?: boolean} | null} wish — класс, который хотели, а было нельзя; back — это выборы отменённого уровня
  */
 function readBegun(text, hero, rules) {
   const lvl = hero.build.lv.length + 1;
   const back = asideEntry(hero, lvl);
-  const v = drafts(text)[lvl] || (back && { dr: back, at: 'new' });
+  const v = drafts(text)[lvl] || (back && { dr: back, at: 'new', back: true });
   return v?.dr?.cls && rules.classes.has(v.dr.cls) ? { ...v, lvl } : null;
 }
 /** Есть ли что продолжать: хоть один ответ уже дан. @param {ReturnType<typeof readBegun>} s */

@@ -104,7 +104,8 @@ test('«Мастер разрешает и так?»: класс открыва�
     await page.waitForFunction(() => !/** @type {any} */ (globalThis).APP_SHEET.journal.hero.build.gm);
     await openLevel(page);
     assert.equal((await levelAt(page)).title, 'Чей 7 уровень?');
-    assert.equal(await page.locator('.lv-page [data-id="cleric"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.lv-page [data-id][aria-pressed="true"]').count(), 0, 'свой класс молча не подставляется');
+    assert.equal((await levelAt(page)).go, 'Выберите класс');
     assert.match(await words(dock), /^Волшебник\. Нужно: Интеллект 13/);
     await yes.click();
     assert.equal((await levelAt(page)).go, 'Дальше: заговоры', 'хиты уже выбраны: прежний ответ ждал');

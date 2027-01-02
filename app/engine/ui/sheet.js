@@ -101,7 +101,7 @@ import { covered } from './covers.js';
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
  * @property {(o?: {now?: boolean}) => void} grow  «Путь героя» (нажатие на имя); now — сразу на месте, без выезда
- * @property {(from?: HTMLElement | null, n?: number) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется; n — взятый уровень, на котором меняют выбранное
+ * @property {(from?: HTMLElement | null, n?: number, cls?: string) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется; n — взятый уровень, на котором меняют выбранное; cls — сразу «Чей уровень?» с этим классом ('' — спросить)
  * @property {Raise} [raise]  герой ещё создаётся: уровни идут подряд до выбранного (create/raise.js)
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {'roll' | 'level' | 'surge' | undefined} unfinished  что начато и ещё не кончено: правила стола при этом не меняют (table.js)
@@ -719,7 +719,7 @@ export function mountSheet(root, opts) {
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
     grow: (o) => pathSheet(ctx, '', o),
-    level: (from = null, n = 0) => levelNow().open(from, n),
+    level: (from = null, n = 0, cls) => levelNow().open(from, n, cls),
     raise: opts.raise,
     levelUndone: () => levelNow().undone(),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),

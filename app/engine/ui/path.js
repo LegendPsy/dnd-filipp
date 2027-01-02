@@ -118,7 +118,7 @@ export function pathSheet(ctx, note, o = {}) {
 function downBtn(ctx) {
   const was = ctx.sheet.lvl;
   const b = riskBtn(`Отменить ${was}`, () => sureAsk(b, {
-    title: `Отменить ${was} уровень?`, text: 'Всё, что он дал, уйдёт. Ваши выборы сохранятся: возьмёте уровень снова, и они уже будут стоять.', yes: 'Отменить уровень',
+    title: `Отменить ${was} уровень?`, text: 'Всё, что он дал, уйдёт. Ваши выборы сохранятся: возьмёте уровень снова, и они уже будут стоять. Можно взять его и в другом классе.', yes: 'Отменить уровень',
     run: () => {
       const r = ctx.play({ t: 'level.down' });
       if (r.no) { pathSheet(ctx, r.no.n); return; }

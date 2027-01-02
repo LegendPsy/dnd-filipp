@@ -58,7 +58,7 @@ const say = (page, p) => page.innerText(`${top} .pk-row[data-gm="${p}"]`);
 
 test('разрешили и забрали: плитка, раздел и дверь говорят об этом; «Вернуть всё» возвращает книгу', async () => {
   const { ctx, page, errors } = await open(PHONES[2].options);
-  assert.equal((await page.innerText(top)).match(/По правилам/g)?.length, 7, 'у нового героя всё по книге');
+  assert.equal((await page.innerText(top)).match(/По правилам/g)?.length, 8, 'у нового героя всё по книге');
   assert.equal(await page.locator(`${top} .bg-drop`).count(), 0, 'возвращать нечего');
 
   await part(page, 'save');
@@ -99,7 +99,7 @@ test('разрешили и забрали: плитка, раздел и две
   await page.click(`${top} .bg-drop`);
   await page.click('.app-notice .ask-yes');
   await page.waitForFunction(() => !/** @type {any} */ (globalThis).APP_SHEET.journal.hero.build.gm);
-  assert.equal((await page.innerText(top)).match(/По правилам/g)?.length, 7);
+  assert.equal((await page.innerText(top)).match(/По правилам/g)?.length, 8);
   await back(page, '.lr-door');
   assert.match(await page.innerText('.lr-door[data-door="gm"]'), /Сейчас всё по правилам/);
   assert.deepEqual(errors, []);

@@ -3,8 +3,9 @@
 //
 // Раздел за дверью: семь строк, в каждой сказано, что мастер решил иначе. Внутри — всё, чем вообще владеют, плитками списка
 // выбора; нажал, и плитка сменила слово: «мастер разрешил», «мастер забрал», «по правилам». Числа — счётом «− 16 +».
-// Восьмая строка, «Второй класс», появляется, только когда есть что решать: герой не дотягивает до 13. Чаще это решение
-// записывают не здесь, а на листе «Чей уровень?» (ui/level.js), где оно понадобилось; здесь его видно и здесь забирают.
+// Восьмая строка, «Второй класс», только снимает запрет (мастер разрешил, хотя нет 13). Класс появляется у героя с УРОВНЕМ,
+// а раньше здесь стояла галочка «Бард» и ни слова об этом: игрок решал, что барда взял (2027-01-02). Поэтому под списком
+// сказано, что уровня ещё нет, и стоят кнопки, которые его берут (ui/level.js, «Чей уровень?»).
 // Собрано из готовых деталей каталога (дверь, строка, плитка выбора, шаг, поле), своего вида у окна нет.
 //
 // Что положено по книге и что меняется, решает ядро (core/gm.js): окно только спрашивает его и показывает ответ.
@@ -12,7 +13,7 @@ import * as D from '../format/dict.js';
 import { gmNow, OWN_N_MAX } from '../format/gm.js';
 import { gmView } from '../core/gm.js';
 import { el } from './tabs/parts.js';
-import { stepBtn, addBtn, riskBtn } from './kit.js';
+import { stepBtn, addBtn, riskBtn, deedBtn, softBtn } from './kit.js';
 import { doorBtn } from './door.js';
 import { lineIcon } from './icons.js';
 import { pickRow, rowList, workRow } from './rows.js';
@@ -24,6 +25,7 @@ import { sureAsk } from './ask-box.js';
 import { signed, plural } from './words.js';
 import { PROF_CAT } from './tabs/character.js';
 import { levelerOf } from './level.js';
+import { takeWords } from './level-sign.js';
 
 /** @typedef {ReturnType<typeof gmView>} View */
 /** @typedef {import('../core/gm.js').GmDiff} Diff */
@@ -65,15 +67,17 @@ const inPart = (/** @type {string} */ p) => (/** @type {Diff} */ d) => d.k === p
 /**
  * Классы, о которых есть что решать: не пускают одни характеристики или мастер уже разрешил. lack — чего не хватает, на плитку;
  * own — требование не выполняет и свой класс. Второй класс за столом не берут вовсе («Домашние правила») — и решать нечего.
- * @param {any} ctx @returns {{list: {id: string, lack: string}[], own: string}}
+ * @param {any} ctx @returns {{list: {id: string, lack: string}[], own: string, off?: string}} off 'rule' — мастер ещё не разрешил второй класс вовсе
  */
 function seconds(ctx) {
   const given = new Set([...gmNow(ctx.hero.build.gm).values()].filter((g) => g.k === 'cls' && g.v > 0).map((g) => g.id));
   const all = levelerOf(ctx.rules).classes(ctx.hero);
   const list = all.filter((o) => o.gm || given.has(o.id)).map((o) => ({ id: o.id, lack: o.lack || '' }));
   for (const { id } of list) given.delete(id);
-  return { list: [...list, ...[...given].map((id) => ({ id, lack: '' }))], own: list.length && all.off === 'own' ? all.ownWhy || '' : '' };
+  return { list: [...list, ...[...given].map((id) => ({ id, lack: '' }))], own: list.length && all.off === 'own' ? all.ownWhy || '' : '', off: all.off };
 }
+/** Классы, которые мастер разрешил, а уровня у героя в них ещё нет. @param {any} ctx @returns {string[]} */
+const untaken = (ctx) => [...gmNow(ctx.hero.build.gm).values()].filter((g) => g.k === 'cls' && g.v > 0 && !ctx.sheet.levels?.[g.id]).map((g) => g.id);
 
 /** Что мастер решил в разделе, словами: «Разрешил: Лютня, Флейта». @param {any} ctx @param {string} p @param {Diff[]} all @returns {string[]} */
 function partSay(ctx, p, all) {
@@ -113,8 +117,9 @@ function gmSheet(ctx, after) {
       const rows = rowList(), foot = el('div', 'gm-foot');
       const draw = () => {
         const all = diffs(ctx);
-        rows.replaceChildren(...PARTS.filter(([p]) => p !== 'cls' || seconds(ctx).list.length).map(([p, n, hint]) => {
+        rows.replaceChildren(...PARTS.filter(([p]) => p !== 'cls' || ctx.sheet.lvl < 20 || seconds(ctx).list.length).map(([p, n, hint]) => {
           const say = partSay(ctx, p, all);
+          if (p === 'cls' && untaken(ctx).length) say.push('Уровень ещё не взят');
           const r = pickRow(n, say.length ? say : 'По правилам', () => partSheet(ctx, p, n, hint, draw), { go: true });
           r.dataset.gm = p;
           r.classList.toggle('is-on', say.length > 0);
@@ -209,11 +214,7 @@ const PAGE = {
   skill: (pg) => void pg.room.append(pickList('gm.skill', D.ABILITIES.flatMap((a) => Object.keys(D.SKILLS).filter((s) => D.SKILLS[s].ab === a)).map((s) => flagTile(pg, 'skill', s)), { find: false })),
   weapon: weaponPage,
   tool: (pg) => toolPage(pg),
-  cls: (pg) => {
-    const { list, own } = seconds(pg.ctx);
-    if (own) pg.room.append(el('p', 'drawer-text', own));
-    pg.room.append(pickList('gm.cls', list.map((o) => flagTile(pg, 'cls', o.id, o.lack)), { find: false }));
-  },
+  cls: (pg) => secondPage(pg),
   lang: (pg) => {
     const has = new Set([...pg.view.have('lang'), ...pg.view.list.filter((d) => d.k === 'lang').map((d) => d.id)]);
     pg.room.append(pickList('gm.lang', Object.keys(D.LANGS).map((id, i) => ({ ...flagTile(pg, 'lang', id), g: has.has(id) ? 'on' : i < LANG_COMMON ? 'a' : i < LANG_RARE ? 'b' : 'c' })), {
@@ -221,6 +222,56 @@ const PAGE = {
     }));
   },
 };
+
+/** Второй класс: кого разрешил мастер и как взять его уровень. @param {Page} pg */
+function secondPage(pg) {
+  const { ctx } = pg;
+  const { list, own, off } = seconds(ctx);
+  if (off === 'rule') {
+    pg.room.append(el('p', 'drawer-text', 'Второй класс берут, только если мастер разрешил.'), softBtn('Мастер разрешил', () => {
+      if (ctx.play({ t: 'house.set', opt: 'multi', on: true }).no) return;
+      ctx.redraw();
+      pg.room.replaceChildren();
+      secondPage(pg);
+    }));
+    return;
+  }
+  if (own) pg.room.append(el('p', 'drawer-text', own));
+  if (list.length) pg.room.append(pickList('gm.cls', list.map((o) => flagTile(pg, 'cls', o.id, o.lack)), { find: false }));
+  const next = el('div', 'gm-next');
+  const draw = () => {
+    const ids = untaken(ctx), lvl = ctx.sheet.lvl, one = ids.length === 1 ? ids[0] : '';
+    next.replaceChildren();
+    if (lvl >= 20) return;
+    const names = ids.map((id) => gmName(ctx, 'cls', id));
+    next.append(el('p', 'drawer-text', names.length ? `${names.join(', ')}: мастер разрешил, но уровня у героя ещё нет. Умения и заклинания класса придут с уровнем.`
+      : list.length ? 'Остальные классы можно взять и без разрешения: характеристик хватает.' : 'Характеристик хватает на любой класс, отдельного разрешения не нужно.'));
+    const word = one ? names[0].toLowerCase() : '';
+    const acts = el('div', 'pt-acts');
+    acts.dataset.acts = '';
+    // уже взятый уровень хотели отдать второму классу: отменить его и взять заново, не уходя искать, где это делают
+    if (names.length && lvl > 1) {
+      const was = ctx.hero.build.lv[lvl - 1].cls;
+      const b = softBtn(`Переделать ${lvl}`, () => sureAsk(b, {
+        title: `Переделать ${lvl} уровень?`, text: `Сейчас это ${gmName(ctx, 'cls', was).toLowerCase()}. Уровень отменится, и вы возьмёте его заново${one ? `: ${word}` : ', выбрав класс'}. Прежние уровни останутся.`, yes: 'Переделать',
+        run: () => {
+          if (ctx.play({ t: 'level.down' }).no) return;
+          ctx.levelUndone?.();
+          ctx.redraw();
+          ctx.level(null, 0, one);
+        },
+      }), 'pt-down');
+      b.setAttribute('aria-label', `Переделать ${lvl} уровень`);
+      acts.append(b);
+    }
+    const go = takeWords(deedBtn('', () => ctx.level(go.querySelector('.lv-m'), 0, one), 'lv-go'), lvl + 1);
+    acts.append(go);
+    next.append(acts);
+  };
+  draw();
+  pg.room.append(next);
+  pg.paints.add(draw);
+}
 
 /** Своё или спорное: им герой владеет сейчас или владел бы по книге. @param {Page} pg @param {string} k @param {string} id */
 const about = (pg, k, id) => { const s = pg.view.state(k, id); return s.now > 0 || s.was > 0; };
