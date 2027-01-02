@@ -12,6 +12,7 @@ const KNOWN = {
     lang: (id) => Object.hasOwn(D.LANGS, id),
     ab: (id) => Object.hasOwn(D.ABILITY_NAMES, id),
     num: (id) => Object.hasOwn(D.GM_NUMS, id),
+    spell: (id, rules) => rules.spells.has(id),
     cls: (id, rules) => rules.classes.has(id),
 };
 export const gmIsNum = (k) => k === 'ab' || k === 'num';
