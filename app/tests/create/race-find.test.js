@@ -28,6 +28,7 @@ test('поиск: описка, падеж, облик, разновидност
   for (const v of ['грунг', 'Гронг', 'гронга', 'грунга', 'грунк', 'лягушка', 'лягушки', 'жаба', 'grung']) assert.deepEqual(find(v), ['grung'], v);
   assert.ok(find('кот').includes('tabaxi') && !find('кот').includes('kobold'), 'не по середине чужого слова');
   assert.deepEqual(find('дроу'), ['elf']);
+  assert.ok(find('дв' + 'орф').includes('dwarf'), 'другой перевод того же слова');
   assert.deepEqual(find('тефлинг'), ['tiefling']);
   assert.ok(find('драконорожденый').includes('dragonborn'));
   assert.ok(find('хоббит').includes('halfling'));
