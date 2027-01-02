@@ -16,7 +16,6 @@ import { makeRules, eachFeature } from '../format/check.js';
 import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
-import { houseWith } from '../core/things.js';
 import { STEPS } from './steps.js';
 import { enough, EVEN, mayTake, offered, shown, tableOf } from '../format/allow.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
@@ -46,9 +45,8 @@ class Sink {
  *   id: string, step: import('./steps.js').StepId, kind: string, title: string, n: number,
  *   options: Option[], value: any, rec: any, need: boolean, done: boolean, ask?: string, todo?: string, about?: string, flex?: boolean, from?: any
  * }} Question
- * Стол на выбор в первом вопросе: id, имя, слова; house и edition — его правила (нет house — «свой набор»: остаётся то, что в черновике);
- * rec — этот ответ стоит сам. Список даёт экран (ui/create/desks.js), без него вопроса нет.
- * @typedef {{id: string, n: string, s?: string, edition?: string, house?: any, rec?: boolean}} Desk
+ * Стол на выбор в первом вопросе: id, имя, слова; edition и house — его правила. Список даёт экран (ui/create/desks.js), без него вопроса нет.
+ * @typedef {{id: string, n: string, s?: string, edition?: string, house: any}} Desk
  * @typedef {{
  *   v: 1, desk?: string|null, books: 'all'|string[], house: any, camp?: string|null,
  *   cls: string|null, sub: string|null, race: string|null, rsub: string|null, bg: string|null,
@@ -92,10 +90,9 @@ export function creator(from, opt = {}) {
     return at(dr).answer(dr, 'table', desk, by);
   };
   out.table = (d0, cmd) => reseat(d0, set.table?.set(d0, cmd), d0.edition, 'own');
-  out.house = (d0, kind, k, on) => reseat(d0, houseWith(d0, kind, k, on, set.table).house, d0.edition, 'own');
   out.answer = (d0, id, v, by) => {
     const desk = id === 'table' ? opt.desks?.find((x) => x.id === v) : undefined;
-    return desk?.house ? reseat(d0, structuredClone(desk.house), desk.edition, v, by) : at(d0).answer(d0, id, v, by);
+    return desk ? reseat(d0, structuredClone(desk.house), desk.edition, v, by) : at(d0).answer(d0, id, v, by);
   };
   return out;
 }
@@ -556,7 +553,7 @@ function creating(rules, opt) {
     if (opt.desks) {
       push({
         id: 'table', step: hasCamps ? 'world' : 'class', kind: 'table', title: 'Правила', ask: 'По каким правилам играет ваша компания?', n: 1, value: dr.desk ?? null,
-        rec: opt.desks.find((x) => x.rec)?.id ?? null, need: true, options: opt.desks.map((x) => ({ id: x.id, n: x.n, s: x.s, ok: true })),
+        rec: null, need: true, options: opt.desks.map((x) => ({ id: x.id, n: x.n, s: x.s, ok: true })),
       });
     }
     // 0 мир: что мастер разрешает (только если в правилах есть миры)

@@ -165,7 +165,7 @@ html:root .card-mk:not(:last-child)::after { content: '\A'; white-space: pre; }
 html:root .card-mk-i { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
 html:root .card-mk-i > * { margin: 0; vertical-align: 0; }
 html:root .card-mk-i :is(.rs-left, .rs-cost) { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 3px; margin: 0; }
-html:root .card-mk-i .pip, html:root .card-mk-i .pip.rs.rs-ic { width: 13px; height: 13px; }
+html:root .card-mk-i .pip, html:root .card-mk-i .pip.rs.rs-ic { width: 15px; height: 15px; }
 html:root .card-mk-i .rs-left b { font: 600 13px/1 var(--f-num, inherit); color: var(--c-ink); }
 html:root .card-mk-i .tk-mk svg { width: 16px; height: 16px; }
 html:root .card-mk-h { white-space: nowrap; }

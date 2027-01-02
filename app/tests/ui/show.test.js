@@ -11,6 +11,7 @@ import { CATALOG } from '../../engine/ui/parts-list.js';
 import { build, SHOW_DIR } from '../../tools/show/build.js';
 import { measure } from '../../tools/show/collect.js';
 import { BLANKS, KINDS, NOT_SHOWN } from '../../tools/show/kinds.js';
+import { NAMED } from '../../tools/show/signs.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -27,6 +28,14 @@ test('паспорт есть у каждого кода каталога', () =
   assert.deepEqual(CATALOG.filter((k) => !has.has(k.code) && !NOT_SHOWN[k.code]).map((k) => `${k.code} ${k.n}`), []);
   assert.equal(has.size, KINDS.length, 'код стоит один раз');
   for (const k of KINDS) { assert.ok(k.n && k.n !== '?' && k.w, k.code); assert.ok(k.b.length && k.b.every((b) => BLANKS[b]), `${k.code}: заготовка`); }
+});
+
+test('о каждом знаке листа скин знает и может его нарисовать', () => {
+  // упало: знак вписан прямо в экран. Дай ему имя (lineIcon + --art-ic-… в cover.css и cut) или клетку: tools/show/signs.js
+  const odd = /** @type {[string, string][]} */ (JSON.parse(readFileSync(join(SHOW_DIR, 'odd.json'), 'utf8')));
+  assert.deepEqual(odd.map(([s, at]) => `${at}: ${s}`), []);
+  const cut = readFileSync(new URL('../../skins/cut/skin.css', import.meta.url), 'utf8');
+  assert.deepEqual(Object.values(NAMED).filter((n) => !cut.includes(`${n}:`)), [], 'имени нет в «Огранке»');
 });
 
 test('на витрине стоит каждый элемент, и он такой же, как в приложении', { timeout: 120000 }, async () => {

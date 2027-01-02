@@ -51,7 +51,7 @@ export const AREAS = [
   { what: 'партия', re: /^engine\/(ui\/party(-mates)?\.(js|css)|store\/party)/, tests: T('ui', 'party party-mates party-live gaps tab-order tabbar2 summon2 sweep-drawers wide window-back') },
   { what: 'скины', re: /^skins\/(?!base\/|cut\/|fonts\/)[^/]+\//, tests: [...T('ui', 'dress frame-safe res-icons res side2 tabbar2 show one-sign'), ...T('shell', 'fresh update whole')] },
   { what: 'витрина', re: /^tools\/show\//, tests: T('ui', 'show'), bare: true },
-  { what: 'инструменты', re: /^tools\/(ledger|phones|robots|sql|fx)\/|^tools\/(ledger|fx-list|mech-audit|refuse-census|mix-walk|table-arg|perf|frames|relief|make-icons|srd-index|guard-pr|guard-stamp|test-part|test-day|night)\.js$|^tools\/[^/]+\.py$/, tests: [], bare: true },
+  { what: 'инструменты', re: /^tools\/(ledger|phones|robots|sql|fx)\/|^tools\/(ledger|fx-list|mech-audit|refuse-census|mix-walk|table-arg|perf|frames|make-icons|srd-index|guard-pr|guard-stamp|test-part|test-day|night)\.js$|^tools\/[^/]+\.py$/, tests: [], bare: true },
   { what: 'данные проверок', re: /^tests\/(sources|sql|format)\//, tests: [], bare: true },
   { what: 'документы', re: /\.md$/, tests: [], bare: true },
 ];

@@ -20,6 +20,8 @@ import { R24, TIED } from './2024/index.js';
 
 const BASE = '2014', NEXT = '2024';
 const YEARS = [BASE, NEXT];
+/** Годы, внесённые целиком: по ним можно создать героя. 2024 добавить сюда, когда готова вся его основа (выпуск 3): вопрос появится сам. */
+const READY = [BASE];
 /** Вдохновение-переброс раньше было домашним правилом (house.rules.insp_any). Это правило 2024 года: читаем его как решение о нём же. */
 const INSP = 'rule:insp';
 /** @param {Who} hero */
@@ -354,6 +356,7 @@ export function makeTables() {
       return x ? [...Object.keys(x.cond || {}).map((c) => `cond:${c}`), ...Object.keys(x.text || {}).map((t) => `rule:${t}`)] : [];
     },
     base: (hero) => hero.edition || BASE,
+    ready: READY,
     years: (k) => { const i = k.indexOf(':'); return versions(k.slice(0, i), k.slice(i + 1)) ? YEARS : []; },
     said: (hero) => ({
       ...(hero.house?.opt?.tce ? { 'book:tce/cf': 'yes', 'book:tce/opt': 'yes' } : {}),

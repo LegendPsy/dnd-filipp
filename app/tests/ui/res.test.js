@@ -15,7 +15,7 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** Камешки на экране: вид, форма, цвет. @param {import('playwright').Page} page */
 const pipsNow = (page) => page.$$eval('.pip', (ps) => ps.filter((p) => p.getClientRects().length).map((p) => {
   const cs = getComputedStyle(p);
-  return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage, r: cs.borderRadius, w: cs.width };
+  return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage + cs.backgroundPosition, r: cs.borderRadius, w: cs.width };
 }));
 const DIAMOND = /polygon\(50% 0(%|px)?, 100% 50%, 50% 100%, 0(%|px)? 50%\)/;
 
@@ -41,7 +41,7 @@ test('знаки ресурсов: у каждого вида запаса св�
   await page.waitForTimeout(400);
   all.push(...await page.$$eval('.mg2 .pip', (ps) => ps.map((p) => {
     const cs = getComputedStyle(p);
-    return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage, r: cs.borderRadius, w: cs.width };
+    return { kind: [...p.classList].find((c) => /^rs-k\d/.test(c)) || [...p.classList].find((c) => /^rs-/.test(c)) || '', clip: cs.clipPath, mask: cs.maskImage || cs.webkitMaskImage || '', bg: cs.backgroundColor + cs.backgroundImage + cs.backgroundPosition, r: cs.borderRadius, w: cs.width };
   })));
   assert.ok(all.length > 10, 'камешки нашлись');
   const bare = all.filter((p) => !p.kind);
@@ -57,7 +57,7 @@ test('знаки ресурсов: у каждого вида запаса св�
   const kinds = [...look.keys()];
   // свой значок у каждого запаса (Алексей 2026-12-15): единицы чародейства и Поток хаоса — со своим рисунком (rs-k*)
   assert.ok(kinds.includes('rs-slot') && kinds.filter((k) => /^rs-k\d/.test(k)).length >= 2, `видны ячейки и значки запасов: ${kinds}`);
-  assert.ok(all.filter((p) => /^rs-k\d/.test(p.kind)).every((p) => /data:image\/svg/.test(p.mask)), 'у значка запаса свой рисунок');
+  assert.ok(all.filter((p) => /^rs-k\d/.test(p.kind)).every((p) => /res\.webp/.test(p.bg) && p.mask === 'none'), 'у значка запаса своя клетка на картинке знаков');
   assert.equal(new Set(look.values()).size, look.size, 'разные запасы выглядят по-разному');
   const act = await page.$eval('.cost-action', (e) => getComputedStyle(e).clipPath);
   assert.match(act, DIAMOND, 'действие — ромб');
@@ -227,7 +227,7 @@ test('цена в запасе знаками: «тратит 2» — две з�
   await ctx.close();
 });
 
-test('облик меняет любой знак запаса: заливка и рисунок по имени доходят до знака на всех экранах', async () => {
+test('знак запаса один в любом скине: своя клетка общей картинки у каждого', async () => {
   // 12-26 гранёная звезда лежала в облике, а на листе стояла плоская: общий вид значков закрашивал её сверху
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, sorcHero(10));
@@ -235,47 +235,45 @@ test('облик меняет любой знак запаса: заливка �
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=auto');
   await waitReady(page);
   const star = await page.evaluate(async (base) => {
-    const { ICON } = await import(base + 'engine/ui/res-icons.js'), { resLook, skinName } = await import(base + 'engine/ui/res.js');
+    const { ICON } = await import(base + 'engine/ui/res-icons.js'), { resLook } = await import(base + 'engine/ui/res.js');
     const box = document.createElement('div'), keys = Object.keys(ICON);
     box.id = 'all-res';
     for (const k of keys) {
       const p = document.createElement('i'), [id, src] = k.split('|');
       p.className = `pip ${resLook(id === '*' ? 'x' : id, src ? { id: src } : undefined)}`;
-      p.dataset.k = skinName(k);
+      p.dataset.k = k;
       box.append(p);
     }
     /** @type {Element} */ (document.querySelector('.skin-on .sheet-pane, .skin-on')).append(box);
     const of = (/** @type {Element} */ p) => getComputedStyle(p).backgroundImage;
-    const had = getComputedStyle(/** @type {Element} */ (document.querySelector('.skin-cut'))).getPropertyValue('--m-res-sorcery-points').replace(/\s/g, '');
-    return { had: had.includes('conic-gradient'), on: of(/** @type {Element} */ (box.querySelector('[data-k="sorcery-points"]'))).includes('conic-gradient') };
+    const had = getComputedStyle(/** @type {Element} */ (document.querySelector('.skin-cut'))).getPropertyValue('--art-res');
+    return { had: had.includes('res.webp'), on: of(/** @type {Element} */ (box.querySelector('[data-k="sorcery-points"]'))).includes('res.webp') };
   }, server.appUrl);
   assert.deepEqual(star, { had: true, on: true }, 'звезда на листе та же, что в облике');
-  // объём (Алексей 12-26) лежит в облике одной картинкой и приходит к каждому знаку сам; своя заливка облика заменяет и его
+  // знаки с обработанным краем (Алексей 2027-01-02) лежат в облике одной картинкой, клетка приходит к каждому сама; своя заливка облика заменяет и её
   const flat = await page.evaluate(async () => {
-    const all = [...document.querySelectorAll('.pip:is(.rs-ic, .rs-hd, .rs-insp):not(.rs-die)')], url = (/** @type {Element} */ p) => getComputedStyle(p).backgroundImage.match(/url\("([^"]*res-relief[^"]*)"\)/)?.[1];
+    const all = [...document.querySelectorAll('.pip.rs-ic:not(.rs-die)')], url = (/** @type {Element} */ p) => getComputedStyle(p).backgroundImage.match(/url\("([^"]*cut\/img\/res\.webp)"\)/)?.[1];
     const pic = new Image();
     pic.src = all.map(url).find(Boolean) || '';
     await pic.decode();
-    return { n: all.length, cells: pic.naturalWidth / 22 === pic.naturalHeight / 24, flat: all.filter((p) => !url(p) && !getComputedStyle(p).backgroundImage.includes('conic-gradient')).map((p) => /** @type {HTMLElement} */ (p).dataset.k || p.className) };
+    return { n: all.length, cells: pic.naturalWidth / 23 === pic.naturalHeight / 22, flat: all.filter((p) => !url(p) || getComputedStyle(p).maskImage !== 'none').map((p) => /** @type {HTMLElement} */ (p).dataset.k || p.className) };
   });
   assert.ok(flat.n > 500 && flat.cells, JSON.stringify(flat));
-  assert.deepEqual(flat.flat, [], 'знак остался плоским');
-  const dull = await page.evaluate(() => {
-    const st = document.createElement('style'), pips = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#all-res .rs-ic:not(.rs-die)')]);
-    st.textContent = `.skin-cut{${pips.map((p) => `--m-res-${p.dataset.k}:linear-gradient(rgb(1,2,3),rgb(3,2,1));--i-res-${p.dataset.k}:url("data:image/svg+xml,new")`).join(';')}}`;
-    document.head.append(st);
-    const out = { n: pips.length, bad: pips.filter((p) => { const c = getComputedStyle(p); return !c.backgroundImage.includes('rgb(1, 2, 3)') || !(c.maskImage || c.webkitMaskImage).includes('new'); }).map((p) => p.dataset.k) };
-    document.getElementById('all-res')?.remove();
-    return out;
-  });
-  assert.ok(dull.n > 500, `знаков ${dull.n}`);
-  assert.deepEqual(dull.bad, [], 'знак не слушает облик');
-  // и там, где знак стоит на листе: окно обмена со всеми его звёздами
-  await page.locator('.ft-card[data-act="slot-to-points"]').last().tap();
-  await page.locator('.drawer.is-in .sb-field').waitFor();
-  const left = await page.$$eval('.drawer.is-in .rs-ic', (l) => ({ n: l.length, bad: l.filter((p) => !getComputedStyle(p).backgroundImage.includes('rgb(1, 2, 3)')).map((p) => p.parentElement?.className) }));
-  assert.ok(left.n > 10);
-  assert.deepEqual(left.bad, []);
+  assert.deepEqual(flat.flat, [], 'знак остался без своей клетки');
+  // надели «Карнавал» и чародея: знаки те же самые (Алексей 2027-01-02)
+  const same = await page.evaluate(async (base) => {
+    const { wearLook } = await import(base + 'engine/ui/skin.js'), { raceSign } = await import(base + 'engine/ui/tile.js'), box = /** @type {Element} */ (document.getElementById('all-res'));
+    for (const c of ['rs rs-hd', 'rs rs-charge', 'rs rs-pool', 'rs rs-pool rs-ic rs-die rs-d8', 'rs rs-pool rs-ic rs-die rs-d8 is-spent']) { const p = document.createElement('i'); p.className = `pip ${c}`; p.dataset.k = c; box.append(p); }
+    const race = raceSign('tiefling', true); race.dataset.k = 'раса'; box.append(race);
+    const look = () => [...box.children].filter((p) => !p.matches('.rs-slot')).map((p) => { const c = getComputedStyle(p.matches('.pip') ? p : /** @type {Element} */ (p.firstElementChild)); return [/** @type {HTMLElement} */ (p).dataset.k, c.backgroundImage, c.backgroundPosition, c.maskImage, c.clipPath, c.width, c.opacity, c.filter].join(' '); });
+    const was = look(), bad = [];
+    for (const skin of ['carnival', 'sorcerer', 'wizard']) { await wearLook(skin); bad.push(...look().filter((x, i) => x !== was[i]).map((x) => `${skin}: ${x}`)); }
+    await wearLook('cut');
+    box.remove();
+    return { n: was.length, bad: bad.slice(0, 5), race: was[was.length - 1].includes('marks.webp') };
+  }, server.appUrl);
+  assert.ok(same.n > 500 && same.race);
+  assert.deepEqual(same.bad, [], 'скин перекрасил знак запаса');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
