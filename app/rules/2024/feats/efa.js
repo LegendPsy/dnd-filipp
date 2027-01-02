@@ -44,8 +44,7 @@ const MARKS = [
   {
     id: 'healing', n: 'исцеления', en: 'Healing', page: 40, intuition: 'Врачебная интуиция', skills: ['medicine'], tool: 'набором травника', on: 'к проверкам Медицины и проверкам набором травника',
     always: ['cure-wounds'], at3: ['lesser-restoration'],
-    // «Магическая бодрость» (arcane-vigor) войдёт в список, когда заклинание появится в приложении
-    list: ['false-life', 'healing-word', 'prayer-of-healing', 'aura-of-vitality', 'mass-healing-word', 'aura-of-life', 'aura-of-purity', 'greater-restoration'],
+    list: ['false-life', 'healing-word', 'arcane-vigor', 'prayer-of-healing', 'aura-of-vitality', 'mass-healing-word', 'aura-of-life', 'aura-of-purity', 'greater-restoration'],
     s: 'К4 к Медицине, «Лечение ран» всегда с вами и раз в день без ячейки.',
     f: '— «Лечение ран» всегда подготовлено, с 3 уровня и «Малое восстановление».',
   },

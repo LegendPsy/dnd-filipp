@@ -11,13 +11,15 @@ import { backgroundTexts } from '../../texts/ru/backgrounds/index.js';
 import { charFeatTexts } from '../../texts/ru/feats/index.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
+import { afterTexts } from '../../texts/ru/spells/after.js';
 import { itemText } from '../../texts/ru/items/index.js';
 import { classAboutTexts } from '../../texts/ru/words.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { featureText, actText, actLine, pickText, anyText } from '../../texts/ru/describe.js';
 
-/** s — строка на карточке, f — описание целиком, g — два слова на плитку, up — ячейкой выше, l — чем улучшает другое, c — проклятие.
- * @typedef {{s: string, f?: string, g?: string, up?: string, l?: string, c?: any}} Text */
+/** s — строка на карточке, f — описание целиком, g — два слова на плитку, up — ячейкой выше, l — чем улучшает другое, c — проклятие;
+ * hit, fail, ok — что сказать после броска заклинания (texts/ru/spells/after.js).
+ * @typedef {{s: string, f?: string, g?: string, up?: string, l?: string, c?: any, hit?: string, fail?: string, ok?: string}} Text */
 /** @typedef {ReturnType<typeof wordsWith>} Texts */
 
 /** Первая строка описания варианта, который ждёт согласия стола. */
@@ -71,6 +73,8 @@ function wordsWith(own) {
   };
   return {
     spell: (/** @type {string} */ id) => of(`spell:${id}`) || /** @type {Record<string, Text|undefined>} */ (spellTexts)[id],
+    /** Что сказать после броска: у записи со своими словами — только её слова, прежние про неё уже неправда. @param {string} id @returns {{hit?: string, fail?: string, ok?: string} | undefined} */
+    after: (id) => of(`spell:${id}`) || afterTexts[id],
     /** Два слова заклинания на плитку: пусто — их соберёт из чисел сама плитка. @param {any} rec */
     spellGist: (rec) => (rec.text ? rec.text.g : /** @type {Record<string, string|undefined>} */ (SPELL_GIST)[rec.id]),
     cond: (/** @type {string} */ id) => of(`cond:${id}`) || /** @type {Record<string, Text|undefined>} */ (conditionTexts)[id],

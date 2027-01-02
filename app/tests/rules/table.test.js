@@ -23,7 +23,8 @@ const YEARS = Object.entries(R24).flatMap(([kind, m]) => Object.keys(m).map((id)
 /** Новое: записи целиком, в 2014 их не было. */
 const FRESH = Object.entries(R24).flatMap(([kind, m]) => (kind === 'rule' ? [] : Object.entries(m).filter(([, r]) => typeof r === 'object').map(([id]) => `${kind}:${id}`)));
 /** Набор без нового: то, что стол получает из 2014. @param {any} b */
-const old = (b) => JSON.stringify(Object.fromEntries(Object.entries(b).map(([k, l]) => [k, Array.isArray(l) ? l.filter((x) => x.off !== 'new' || x.year !== '2024') : l])));
+// призываемые существа 2024 года в наборе есть всегда, без метки: выбрать их нельзя, зовёт только своё заклинание
+const old = (b) => JSON.stringify(Object.fromEntries(Object.entries(b).map(([k, l]) => [k, Array.isArray(l) ? l.filter((x) => (k === 'creatures' ? !x.year : x.off !== 'new' || x.year !== '2024')) : l])));
 
 test('без исключений набор побайтно тот же, что rules2014(), а новое из 2024 года в нём только с меткой «не берём»', () => {
   const was = JSON.stringify(rules2014());

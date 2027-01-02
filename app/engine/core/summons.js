@@ -95,6 +95,12 @@ function numOf(c, s, f) {
   return c.num(substOf(c, s)(f), ownerOf(s), { slot: s.slot ?? 0 });
 }
 
+/** Прибавка к каждой проверке и спасброску (prop.every: половина круга ячейки). @param {Ctx} c @param {any} s @param {any} x */
+function everyOf(c, s, x) {
+  const f = propsOf(x).every;
+  return f === undefined ? 0 : numOf(c, s, f);
+}
+
 /** Найти призванного. @param {Ctx} c @param {string} uid */
 function find(c, uid) {
   const s = (c.st.sum || []).find((/** @type {any} */ x) => x.uid === uid);
@@ -893,7 +899,7 @@ function sumSave(c, s, x, ab, dc, o) {
   const conds = s.cond || [];
   const auto = ['str', 'dex'].includes(ab) && conds.some((/** @type {string} */ k) => ['paralyzed', 'stunned', 'unconscious', 'petrified'].includes(k));
   const base = x.saves?.[ab] !== undefined ? numOf(c, s, x.saves[ab]) : Math.floor(((x.ab?.[ab] ?? 10) - 10) / 2);
-  const mod = base + (s.pb ? c.num('pb', ownerOf(s)) : 0);
+  const mod = base + (s.pb ? c.num('pb', ownerOf(s)) : 0) + everyOf(c, s, x);
   const adv = [o.adv ?? 0];
   if (o.magic && propsOf(x).magicRes) adv.push(1);
   if (ab === 'dex' && conds.includes('restrained')) adv.push(-1);
@@ -942,7 +948,7 @@ export function summonCheck(c, cmd) {
   // скакун Поиска скакуна: Интеллект не ниже 6 (как в листе)
   const score = s.kind === 'steed' && ab === 'int' ? Math.max(6, x.ab?.int ?? 10) : x.ab?.[ab] ?? 10;
   const base = Math.floor((score - 10) / 2);
-  const mod = skill !== undefined && x.skills?.[skill] !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base;
+  const mod = (skill !== undefined && x.skills?.[skill] !== undefined ? numOf(c, s, x.skills[skill]) + (s.pb ? c.num('pb', ownerOf(s)) : 0) : base) + everyOf(c, s, x);
   const adv = [cmd.adv ?? 0];
   /** @type {string[]} */
   const why = [];

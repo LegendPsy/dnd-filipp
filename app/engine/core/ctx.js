@@ -260,7 +260,7 @@ export class Ctx {
       crit: e.crit || undefined, fumble: e.fumble || undefined, tags: e.tags, id: e.id, of: e.of, re: re || undefined,
       fail: e.fail || undefined, ok: e.ok, dc: e.dc, plus: e.plus?.map((/** @type {any} */ x) => ({ ...x })),
       parts: e.parts?.map((/** @type {any} */ x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
-      min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
+      min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined, extra: e.extra || undefined,
       // бросок призванного (uid): к нему из умений героя подходит только то, что по книге меняет бросок другого существа
       sum: e.sum || undefined,
       // слово мастера, сказанное уже к лежащему кубику (roll.adv)
@@ -413,10 +413,11 @@ export class Ctx {
    * Бросок костей урона, лечения и прочего по формуле.
    * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
    * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, any>, crit?: boolean,
-   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, adv?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean, wave?: number}} o
+   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, adv?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean, wave?: number, extra?: boolean}} o
    *   wave — число, на котором случается волна дикой магии (его показывает экран); crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
    *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу;
    *   adv — бросок самой вещи или умения с преимуществом (act.rollAdv): к20 бросают два, в счёт больший;
+   *   extra — кость добавлена выпавшей (Damage.more);
    *   max — урон по максимуму: кубик не бросается, каждая кость — наибольшая (волна дикой магии)
    */
   dice(f, o) {
@@ -459,6 +460,7 @@ export class Ctx {
     /** @type {any} */
     const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(plan.floor ?? 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
     if (o.max) e.max = true;
+    if (o.extra) e.extra = true;
     if (o.adv && out.length > 1 && out[0].d === 20) e.adv = 1;
     if (o.whom) e.whom = o.whom;
     if (o.wave) e.wave = o.wave;

@@ -300,7 +300,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const owner = /** @type {Owner} */ ({ kind: 'spell', id: sp?.id, n: sp?.n, slot: a.slot ?? sp?.lvl, cls: a.opts?.cls, ...extraOwn(eff, a) });
       // «преимущество в ваш следующий ход» (Меткий удар): в ход, когда наложено, ещё не действует
       const early = eff?.from === 'next-turn' && st.turn?.me && a.opts?.r === st.turn.round;
-      if (eff && onSelf(sp, a)) { if (!early) selfEff.push({ a, rec: sp, eff, owner }); } else if (sp?.eff?.acts) castEff.push({ a, eff: sp.eff, owner });
+      if (eff && onSelf(sp, a)) { if (!early) selfEff.push({ a, rec: sp, eff, owner }); } else if (sp?.eff?.acts && !early) castEff.push({ a, eff: sp.eff, owner });
     } else {
       const basic = a.src === 'basic' ? D.BASIC_ACTS.find((x) => x.id === a.id) : undefined;
       const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (() => {
@@ -1105,6 +1105,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (!rec || !allowed(rec)) return;
     const key = `${id}|${info.cls ?? ''}|${info.how}|${info.res ?? ''}`;
     if (spells.has(key)) return;
+    // дальность растёт с уровнем героя (Уход за умирающим 2024: 15, 30, 60, 120 футов)
+    if (rec.rangeUp) info = { ...info, range: Math.max(info.range ?? 0, [rec.range, ...rec.rangeUp][tierOf(lvl) - 1]) };
     spells.set(key, { id, lvl: rec.lvl, school: rec.school, ...info });
   };
   /** Характеристика заклинаний варианта, взятого чертой, когда его класса у героя нет («Адепт таинств»). @param {any} o @param {any} g */
@@ -1358,6 +1360,8 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Какое оружие отмечено эффектом (eff.weapon.as): слово условия item: → uid («оружие договора» — это). @type {Map<string, string>} */
   const marked = new Map(selfEff.filter((e) => e.eff.weapon?.as).map((e) => [e.eff.weapon.as, e.a.opts?.uid ?? heldUid ?? '']));
   const oldReady = !items.some((/** @type {any} */ x) => x.weapon && x.it.rdy !== undefined);
+  // чья характеристика стоит вместо Силы или Ловкости: счёт броска называет её по имени («Харизма», а не «бонус оружия»)
+  const byAb = (/** @type {any} */ e) => /^mod\.(\w{3})$/.exec(String(e.v))?.[1] ?? casting[e.src?.cls]?.ab ?? Object.values(casting).find((/** @type {any} */ x1) => mod[x1.ab] === val(e))?.ab;
   for (const x of items) {
     if (!x.weapon || !allowed(x.rec ?? x.base)) continue;
     if (body && (!body.hold || !body.atk)) {
@@ -1383,10 +1387,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (monkArts && !opts.includes('dex')) opts.push('dex');
     let ab = opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]);
     let abv = mod[ab];
-    // чья характеристика стоит вместо Силы или Ловкости: счёт броска называет её по имени («Харизма», а не «бонус оружия»)
     /** @type {string|undefined} */
     let abBy;
-    const byAb = (/** @type {any} */ e) => /^mod\.(\w{3})$/.exec(String(e.v))?.[1] ?? casting[e.src?.cls]?.ab ?? Object.values(casting).find((/** @type {any} */ x1) => mod[x1.ab] === val(e))?.ab;
     // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
     // «только этим оружием» (with:club|quarterstaff): Дубинка друида — лишь дубинке и боевому посоху
     const magic = !!x.rec?.magic || (local.get(x.it.uid) || []).some((e) => e.k === 'atk.magic') || !!flag('atk.magic', { uid: x.it.uid, with: x.it.id ?? x.it.base });
@@ -1438,6 +1440,9 @@ export function derive(hero, rulesIn, opt = {}) {
     const dieFor = bag.get('weapon.die', mine, hpOk);
     const minDie = range === 'melee' && dieFor.length ? Math.max(...dieFor.map(val)) : undefined;
     if (minDie && die.dice.length === 1 && die.dice[0].d < minDie) die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
+    // кости ровно такие, какое бы оружие ни было (Дубинка 2024)
+    const dieAs = range === 'melee' ? bag.get('weapon.dice', mine, hpOk).map((e) => dice(e.v, e.src)).find(Boolean) : undefined;
+    if (dieAs) die = { dice: toDice(dieAs, {}).dice, k: die.k };
     // кость Боевых искусств вместо обычной, если она больше
     if (monkArts && martialDie && die.dice.length === 1 && die.dice[0].n === 1 && die.dice[0].d < martialDie) die = { dice: [{ n: 1, d: martialDie }], k: die.k };
     // оружие выросло вместе с героем (Зелье размеров великана): костей втрое больше
@@ -1541,22 +1546,27 @@ export function derive(hero, rulesIn, opt = {}) {
   if (!body || (body.atk && (!bc || (body.self && martialDie) || !(bc.actions || []).some((/** @type {any} */ a) => a.atk)))) {
     // безоружный удар: 1 + Сила, владение есть всегда
     // Боевые искусства: Ловкость вместо Силы и своя кость; unarmed.ab.<хар> — ещё характеристика на выбор (Руки астрального «я»: Мудрость)
-    const abOpts = ['str', ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
-    const uab = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), 'str');
+    // отрощенное заклинанием (когти, рога) бьёт не Силой, а характеристикой заклинаний: unarmed.ab
+    const grown = bag.get('unarmed.ab', undefined, hpOk).reduce((/** @type {any} */ a, /** @type {any} */ e) => (a && val(a) >= val(e) ? a : e), undefined);
+    const abOpts = [...(grown ? [] : ['str']), ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
+    const own = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), abOpts[0]);
+    const spelled = !!grown && !(own && mod[own] > val(grown));
+    const uab = spelled ? 'spell' : own;
+    const uv = spelled ? val(grown) : mod[own];
     // природное оружие рас (когти, рога, укус): свой вид урона вместо дробящего
     // волшебный вид урона («Зубы огненной змеи») главнее когтей и рогов: он в списке позже
     const ut = Object.keys(D.DAMAGE).reverse().find((t) => flag(`unarmed.type.${t}`)) || (flag('weapon.storm') ? 'snd' : 'blunt');
     /** @type {RollCtx} */
-    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: [ut] };
+    const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: spelled ? undefined : uab, prof: true, type: [ut] };
     const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
     const ud = Math.max(most('unarmed.die', ctx) ?? 0, martialDie ?? 0) || undefined;
     const natural = selfEff.map((e) => (e.eff.pick || []).find((/** @type {any} */ w) => w.id === e.a.opts?.way && (w.mods || []).some((/** @type {any} */ m) => m.k === 'unarmed.die'))?.n).find(Boolean);
     attacks.push({
-      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5 + sum('reach') + sum('unarmed.reach'), ab: uab, prof: true,
-      hit: mod[uab] + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
+      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5 + sum('reach') + sum('unarmed.reach'), ab: uab, ...(spelled ? { abBy: byAb(grown) } : {}), prof: true,
+      hit: uv + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
       // кость безоружного удара («Рукопашный бой»: к6, без оружия и щита к8; Боевые искусства монаха); без неё урон 1 + Сила
-      dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
-        : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
+      dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: uv + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
+        : diceText({ dice: [], k: Math.max(0, 1 + uv + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
       t: ut, crit: critOf(ctx), critDice: 0, magic: flag('atk.magic', ctx),
       // удар стал оружием от действующего заклинания («Смена обличья»: Естественное оружие): на «Бое» он стоит рядом с оружием в руке
       ...(natural ? { nat: natural } : {}),
@@ -2193,6 +2203,10 @@ function summonSheet(s, rules, varsFor, problems) {
   if (s.hpMin !== undefined) hpMax = Math.max(hpMax, num(s.hpMin) ?? 0);
   hpMax += s.plus || 0; // хиты, которыми поделился герой (гомункул)
   const plus = s.pb ? (num('pb') ?? 0) : 0;
+  // прибавка к каждой проверке и спасброску (prop.every: «Одарённый» — половина круга ячейки)
+  const every = num((x.traits || []).find((/** @type {any} */ t) => t.prop?.every !== undefined)?.prop.every) ?? 0;
+  /** Скорость бывает от ячейки; ноль — этого движения нет. @type {Record<string, any>} */
+  const speed = Object.fromEntries(Object.entries(x.speed || {}).map(([k, v]) => (typeof v === 'string' ? [k, num(v) || undefined] : [k, v])).filter(([, v]) => v !== undefined));
   // скакун Поиска скакуна: Интеллект не ниже 6
   const scores = s.kind === 'steed' && x.ab.int < 6 ? { ...x.ab, int: 6 } : x.ab;
   /** @type {Record<string, number>} */
@@ -2200,10 +2214,10 @@ function summonSheet(s, rules, varsFor, problems) {
   for (const a of D.ABILITIES) mod[a] = abMod(scores[a]);
   /** @type {Record<string, number>} */
   const saves = {};
-  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] !== undefined ? (num(x.saves[a]) ?? mod[a]) + plus : mod[a];
+  for (const a of D.ABILITIES) saves[a] = x.saves?.[a] !== undefined ? (num(x.saves[a]) ?? mod[a]) + plus + every : mod[a] + every;
   /** @type {Record<string, number>} */
   const skills = {};
-  for (const [k, v] of Object.entries(x.skills || {})) skills[k] = (num(v) ?? 0) + plus;
+  for (const [k, v] of Object.entries(x.skills || {})) skills[k] = (num(v) ?? 0) + plus + every;
   /** @type {Record<string, number>} */
   const senses = {};
   for (const [k, v] of Object.entries(x.senses || {})) senses[k] = num(v) ?? 0;
@@ -2266,7 +2280,7 @@ function summonSheet(s, rules, varsFor, problems) {
     ac: (num(x.ac) ?? 10) + plus, acNote: x.acNote,
     hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
     // схвачен, опутан, окаменел… — скорость 0 (PHB, приложение A)
-    speed: (s.cond || []).some((/** @type {string} */ k) => NO_MOVE.includes(k)) ? { walk: 0 } : s.move ? { ...x.speed, [s.move]: Math.max(40, x.speed?.[s.move] || 0) } : x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
+    speed: (s.cond || []).some((/** @type {string} */ k) => NO_MOVE.includes(k)) ? { walk: 0 } : s.move ? { ...speed, [s.move]: Math.max(40, speed[s.move] || 0) } : speed, scores, mod, ...(every ? { every } : {}), saves, skills, senses, langs: x.langs || [],
     // острые чувства: на что опирается проверка Восприятия с преимуществом (нюх, слух, зрение)
     keen: [...new Set((x.traits || []).flatMap((/** @type {any} */ t) => (t.mods || []).filter((/** @type {any} */ m) => m.k === 'adv.skill-perception')
       .flatMap((/** @type {any} */ m) => /^sense:(.+)$/.exec(m.if || '')?.[1]?.split('|') || [])))],

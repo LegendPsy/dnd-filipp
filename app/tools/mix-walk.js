@@ -69,12 +69,18 @@ function houseOf(t) {
   return house;
 }
 const all24 = TOPICS.map((k) => ({ k, v: '2024' }));
+/** Заклинаний 2024 года больше двухсот, и каждое живёт само по себе: за один стол их садится по дюжине. Остальное — по одному. @returns {Table[]} */
+const alone = () => {
+  const one = TOPICS.filter((k) => !k.startsWith('spell:')), many = TOPICS.filter((k) => k.startsWith('spell:')), packs = Math.ceil(many.length / 12);
+  return [...one.map((k) => ({ n: `${k} из 2024`, list: [{ k, v: '2024' }] })),
+    ...Array.from({ length: packs }, (_, i) => ({ n: `заклинания из 2024, ${i + 1}`, list: many.filter((__, j) => j % packs === i).map((k) => ({ k, v: '2024' })) }))];
+};
 /** Столы полного обхода, кроме случайных. @returns {Table[]} */
 const named = () => [
   { n: 'всё 2014', list: [] },
   { n: 'всё 2014 и согласие на Ташу', list: [], opt: { tce: true, swaps: true } },
   { n: 'всё из 2024', list: all24 },
-  ...TOPICS.map((k) => ({ n: `${k} из 2024`, list: [{ k, v: '2024' }] })),
+  ...alone(),
   { n: 'Таша целиком', list: [{ k: 'book:tce', v: 'yes' }] },
   ...Object.keys(LIST.books.tce).flatMap((p) => [{ n: `book:tce/${p} берём`, list: [{ k: `book:tce/${p}`, v: 'yes' }] }, { n: `book:tce/${p} не берём`, list: [{ k: `book:tce/${p}`, v: 'no' }] }]),
   // без Книги игрока не собрать героя (в ней сами классы): её берут разделами, среди случайных
@@ -106,7 +112,7 @@ export function randomTable(seed) {
   }
   return { n: `случайный ${seed}`, list: list.filter((x) => T.can(x.k, x.v || '')), opt: d.next() < 0.3 ? { tce: true, swaps: d.next() < 0.5 } : undefined };
 }
-const words = (/** @type {Table} */ t) => `${t.n}${t.list.length && /^случайный/.test(t.n) ? ` [${t.list.map((x) => `${x.k}=${x.v}`).join(',')}]` : ''}${t.opt?.tce ? ` --opt tce${t.opt.swaps ? ',swaps' : ''}` : ''}`;
+const words = (/** @type {Table} */ t) => `${t.n}${t.list.length && /^(случайный|заклинания)/.test(t.n) ? ` [${t.list.map((x) => `${x.k}=${x.v}`).join(',')}]` : ''}${t.opt?.tce ? ` --opt tce${t.opt.swaps ? ',swaps' : ''}` : ''}`;
 
 // ————— находки —————
 
@@ -499,12 +505,13 @@ function swap(h, to, d, bad, log, fresh) {
 
 // ————— 5. чужих не задевает —————
 
-/** Есть ли у героя вещь темы. @param {Any} h @param {string} topic */
-const holds = (h, topic) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`);
+/** Есть ли у героя вещь темы: выбрал сам или, если это заклинание, подготовил либо получил от класса. @param {Any} h @param {string} topic @param {Set<string>} spells */
+const holds = (h, topic, spells) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`) || (topic.startsWith('spell:') && spells.has(topic.slice(6)));
 /** @param {Any} h герой за столом 2014 @param {(s: string) => void} bad */
 function strangers(h, bad) {
+  const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id));
   for (const k of TOPICS) {
-    if (holds(h, k)) continue;
+    if (holds(h, k, spells)) continue;
     const diff = apart(h, { ...h, house: T.set(h, { k, v: '2024' }) });
     if (diff.length) bad(`${k} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`);
   }

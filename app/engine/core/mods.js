@@ -186,7 +186,8 @@ export function stateToken(t, s) {
     case 'act': ok = t.vals.some((v) => s.act.has(v)); break;
     case 'did': ok = t.vals.some((v) => !!s.did?.has(v)); break;
     case 'sum': ok = t.vals.some((v) => !!s.sum?.has(v)); break;
-    case 'paid': ok = s.paid ? t.vals.some((v) => !!s.paid?.has(v)) : undefined; break;
+    // вне боя ходов не считают: удар оплачен заклинанием, пока оно действует (Меткий удар 2024)
+    case 'paid': ok = s.paid ? t.vals.some((v) => !!s.paid?.has(v)) : t.vals.some((v) => s.act.has(v)) || undefined; break;
     case 'have': ok = t.vals.some((v) => !!s.have?.has(v)); break;
     case 'unspent': ok = t.vals.some((v) => !s.spent?.has(v)); break;
     case 'bag': ok = t.vals.some((v) => !!s.bag?.has(v)); break;

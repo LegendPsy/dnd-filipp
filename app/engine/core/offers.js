@@ -67,6 +67,12 @@ export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-tw
 /** Своя атака героя в событии (my-hit, attack, miss). @param {string} t */
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss' || t === 'nat1';
 
+/**
+ * Добавка к попаданию другой ячейкой (кара сильнее): у умения ячейка в opts, у заклинания сразу после попадания — в самой добавке.
+ * @param {any} cmd Offer.cmd на 'my-hit' @param {number} slot @returns {any}
+ */
+export const slotTo = (cmd, slot) => (cmd.spell ? { ...cmd, slot } : { ...cmd, opts: { ...cmd.opts, slot } });
+
 /** Событие «бросок урона или лечения уже брошен» (ev.rolls — номера в журнале). @param {string} t */
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
 
@@ -264,6 +270,25 @@ export function offers(hero, ev, rulesIn) {
     list.push({ id: 'die-back', kind: 'back', n: `Не помогло: вернуть ${what}`, cost: 'free', can: true, ...(ev.t === 'miss' ? { auto: true } : {}), note: `«${n}»: ${what} тратится, только если бросок удался`, cmd: { t: 'die.back', roll: evRoll.id } });
   }
 
+  /** Заклинание сразу после попадания: пункт на каждый вариант, урон — каким его даст наименьшая ячейка. @param {any} rec @param {any} s @returns {Offer[]} */
+  const blowOffers = (rec, s) => (rec.eff?.pick || [null]).map((/** @type {any} */ w) => {
+    const pay = payWith(sh, rules, rec);
+    const { t: _t, spell: _s, ...how } = /** @type {any} */ (pay.cmd || {});
+    /** @type {Offer} */
+    const o = { id: w ? `${s.id}:${w.id}` : s.id, kind: 'spell', n: w && w !== rec.eff.pick[0] ? `${rec.n}: ${w.n.toLowerCase()}` : rec.n, cost: s.time ?? rec.time, can: true, ...(rec.note ? { note: rec.note } : {}) };
+    const cmd = { spell: s.id, ...how, ...(w ? { opts: { way: w.id } } : {}) };
+    if (pay.slots) o.slots = pay.slots;
+    judge(o, dry((c) => {
+      c.moment = true;
+      cast(c, { t: 'cast', ...cmd });
+      const act = c.sheet().acts.find((/** @type {any} */ a) => a.from === s.id && rules.acts.get(a.id)?.a?.next);
+      if (act?.dmg) o.dmg = act.dmg;
+      if (act?.save) o.save = act.save;
+    }));
+    o.cmd = cmd;
+    return o;
+  });
+
   // ——— заклинания-реакции героя (Щит, Поглощение стихий, Контрзаклинание…) ———
   const spellSeen = new Set();
   for (const s of castRec || after || sumRoll ? [] : sh.spells) {
@@ -271,6 +296,12 @@ export function offers(hero, ev, rulesIn) {
     const rec = rules.spells.get(s.id);
     if (!rec || !whenFits(rec, trig)) continue;
     spellSeen.add(s.id);
+    // сразу после попадания (кары 2024 года): команда — добавка к урону, вариант («по нежити») — свой пункт
+    if (ev.t === 'my-hit') {
+      if (!fitIf(rec.if, ctx).ok) continue;
+      list.push(...blowOffers(rec, s));
+      continue;
+    }
     /** @type {Offer} */
     const o = { id: s.id, kind: 'spell', n: rec.n, cost: s.time ?? rec.time, can: true };
     const srow = spellRow(sh, s.id, s.cls);
@@ -374,10 +405,15 @@ export function moments(hero, rulesIn) {
   /** @type {Array<{t: string, n: string, names: string[], zone?: string[]}>} */
   const list = AROUND.filter((t) => by.has(t)).map((t) => ({ t, n: triggerText(t).replace(/\s*\(.*\)$/, ''), names: [...(by.get(t) || [])] }));
   // своя область с уроном (Лунный луч, Духовные стражи): кто-то вошёл в неё или начал там ход — zone.hit
-  const zones = (hero.state?.act || []).filter((/** @type {any} */ a) => a.src === 'spell' && rules.spells.get(a.id)?.zone);
-  if (zones.length) list.push({ t: 'zone', n: 'существо вошло в вашу область или начало в ней ход', names: zones.map((/** @type {any} */ a) => rules.spells.get(a.id).n), zone: zones.map((/** @type {any} */ a) => a.id) });
+  const zones = (hero.state?.act || []).filter((/** @type {any} */ a) => a.src === 'spell' && rules.spells.get(a.id)?.zone).map((/** @type {any} */ a) => rules.spells.get(a.id));
+  if (zones.length) list.push({ t: 'zone', n: [...new Set(zones.map((s) => zoneWhen(s).it))].join('; '), names: zones.map((s) => s.n), zone: zones.map((s) => s.id) });
   return list;
 }
+
+/** Когда бьёт область заклинания, словами: «оказался в области или закончил в ней ход» (zoneAt 'end') или «вошёл или начал ход». @param {any} rec */
+export const zoneWhen = (rec) => (rec.zoneAt === 'end'
+  ? { it: 'существо оказалось в вашей области или закончило в ней ход', who: 'оказался в области или закончил в ней ход' }
+  : { it: 'существо вошло в вашу область или начало в ней ход', who: 'вошёл в область или начал в ней ход' });
 
 /**
  * Что прислать умению после броска: броски события (rolls), заклинание и круг; переброс лечения — какие кости (ниже среднего).

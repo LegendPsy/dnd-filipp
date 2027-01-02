@@ -5,10 +5,12 @@
 import { feats } from './feats/index.js';
 import { options24 } from './options.js';
 import { items } from './items.js';
+export { creatures } from './creatures.js';
 import { rule } from './rule.js';
+import { spells } from './spells/index.js';
 import { wildMagic24 } from './wild-magic.js';
 
-export const R24 = { feat: feats, opt: options24, sub: { 'wild-magic': wildMagic24 }, item: items, rule };
+export const R24 = { feat: feats, opt: options24, sub: { 'wild-magic': wildMagic24 }, item: items, spell: spells, rule };
 
 export { SAME24 } from './same.js';
 

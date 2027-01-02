@@ -591,6 +591,8 @@ function walkRaw(hero, rules, r) {
    */
   const gift = {};
   for (const g of Array.isArray(b.gain) ? b.gain : []) if (g?.kind === 'ab' && isInt(g.n)) gift[g.id] = (gift[g.id] || 0) + g.n;
+  /** Черты, подаренные мастером: по ним берут следующую («Друг-фамильяр» → «Воинственный фамильяр»). */
+  const gifted = new Set((Array.isArray(b.gain) ? b.gain : []).filter((/** @type {any} */ g) => g?.kind === 'feat').map((/** @type {any} */ g) => g.id));
   /** @param {Record<string, number>} need */
   const enough = (need) => Object.entries(need).every(([a, v]) => scores[a] + (gift[a] || 0) >= v);
   /** Требование черты или мультикласса. @param {any} p */
@@ -604,7 +606,7 @@ function walkRaw(hero, rules, r) {
     if (p.bg && !p.bg.some(ofBg)) return false;
     if (p.cls && !p.cls.some((/** @type {string} */ c) => levels[c] > 0)) return false;
     if (p.lvl && Math.max(1, charLvl) < p.lvl) return false;
-    if (p.has && !p.has.some((/** @type {string} */ id) => feats.includes(id) || owned.some((o) => o.id === id))) return false;
+    if (p.has && !p.has.some((/** @type {string} */ id) => feats.includes(id) || gifted.has(id) || owned.some((o) => o.id === id))) return false;
     if (p.cast && !(p.cast === 'class' ? classCasts() : canCast())) return false;
     if (p.prof && !hasProf(p.prof)) return false;
     if (p.spell && !p.spell.some((/** @type {string} */ id) => knowsSpell(id))) return false;

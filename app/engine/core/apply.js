@@ -418,8 +418,8 @@ export function apply(hero, cmd, rulesIn, env = {}) {
   try {
     run(c, cmd);
     if (c.deed) life.otherDeed(c, had, cmd.act);
-    // нанёс урон или вынудил к спасброску (Психическая завеса спадает); удары призванных — не герой
-    if (c.harm && !cmd.t.startsWith('sum')) life.endOn(c, 'harm');
+    // нанёс урон или вынудил к спасброску (Психическая завеса спадает); удары призванных — не герой; само заклинание себя не обрывает
+    if (c.harm && !cmd.t.startsWith('sum')) life.endOn(c, 'harm', c.out.cast?.spell);
     if (c.dealt && !cmd.t.startsWith('sum')) life.endOn(c, 'my-dmg', cmd.spell);
     // потратил действие или реакцию (Единство с тенями спадает); само это умение только начинается
     if (c.actedAny) {

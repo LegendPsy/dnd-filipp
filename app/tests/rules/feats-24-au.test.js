@@ -297,3 +297,25 @@ test('«Дар железного разума» (с. 33): ни урон, ни �
   const plain = cast(wiz('conjuration-adept'), 'entangle', 1);
   assert.ok(!run(plain.hero, [{ t: 'cond.on', id: 'stunned' }]).hero.state.conc, 'без дара оглушение сбивает');
 });
+
+test('«Воинственный фамильяр» (с. 33): «Боевой фамильяр» раз в день даром, и фамильяр раз в раунд мешает попаданию', () => {
+  const more = [['familiar-friend', undefined, AB('familiar-friend')]];
+  const h = hero('warlike-familiar', { ab: 'str', more });
+  assert.deepEqual(ways(h, 'battle-familiar'), ['slot! 2', 'res 2'], 'без ячейки раз в день, вторым кругом');
+  assert.equal(act(h, 'intercept-attack').ok, false, 'фамильяра рядом нет');
+  const r = run(h, [{ t: 'cast', spell: 'battle-familiar', via: 'res', opts: { creature: 'battle-familiar-brute', pick: {}, as: 'fey', comp: 'gm' } }, ...FIGHT]);
+  assert.equal(sheet(r.hero).sum[0].ac, 13 + 2);
+  // по вам и по соседу фамильяра: бонус мастерства к КД
+  for (const t of ['hit', 'ally-hit']) assert.ok(offered(r.hero, { t }).includes('intercept-attack'), t);
+  const u = run(r.hero, [{ t: 'use', act: 'intercept-attack' }]);
+  assert.equal(act(r.hero, 'intercept-attack').roll, String(sheet(h).pb));
+  assert.equal(u.hero.state.turn?.reaction, r.hero.state.turn?.reaction, 'реакция героя цела: тратится реакция фамильяра');
+  assert.equal(no(u.hero, { t: 'use', act: 'intercept-attack' })?.code, 'used', 'реакция у фамильяра одна на раунд');
+  // без «Друга-фамильяра» эту черту не берут
+  const need = (/** @type {any} */ x) => {
+    x.build.lv[3].picks = { asi: { feat: 'warlike-familiar', ab: { str: 1 } } };
+    return checkHero(x, T.of(x)).some((/** @type {string} */ e) => e.includes('warlike-familiar') && e.includes('требование'));
+  };
+  assert.equal(need(hero('familiar-friend', { picks: AB('familiar-friend') })), false);
+  assert.equal(need(hero('portal-jumper', { picks: { 'portal-jumper-res': ['portal-jumper-res-psy'] } })), true);
+});

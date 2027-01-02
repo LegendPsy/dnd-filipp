@@ -94,10 +94,10 @@ function scrollAct(lvl) {
 test('«Снаряд хаоса»: дубль на к8 оплачивает ещё одну атаку, без дубля её нет', () => {
   const a = run(holding({ id: 'spell-scroll-1st-level', sp: 'chaos-bolt' }), { t: 'use', act: scrollAct(1) }, [15]);
   const plain = run(a.hero, { t: 'attack', with: 'chaos-bolt', slot: 1, mode: 'dmg' }, [2, 5, 1]);
-  assert.equal(plain.out.chaos.leap, false);
+  assert.equal(!!plain.out.leap, false);
   assert.equal(plain.hero.state.rays, undefined);
   const twin = run(a.hero, { t: 'attack', with: 'chaos-bolt', slot: 1, mode: 'dmg' }, [4, 4, 1]);
-  assert.equal(twin.out.chaos.leap, true);
+  assert.equal(twin.out.leap, true);
   const next = run(twin.hero, { t: 'attack', with: 'chaos-bolt', slot: 1, ray: true }, [9]);
   assert.equal(rolled(next, 'attack').length, 1);
 });

@@ -17,7 +17,7 @@ import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
 import { onOne } from '../core/ctx.js';
-import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
+import { AFTER_ROLL, foeSaid, offers, slotTo } from '../core/offers.js';
 import { sayLines } from '../../texts/ru/describe.js';
 import { textsOf } from './texts.js';
 import { el } from './tabs/parts.js';
@@ -122,6 +122,8 @@ export function rollQuery(cmd, sheet, rolled, rules, hero) {
  * @property {string} [econ]  цена хода (action/bonus/reaction): рамка карточки её цветом, как у плиток «Боя»
  * @property {{max: number, of?: string}} [pick] нужны выбранные кубики: сколько не больше и чьего урона
  * @property {{names: string[], src: any}} [souls] платят безделушкой души: какой, отмечают перед «Применить»
+ * @property {number[]} [slots] ячейки, которыми это можно оплатить, когда их несколько (кара сильнее): круг выбирают перед «Применить»
+ * @property {(slot: number) => {what: string, cost: string[], patch: Record<string, any>}} [slotAt] тот же пункт ячейкой этого круга
  * @property {boolean} [spend] кость, которую игрок тратит сам (Вдохновение барда): «Добавить» вместо «Применить»
  */
 
@@ -611,22 +613,37 @@ function dmgModel(rules, spec, q, sh0) {
     if (!x.can) { if (x.no?.n) nope.push({ n: x.n, no: x.no.n }); continue; }
     const r1 = play(spec.base, { ...cur, add: [...adds0, x.cmd] }, rules, {});
     if (r1.no) { nope.push({ n: x.n, no: r1.no.n }); continue; }
-    const def = rules.acts?.get?.(x.cmd?.act)?.a || rules.spells?.get?.(x.cmd?.act) || {};
-    const t = textsOf(rules).act({ id: x.cmd?.act || x.id });
+    // кара 2024 года — заклинание, наложенное этим попаданием; остальное — умения
+    const id = x.cmd?.spell || x.cmd?.act || x.id;
+    const def = (x.cmd?.spell ? rules.spells?.get?.(id) : rules.acts?.get?.(id)?.a || rules.spells?.get?.(id)) || {};
+    const t = x.cmd?.spell ? textsOf(rules).spell(id) : textsOf(rules).act({ id });
     // вопли ранят другого врага: сразу видно, кому урон
-    const cry = wailWords(sh0, x.cmd?.act || x.id);
+    const cry = wailWords(sh0, id);
     // костей на этом уровне ещё нет («Изгоняющая стрела» до 18): «+0» не пишем
     const dice = (x.dmg || []).filter((/** @type {any} */ d) => String(d.d) !== '0');
-    const what = [dice.length ? dice.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+    const whatOf = (/** @type {any[]} */ list) => [list.length ? list.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+    const what = whatOf(dice);
+    const costBy = (/** @type {any} */ r) => costOf({ cost: x.cost || def.cost }, sh1, derive(r.journal.hero, rules), r0.no ? hero : r0.journal.hero, r.journal.hero, id);
     items.push({
       key: 'add:' + x.id,
       n: x.n,
       what: cry?.what || what || addWord(def, x),
-      cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
+      cost: costBy(r1),
       text: cry?.text || [x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? sayLines(t).join('\n') : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
       // к кубикам ничего не прибавило — в окне броска ему сыграть нечем, своя сцена ждёт плитку (live/deed.js)
       ...(dice.length || cry ? {} : { mute: true }),
+      // ячейкой какого круга: кубиков больше у старшей — считает ядро, когда круг выбрали
+      ...(x.slots?.length > 1 ? {
+        slots: x.slots,
+        slotAt: (/** @type {number} */ s) => {
+          const add = slotTo(x.cmd, s);
+          const r = play(spec.base, { ...cur, mode: 'dmg', add: [...adds0, add] }, rules, {});
+          const mine = r.no ? [] : (r.out?.adds || []).filter((/** @type {any} */ y) => y.act === id || def.eff?.acts?.some((/** @type {any} */ a) => a.id === y.act)).flatMap((/** @type {any} */ y) => y.rolls);
+          const rolls = r.no ? [] : (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll' && mine.includes(e.id));
+          return { what: whatOf(rolls.map((/** @type {any} */ e) => ({ d: `${e.dice.length}d${e.dice[0]?.d}`, t: e.tags?.[0] }))) || what, cost: r.no ? [] : costBy(r), patch: { add: [add] } };
+        },
+      } : {}),
       // платят безделушкой души: какой, отметит игрок
       ...(def.pay?.some((/** @type {any} */ p) => p.res === SOULS) ? { souls: { names: soulsOf(hero, sh0), src: sh0.res[SOULS]?.src } } : {}),
     });
@@ -994,9 +1011,12 @@ export function drawBoost(zone, m, act) {
     zone.replaceChildren();
     zone.classList.add('is-desc');
     const head = el('div', 'tb-desc-h');
-    head.append(el('b', 'tb-desc-n', it.n), el('span', 'tb-desc-w', it.what + (it.left && !on ? ` · осталось ${it.left}` : '')));
+    const gives = el('span', 'tb-desc-w', it.what + (it.left && !on ? ` · осталось ${it.left}` : ''));
+    head.append(el('b', 'tb-desc-n', it.n), gives);
     const body = el('div', 'tb-desc-t');
-    if (it.cost?.length) body.append(el('p', 'tb-desc-c', (on ? 'Потрачено: ' : 'Тратит: ') + it.cost.join(', ') + (on ? '. «Отменить» вернёт.' : '.') + (it.back && !on ? ` Вернётся: ${it.back.toLowerCase()}.` : '')));
+    const costSays = (/** @type {string[]} */ c) => (on ? 'Потрачено: ' : 'Тратит: ') + c.join(', ') + (on ? '. «Отменить» вернёт.' : '.') + (it.back && !on ? ` Вернётся: ${it.back.toLowerCase()}.` : '');
+    const price = it.cost?.length ? el('p', 'tb-desc-c', costSays(it.cost)) : null;
+    if (price) body.append(price);
     // описание с разметкой: игровые слова нажимаются и открываются здесь же, в зоне лотка (readLinks)
     const ctx0 = ZONE_CTX.get(zone) || { rules: m?.rules, sheet: m?.sheet };
     const og = it.osrc ? originBox(ctx0, actOrigin(ctx0, { src: it.osrc }, it.n), it.n, true) : null;
@@ -1019,10 +1039,22 @@ export function drawBoost(zone, m, act) {
       const soul = !on && it.souls ? soulPick(it.souls.names, it.souls.src, /** @type {HTMLButtonElement} */ (go), (i) => {
         one = { ...it, patch: { add: (it.patch?.add || []).map((/** @type {any} */ c) => ({ ...c, opts: { ...(c.opts || {}), soul: i } })) } };
       }) : null;
+      // ячейкой какого круга платить: кубики и цена в описании меняются сразу
+      const cell = !on && it.slots && it.slotAt ? slotSwitch(it.slots, (s) => {
+        const x = /** @type {NonNullable<BoostItem['slotAt']>} */ (it.slotAt)(s);
+        one = { ...it, ...x };
+        gives.textContent = x.what;
+        if (price && x.cost.length) price.textContent = costSays(x.cost);
+      }) : null;
+      // под ценой, внутри прокрутки: на низком экране начало описания остаётся видно
+      if (cell) { if (price) price.after(cell); else body.prepend(cell); }
       zone.append(back, head, body, ...(soul ? [soul] : []), no, row);
     }
   }
 }
+
+/** Ячейкой какого круга оплатить добавку к попаданию: сначала наименьшая. @param {number[]} slots @param {(slot: number) => void} set */
+export const slotSwitch = (slots, set) => modeSwitch(slots.map((s) => ({ v: s, n: `${roman(s)} круг` })), slots[0], set, { label: 'Ячейкой', key: 'slot', cols: Math.min(slots.length, 5) });
 
 /**
  * Зона после броска: что было применено (или ничего).

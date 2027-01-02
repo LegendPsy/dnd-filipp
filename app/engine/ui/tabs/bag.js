@@ -15,6 +15,7 @@ import { storeOnItem } from './store-item.js';
 import { infuseOnItem } from './infuse.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { itemName } from '../../core/item-name.js';
+import { compSelf } from '../../core/comp.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
@@ -348,7 +349,8 @@ export function compNeeds(ctx) {
     const rec = ctx.rules.spells.get(sp.id);
     // меньше золотой — это не компонент, а оружие для удара (Громовой клинок, Клинок зелёного пламени)
     if (!rec?.mat?.gp || rec.mat.gp < 1 || seen.has(rec.id)) continue;
-    const have = (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.comp === rec.id);
+    const items = ctx.hero.bag?.items || [], uid = compSelf(rec, items, ctx.rules);
+    const have = uid && items.find((/** @type {any} */ x) => x.uid === uid);
     seen.set(rec.id, { rec, have });
   }
   return [...seen.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));

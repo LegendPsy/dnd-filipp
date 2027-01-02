@@ -15,7 +15,7 @@ import { textsOf } from './texts.js';
 import { markedBy } from '../core/foes.js';
 import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
 import { entryOf } from '../core/whose.js';
-import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
+import { ONME_GROUPS, ONME_ICON, onMeGroup, onMeShort } from './onme-groups.js';
 import { el, say, sayMarked } from './tabs/parts.js';
 import { softBtn } from './kit.js';
 import { actName, beadNow, concRings, concWords, giftShort, leftWords, onMeTagShort, zoneRow } from './tabs/fight.js';
@@ -128,7 +128,7 @@ function actItem(ctx, a) {
   const n = gift ? gift.n : actName(ctx, a);
   const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
   const gist = give ? `${give}${GIVE_TO[id] ? ` ${GIVE_TO[id]}` : ''}` : other
-    ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
+    ? [onMeShort(id, sp) || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
     : (rec?.eff?.many && way) || cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp, a.slot || undefined) : words[0]) || (a.src === 'item' && rec?.n) || '';
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
     : sp ? (UP_WHAT[spell]?.(a.slot || sp.lvl) || textsOf(ctx.rules).spell(spell)?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')

@@ -30,7 +30,7 @@ export {};
  * @property {string} [note]     заметка для разработчика
  * @property {string} [year]     год издания, если запись не из основы стола (ставит сборщик rules/table.js)
  * @property {'new'|'all'} [off]  решение стола «не берём» (ставит сборщик): 'new' — новым не предлагать, взятое остаётся; 'all' — умения у героя нет
- * @property {{s: string, f?: string}} [text]  свои слова записи: строка на карточке и описание. У записей 2014 года они лежат в texts/ru по id
+ * @property {{s: string, f?: string, g?: string, up?: string, hit?: string, fail?: string, ok?: string}} [text]  свои слова записи: строка на карточке, описание, два слова на плитку; у заклинания ещё «кругом выше» и что сказать после броска. У записей 2014 года они лежат в texts/ru по id
  * @property {string} [archive]  запись в архиве, здесь причина («черновик Unearthed Arcana»): новым героям и в поиске
  *   не предлагается, у готового героя работает как прежде; вернуть — убрать поле (Алексей 2026-12-25: «неофициальное в архив»)
  */
@@ -155,6 +155,8 @@ export {};
  * @property {string|string[]} t  вид урона; массив — на выбор; 'roll' — решает бросок (hook); 'weapon' — как у оружия
  * @property {Num} [hurt]        кость вместо d, если цель уже ранена (Погребальный звон)
  * @property {number} [both]     вместе с apart 'other': с этого уровня класса тот же урон получает и цель удара
+ * @property {{on:number, max:Num}} [more] выпало on — бросают ещё одну такую же кость, всего таких не больше max (Чародейский всплеск)
+ * @property {{max:Num}} [leap] на костях этого урона одно число на двух — заклинание скачет на другую цель, всего скачков не больше max (Цветной шарик)
  * @property {true} [miss]       часть, которая достаётся и при промахе (холод Ледяного кинжала)
  * @property {true|'other'} [apart] у добавки после попадания: отдельный урон, не часть удара (Град шипов — цель и всё вокруг
  *                              со спасброском): на крите не удваивается и в сумму удара не входит; other — его получает
@@ -324,7 +326,7 @@ export {};
  * @property {Id} [cls]          считается заклинанием этого класса
  * @property {string} [ab]       базовая характеристика (для innate)
  * @property {number} [slot]     каким кругом
- * @property {{n:Num, on:Recharge|Recharge[], cast?:string}} [use]  cast — возвращает и такое заклинание
+ * @property {{n:Num, on:Recharge|Recharge[], cast?:string, hit?:number, say?:string[]}} [use]  hit — раз тратится, только если на кости броска выпало не меньше (двойник принял удар); cast — возвращает и такое заклинание
  * @property {Id[]} [held]      умение-атака бьёт оружием в руке, одним из этих: попадание и прибавки его, кость из dmg («Мастер древкового оружия»)
  * @property {'half'|'all'} [back] при hook void-dmg: сколько хитов вернётся от исчезнувшего урона
  * @property {string} [less]    на сколько меньше урон, вместе с которым умение отмечено: 'roll' — на итог roll, 'all' — весь, иначе формула
@@ -482,16 +484,17 @@ export {};
  * @typedef {Base & Do & {
  *   lvl: number, school: string, ritual?: boolean,
  *   time: Time, when?: string,
- *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string}, royal?: number|string,
+ *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string, by?:string}, royal?: number|string,
  *   dur: Dur, conc?: boolean,
  *   lists: Id[], listsOpt?: Id[], listsWas?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>,
- *   zone?: true|'cast',
+ *   zone?: true|'cast', zoneAt?: 'end',
  *   grant?: {n:number, only:string},
- *   on?: {note?: string, eff?: Effect, cond?: Array<{id: Id, dur?: Dur}>, go?: 'heal'|'cure'|'revive', keep?: true, skip?: true}
+ *   on?: {note?: string, eff?: Effect, cond?: Array<{id: Id, dur?: Dur}>, go?: 'heal'|'cure'|'revive', keep?: true, skip?: true, unconc?: true}
  * }} Spell
  *   zone — область с уроном каждый ход (Лунный луч, Духовные стражи): урон бросается командой zone.hit, когда существо входит
  *          или начинает ход внутри; true — при накладывании не бросается, 'cast' — бросается и при накладывании (Огненная стена)
+ *   zoneAt — когда бьёт область: 'end' — существо оказалось в ней (вошло или область его накрыла) или закончило в ней ход; нет — вошло или начало ход
  *   grant — заклинание-удар (Громовой клинок, Клинок зелёного пламени): накладывание оплачивает атаку оружием, она идёт без своей цены хода
  */
 

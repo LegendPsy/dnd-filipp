@@ -53,11 +53,13 @@ test('экраны не ищут слова записей в словарях �
 
 test('у набора без своих слов ответы те же, что у словарей', () => {
   const r = T.of({}), W = textsOf(r);
-  for (const s of r.spells.values()) assert.equal(W.spell(s.id), /** @type {any} */ (spellTexts)[s.id]);
-  for (const f of r.feats.values()) assert.equal(W.feat(f.id), /** @type {any} */ (charFeatTexts)[f.id]);
+  // новое из другого года лежит в наборе выключенным (off) со своими словами: оно никому не предлагается
+  for (const s of r.spells.values()) if (!s.off) assert.equal(W.spell(s.id), /** @type {any} */ (spellTexts)[s.id]);
+  for (const f of r.feats.values()) if (!f.off) assert.equal(W.feat(f.id), /** @type {any} */ (charFeatTexts)[f.id]);
   for (const [id, t] of Object.entries(ruleTips)) assert.equal(W.rule(id), t);
-  for (const [id, { f, owner }] of r.features) assert.deepEqual(W.feature({ id, kind: owner.kind, from: owner.id, cls: owner.cls, n: f.n }), featureText({ id, kind: owner.kind, from: owner.id, cls: owner.cls }));
-  for (const [id, { owner }] of r.acts) assert.equal(W.act({ id, src: owner })?.s, actText({ id, src: owner })?.s);
+  const away = (/** @type {any} */ o) => !!(o.kind === 'feat' ? r.feats : o.kind === 'spell' ? r.spells : new Map()).get(o.id)?.off;
+  for (const [id, { f, owner }] of r.features) if (!away(owner)) assert.deepEqual(W.feature({ id, kind: owner.kind, from: owner.id, cls: owner.cls, n: f.n }), featureText({ id, kind: owner.kind, from: owner.id, cls: owner.cls }));
+  for (const [id, { owner }] of r.acts) if (!away(owner)) assert.equal(W.act({ id, src: owner })?.s, actText({ id, src: owner })?.s);
 });
 
 test('у записи другого года на карточке, в справке и у её действий свои слова; соседи не тронуты', () => {
