@@ -37,7 +37,7 @@ import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { withArt } from './sign-art.js';
 import { classGlyph } from './class-signs.js';
-import { optionPicker, pickList, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
+import { optionPicker, pickList, sayCard, OUT_GROUP, OUT_SAY, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile, allDmg } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
@@ -594,10 +594,12 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (src && slot && !still()) flyTo(layer, src, slot);
   }
 
+  /** Чего мир героя не предлагает: отдельной группой, взять можно. @param {Question} q @param {'options'|'feats'} [what] @returns {any[]} */
+  const outOf = (q, what) => L.outside(hero(), dr, q.id, what).map((/** @type {any} */ o) => ({ ...o, out: true }));
   /** @param {HTMLElement} box @param {Step} s */
   function pickPage(box, s) {
     const q = /** @type {Question} */ (s.q);
-    const opts = q.options.map((o) => withText(q, o));
+    const opts = [...q.options, ...outOf(q)].map((o) => withText(q, o));
     const spells = !!q.data?.from?.spells;
     if (!opts.some((o) => o.ok)) {
       box.append(el('p', 'lv-note is-lead', q.ofBook ? 'Выбирают из своей книги, а подходящих заклинаний в ней пока нет.' : 'Подходящих вариантов нет.'));
@@ -661,14 +663,15 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** @param {HTMLElement} box @param {Step} s */
   function subPage(box, s) {
     const q = /** @type {Question} */ (s.q);
-    const rows = rowList();
-    for (const o of q.options) {
-      const b = pickRow(o.n, textOf(q, o.id)?.s || '', () => { take(now(), o.id); mark(rows, answerOf(now())); });
+    const extra = outOf(q);
+    /** @type {import('./picks.js').Pick[]} */
+    const picks = [...q.options, ...extra].map((/** @type {any} */ o) => {
+      const b = pickRow(o.n, textOf(q, o.id)?.s || '', () => { take(now(), o.id); mark(box, answerOf(now())); });
       b.dataset.id = o.id;
       setPicked(b, q.value === o.id);
-      rows.append(b);
-    }
-    box.append(rows);
+      return { el: b, n: o.n, g: o.out ? OUT_GROUP.key : '' };
+    });
+    box.append(pickList('lv.sub', picks, { rows: true, find: false, groups: [{ key: '' }, { ...OUT_GROUP, fold: q.options.length > 0 && !extra.some((o) => o.id === q.value) }] }));
   }
   /** Карточка подкласса: о чём он и что даст на каждом уровне. @param {string} sid */
   function subSheet(sid) {
@@ -713,7 +716,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       }, { label: 'Что взять', hide: true, key: 'lv-asi' }));
     }
     if (byFeat && feats) {
-      const opts = (q.feats || []).map((o) => ({ ...o, s: textOf(q, o.id)?.s }));
+      const opts = [...(q.feats || []), ...outOf(q, 'feats')].map((o) => ({ ...o, s: textOf(q, o.id)?.s }));
       const pk = optionPicker(ctx, 'lv.feat', opts, answerOf(s), (oid) => { const r = take(now(), oid); mark(pk, r); });
       box.append(pk);
       return;
@@ -803,7 +806,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       box.append(optionPicker(ctx, 'lv.out', opts, [], (oid) => { look = oid; put(q.id, { out: oid }); drawName(); drawBody(1); drawDock(); }));
       return;
     }
-    const opts = q.options.map((o) => withText(q, o));
+    const opts = [...q.options, ...outOf(q)].map((o) => withText(q, o));
     if (!opts.some((o) => o.ok)) { box.append(el('p', 'lv-note is-lead', 'Заменить это пока не на что.')); return; }
     const pk = optionPicker(ctx, 'lv.in', opts, listOf(q.value?.in), (oid) => {
       look = oid;
@@ -994,7 +997,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (words || !oid || (!t && !hasDesc(ctx, refOf(q, oid)))) return sayCard({ stop: words, hint });
     const rec = q.data?.from?.spells ? ctx.rules.spells.get(oid) : null;
     const f = rec ? spellFacts(rec) : null;
-    return sayCard({ s: t?.s || optN(q, oid), facts: f ? [f.time, f.range, `${f.dur}${rec.conc ? ', концентрация' : ''}`].filter(Boolean).join(' · ') : '',
+    const far = [...outOf(q), ...(q.kind === 'asi' ? outOf(q, 'feats') : [])].some((o) => o.id === oid) ? `${OUT_SAY} ` : '';
+    return sayCard({ s: far + (t?.s || optN(q, oid)), facts: f ? [f.time, f.range, `${f.dur}${rec.conc ? ', концентрация' : ''}`].filter(Boolean).join(' · ') : '',
       more: q.kind === 'sub' ? 'Что даст по уровням' : undefined, onTap: () => read(q, oid) });
   }
 

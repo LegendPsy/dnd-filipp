@@ -61,7 +61,7 @@ export function prepSheet(ctx, { rest = false, cls, done, gone }) {
           part.append(el('p', 'pr-always', p.book ? 'В книге пока нет заклинаний, которые можно подготовить: перепишите новые в «Книге заклинаний».' : 'Готовить пока нечего.'));
           return part;
         }
-        part.append(optionPicker(ctx, `prep.${p.cls}`, p.options.map((/** @type {any} */ o) => ({ ...o, ok: true })), pick[p.cls], (id) => {
+        part.append(optionPicker(ctx, `prep.${p.cls}`, [...p.options, ...p.outside.map((/** @type {any} */ o) => ({ ...o, out: true }))].map((/** @type {any} */ o) => ({ ...o, ok: true })), pick[p.cls], (id) => {
           const list = pick[p.cls];
           const full = !list.includes(id) && list.length >= p.max;
           if (list.includes(id)) pick[p.cls] = list.filter((x) => x !== id);
