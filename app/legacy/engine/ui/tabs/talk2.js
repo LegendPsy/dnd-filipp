@@ -22,6 +22,8 @@ import { partHead } from '../heads.js';
 import { pickRow, rowList } from '../rows.js';
 import { textArea, textField, findBox } from '../fields.js';
 import { gmFoot } from '../gm.js';
+import { remind } from '../remind.js';
+import { says } from '../../core/says.js';
 const WAY_ASK = {
     traits: ['По чему вас узнают за пять минут разговора: привычка, словечко, манера?', 'Что вы делаете, когда страшно или неловко?'],
     ideals: ['Во что вы верите так, что не отступите?', 'Ради чего рискнёте собой, а ради чего ни за что?'],
@@ -109,6 +111,7 @@ function langStrip(ctx) {
         title: 'Языки', sub: langs.join(', '),
         body: (x) => {
             say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».');
+            remind(ctx, x, 'talk');
             const gm = gmFoot(ctx, 'lang');
             if (gm)
                 x.append(gm);
@@ -173,7 +176,8 @@ function wayForm(ctx, k) {
 function helpTiles(ctx) {
     var _a, _b;
     const m = magicOf(ctx);
-    const talk = new Set((ctx.sheet.feats || []).filter((f) => { var _a; return f.kind === 'bg' || ((_a = f.where) === null || _a === void 0 ? void 0 : _a.includes('talk')); }).map((f) => f.id));
+    const told = new Set(says(ctx.sheet, 'talk').map((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.id; }));
+    const talk = new Set((ctx.sheet.feats || []).filter((f) => { var _a; return f.kind === 'bg' || ((_a = f.where) === null || _a === void 0 ? void 0 : _a.includes('talk')) || told.has(f.id); }).map((f) => f.id));
     const tiles = [];
     for (const a of [...m.pools.flatMap((p) => p.acts.map((x) => x.a)), ...m.elements, ...m.solo]) {
         if (talk.has((_a = a.src) === null || _a === void 0 ? void 0 : _a.id))

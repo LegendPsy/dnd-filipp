@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/races/vgm.js
 import { weaponPick } from '../feats/parts.js';
-import { dark, resist, skills, sp, once } from './parts.js';
+import { dark, resist, skills, sp, once, saying } from './parts.js';
 const M = { size: 'medium', type: 'humanoid' };
 const lvlDmg = (id, n, t) => {
     const note = 'раз в свой ход, одной цели атаки или заклинания';
@@ -241,7 +241,7 @@ export const yuanTiPureblood = {
         dark('yuan-ti'),
         {
             id: 'innate-spellcasting', n: 'Врождённая магия', en: 'Innate Spellcasting',
-            spells: [sp('poison-spray', 'cha'), sp('animal-friendship', 'cha'), once('suggestion', 'cha', 3)],
+            spells: [sp('poison-spray', 'cha'), saying(sp('animal-friendship', 'cha'), 'только на змей'), once('suggestion', 'cha', 3)],
             note: '«Дружба с животными» без ограничения, но только на змей',
         },
         { id: 'magic-resistance', n: 'Сопротивление магии', en: 'Magic Resistance', mods: [{ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' }] },

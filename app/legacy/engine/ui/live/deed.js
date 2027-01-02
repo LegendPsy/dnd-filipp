@@ -9,6 +9,7 @@ import { PART_META } from './parts/rolls.js';
 import { KIN_ACTS } from './item-kin.js';
 import { put, stay } from './stay.js';
 const mine = (cmd) => !!PART_WAYS[cmd.spell || cmd.act];
+const atRest = (a) => { var _a; const w = [(_a = a === null || a === void 0 ? void 0 : a.when) !== null && _a !== void 0 ? _a : []].flat(); return w.length > 0 && w.every((x) => x.startsWith('rest-')); };
 const PARTS = '.ft-card, .ft-now, .tk-slot, .ps-bar', KINDS = ['act', 'wait', 'pay'];
 export const addedTo = (item, spec) => { var _a, _b, _c; const c = (item === null || item === void 0 ? void 0 : item.mute) && ((_b = (_a = item.patch) === null || _a === void 0 ? void 0 : _a.add) === null || _b === void 0 ? void 0 : _b[0]); return c && PART_WAYS[c.act] ? { t: 'use', act: c.act, with: (_c = spec.cmd) === null || _c === void 0 ? void 0 : _c.with, added: true } : null; };
 export const rider = (cmd, dice, rules) => {
@@ -23,7 +24,7 @@ const below = (cmd, rules) => { var _a, _b, _c; return (cmd.t === 'use' && mine(
 export const deed = {
     id: 'tile.deed',
     when: ({ a, b, cmds, dice, tap, app, rules }) => {
-        var _a, _b, _c, _d;
+        var _a, _b, _c;
         const cmd = [...cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), under = cmd ? below(cmd, rules) : '', pane = cmd && (!dice || cmd.added || counts(cmd, rules)) && a.tab === b.tab ? seen(app, '.sheet-pane') : null, d = pane && deedOf(a, b, cmd, dice);
         if (!pane || !d || !KINDS.includes(d.kind))
             return null;
@@ -35,7 +36,7 @@ export const deed = {
         const flat = mine(cmd) && ((_a = a.sheet.look) === null || _a === void 0 ? void 0 : _a.key) !== ((_b = b.sheet.look) === null || _b === void 0 ? void 0 : _b.key);
         if (under && !named(pane, d, a, b, cmd) && tileFor(pane, under))
             return { d: { ...d, pool: under } };
-        const lodged = mine(cmd) && (cmd.soak || ((_d = (_c = rules.acts.get(cmd.act)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.spot) === 'window') && !!nowRow(app);
+        const act = (_c = rules.acts.get(cmd.act)) === null || _c === void 0 ? void 0 : _c.a, lodged = mine(cmd) && (cmd.soak || (act === null || act === void 0 ? void 0 : act.spot) === 'window' || atRest(act)) && !!nowRow(app);
         if (named(pane, d, a, b, cmd) || gone(b, cmd) || lodged || flat)
             return { d, flat, keep };
         if (tap && tileFor(pane, tap))

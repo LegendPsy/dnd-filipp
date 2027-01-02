@@ -541,7 +541,7 @@ put('stygian-spear', { drop: ['dmg.dice.weapon'], mods: [{ k: 'dmg.dice.weapon',
         act('stygian-spear', 'Удар по союзнику', 'free', 'выпало 1: новая атака с преимуществом по ближайшему союзнику. Попали — к обычному урону ещё этот', { dmg: [{ d: '2d6', t: 'poi' }] }),
     ] });
 put('sword-of-retribution', { curse: { mods: [other('sword-of-retribution')] }, acts: [
-        act('sword-of-retribution', 'Проснуться от кошмара', 'free', 'после продолжительного отдыха: провал — отдых дал только то, что короткий', { save: { ab: 'con', dc: 11 } }),
+        act('sword-of-retribution', 'Проснуться от кошмара', 'free', 'после продолжительного отдыха: провал — отдых дал только то, что короткий', { when: 'rest-long', save: { ab: 'con', dc: 11 } }),
     ] });
 add('weapon-of-agonizing-paralysis', 'Руны боли', 'free', 'удар опустил существо до 0 хитов: оно не умирает, а остаётся с 1 хитом. В начале каждого своего хода получает ступень истощения, пока его не освободит «Малое восстановление»', { when: 'kill', cond: [{ id: 'paralyzed' }] });
 for (const [st, max] of ([['awakened', 5], ['exalted', 7]]))

@@ -27,15 +27,17 @@ export function spendMods(eff, e, sh) {
 export function spendable(rules, st) {
     return ((st === null || st === void 0 ? void 0 : st.act) || []).map((a) => ({ a, rec: actRec(rules, a) })).filter((x) => { var _a, _b; return ((_b = (_a = x.rec) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.spend) && !x.a.go; });
 }
-export function spendName(a, rec, rules) {
+export function thingName(rules, a) {
     var _a, _b, _c, _d, _e;
-    if (a.src === 'item' && rules) {
-        const own = (_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.owner;
-        const it = (own === null || own === void 0 ? void 0 : own.kind) === 'item' ? (_e = (_d = rules.items) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, own.id) : undefined;
-        if (it === null || it === void 0 ? void 0 : it.n)
-            return it.n;
-    }
-    return (rec === null || rec === void 0 ? void 0 : rec.n) || String(a.n || '').replace(/\s*\([^)]*\)$/, '') || a.id;
+    const own = a.src === 'item' ? (_b = (_a = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id) : undefined;
+    const it = ((_c = own === null || own === void 0 ? void 0 : own.owner) === null || _c === void 0 ? void 0 : _c.kind) === 'item' ? (_e = (_d = rules.items) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, own.owner.id) : undefined;
+    if (!(it === null || it === void 0 ? void 0 : it.n))
+        return '';
+    const gone = (own.a.pay || []).some((p) => p.item !== undefined);
+    return gone || (it.acts || []).filter((x) => x.eff && !x.spell).length < 2 ? it.n : '';
+}
+export function spendName(a, rec, rules) {
+    return thingName(rules, a) || (rec === null || rec === void 0 ? void 0 : rec.n) || String(a.n || '').replace(/\s*\([^)]*\)$/, '') || a.id;
 }
 export function spendWord(mods) {
     return mods.map((m) => {

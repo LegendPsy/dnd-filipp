@@ -8,11 +8,13 @@ import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
+import { HOLD } from './freed.js';
 import { fitIf } from './when.js';
 import { fitsRoll } from './mods.js';
 import { concPlus } from './rolls.js';
 import { rageSaw } from './rage.js';
 import { wardTakes } from './ward.js';
+import { itemDrop } from './things.js';
 export function breakConc(c, why) {
     const st = c.st;
     if (!st.conc)
@@ -49,6 +51,8 @@ function formGone(c, ids) {
 export function formOff(c, over = 0) {
     const st = c.st;
     bodyResOff(c, st.form.id);
+    if (st.cond)
+        st.cond = st.cond.filter((x) => x.src !== 'look');
     st.form = null;
     c.emit('form.out', { over });
     c.dirty();
@@ -176,10 +180,11 @@ export function damage(c, cmd) {
     const sh = c.sheet();
     const type = cmd.type;
     const ctx = type ? { type: [type] } : {};
-    let n = halved(c, sh, cmd);
-    const ward = c.voidHit ? 0 : wardTakes(c, n);
+    const flat = !!cmd.flat;
+    let n = flat ? cmd.n : halved(c, sh, cmd);
+    const ward = c.voidHit || flat ? 0 : wardTakes(c, n);
     n -= ward;
-    const taken = [...sh.changes.get('dmg.taken', ctx, sh.hpOk), ...askTaken(c, sh, cmd, ctx)];
+    const taken = flat ? [] : [...sh.changes.get('dmg.taken', ctx, sh.hpOk), ...askTaken(c, sh, cmd, ctx)];
     const plus = taken.reduce((s, e) => s + sh.valueOf(e), 0);
     if (n > 0 && plus) {
         const from = n;
@@ -192,7 +197,7 @@ export function damage(c, cmd) {
     c.resHit = false;
     const gone = c.voidHit;
     c.voidHit = null;
-    if (!type) {
+    if (!type && !flat) {
         const every = (k) => sh.changes.get(`${k}.all`, undefined, sh.hpOk).length > 0;
         const half = resHit || every('res');
         if (half)
@@ -230,6 +235,14 @@ export function damage(c, cmd) {
             healBy(c, back);
         return;
     }
+    const shell = n > 0 && type ? sh.changes.get(`dmg.void.${type}`, undefined, sh.hpOk).find((e) => { var _a; return n > sh.valueOf(e) && ((_a = e.src) === null || _a === void 0 ? void 0 : _a.uid); }) : undefined;
+    if (shell) {
+        c.out.crumb = shell.src.n;
+        c.out.taken = 0;
+        c.emit('hp.hit', { n: 0, type, crit: cmd.crit || undefined, res: 'imm' });
+        itemDrop(c, { uid: shell.src.uid, n: 1 });
+        return;
+    }
     const cut = (c.out.less || []).reduce((s, x) => s + x.cut, 0);
     c.emit('hp.hit', { n, type, crit: cmd.crit || undefined, res, less: c.out.less ? cut : undefined, ward: ward || undefined });
     c.out.taken = n;
@@ -241,6 +254,7 @@ export function damage(c, cmd) {
     if (n <= 0)
         return;
     rageSaw(c, { hurt: true });
+    wokeUp(c);
     let rest = n;
     if (st.form) {
         const f = st.form;
@@ -274,6 +288,23 @@ export function damage(c, cmd) {
         st.wake.dmg = n;
     if (st.hp.cur > 0 || (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious')))
         concCheck(c, n, cmd);
+}
+function wokeUp(c) {
+    const st = c.st;
+    const wakes = (id) => { var _a, _b; return (id ? (_b = (_a = c.rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.on) === null || _b === void 0 ? void 0 : _b.wake : false); };
+    const ids = new Set();
+    for (const x of [...(st.cond || [])])
+        if (wakes(x.sp)) {
+            ids.add(x.sp);
+            condOff(c, { id: x.id, by: x.by });
+        }
+    for (const a of [...(st.act || [])])
+        if (a.src === 'other' && wakes(a.spell)) {
+            ids.add(a.spell);
+            endAct(c, a);
+        }
+    if (ids.size)
+        c.out.woke = [...ids].map((id) => { var _a; return (_a = c.rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n; });
 }
 export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg', 'soak-dmg']);
 export const withDamage = (raw) => !!raw && (HALVES.has(raw.hook) || raw.less !== undefined);
@@ -330,6 +361,17 @@ function halved(c, sh, cmd) {
             c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
         if (raw.less !== undefined) {
             n -= lessen(c, raw, n, cmd.opts || {});
+            continue;
+        }
+        if (raw.hook === 'void-dmg' && raw.eff) {
+            c.inDmg = true;
+            try {
+                use(c, { t: 'use', act: raw.id });
+            }
+            finally {
+                c.inDmg = false;
+            }
+            c.voidHit = raw.back || 'none';
             continue;
         }
         if (raw.hook === 'soak-dmg') {
@@ -389,8 +431,12 @@ function lessen(c, raw, n, o) {
 }
 const HIT_ASK = {
     'vs:nonmagical': { field: 'magic', ok: (cmd) => cmd.magic === false, n: 'Удар был магическим (волшебное оружие или заклинание)?', name: 'Магический удар' },
+    'vs:no-silver': { field: 'silver', ok: (cmd) => cmd.silver === false, n: 'Удар был магическим (волшебное оружие или заклинание) или посеребрённым?', name: 'Магический или серебряный удар' },
+    'vs:no-adamantine': { field: 'adamantine', ok: (cmd) => cmd.adamantine === false, n: 'Удар был магическим (волшебное оружие или заклинание) или адамантиновым?', name: 'Магический или адамантиновый удар' },
+    'vs:no-bane-weapon': { field: 'bane', ok: (cmd) => cmd.bane === false, n: 'Вас ударили магическим или посеребрённым оружием?', name: 'Магическое или серебряное оружие' },
     'vs:weapon-attack': { field: 'weapon', ok: (cmd) => cmd.weapon === true, n: 'Это урон от атаки оружием?', name: 'Атака оружием' },
     'vs:spell': { field: 'spell', ok: (cmd) => cmd.spell === true, n: 'Это урон от заклинания?', name: 'Заклинание' },
+    'vs:unharmed': { field: 'unharmed', ok: (cmd) => cmd.unharmed === true, n: 'Урон нанесло существо, которому вы сами не вредили с последнего долгого отдыха? Ловушка и падение не считаются', name: 'Существо, которому вы не вредили' },
     'vs:ranged': { field: 'ranged', ok: (cmd) => cmd.ranged === true, n: 'Это урон от дальнобойной атаки оружием?', name: 'Дальнобойная атака' },
     'vs:breath': { field: 'breath', ok: (cmd) => cmd.breath === true, n: 'Это урон от драконьего дыхания?', name: 'Дыхание дракона' },
     'vs:trap': { field: 'trap', ok: (cmd) => cmd.trap === true, n: 'Это урон от ловушки?', name: 'Ловушка', calm: true },
@@ -687,6 +733,7 @@ function revive(c, hpNow) {
 export function heal(c, cmd) {
     healBy(c, cmd.n);
 }
+export const formThp = (c) => { var _a, _b; return !!(c.st.form && ((_b = (_a = c.rules.spells.get(c.st.form.via)) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.thp)); };
 export function healBy(c, n) {
     var _a;
     const st = c.st;
@@ -695,7 +742,7 @@ export function healBy(c, n) {
     if (n < 0)
         c.no('bad', 'Лечение — число не меньше 0');
     const sh = c.sheet();
-    if (st.form && sh.form && !sh.form.missing) {
+    if (st.form && sh.form && !sh.form.missing && !formThp(c)) {
         const before = st.form.hp.cur;
         st.form.hp.cur = Math.min(sh.form.hp.max, before + n);
         c.emit('hp.heal', { n: st.form.hp.cur - before });
@@ -736,6 +783,10 @@ export function tempBy(c, n, from, keep, force) {
     const st = c.st;
     if (n < 0)
         c.no('bad', 'Временные хиты — число не меньше 0');
+    if (formThp(c)) {
+        c.out.kept = st.form.hp.cur;
+        return;
+    }
     const hp = st.form ? st.form.hp : st.hp;
     if (n > hp.temp || (force && n > 0)) {
         if (hp.temp > 0 && !st.form)
@@ -831,6 +882,8 @@ export function condOn(c, cmd) {
         x.by = cmd.by;
     if (cmd.far)
         x.far = true;
+    if (cmd.sp)
+        x.sp = cmd.sp;
     st.cond.push(x);
     c.emit('cond.on', { id: cmd.id });
     if (cmd.id === 'unconscious')
@@ -923,11 +976,16 @@ export function stand(c) {
     const before = new Set(sh.cond);
     st.cond = st.cond.filter((x) => x.id !== 'prone');
     c.emit('cond.off', { id: 'prone' });
-    const ft = Math.floor(walk / 2);
+    const ft = standCost(sh);
     c.out.move = ft;
     if (c.fight)
         c.emit('cost', { what: 'move' });
     condAfter(c, before);
+}
+export function standCost(sh) {
+    var _a, _b, _c;
+    const half = Math.floor(((_b = (_a = sh.speed) === null || _a === void 0 ? void 0 : _a.walk) !== null && _b !== void 0 ? _b : 0) / 2);
+    return Math.min(half, ...(((_c = sh.changes) === null || _c === void 0 ? void 0 : _c.get('stand.cost')) || []).map((e) => Number(e.v)));
 }
 export function exhTo(c, to) {
     const st = c.st;
@@ -963,7 +1021,7 @@ export function copyOut(c, id) {
     c.dirty();
 }
 function effOver(c, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const st = c.st;
     const out = {};
     const ef = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff;
@@ -979,11 +1037,11 @@ function effOver(c, a) {
         out.tail = `o-${ef.tail}`;
         addAct(c, {
             id: out.tail, src: 'other', gift: ef.tail, n: tail.n, left: tail.dur,
-            ...(tail.acts ? { slot: a.slot, opts: { spent: true, ...(((_f = a.opts) === null || _f === void 0 ? void 0 : _f.cls) ? { cls: a.opts.cls } : {}) } } : {}),
+            ...(tail.acts ? { slot: a.slot, opts: { spent: true, ...(((_f = a.opts) === null || _f === void 0 ? void 0 : _f.n) !== undefined ? { n: a.opts.n } : {}), ...(((_g = a.opts) === null || _g === void 0 ? void 0 : _g.cls) ? { cls: a.opts.cls } : {}) } } : {}),
         });
         if (c.dawn) {
             const x = st.act.find((y) => y.id === out.tail);
-            x.opts = { ...x.opts, r: ((_h = (_g = st.turn) === null || _g === void 0 ? void 0 : _g.round) !== null && _h !== void 0 ? _h : 1) - 1 };
+            x.opts = { ...x.opts, r: ((_j = (_h = st.turn) === null || _h === void 0 ? void 0 : _h.round) !== null && _j !== void 0 ? _j : 1) - 1 };
         }
     }
     return out;
@@ -1032,6 +1090,7 @@ export function endAct(c, a) {
             faint(c);
     }
 }
+export const actOf = (st, cmd) => { var _a, _b; return (cmd.at !== undefined && ((_b = (_a = st.act) === null || _a === void 0 ? void 0 : _a[cmd.at]) === null || _b === void 0 ? void 0 : _b.id) === cmd.id ? st.act[cmd.at] : (st.act || []).find((x) => x.id === cmd.id)); };
 export function actEnd(c, cmd) {
     var _a, _b, _c, _d, _e;
     if (cmd.also) {
@@ -1039,7 +1098,7 @@ export function actEnd(c, cmd) {
             actEnd(c, { id });
         return;
     }
-    const a = (c.st.act || []).find((x) => x.id === cmd.id);
+    const a = actOf(c.st, cmd);
     if (!a)
         c.no('none', 'Такого действующего эффекта нет');
     if (a.left === 'roll' && a.src !== 'other') {
@@ -1071,6 +1130,12 @@ export function concDrop(c) {
 }
 export function endOn(c, trigger, keep, idle) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
+    const off = (c.st.cond || []).filter((x) => x.src === 'look' && x.id === 'invisible' && (trigger === 'attack' || trigger === 'cast'));
+    if (off.length) {
+        c.st.cond = c.st.cond.filter((x) => !off.includes(x));
+        c.emit('cond.off', { id: 'invisible' });
+        c.dirty();
+    }
     const clock = CLOCK.test(trigger);
     for (const a of [...(c.st.act || [])]) {
         if (idle === null || idle === void 0 ? void 0 : idle.has(a.id))
@@ -1186,8 +1251,11 @@ export function effAdd(c, cmd) {
     if (n0.length > EFF_N_MAX)
         c.no('long', `Сократите до ${EFF_N_MAX} знаков`);
     if ((_b = raw === null || raw === void 0 ? void 0 : raw.on) === null || _b === void 0 ? void 0 : _b.cond) {
-        for (const x of raw.on.cond)
-            condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n });
+        const free = c.sheet().freed ? raw.on.cond.filter((x) => !HOLD.has(x.id)) : raw.on.cond;
+        if (!free.length)
+            c.no('immune', `Магия не может вас парализовать, опутать или замедлить: ${c.sheet().freed}. «${raw.n}» не действует, скажите мастеру`);
+        for (const x of free)
+            condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n, sp: raw.id });
         return;
     }
     if ((raw === null || raw === void 0 ? void 0 : raw.form) && raw.range !== 'self') {
@@ -1215,7 +1283,7 @@ export function effAdd(c, cmd) {
             k++;
         id = same ? same.id : `o${k}`;
     }
-    const way = ((_c = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _c === void 0 ? void 0 : _c.pick) ? wayOf(c, sp, cmd.way) : undefined;
+    const way = ((_c = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _c === void 0 ? void 0 : _c.pick) ? wayOf(c, sp, cmd.way, 'way', true) : undefined;
     const wayDur = way ? (_f = (_e = (_d = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _d === void 0 ? void 0 : _d.pick) === null || _e === void 0 ? void 0 : _e.find((w) => w.id === way)) === null || _f === void 0 ? void 0 : _f.dur : undefined;
     const dur = sp ? ((_h = wayDur !== null && wayDur !== void 0 ? wayDur : (_g = sp.eff) === null || _g === void 0 ? void 0 : _g.dur) !== null && _h !== void 0 ? _h : sp.dur) : undefined;
     const left = dur === 'inst' && ((_j = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _j === void 0 ? void 0 : _j.once) ? 'roll' : dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;

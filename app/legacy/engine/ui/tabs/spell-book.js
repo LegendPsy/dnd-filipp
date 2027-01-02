@@ -177,7 +177,7 @@ export function spellBook(ctx, cls = booksOf(ctx)[0]) {
             box.append(head('Пробуждённая книга'), acts(ctx, 'own.book', deeds));
         if (mc)
             box.append(row('Колдовать с места разума', pips('manifest-mind-cast', mc), `Осталось ${mc.left} из ${mc.max}. Отмечают в окне самого заклинания, когда разум книги рядом.`));
-        top.append(useBtn(() => copyPage(ctx, cls, c), { label: 'Переписать новое' }), softBtn('Подготовить другие', () => { var _a; return (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen) ? prepSheet(ctx, { done: () => spellBook(ctx, cls) }) : prepLater(ctx)); }), foot(hasQuill(ctx) ? 'Волшебным пером: 50 золотых и 2 минуты за каждый круг.' : 'Переписать стоит 50 золотых и 2 часа за каждый круг.'));
+        top.append(useBtn(() => copyPage(ctx, cls, c), { label: 'Переписать новое' }), softBtn('Подготовить другие', () => { var _a; return (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.prepOpen) ? prepSheet(ctx, { cls, done: () => spellBook(ctx, cls) }) : prepLater(ctx)); }), foot(hasQuill(ctx) ? 'Волшебным пером: 50 золотых и 2 минуты за каждый круг.' : 'Переписать стоит 50 золотых и 2 часа за каждый круг.'));
     });
 }
 function prepLater(ctx) {

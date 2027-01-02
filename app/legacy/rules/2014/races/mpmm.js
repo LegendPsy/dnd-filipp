@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/races/mpmm.js
 import { abPick, spellPick } from '../feats/parts.js';
-import { dark, resist, skills, sp, noMat, wings, castBy, alsoSlots, feyKin, strongBuild, claws6, dreamTool, dreamSkill, modernRace, pickSkills, PB_DAY, } from './parts.js';
+import { dark, resist, skills, sp, noMat, noComp, saying, wings, castBy, alsoSlots, feyKin, strongBuild, claws6, dreamTool, dreamSkill, modernRace, pickSkills, PB_DAY, } from './parts.js';
 import { halfOrc, elf } from './phb.js';
 import { goblin, lizardfolk, tabaxi, triton, firbolg, kenku } from './vgm.js';
 import { genasi, minotaur, centaur, satyr } from './ggr.js';
@@ -117,7 +117,7 @@ const hobgoblin22 = race('hobgoblin', 'Хобгоблин', 'Hobgoblin', 23, {
     ],
 });
 export const trance = (p) => ({
-    id: `${p}-trance`, n: 'Транс', en: 'Trance', mods: [{ k: 'immune.sleep-magic' }],
+    id: `${p}-trance`, n: 'Транс', en: 'Trance', mods: [{ k: 'immune.sleep-magic' }, { k: 'rest.long.h', v: 4 }],
     acts: [dreamTool(`${p}-trance`, 'Транс: память эльфов', 2)],
     note: 'сон не нужен, магия не усыпляет; продолжительный отдых занимает 4 часа; после транса два владения оружием или инструментами до конца следующего продолжительного отдыха',
 });
@@ -245,7 +245,6 @@ const genasi22 = {
         },
     ],
 };
-const noComp = (g) => ({ ...g, alter: [{ k: 'comp', v: 'VSM' }] });
 const psychicResilience = resist('psychic-resilience', 'Психическая стойкость', 'Psychic Resilience', 'psy');
 const githyanki22 = race('githyanki', 'Гитъянки', 'Githyanki', 18, {
     kin: ['gith'],
@@ -257,7 +256,7 @@ const githyanki22 = race('githyanki', 'Гитъянки', 'Githyanki', 18, {
         },
         {
             id: 'githyanki-psionics-2022', n: 'Псионика гитъянки', en: 'Githyanki Psionics',
-            ...castBy('githyanki-22-ab', (a) => [noComp(sp('mage-hand', a)), noComp(alsoSlots('jump', a, 3)), noComp(alsoSlots('misty-step', a, 5))]),
+            ...castBy('githyanki-22-ab', (a) => [saying(noComp(sp('mage-hand', a)), 'рука невидима'), noComp(alsoSlots('jump', a, 3)), noComp(alsoSlots('misty-step', a, 5))]),
             note: 'без компонентов; «Волшебная рука» невидима; «Прыжок» с 3 уровня, «Туманный шаг» с 5',
         },
         psychicResilience,
@@ -268,7 +267,7 @@ const githzerai22 = race('githzerai', 'Гитцераи', 'Githzerai', 19, {
     feats: [
         {
             id: 'githzerai-psionics-2022', n: 'Псионика гитцераев', en: 'Githzerai Psionics',
-            ...castBy('githzerai-22-ab', (a) => [noComp(sp('mage-hand', a)), noComp(alsoSlots('shield', a, 3)), noComp(alsoSlots('detect-thoughts', a, 5))]),
+            ...castBy('githzerai-22-ab', (a) => [saying(noComp(sp('mage-hand', a)), 'рука невидима'), noComp(alsoSlots('shield', a, 3)), noComp(alsoSlots('detect-thoughts', a, 5))]),
             note: 'без компонентов; «Волшебная рука» невидима; «Щит» с 3 уровня, «Обнаружение мыслей» с 5',
         },
         { id: 'githzerai-mental-discipline', n: 'Ментальная дисциплина', en: 'Mental Discipline', mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'adv.save', if: 'vs:frightened' }] },
@@ -474,7 +473,7 @@ export const mpmm = [
             { id: 'poison-resilience', n: 'Стойкость к яду', en: 'Poison Resilience', mods: [{ k: 'adv.save', if: 'vs:poison' }, { k: 'res.poi' }] },
             {
                 id: 'serpentine-spellcasting', n: 'Змеиная магия', en: 'Serpentine Spellcasting',
-                ...castBy('yuan-ti-22-ab', (a) => [sp('poison-spray', a), sp('animal-friendship', a), alsoSlots('suggestion', a, 3)]),
+                ...castBy('yuan-ti-22-ab', (a) => [sp('poison-spray', a), saying(sp('animal-friendship', a), 'только на змей'), alsoSlots('suggestion', a, 3)]),
                 note: '«Дружба с животными» без ограничения, но только на змей; «Внушение» с 3 уровня',
             },
         ],

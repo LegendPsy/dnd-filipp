@@ -7,6 +7,7 @@ import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
 import { infoEl } from './buttons.js';
 import { numTile } from './nums.js';
+import { fitWord } from './fit-words.js';
 import { pane } from './live/glass.js';
 export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 export function stripBar(name, state, open, o) {
@@ -47,28 +48,16 @@ export function rollTile(kind, label, v, onTap, o = {}) {
 export function fitRolls(box) {
     const all = (box.querySelectorAll('.side-r-t'));
     const cut = (t) => t.scrollWidth > t.clientWidth + 0.5 || t.scrollHeight > t.clientHeight + 2;
-    const shrink = (t, min) => {
-        let px = parseFloat(getComputedStyle(t).fontSize) || 12.5;
-        while (cut(t) && px - 0.5 >= min) {
-            px -= 0.5;
-            t.style.fontSize = `${px}px`;
-        }
-        return !cut(t);
-    };
     for (const t of all) {
-        t.style.fontSize = '';
         t.classList.add('is-line');
+        t.style.fontSize = '';
     }
-    const long = [...all].filter(cut);
-    const tight = [];
+    const long = [...all].filter((t) => t.dataset.full !== undefined || cut(t));
     for (const t of long)
-        if (!shrink(t, 11)) {
-            t.style.fontSize = '';
+        if (!fitWord(t, () => cut(t))) {
             t.classList.remove('is-line');
-            tight.push(t);
+            fitWord(t, () => cut(t), 11, false);
         }
-    for (const t of tight)
-        shrink(t, 11);
 }
 export function condTile(id, onTap, o = {}) {
     const n = o.n || CONDITIONS[(id)] || id;

@@ -43,7 +43,7 @@ export const fiend = {
         {
             id: 'fiendish-resilience', n: 'Устойчивость исчадия', en: 'Fiendish Resilience',
             modes: [{ id: 'fiendish-resilience', n: 'Сопротивление урону', set: 'short', opts: DAMAGE_TYPES.map((t) => ({ id: t, n: (DAMAGE)[t] })) }],
-            mods: DAMAGE_TYPES.map((t) => ({ k: `res.${t}`, if: `mode:fiendish-resilience=${t}` })),
+            mods: DAMAGE_TYPES.map((t) => ({ k: `res.${t}`, if: `mode:fiendish-resilience=${t}${['blunt', 'pierce', 'slash'].includes(t) ? ' & vs:no-bane-weapon' : ''}` })),
             note: 'урон магическим или серебряным оружием это сопротивление не смягчает',
         },
         {

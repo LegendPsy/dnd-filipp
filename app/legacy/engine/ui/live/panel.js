@@ -59,7 +59,11 @@ export const held = (f, id) => {
     const o = (_a = acts(f).find((x) => x.id === id)) === null || _a === void 0 ? void 0 : _a.opts, who = (((_b = f.hero.state) === null || _b === void 0 ? void 0 : _b.sum) || []).filter((x) => x.via === id);
     return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
-export const bleeds = (cmd, rules) => { var _a, _b, _c; return ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' ? !!PART_WAYS[cmd.spell] && !!((_a = rules.spells.get(cmd.spell)) === null || _a === void 0 ? void 0 : _a.hurts) : (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && !!PART_WAYS[cmd.act] && !!((_c = (_b = rules.acts.get(cmd.act)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.hurts)); };
+export const bleeds = (cmd, rules) => {
+    var _a;
+    const own = (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' ? PART_WAYS[cmd.spell] && rules.spells.get(cmd.spell) : (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && PART_WAYS[cmd.act] && ((_a = rules.acts.get(cmd.act)) === null || _a === void 0 ? void 0 : _a.a);
+    return !!(own && (own.hurts || own.takes));
+};
 export const metaIn = (cmd, dice) => { var _a; return ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && !dice && [...(cmd.meta || []), ...(((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.with) || [])].find((m) => PART_WAYS[`mm-${m}`])) || ''; };
 export function deedOf(a, b, cmd, dice = false) {
     var _a;

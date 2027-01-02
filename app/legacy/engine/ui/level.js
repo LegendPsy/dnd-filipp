@@ -3,14 +3,15 @@
 import { leveler } from '../create/levelup.js';
 import { asideEntry } from '../core/level-fit.js';
 import { KEY } from '../store/local.js';
-import { ABILITY_NAMES, SKILLS } from '../format/dict.js';
+import { ABILITY_NAMES, SKILLS, optOn } from '../format/dict.js';
 import { pickText, featureText, sayLines } from '../../texts/ru/describe.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
+import { classHints } from '../../texts/ru/create.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { classGlyph } from './class-signs.js';
-import { optionPicker, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
+import { optionPicker, pickList, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile, allDmg } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
@@ -90,6 +91,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     let askCls = false;
     let look = null;
     let byFeat = false;
+    const kept = new Map();
     let sure = '';
     let mem = null;
     let from = null;
@@ -327,7 +329,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         }
     }
     function newPage(box) {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d;
         const g = L.diff(hero(), dr);
         if (!g)
             return;
@@ -356,51 +358,89 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             settle(t);
         }
         const c = newCircle(g);
-        if (c) {
-            const prep = g.cast.some((x) => x.prep) && !((_e = (_d = (_c = ctx.rules.classes.get(dr.cls)) === null || _c === void 0 ? void 0 : _c.cast) === null || _d === void 0 ? void 0 : _d.kind) === null || _e === void 0 ? void 0 : _e.includes('known'));
-            box.append(el('p', 'lv-note is-lead', `Открылся ${roman(c)} круг: ${prep ? 'эти заклинания теперь можно готовить.' : 'теперь можно брать заклинания этого круга.'}`));
+        if (c.learn) {
+            const prep = (_d = (_c = L.after(hero(), dr)) === null || _c === void 0 ? void 0 : _c.spellcasting) === null || _d === void 0 ? void 0 : _d.some((x) => x.cls === dr.cls && x.prep);
+            const whose = hero().build.lv.some((e) => e.cls !== dr.cls) ? `${clsName()}: открылся` : 'Открылся';
+            box.append(el('p', 'lv-note is-lead', `${whose} ${roman(c.learn)} круг, ${prep ? 'эти заклинания теперь можно готовить.' : 'теперь можно брать заклинания этого круга.'}`));
         }
+        if (c.slots)
+            box.append(el('p', 'lv-note is-lead', `Появились ячейки ${roman(c.slots)} круга. Заклинаний такого круга ни один ваш класс пока не знает: тратьте эти ячейки на младшие, многие от этого сильнее.`));
         cells(box, g, false);
         if (!feats.length && !given.length && !box.children.length)
             box.append(el('p', 'lv-note is-lead', 'На этом уровне растут хиты.'));
         if (home() === 'new')
             wishes(box);
-        if (!askCls && ((_g = (_f = hero().house) === null || _f === void 0 ? void 0 : _f.opt) === null || _g === void 0 ? void 0 : _g.multi) === true) {
-            box.append(linkBtn('Взять уровень в другом классе', () => { askCls = true; steps = stepsNow(); go('class'); }, 'lv-link'));
-        }
+        if (L.nextK(hero(), dr.cls) === 1)
+            box.append(el('p', 'lv-note', 'Спасброски и снаряжение даёт только первый класс героя.'));
+        if (!askCls)
+            box.append(otherClass());
+    }
+    function otherClass() {
+        const on = optOn(hero().house, 'multi');
+        const b = linkBtn(on ? 'Взять уровень в другом классе' : 'Мастер разрешает второй класс? Выбрать', () => {
+            if (!on) {
+                if (ctx.play({ t: 'house.set', opt: 'multi', on: true }).no)
+                    return;
+                ctx.redraw();
+            }
+            askCls = true;
+            steps = stepsNow();
+            go('class');
+        }, 'lv-link');
+        b.dataset.allow = 'multi';
+        return b;
     }
     function classPage(box) {
         const opts = L.classes(hero());
-        const rows = (list) => {
-            var _a;
-            const r = rowList();
-            for (const o of list) {
-                const feats = o.ok ? (((_a = L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))) === null || _a === void 0 ? void 0 : _a.feats) || []).filter((f) => f.kind !== 'common').map((f) => f.n) : [];
-                const b = pickRow(o.n, o.ok ? (feats.length ? `Даст: ${feats.join(', ')}.` : 'Растут числа, новых умений нет.') : o.why || '', () => pickClass(o.id), { side: o.ok ? `${o.v} уровень` : '' });
-                (b).disabled = !o.ok;
-                b.dataset.id = o.id;
-                setPicked(b, dr.cls === o.id);
-                r.append(b);
-            }
-            return r;
-        };
-        const own = opts.filter((o) => { var _a; return (_a = ctx.sheet.levels) === null || _a === void 0 ? void 0 : _a[o.id]; });
-        const other = opts.filter((o) => { var _a; return !((_a = ctx.sheet.levels) === null || _a === void 0 ? void 0 : _a[o.id]) && o.ok; });
-        const no = opts.filter((o) => { var _a; return !((_a = ctx.sheet.levels) === null || _a === void 0 ? void 0 : _a[o.id]) && !o.ok; });
-        box.append(partHead('Дальше в своём'), rows(own));
-        if (other.length)
-            box.append(partHead('Начать новый'), rows(other));
-        if (no.length)
-            box.append(partHead('Пока нельзя'), rows(no));
+        const own = (o) => hero().build.lv.some((e) => e.cls === o.id);
+        const list = opts.filter((o) => own(o) || opts.off !== 'rule');
+        const picks = list.map((o) => {
+            const mine = own(o);
+            const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || classHints[(o.id)] || '';
+            const b = tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist }), () => pickClass(o), { lit: true });
+            b.dataset.id = o.id;
+            b.classList.toggle('is-off', !o.ok);
+            b.classList.toggle('is-calm', !o.ok && !o.lack);
+            if (!o.ok)
+                b.setAttribute('aria-disabled', 'true');
+            setPicked(b, dr.cls === o.id);
+            return { el: b, n: o.n, g: mine ? 'own' : o.ok ? 'new' : 'no' };
+        });
+        box.append(pickList('lv.cls', picks, { groups: [
+                { key: 'own', title: picks.filter((x) => x.g === 'own').length > 1 ? 'Ваши классы' : 'Ваш класс', bare: true },
+                { key: 'new', title: 'Начать новый', bare: true },
+                { key: 'no', title: 'Пока нельзя', bare: true, say: opts.ownWhy },
+            ] }));
+        if (opts.off === 'rule')
+            box.append(otherClass());
     }
-    function pickClass(cls) {
-        if (cls === dr.cls) {
-            go('new');
+    function pickClass(o) {
+        look = o.id;
+        if (o.ok && o.id !== dr.cls) {
+            kept.set(dr.cls, dr);
+            dr = draft(o.id, kept.get(o.id));
+            steps = stepsNow();
+            save();
+            mark(body, [o.id]);
+            drawHead();
+        }
+        drawDock();
+    }
+    function classDock() {
+        var _a;
+        const opts = L.classes(hero());
+        const o = opts.find((x) => x.id === look) || opts.find((x) => x.id === dr.cls);
+        if (!o)
+            return;
+        const ref = 'cls:' + o.id;
+        const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
+        if (!o.ok) {
+            dock.append(sayCard({ n: o.n, s: `${o.why === opts.ownWhy ? '' : 'Пока нельзя. '}${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap }));
             return;
         }
-        dr = L.start(hero(), cls);
-        save();
-        render();
+        const feats = (((_a = L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))) === null || _a === void 0 ? void 0 : _a.feats) || []).map((f) => f.n);
+        dock.append(sayCard({ n: o.n, facts: `${o.v} уровень класса · кость хитов к${ctx.rules.classes.get(o.id).hd}`,
+            s: feats.length ? `Даст: ${feats.join(', ')}.` : 'Растут числа, новых умений нет.', onTap }));
     }
     function textOf(q, oid) {
         var _a, _b;
@@ -511,6 +551,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
             return;
         }
         const pk = optionPicker(ctx, 'lv.' + q.id, opts, answerOf(s), (oid) => { const r = take(now(), oid); mark(pk, r); }, { high: spells });
+        if (q.about)
+            box.append(el('p', 'lv-note is-lead', q.about));
         if (spells)
             jumps(box, pk);
         box.append(pk);
@@ -796,6 +838,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         dock.dataset.kind = s.kind;
         if (s.kind === 'new')
             hpDock();
+        else if (s.kind === 'class')
+            classDock();
         else if (s.kind === 'asi' && !byFeat)
             asiDock(s, words);
         else if (s.kind === 'swap')
@@ -1168,6 +1212,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         openFx({ layer, win, from: src, still: still() });
         layer.classList.add('is-open');
     }
+    function draft(cls, seed) {
+        const lv = hero().build.lv, d = L.start(hero(), cls, seed);
+        return raise && d.hp === null && lv.length > 1 && lv[lv.length - 1].hp === 'avg' ? L.answer(hero(), d, 'hp', 'avg') : d;
+    }
     function begin() {
         var _a, _b, _c;
         lvl = need();
@@ -1186,10 +1234,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const was = saved();
         askCls = own.length > 1 || !!(was === null || was === void 0 ? void 0 : was.cls);
         const last = (_a = hero().build.lv[hero().build.lv.length - 1]) === null || _a === void 0 ? void 0 : _a.cls;
-        dr = L.start(hero(), (was === null || was === void 0 ? void 0 : was.dr.cls) || last || own[0], was === null || was === void 0 ? void 0 : was.dr);
-        const prior = hero().build.lv[hero().build.lv.length - 1];
-        if (raise && dr.hp === null && hero().build.lv.length > 1 && prior.hp === 'avg')
-            dr = L.answer(hero(), dr, 'hp', 'avg');
+        kept.clear();
+        dr = draft((was === null || was === void 0 ? void 0 : was.dr.cls) || last || own[0], was === null || was === void 0 ? void 0 : was.dr);
         steps = stepsNow();
         at = (was === null || was === void 0 ? void 0 : was.at) && (was.at.startsWith('swap:') || steps.some((s) => s.id === was.at)) ? was.at : askCls ? 'class' : 'new';
         if (raise && was && ready() && !at.startsWith('swap:'))

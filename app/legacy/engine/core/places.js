@@ -249,7 +249,7 @@ export function fightPlaces(hero, sheet, rules) {
     const atks = fightAttacks(hero, sheet);
     const armed = atks.some((a) => a.kind === 'creature' || (a.kind === 'weapon' && heldWeapon(hero, a)));
     const other = armed || atks.some((a) => a.kind === 'spell');
-    const fist = (a) => ((!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
+    const fist = (a) => (a.nat || (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
     const byId = new Map((sheet.acts || []).map((x) => [x.id, x]));
     for (const a of atks) {
         if (a.kind === 'act' && elsewhere(sheet, rules, a.act))

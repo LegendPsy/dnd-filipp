@@ -155,7 +155,7 @@ const SEED = {
     ],
 };
 const pq = q.get('party');
-const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off' });
+const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off', old: pq === 'old' });
 (window).partyServer = fake;
 const live = makeLive({ Socket: fakeSockets({ rings: fake.rings }).Socket });
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage, live };

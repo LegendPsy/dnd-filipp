@@ -134,19 +134,21 @@ export function bodyBasic(body, id, rules) {
 }
 const spellAddon = (a) => (typeof a.if === 'string' && /(^|& *)(has|cls|lvl|school):/.test(a.if)) || [a.when].flat().includes('cast');
 export function bodyMods(c) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const words = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string' && !x.startsWith('$')) : []);
     const out = [{ mods: ['res', 'imm', 'vuln', 'cimm'].flatMap((k) => words(c[k]).map((t) => ({ k: `${k}.${t}` }))) }];
     for (const t of c.traits || []) {
         const mods = [...(t.mods || [])];
         const nm = (_a = t.prop) === null || _a === void 0 ? void 0 : _a.nm;
         if (nm)
-            for (const d of ['blunt', 'pierce', 'slash'])
-                mods.push({ k: `${nm.imm ? 'imm' : 'res'}.${d}`, if: 'vs:nonmagical' });
+            for (const d of nm.t || ['blunt', 'pierce', 'slash'])
+                mods.push({ k: `${nm.imm ? 'imm' : 'res'}.${d}`, if: nm.but ? `vs:no-${nm.but}` : 'vs:nonmagical' });
         if ((_b = t.prop) === null || _b === void 0 ? void 0 : _b.magicRes)
             mods.push({ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' });
         if ((_c = t.prop) === null || _c === void 0 ? void 0 : _c.magicAtk)
             mods.push({ k: 'atk.magic' });
+        if ((_d = t.prop) === null || _d === void 0 ? void 0 : _d.frenzy)
+            mods.push({ k: 'adv.attack-melee', if: 'target:hurt' });
         if (mods.length)
             out.push({ n: t.n, mods });
     }

@@ -170,7 +170,7 @@ export function formInfo(ctx) {
     ctx.drawer.show({
         title: f.n, sub: ['ваш облик', leftText(ctx)].filter(Boolean).join(' · '),
         body: (box) => {
-            var _a, _b;
+            var _a, _b, _c, _d;
             const list = el('dl', 'fm-then');
             const row = (k, v) => { if (v)
                 list.append(el('dt', '', k), el('dd', '', v)); };
@@ -183,6 +183,8 @@ export function formInfo(ctx) {
                 ? 'Вкладки сейчас показывают это существо: его характеристики, ум, спасброски и атаки. Боковые шторки по-прежнему ваши: умения, заклинания и вещи стоят там тусклыми и вернутся вместе с вашим телом.'
                 : 'Вкладки сейчас показывают этот облик и то, что в этом теле можно. Сила, Ловкость и Телосложение его; Интеллект, Мудрость, Харизма и ваши владения остались с вами. Боковые шторки по-прежнему ваши: чего в этом теле нельзя, там тускло.');
             say(box, 'Урон сначала снимает хиты облика. Когда они кончатся, облик спадёт сам, а лишний урон перейдёт на ваши хиты.');
+            if ((_d = (_c = ctx.rules.spells.get(f.via)) === null || _c === void 0 ? void 0 : _c.form) === null || _d === void 0 ? void 0 : _d.thp)
+                say(box, 'Хиты облика здесь временные: лечение идёт вашим собственным хитам, а другие временные хиты эти не заменят.');
             const traits = ((c === null || c === void 0 ? void 0 : c.traits) || []).filter((t) => t.n && t.note);
             if (traits.length) {
                 box.append(el('h3', 'fm-traits', 'Особенности облика'));
@@ -233,11 +235,12 @@ export function bodyThings(ctx, tab) {
     }
     return box;
 }
-export function multiCap(lists, nameOf) {
+const MULTI_IF = /вместо|замен|помех|только|перед этим|до или после|если|попал|столько|сразу|ещё одн|и ещё|Ослабляющ|по одной цели|каждая оживл|каждый/i;
+export function multiCap(lists, nameOf, notes = []) {
     const all = (lists || []).map((list) => list.map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }))).filter((l) => l.reduce((k, m) => k + m.n, 0) > 1);
     if (!all.length)
         return null;
-    return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')).join(', или ')}`);
+    return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')).join(', или ')}${[...new Set(notes.filter((t) => t && MULTI_IF.test(t)))].map((t) => `. ${t[0].toUpperCase()}${t.slice(1)}`).join('')}`);
 }
 export function creatureSheet(ctx, o) {
     ctx.drawer.show({

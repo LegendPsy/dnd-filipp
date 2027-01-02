@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/create/grown.js
 import { ABILITIES } from '../format/dict.js';
+import { castOf, maxSpellLvl } from '../format/hero.js';
 const pair = (a, b) => ({ from: Number(a) || 0, to: Number(b) || 0 });
 export const moved = (p) => !!p && p.from !== p.to;
 const plus = (a, b) => (b || []).filter((x) => !(a || []).includes(x));
@@ -35,6 +36,8 @@ export function grown(a, b, o = {}) {
         if (moved(p))
             slots.push({ lvl: i + 1, ...p });
     }
+    const topOf = (s, id) => { var _a, _b; return (o.rules ? maxSpellLvl(castOf(o.rules, id, (_a = s.subs) === null || _a === void 0 ? void 0 : _a[id]), o.rules.classes.get(id), ((_b = s.levels) === null || _b === void 0 ? void 0 : _b[id]) || 0) : 0); };
+    const circle = { cls: o.cls ? pair(topOf(a, o.cls), topOf(b, o.cls)) : pair(0, 0), top: Math.max(0, ...Object.keys(b.levels || {}).map((id) => topOf(b, id))) };
     const cast = [];
     for (const y of b.spellcasting || []) {
         const x = (a.spellcasting || []).find((s) => s.cls === y.cls);
@@ -51,7 +54,7 @@ export function grown(a, b, o = {}) {
         .map((s) => ({ id: s.id, lvl: s.lvl, ...(s.cls ? { cls: s.cls } : {}), ...(s.by ? { by: s.by } : {}) }));
     const cantrips = [];
     for (const y of b.attacks || []) {
-        if (y.kind !== 'spell' || y.lvl !== 0)
+        if (y.kind !== 'spell' || y.lvl !== 0 || cantrips.some((c) => c.id === y.with))
             continue;
         const x = (a.attacks || []).find((s) => s.kind === 'spell' && s.with === y.with);
         if (x && diceOf(x.dmg) !== diceOf(y.dmg))
@@ -115,7 +118,7 @@ export function grown(a, b, o = {}) {
         per: pair(a.attacksPerAction, b.attacksPerAction), crit: pair(a.crit, b.crit),
         feats: fresh.filter((f) => !byHand(f)).map(feat), picked: fresh.filter(byHand).map(feat),
         res, hd: Object.keys({ ...a.hd, ...b.hd }).map((d) => { var _a, _b, _c, _d; return ({ d: Number(d), ...pair((_b = (_a = a.hd) === null || _a === void 0 ? void 0 : _a[d]) === null || _b === void 0 ? void 0 : _b.max, (_d = (_c = b.hd) === null || _c === void 0 ? void 0 : _c[d]) === null || _d === void 0 ? void 0 : _d.max) }); }).filter(moved),
-        slots, pact: b.pact && (!a.pact || a.pact.n !== b.pact.n || a.pact.lvl !== b.pact.lvl) ? { n: pair((_6 = a.pact) === null || _6 === void 0 ? void 0 : _6.n, b.pact.n), lvl: pair((_7 = a.pact) === null || _7 === void 0 ? void 0 : _7.lvl, b.pact.lvl) } : null,
+        slots, pact: b.pact && (!a.pact || a.pact.n !== b.pact.n || a.pact.lvl !== b.pact.lvl) ? { n: pair((_6 = a.pact) === null || _6 === void 0 ? void 0 : _6.n, b.pact.n), lvl: pair((_7 = a.pact) === null || _7 === void 0 ? void 0 : _7.lvl, b.pact.lvl) } : null, circle,
         cast, given, cantrips, acts, dc, hit, weapon,
         saves: ABILITIES.map((id) => { var _a, _b, _c, _d; return ({ id, ...pair((_b = (_a = a.saves) === null || _a === void 0 ? void 0 : _a[id]) === null || _b === void 0 ? void 0 : _b.v, (_d = (_c = b.saves) === null || _c === void 0 ? void 0 : _c[id]) === null || _d === void 0 ? void 0 : _d.v) }); }).filter(moved),
         skills: nums(a.skills, b.skills, (v) => v === null || v === void 0 ? void 0 : v.v), scores: ABILITIES.map((id) => { var _a, _b; return ({ id, ...pair((_a = a.scores) === null || _a === void 0 ? void 0 : _a[id], (_b = b.scores) === null || _b === void 0 ? void 0 : _b[id]) }); }).filter(moved),

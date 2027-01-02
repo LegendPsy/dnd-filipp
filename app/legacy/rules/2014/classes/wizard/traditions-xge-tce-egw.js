@@ -90,7 +90,7 @@ export const orderOfScribes = {
         {
             id: 'master-scrivener', n: 'Мастер скриптория', en: 'Master Scrivener',
             choose: [{ id: 'scrivener-spell', n: 'Заклинание на свитке', from: { spells: { lists: ['wizard'], lvl: [1, 2], book: true, time: 'action' } }, count: { 10: 1 }, swap: 'act', use: { n: 1, on: 'long' }, up: 1 }],
-            acts: [{ id: 'master-scrivener', n: 'Написать свиток', cost: 'free', spot: 'window', use: { n: 1, on: 'long' }, hook: 'pick-spell', pick: 'scrivener-spell', note: 'в конце продолжительного отдыха: заклинание 1–2 круга из книги со временем 1 действие, на круг выше; прочитать его можно один раз без ячейки, оно стоит среди заклинаний; читаете только вы, действием; пропадает после накладывания или следующего продолжительного отдыха' }],
+            acts: [{ id: 'master-scrivener', n: 'Написать свиток', cost: 'free', when: 'rest-long', spot: 'window', use: { n: 1, on: 'long' }, hook: 'pick-spell', pick: 'scrivener-spell', note: 'в конце продолжительного отдыха: заклинание 1–2 круга из книги со временем 1 действие, на круг выше; прочитать его можно один раз без ячейки, оно стоит среди заклинаний; читаете только вы, действием; пропадает после накладывания или следующего продолжительного отдыха' }],
         },
         {
             id: 'one-with-the-word', n: 'Единство со словом', en: 'One with the Word',

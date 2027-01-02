@@ -22,7 +22,7 @@ export function rollKeys(q) {
     }
     return [];
 }
-function ctxOf(q, sheet) {
+export function rollCtx(q, sheet) {
     var _a;
     if (q.kind === 'attack' && q.attack) {
         const a = q.attack;
@@ -41,11 +41,12 @@ function ctxOf(q, sheet) {
         return { ab: 'con', ...(q.ctx || {}) };
     return { ab: q.ab, ...(q.ctx || {}) };
 }
+const byBlind = (x) => { var _a; return ((_a = x.src) === null || _a === void 0 ? void 0 : _a.kind) === 'cond' && x.src.id === 'blinded'; };
 export function rollInfo(sheet, q) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
     const bag = sheet.changes;
     const keys = rollKeys(q);
-    const ctx = ctxOf(q, sheet);
+    const ctx = rollCtx(q, sheet);
     const found = (kind) => keys.flatMap((k) => bag.get(`${kind}.${k}`, ctx, sheet.hpOk).map((e) => ({ roll: k, src: e.src })));
     const adv = found('adv');
     const dis = found('dis');
@@ -65,11 +66,16 @@ export function rollInfo(sheet, q) {
         if (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death')
             return m[1] === 'save' && (m[2] === 'all' || m[2] === (q.kind === 'conc' ? 'con' : q.ab));
         if (q.kind === 'skill')
-            return (m[1] === 'skill' && m[2] === q.skill) || (m[1] === 'check' && (m[2] === 'all' || m[2] === 'fail' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
+            return (m[1] === 'skill' && (m[2] === q.skill || m[2] === `exp.${q.skill}`)) || (m[1] === 'check' && (m[2] === 'all' || m[2] === 'fail' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
         if (q.kind === 'check' || q.kind === 'init')
             return m[1] === 'check' && (m[2] === 'all' || (m[2] === 'fail' && q.kind === 'check') || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
         return false;
     });
+    const feel = q.kind === 'attack' && dis.some(byBlind) ? ((_a = sheet.senses) === null || _a === void 0 ? void 0 : _a.blindsight) || 0 : 0;
+    if (feel && ((_b = ctx.atk) === null || _b === void 0 ? void 0 : _b.has('melee')))
+        dis.splice(0, dis.length, ...dis.filter((x) => !byBlind(x)));
+    else if (feel)
+        hints.push({ k: 'nodis.blind', if: `near:${feel}`, ask: [`near:${feel}`], src: (_c = dis.find(byBlind)) === null || _c === void 0 ? void 0 : _c.src });
     const yes = new Set((q.yes || []).map((x) => x.trim()));
     const on = hints.filter((h) => { var _a; return ((_a = h.ask) === null || _a === void 0 ? void 0 : _a.length) && h.ask.every((a) => yes.has(a.trim())); });
     for (const h of on) {
@@ -80,6 +86,8 @@ export function rollInfo(sheet, q) {
             dis.push({ roll: h.k.slice(4), src: h.src, yes: true });
         else if (k === 'noadv')
             noadv.push({ roll: h.k.slice(6), src: h.src, yes: true });
+        else if (h.k === 'nodis.blind')
+            dis.splice(0, dis.length, ...dis.filter((x) => !byBlind(x)));
     }
     if (nodis)
         dis.length = 0;
@@ -89,8 +97,8 @@ export function rollInfo(sheet, q) {
     let fail = false;
     switch (q.kind) {
         case 'save':
-            mod = (_b = (_a = sheet.saves[q.ab || '']) === null || _a === void 0 ? void 0 : _a.v) !== null && _b !== void 0 ? _b : 0;
-            fail = !!((_c = sheet.saves[q.ab || '']) === null || _c === void 0 ? void 0 : _c.fail);
+            mod = (_e = (_d = sheet.saves[q.ab || '']) === null || _d === void 0 ? void 0 : _d.v) !== null && _e !== void 0 ? _e : 0;
+            fail = !!((_f = sheet.saves[q.ab || '']) === null || _f === void 0 ? void 0 : _f.fail);
             break;
         case 'conc':
             mod = sheet.saves.con.v + concPlus(sheet, ctx);
@@ -100,30 +108,34 @@ export function rollInfo(sheet, q) {
             mod = sumKey(sheet, 'save.all', ctx) + sumKey(sheet, 'save.death', ctx);
             break;
         case 'check':
-            mod = (_d = sheet.checks[q.ab || '']) !== null && _d !== void 0 ? _d : 0;
+            mod = ((_g = sheet.checks[q.ab || '']) !== null && _g !== void 0 ? _g : 0) + (toolPb(sheet, q) ? toolPb(sheet, q) - halfPb(sheet, ctx) : 0);
             fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0;
             break;
         case 'skill':
-            mod = (_f = (_e = sheet.skills[q.skill || '']) === null || _e === void 0 ? void 0 : _e.v) !== null && _f !== void 0 ? _f : 0;
+            mod = (_j = (_h = sheet.skills[q.skill || '']) === null || _h === void 0 ? void 0 : _h.v) !== null && _j !== void 0 ? _j : 0;
             fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0;
             break;
         case 'init':
             mod = sheet.init;
             break;
         case 'attack':
-            mod = (_h = (_g = q.attack) === null || _g === void 0 ? void 0 : _g.hit) !== null && _h !== void 0 ? _h : 0;
+            mod = (_l = (_k = q.attack) === null || _k === void 0 ? void 0 : _k.hit) !== null && _l !== void 0 ? _l : 0;
             break;
     }
     const yesDice = [];
     for (const h of on) {
-        if (/^(adv|dis|noadv|roll\.min)\./.test(h.k))
+        if (/^(adv|dis|noadv|nodis|roll\.min)\./.test(h.k))
             continue;
         if (h.k === 'check.fail') {
             fail = true;
             continue;
         }
+        if (h.k.startsWith('skill.exp.')) {
+            mod += expPlus(sheet, q, ctx);
+            continue;
+        }
         if (h.k.startsWith('check.exp.')) {
-            if (q.kind === 'skill' && ((_j = sheet.skills[q.skill || '']) === null || _j === void 0 ? void 0 : _j.prof) === 1)
+            if (q.kind === 'skill' && ((_m = sheet.skills[q.skill || '']) === null || _m === void 0 ? void 0 : _m.prof) === 1)
                 mod += sheet.pb;
             continue;
         }
@@ -165,34 +177,35 @@ export function rollInfo(sheet, q) {
         fail,
         min,
         low,
-        reroll1: ((_k = sheet.flags) === null || _k === void 0 ? void 0 : _k.reroll1) ? ((_m = (_l = bag === null || bag === void 0 ? void 0 : bag.get('d20.reroll1', {})[0]) === null || _l === void 0 ? void 0 : _l.src) === null || _m === void 0 ? void 0 : _m.n) || 'Везучий' : '',
-        crit: q.kind === 'attack' ? (_p = (_o = q.attack) === null || _o === void 0 ? void 0 : _o.crit) !== null && _p !== void 0 ? _p : sheet.crit : 20,
+        reroll1: ((_o = sheet.flags) === null || _o === void 0 ? void 0 : _o.reroll1) ? ((_q = (_p = bag === null || bag === void 0 ? void 0 : bag.get('d20.reroll1', {})[0]) === null || _p === void 0 ? void 0 : _p.src) === null || _q === void 0 ? void 0 : _q.n) || 'Везучий' : '',
+        crit: q.kind === 'attack' ? (_s = (_r = q.attack) === null || _r === void 0 ? void 0 : _r.crit) !== null && _s !== void 0 ? _s : sheet.crit : 20,
     };
 }
 const AB_OF = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
 export function modParts(sheet, q, info) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1;
     const bag = sheet.changes;
-    const ctx = ctxOf(q, sheet);
+    const ctx = rollCtx(q, sheet);
     const out = [];
     const put = (n, v, k) => { if (v)
         out.push(k ? { n, v, k } : { n, v }); };
     const actSpell = q.kind === 'attack' && ((_a = q.attack) === null || _a === void 0 ? void 0 : _a.kind) === 'act' && !!((_b = q.attack) === null || _b === void 0 ? void 0 : _b.spell);
-    const spellAtk = (q.kind === 'attack' && ((_c = q.attack) === null || _c === void 0 ? void 0 : _c.kind) === 'spell') || actSpell;
+    const beast = q.kind === 'attack' && ((_c = q.attack) === null || _c === void 0 ? void 0 : _c.kind) === 'creature';
+    const spellAtk = (q.kind === 'attack' && ((_d = q.attack) === null || _d === void 0 ? void 0 : _d.kind) === 'spell') || actSpell;
     const spell = spellAtk ? (sheet.spells || []).find((x) => x.id === q.attack.with && (!q.attack.cls || x.cls === q.attack.cls)) : undefined;
-    const ab = q.kind === 'attack' ? (_e = (_d = q.attack) === null || _d === void 0 ? void 0 : _d.ab) !== null && _e !== void 0 ? _e : spell === null || spell === void 0 ? void 0 : spell.ab : ctx.ab;
-    const abv = ab && ((_f = sheet.mod) === null || _f === void 0 ? void 0 : _f[ab]) !== undefined ? sheet.mod[ab] : undefined;
-    if (q.kind !== 'death' && abv !== undefined)
+    const ab = q.kind === 'attack' ? (_h = (_f = (_e = q.attack) === null || _e === void 0 ? void 0 : _e.abBy) !== null && _f !== void 0 ? _f : (_g = q.attack) === null || _g === void 0 ? void 0 : _g.ab) !== null && _h !== void 0 ? _h : spell === null || spell === void 0 ? void 0 : spell.ab : ctx.ab;
+    const abv = ab && ((_j = sheet.mod) === null || _j === void 0 ? void 0 : _j[ab]) !== undefined ? sheet.mod[ab] : undefined;
+    if (q.kind !== 'death' && !beast && abv !== undefined)
         out.push({ n: `модификатор ${AB_OF[ab] || ab}${spellAtk ? ' (заклинательная характеристика)' : ''}`, v: abv, k: 'ab' });
     const pb = sheet.pb || 0;
     const said = (k, id) => (sheet.gm || []).find((x) => x.k === k && x.id === id);
     if (q.kind === 'save' || q.kind === 'conc') {
         const a = q.kind === 'conc' ? 'con' : q.ab || '';
-        if ((_g = sheet.saves[a]) === null || _g === void 0 ? void 0 : _g.prof)
+        if ((_k = sheet.saves[a]) === null || _k === void 0 ? void 0 : _k.prof)
             put(said('save', a) ? 'бонус мастерства (мастер разрешил этот спасбросок)' : 'бонус мастерства (владение спасброском)', pb, 'pb');
     }
     else if (q.kind === 'skill') {
-        const p = (_j = (_h = sheet.skills[q.skill || '']) === null || _h === void 0 ? void 0 : _h.prof) !== null && _j !== void 0 ? _j : 0, gm = said('skill', q.skill);
+        const p = (_m = (_l = sheet.skills[q.skill || '']) === null || _l === void 0 ? void 0 : _l.prof) !== null && _m !== void 0 ? _m : 0, gm = said('skill', q.skill);
         if (p === 2)
             put(gm ? `бонус мастерства ×2 (мастер разрешил компетентность: ${pb} + ${pb})` : `бонус мастерства ×2 (компетентность: ${pb} + ${pb})`, pb * 2, 'pb');
         else if (p === 1)
@@ -203,16 +216,19 @@ export function modParts(sheet, q, info) {
             put('бонус мастерства', pb, 'pb');
     }
     else if (q.kind === 'attack') {
-        if ((_k = q.attack) === null || _k === void 0 ? void 0 : _k.prof)
-            put(((_l = q.attack) === null || _l === void 0 ? void 0 : _l.kind) === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
+        if (((_o = q.attack) === null || _o === void 0 ? void 0 : _o.prof) && !beast)
+            put(((_p = q.attack) === null || _p === void 0 ? void 0 : _p.kind) === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
     }
-    const halfOk = q.kind === 'check' || q.kind === 'init' || (q.kind === 'skill' && ((_o = (_m = sheet.skills[q.skill || '']) === null || _m === void 0 ? void 0 : _m.prof) !== null && _o !== void 0 ? _o : 0) < 1);
+    const tool = toolPb(sheet, q);
+    if (tool)
+        put(tool > pb ? `бонус мастерства ×2 (компетентность с инструментом: ${pb} + ${pb})` : 'бонус мастерства (владение инструментом)', tool, 'pb');
+    const halfOk = (q.kind === 'check' && !tool) || q.kind === 'init' || (q.kind === 'skill' && ((_r = (_q = sheet.skills[q.skill || '']) === null || _q === void 0 ? void 0 : _q.prof) !== null && _r !== void 0 ? _r : 0) < 1);
     if (halfOk && ctx.ab) {
         const up = bag.get(`check.half.up.${ctx.ab}`, ctx, sheet.hpOk);
         const down = bag.get('check.half', ctx, sheet.hpOk);
         const by = up[0] || down[0];
         if (by)
-            put(`половина бонуса мастерства (${((_p = by.src) === null || _p === void 0 ? void 0 : _p.n) || 'умение'})`, up.length ? Math.ceil(pb / 2) : Math.floor(pb / 2), 'pb');
+            put(`половина бонуса мастерства (${((_s = by.src) === null || _s === void 0 ? void 0 : _s.n) || 'умение'})`, up.length ? Math.ceil(pb / 2) : Math.floor(pb / 2), 'pb');
     }
     const keysNum = spellAtk ? ['spell.atk'] : plusKeys(q);
     const ctxNum = spellAtk ? { spell: true, spellId: q.attack.with, cls: q.attack.cls, lvl: q.attack.lvl } : ctx;
@@ -222,23 +238,27 @@ export function modParts(sheet, q, info) {
                 continue;
             const v = sheet.valueOf(e);
             if (v)
-                put(((_q = e.src) === null || _q === void 0 ? void 0 : _q.n) || 'прибавка', v);
+                put(((_t = e.src) === null || _t === void 0 ? void 0 : _t.n) || 'прибавка', v);
         }
     }
     for (const h of info.yes || []) {
-        if (/^(adv|dis|noadv|roll\.min)\./.test(h.k) || h.k === 'check.fail' || isDiceF(h.v))
+        if (/^(adv|dis|noadv|nodis|roll\.min)\./.test(h.k) || h.k === 'check.fail' || isDiceF(h.v))
             continue;
-        if (h.k.startsWith('check.exp.')) {
-            if (q.kind === 'skill' && ((_r = sheet.skills[q.skill || '']) === null || _r === void 0 ? void 0 : _r.prof) === 1)
-                put(`ещё бонус мастерства (компетентность: ${((_s = h.src) === null || _s === void 0 ? void 0 : _s.n) || 'умение'})`, pb, 'pb');
+        if (h.k.startsWith('skill.exp.')) {
+            put(`ещё бонус мастерства (${((_u = h.src) === null || _u === void 0 ? void 0 : _u.n) || 'умение'})`, expPlus(sheet, q, ctx), 'pb');
             continue;
         }
-        put(((_t = h.src) === null || _t === void 0 ? void 0 : _t.n) || 'прибавка', sheet.valueOf(h));
+        if (h.k.startsWith('check.exp.')) {
+            if (q.kind === 'skill' && ((_v = sheet.skills[q.skill || '']) === null || _v === void 0 ? void 0 : _v.prof) === 1)
+                put(`ещё бонус мастерства (компетентность: ${((_w = h.src) === null || _w === void 0 ? void 0 : _w.n) || 'умение'})`, pb, 'pb');
+            continue;
+        }
+        put(((_x = h.src) === null || _x === void 0 ? void 0 : _x.n) || 'прибавка', sheet.valueOf(h));
     }
     const rest = info.mod - out.reduce((s, x) => s + x.v, 0);
     if (rest) {
-        const n = q.kind === 'attack' && ((_u = q.attack) === null || _u === void 0 ? void 0 : _u.kind) === 'weapon' && ((_v = q.attack) === null || _v === void 0 ? void 0 : _v.n) ? `бонус самого оружия «${q.attack.n}»`
-            : q.kind === 'attack' && (((_w = q.attack) === null || _w === void 0 ? void 0 : _w.kind) === 'item' || ((_x = q.attack) === null || _x === void 0 ? void 0 : _x.fixed)) ? 'бонус атаки самой вещи' : 'другие прибавки листа';
+        const n = q.kind === 'attack' && ((_y = q.attack) === null || _y === void 0 ? void 0 : _y.kind) === 'weapon' && ((_z = q.attack) === null || _z === void 0 ? void 0 : _z.n) ? `бонус самого оружия «${q.attack.n}»`
+            : q.kind === 'attack' && (((_0 = q.attack) === null || _0 === void 0 ? void 0 : _0.kind) === 'item' || ((_1 = q.attack) === null || _1 === void 0 ? void 0 : _1.fixed)) ? 'бонус атаки самой вещи' : beast ? 'бонус атаки этого облика' : 'другие прибавки листа';
         out.push({ n, v: rest });
     }
     return out;
@@ -268,11 +288,28 @@ function profOf(sheet, q) {
     var _a, _b, _c, _d;
     if (q.kind === 'skill')
         return ((_b = (_a = sheet.skills[q.skill || '']) === null || _a === void 0 ? void 0 : _a.prof) !== null && _b !== void 0 ? _b : 0) >= 1;
+    if (q.kind === 'check')
+        return toolPb(sheet, q) > 0;
     if (q.kind === 'save')
         return !!((_c = sheet.saves[q.ab || '']) === null || _c === void 0 ? void 0 : _c.prof);
     if (q.kind === 'attack')
         return !!((_d = q.attack) === null || _d === void 0 ? void 0 : _d.prof);
     return false;
+}
+function toolPb(sheet, q) {
+    var _a, _b, _c;
+    if (q.kind !== 'check' || !q.tool || !((_b = (_a = sheet.prof) === null || _a === void 0 ? void 0 : _a.tools) === null || _b === void 0 ? void 0 : _b.includes(q.tool)))
+        return 0;
+    return sheet.pb * (((_c = sheet.prof.toolsExp) === null || _c === void 0 ? void 0 : _c.includes(q.tool)) ? 2 : 1);
+}
+function halfPb(sheet, ctx) {
+    const on = (k) => sheet.changes.get(k, ctx, sheet.hpOk).length > 0;
+    return on(`check.half.up.${ctx.ab}`) ? Math.ceil(sheet.pb / 2) : on('check.half') ? Math.floor(sheet.pb / 2) : 0;
+}
+function expPlus(sheet, q, ctx) {
+    var _a, _b;
+    const prof = (_b = (_a = sheet.skills[q.skill || '']) === null || _a === void 0 ? void 0 : _a.prof) !== null && _b !== void 0 ? _b : 0;
+    return Math.max(0, 2 * sheet.pb - (prof >= 1 ? prof * sheet.pb : halfPb(sheet, ctx)));
 }
 export function concPlus(sheet, ctx = { ab: 'con' }) {
     return sheet.changes.get('save.conc', ctx, sheet.hpOk).reduce((s, e) => (isDiceF(e.v) ? s : s + sheet.valueOf(e)), 0);

@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/races/other.js
 import { skillOrToolPlain } from '../feats/parts.js';
-import { dark, resist, skills, sp, once, plus, anyLang, except, flexPlus, sizeChoice, wings } from './parts.js';
+import { dark, resist, skills, sp, once, noComp, saying, plus, anyLang, except, flexPlus, sizeChoice, wings } from './parts.js';
 const M = { size: 'medium', type: 'humanoid' };
 export const gith = {
     id: 'gith', n: 'Гит', en: 'Gith', book: 'mtf', ...M,
@@ -14,7 +14,7 @@ export const gith = {
                 { id: 'martial-prodigy', n: 'Воинское воспитание', en: 'Martial Prodigy', mods: [{ k: 'prof.armor.light' }, { k: 'prof.armor.medium' }, ...['shortsword', 'longsword', 'greatsword'].map((w) => ({ k: `prof.weapon.${w}` }))] },
                 {
                     id: 'githyanki-psionics', n: 'Псионика гитъянки', en: 'Githyanki Psionics',
-                    spells: [sp('mage-hand', 'int'), once('jump', 'int', 3), once('misty-step', 'int', 5)],
+                    spells: [saying(noComp(sp('mage-hand', 'int')), 'рука невидима'), noComp(once('jump', 'int', 3)), noComp(once('misty-step', 'int', 5))],
                     note: 'без компонентов; «Волшебная рука» невидима',
                 },
             ],
@@ -29,7 +29,7 @@ export const gith = {
                 { id: 'monastic-training-mental-discipline', n: 'Ментальная дисциплина', en: 'Mental Discipline', mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'adv.save', if: 'vs:frightened' }] },
                 {
                     id: 'githzerai-psionics', n: 'Псионика гитцераев', en: 'Githzerai Psionics',
-                    spells: [sp('mage-hand', 'wis'), once('shield', 'wis', 3), once('detect-thoughts', 'wis', 5)],
+                    spells: [saying(noComp(sp('mage-hand', 'wis')), 'рука невидима'), noComp(once('shield', 'wis', 3)), noComp(once('detect-thoughts', 'wis', 5))],
                     note: 'без компонентов; «Волшебная рука» невидима',
                 },
             ],
@@ -121,7 +121,7 @@ export const warforged = {
             mods: [{ k: 'adv.save', if: 'vs:poison' }, { k: 'res.poi' }, { k: 'immune.disease' }, { k: 'immune.sleep-magic' }],
             note: 'не нужно есть, пить и дышать; не нужно спать',
         },
-        { id: 'sentrys-rest', n: 'Отдых стража', en: "Sentry's Rest", note: 'продолжительный отдых: 6 часов неподвижности и бездействия вместо сна, вы остаётесь в сознании и всё видите и слышите' },
+        { id: 'sentrys-rest', n: 'Отдых стража', en: "Sentry's Rest", mods: [{ k: 'rest.long.h', v: 6 }], note: 'продолжительный отдых: 6 часов неподвижности и бездействия вместо сна, вы остаётесь в сознании и всё видите и слышите' },
         {
             id: 'integrated-protection', n: 'Встроенная защита', en: 'Integrated Protection', mods: [{ k: 'ac', v: 1 }],
             note: 'надеть или снять доспех (кроме щита) можно за 1 час, встроив его в тело; встроенный доспех нельзя забрать против вашей воли, пока вы живы',
@@ -279,7 +279,7 @@ export const reborn = {
         ...lineageBase('reborn'),
         {
             id: 'deathless-nature', n: 'Бессмертная природа', en: 'Deathless Nature',
-            mods: [{ k: 'adv.save', if: 'vs:disease' }, { k: 'adv.save', if: 'vs:poison' }, { k: 'res.poi' }, { k: 'adv.death' }, { k: 'immune.sleep-magic' }],
+            mods: [{ k: 'adv.save', if: 'vs:disease' }, { k: 'adv.save', if: 'vs:poison' }, { k: 'res.poi' }, { k: 'adv.death' }, { k: 'immune.sleep-magic' }, { k: 'rest.long.h', v: 4 }],
             note: 'не нужно есть, пить, дышать и спать; продолжительный отдых за 4 часа неподвижности в сознании',
         },
         {

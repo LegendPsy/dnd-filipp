@@ -44,7 +44,7 @@ export function fakePartyServer(o = {}) {
             const gone = id === h ? null : offOf(m.seen);
             return { me: id === h, seat: m.seat, card: m.card, ...(gone ? { off: gone } : {}), ...(m.mark ? { pic: m.mark } : {}), ...(id === h ? { ver: m.ver } : {}) };
         });
-        return structuredClone({ ...p, members: ms });
+        return structuredClone({ ...p, ...(o.old ? {} : { whole: true }), members: ms });
     };
     const note = (code, h, what) => {
         var _a, _b;
@@ -205,7 +205,7 @@ export function fakePartyServer(o = {}) {
             if (x)
                 x.n += s.d;
             else
-                stock.push({ k: s.k, name: s.name || s.k, n: s.d, ...(s.id !== undefined ? { id: s.id } : {}) });
+                stock.push({ k: s.k, name: s.name || s.k, n: s.d, ...(s.id !== undefined ? { id: s.id } : {}), ...(s.it && !o.old ? { it: s.it } : {}) });
             if (stock.some((y) => y.n < 0))
                 return { no: 'stock', state: state(m.code, p_hero) };
             stock = stock.filter((y) => y.n > 0);

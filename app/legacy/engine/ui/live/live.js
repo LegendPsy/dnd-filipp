@@ -1,7 +1,11 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/live.js
 import { can, playing } from './kit.js';
-const soaked = (cmd, rules) => { var _a, _b; return (cmd.t === 'hp.damage' && cmd.dodge && ((_b = (_a = rules.acts.get(cmd.by)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook) === 'soak-dmg' ? [{ t: 'use', act: cmd.by, soak: true }] : []); };
+export const soaked = (cmd, rules) => {
+    var _a;
+    const a = cmd.t === 'hp.damage' && cmd.dodge && ((_a = rules.acts.get(cmd.by)) === null || _a === void 0 ? void 0 : _a.a);
+    return (a === null || a === void 0 ? void 0 : a.eff) && ['soak-dmg', 'void-dmg'].includes(a.hook) ? [{ t: 'use', act: cmd.by, soak: true }] : [];
+};
 const closes = (e, n, d) => { var _a, _b; return !!e.look || (!!d.flat && ((_a = n.a.sheet.look) === null || _a === void 0 ? void 0 : _a.key) !== ((_b = n.b.sheet.look) === null || _b === void 0 ? void 0 : _b.key)); };
 const EVEN = 5, EVEN_MS = 1200;
 let last = [];

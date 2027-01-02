@@ -22,6 +22,7 @@ const stepIcon = (n) => {
     return stepIc('chaos');
 };
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
+const KINDS = ({ hd: 'Кости хитов' });
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 export const RAYS = new WeakMap();
 const WIDE = 0.56;
@@ -1468,7 +1469,7 @@ export function mountRoll2(app, opts = {}) {
                 m0.textContent = `Мастер сказал: ${said}`;
         }
         said = '';
-        title.textContent = (use && !tileBox.firstChild ? use.name : '') || ((_d = opts.name) === null || _d === void 0 ? void 0 : _d.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
+        title.textContent = (use && !tileBox.firstChild ? use.name : '') || (rolls.length > 1 && KINDS[rolls[0].kind]) || ((_d = opts.name) === null || _d === void 0 ? void 0 : _d.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
         zone.replaceChildren();
         zone.classList.remove('is-desc', 'has-why', 'is-landed');
         if (!open) {
@@ -1645,6 +1646,7 @@ export function mountRoll2(app, opts = {}) {
         read(zone, { title: `Откуда ${e.total}`, sub: KIND[e.kind] || '', text: lines.join('\n') }, opts.rules);
     };
     function drawSum(rolls, groups) {
+        var _a;
         const s = (t3);
         res.replaceChildren();
         field.replaceChildren();
@@ -1689,6 +1691,7 @@ export function mountRoll2(app, opts = {}) {
             if (m)
                 line.append(el('span', 'r2-mean', m));
             res.append(line, sumLine(e));
+            (_a = opts.after) === null || _a === void 0 ? void 0 : _a.call(opts, res, e);
         }
         else {
             const many = sums(rolls);

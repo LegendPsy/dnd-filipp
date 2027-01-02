@@ -24,9 +24,11 @@ import { BOOKS } from './check-books.js';
 import { GEAR } from './check-gear.js';
 import { ADVENTURES } from './check-adv.js';
 import { KIN } from './check-kin.js';
+import { PROMISE } from './check-promise.js';
 import { firearms } from './firearms.js';
 import { mounts } from './mounts.js';
 import { magicMore } from './magic-more.js';
+import { runedItems } from './runed.js';
 import { trinketTables } from './trinket-tables.js';
 const withUse = (list) => list.map((it) => {
     if (it.sp && it.acts)
@@ -35,7 +37,7 @@ const withUse = (list) => list.map((it) => {
     if (u)
         return { ...it, ...u };
     if (it.cat === 'ammo')
-        return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Выстрелить', cost: 'free', pay: [{ item: 1 }], note: 'один ушёл с выстрелом; после боя за минуту можно подобрать половину' }] };
+        return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Выстрелить', cost: 'free', pay: [{ item: 1 }], note: 'кладёте на тетиву именно этот: следующая атака его и выпустит. Обычные боеприпасы уходят сами с каждой атакой' }] };
     if (it.cat === 'potion' || it.cat === 'scroll') {
         return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Использовать', cost: 'action', pay: [{ item: 1 }], note: 'что вещь делает, сказано в её описании; мастер решает остальное' }] };
     }
@@ -218,6 +220,13 @@ const withAnswers = (list) => {
     return res;
 };
 const withCheck = (list, book) => {
+    const withPlus = ({ plus, ...a }) => {
+        if (!plus)
+            return a;
+        if (!a.eff)
+            throw new Error(`сверка: у кнопки ${a.id} нет эффекта, дописывать не к чему`);
+        return { ...a, eff: { ...a.eff, ...plus, ...(plus.mods ? { mods: [...(a.eff.mods || []), ...plus.mods] } : {}) } };
+    };
     const left = new Set(Object.keys(book));
     const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
     const res = list.map((it) => {
@@ -237,7 +246,7 @@ const withCheck = (list, book) => {
         for (const id of [...Object.keys(f.act || {}), ...(f.dropActs || [])])
             if (!(it.acts || []).some((x) => x.id === id))
                 throw new Error(`сверка: у вещи ${it.id} нет кнопки ${id}`);
-        const acts = [...(it.acts || []).filter((x) => { var _a; return !((_a = f.dropActs) === null || _a === void 0 ? void 0 : _a.includes(x.id)); }).map((x) => { var _a; return (((_a = f.act) === null || _a === void 0 ? void 0 : _a[x.id]) ? clean({ ...x, ...f.act[x.id] }) : x); }), ...(f.acts || [])];
+        const acts = [...(it.acts || []).filter((x) => { var _a; return !((_a = f.dropActs) === null || _a === void 0 ? void 0 : _a.includes(x.id)); }).map((x) => { var _a; return (((_a = f.act) === null || _a === void 0 ? void 0 : _a[x.id]) ? clean(withPlus({ ...x, ...f.act[x.id] })) : x); }), ...(f.acts || [])];
         if (acts.length)
             out.acts = acts;
         else
@@ -288,5 +297,7 @@ const withFoeDice = (list) => list.map((it) => {
     return out;
 });
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
-const late = [...firearms, ...mounts, ...magicMore, ...trinketTables];
-export const items = [...withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))))), ...late];
+const late = [...firearms, ...mounts, ...magicMore, ...runedItems, ...trinketTables];
+const withNock = (list) => list.map((it) => (it.cat !== 'ammo' || !it.acts ? it
+    : { ...it, acts: it.acts.map((a) => (a.id === `${it.id}-use` ? { ...a, nock: true } : a)) }));
+export const items = [...withNock(withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN, PROMISE].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))))))), ...late];

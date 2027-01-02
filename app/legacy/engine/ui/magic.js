@@ -1,10 +1,12 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/magic.js
+import { bookWords, booksOf, spellBook } from './tabs/spell-book.js';
 import { el, say, sayMarked } from './tabs/parts.js';
 import { liftText } from './lifts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { spellSheet } from './tabs/fight.js';
+import { spellSheet, openPinned } from './tabs/fight.js';
+import { softBtn } from './kit.js';
 import { castWays } from '../core/gather.js';
 import { actsOnce } from '../core/places.js';
 import { spendsSelf } from './tile.js';
@@ -121,7 +123,7 @@ export function magicOf(ctx) {
         (_o = spells.get(sp.id)) === null || _o === void 0 ? void 0 : _o.srcs.push(sp);
     }
     const srcIds = new Set(acts.map((a) => { var _a; return (_a = a.src) === null || _a === void 0 ? void 0 : _a.id; }));
-    const feats = foeFeats(s, (s.feats || []).filter((f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f)))
+    const feats = foeFeats(s, (s.feats || []).filter((f) => (whole || !f.no) && (f.half || !srcIds.has(f.id)) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f)))
         .map((f) => (f.kind === 'option' && !rules.options.has(f.id) && ownPick(rules, f)) || f));
     const out = {
         pools: [...pools.values()], solo, elements, items: [...items.values()], feats,
@@ -161,6 +163,15 @@ export function bookSheet(ctx, rec) {
         },
     });
 }
+function bookDoor(ctx, f, box) {
+    const cls = booksOf(ctx).find((x) => { var _a; return ((_a = ctx.sheet.tomes) === null || _a === void 0 ? void 0 : _a[x]) && (f.id === x || f.n === bookWords(ctx, x).n); });
+    if (!cls)
+        return;
+    const has = ctx.sheet.book[cls].map((id) => { var _a; return (_a = ctx.rules.spells.get(id)) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean);
+    if (has.length)
+        box.append(el('p', 'drawer-foot', `В книге: ${has.join(', ')}.`));
+    actsOf(box).append(softBtn(`Открыть «${bookWords(ctx, cls).n}»`, () => spellBook(ctx, cls)));
+}
 export function featSheet(ctx, f, act) {
     if (!act && isFoeFeat(ctx.sheet, f)) {
         foeSheet(ctx);
@@ -168,7 +179,10 @@ export function featSheet(ctx, f, act) {
     }
     const t = f.beast && f.note ? ({ s: f.note }) : featureText(f);
     const og = f.beast ? null : originOfFeat(ctx, f);
-    ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${(og === null || og === void 0 ? void 0 : og.kind) || 'умение'} · работает само`, body: (box) => { act === null || act === void 0 ? void 0 : act(actsOf(box)); const o = originBox(ctx, og || undefined, f.n); if (o)
+    const press = f.press && ctx.sheet.acts.find((a) => a.id === f.press);
+    const how = press ? (f.half ? 'часть работает сама, часть нажимаете вы' : 'нажимаете вы') : 'работает само';
+    ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${(og === null || og === void 0 ? void 0 : og.kind) || 'умение'} · ${how}`, body: (box) => { act === null || act === void 0 ? void 0 : act(actsOf(box)); bookDoor(ctx, f, box); if (press && !act)
+            actsOf(box).append(softBtn(`Открыть «${press.n || f.n}»`, () => openPinned(ctx, { k: 'act', id: press.id }))); const o = originBox(ctx, og || undefined, f.n); if (o)
             box.append(o); const better = f.beast ? '' : liftText(ctx, f); if (better)
             sayMarked(box, better); if (t === null || t === void 0 ? void 0 : t.f)
             sayMarked(box, t.f);

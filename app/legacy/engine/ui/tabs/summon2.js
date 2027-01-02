@@ -219,7 +219,7 @@ function coinCard(ctx, x, k, back) {
     });
 }
 function fieldsOf(ctx, x) {
-    var _a, _b;
+    var _a, _b, _c;
     const s = x.s;
     if (gunMine(ctx, s))
         return cannonFields(ctx, s);
@@ -240,7 +240,7 @@ function fieldsOf(ctx, x) {
     const thing = s.noHarm || s.noCheck;
     if (by.action.length || !thing) {
         const f = costField(ctx, x, 'action', by.action);
-        const cap = multiCap((_a = s.multis) === null || _a === void 0 ? void 0 : _a.map((m) => m.list), multiName(s));
+        const cap = multiCap((_a = s.multis) === null || _a === void 0 ? void 0 : _a.map((m) => m.list), multiName(s), (_b = s.multis) === null || _b === void 0 ? void 0 : _b.map((m) => m.note));
         if (cap)
             f.insertBefore(cap, f.querySelector('.ft-grid'));
         if (!thing)
@@ -258,7 +258,7 @@ function fieldsOf(ctx, x) {
         pair.append(costField(ctx, x, 'bonus', by.bonus, shared), costField(ctx, x, 'reaction', by.reaction, shared));
         out.push(pair);
     }
-    if (by.auto.length || ((_b = s.traits) === null || _b === void 0 ? void 0 : _b.length))
+    if (by.auto.length || ((_c = s.traits) === null || _c === void 0 ? void 0 : _c.length))
         out.push(traitField(ctx, x, by.auto));
     return out;
 }
@@ -606,7 +606,8 @@ export function doSheet(ctx, uid, key, note, react = false) {
             ]));
             if (a.note)
                 say(box, cap(a.note));
-            const many = a.with !== undefined && a.inMulti && !react ? multiCap(s.multis.map((m) => m.list).filter((l) => l.some((m) => m.a === a.with)), multiName(s)) : null;
+            const mine = (s.multis || []).filter((m) => m.list.some((y) => y.a === a.with));
+            const many = a.with !== undefined && a.inMulti && !react ? multiCap(mine.map((m) => m.list), multiName(s), mine.map((m) => m.note)) : null;
             if (many)
                 box.append(el('p', 'drawer-foot', `${many.textContent}. Каждая атака бросается отдельно.`));
             const flow = el('div', 'ft-flow');

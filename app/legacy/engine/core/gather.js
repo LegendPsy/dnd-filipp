@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/gather.js
-import { castOf } from '../format/hero.js';
-import { slotOwn, ritualOf, quickRitual, QUICK_RITUAL } from './ritual.js';
+import { slotOwn, ritualsOf, quickRitual, QUICK_RITUAL } from './ritual.js';
+import { ownersOf } from './whose.js';
 import { rollKeys } from './rolls.js';
 import { PACT_RES } from './derive.js';
 import { AFTER_ROLL } from './offers.js';
@@ -16,69 +16,73 @@ function fromName(sh, entry) {
         return sh.res[entry.res].src.n;
     return '';
 }
-export function castWays(sh, rules, id) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q;
+export function castWays(sh, rules, id, cls) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r;
     const rec = rules.spells.get(id);
     if (!rec)
         return [];
     const out = [];
-    const mine = (sh.spells || []).filter((s) => s.id === id);
+    const mine = (sh.spells || []).filter((s) => s.id === id && (cls === undefined || s.cls === cls));
+    const who = cls === undefined ? {} : { cls };
+    const rest = cls === undefined ? [] : ownersOf(sh, id).map((s) => s.cls);
+    const all = [...mine, ...(cls === undefined ? [] : (sh.spells || []).filter((s) => s.id === id && s.how === 'innate' && !rest.includes(s.cls)))];
+    const whoOf = (s) => (mine.includes(s) ? who : {});
     const classOwn = slotOwn;
-    const pactOwn = (s) => { var _a, _b; return classOwn(s) && ((_b = castOf(rules, s.cls, (_a = sh.subs) === null || _a === void 0 ? void 0 : _a[s.cls])) === null || _b === void 0 ? void 0 : _b.slots) === 'pact'; };
     if (rec.lvl === 0) {
         if (mine.length)
-            out.push({ via: 'free', n: 'заговор, без ячейки', cmd: { t: 'cast', spell: id, via: 'free' }, ok: true });
+            out.push({ via: 'free', n: 'заговор, без ячейки', cmd: { t: 'cast', spell: id, via: 'free', ...who }, ok: true });
     }
     else {
         const have = (sh.slots || []).filter((y) => y.lvl >= rec.lvl && y.max > 0);
-        if (mine.some((s) => classOwn(s) && !pactOwn(s)) || (mine.some(pactOwn) && have.length)) {
+        const pact = ((_a = sh.pact) === null || _a === void 0 ? void 0 : _a.n) > 0 && mine.some(classOwn);
+        if (mine.some(classOwn) && (have.length || !pact)) {
             const lvls = have.filter((y) => y.left > 0).map((y) => y.lvl);
             out.push({
                 via: 'slot', n: 'ячейкой', lvl: rec.lvl, lvls, left: have.reduce((n, y) => n + y.left, 0), max: have.reduce((n, y) => n + y.max, 0),
-                cmd: { t: 'cast', spell: id, via: 'slot', slot: (_a = lvls[0]) !== null && _a !== void 0 ? _a : rec.lvl }, ok: lvls.length > 0,
+                cmd: { t: 'cast', spell: id, via: 'slot', slot: (_b = lvls[0]) !== null && _b !== void 0 ? _b : rec.lvl, ...who }, ok: lvls.length > 0,
             });
         }
-        if (mine.some(pactOwn) && sh.pact) {
-            out.push({ via: 'pact', n: 'ячейкой договора', lvl: sh.pact.lvl, left: sh.pact.left, max: (_b = sh.pact.max) !== null && _b !== void 0 ? _b : sh.pact.n, res: PACT_RES,
-                cmd: { t: 'cast', spell: id, via: 'pact' }, ok: sh.pact.left > 0 && sh.pact.lvl >= rec.lvl });
+        if (pact) {
+            out.push({ via: 'pact', n: 'ячейкой договора', lvl: sh.pact.lvl, left: sh.pact.left, max: (_c = sh.pact.max) !== null && _c !== void 0 ? _c : sh.pact.n, res: PACT_RES,
+                cmd: { t: 'cast', spell: id, via: 'pact', ...who }, ok: sh.pact.left > 0 && sh.pact.lvl >= rec.lvl });
         }
-        const free = mine.find((s) => s.how === 'innate' && !s.res && s.ritual !== 'only');
+        const free = all.find((s) => s.how === 'innate' && !s.res && s.ritual !== 'only');
         if (free)
-            out.push({ via: 'free', n: 'без ячейки', from: fromName(sh, free), lvl: (_c = free.slot) !== null && _c !== void 0 ? _c : rec.lvl, cmd: { t: 'cast', spell: id, via: 'free' }, ok: true });
-        for (const s of mine.filter((x) => x.res)) {
-            const r = (_d = sh.res) === null || _d === void 0 ? void 0 : _d[s.res];
+            out.push({ via: 'free', n: 'без ячейки', from: fromName(sh, free), lvl: (_d = free.slot) !== null && _d !== void 0 ? _d : rec.lvl, cmd: { t: 'cast', spell: id, via: 'free', ...whoOf(free) }, ok: true });
+        for (const s of all.filter((x) => x.res)) {
+            const r = (_e = sh.res) === null || _e === void 0 ? void 0 : _e[s.res];
             if (!r || out.some((w) => w.via === 'res' && w.res === s.res))
                 continue;
-            out.push({ via: 'res', n: 'бесплатный раз', from: fromName(sh, s), res: s.res, left: r.left, max: r.max, lvl: (_e = s.slot) !== null && _e !== void 0 ? _e : rec.lvl,
-                cmd: { t: 'cast', spell: id, via: 'res', res: s.res }, ok: r.left > 0 });
+            out.push({ via: 'res', n: 'бесплатный раз', from: fromName(sh, s), res: s.res, left: r.left, max: r.max, lvl: (_f = s.slot) !== null && _f !== void 0 ? _f : rec.lvl,
+                cmd: { t: 'cast', spell: id, via: 'res', res: s.res, ...whoOf(s) }, ok: r.left > 0 });
         }
-        const alt = mine.find((s) => s.payAlt);
+        const alt = all.find((s) => s.payAlt);
         if (alt) {
             const at = Math.max(0, ...alt.payAlt.map((p) => { var _a; return (_a = p.at) !== null && _a !== void 0 ? _a : 0; }));
             const p = alt.payAlt[0] || {};
-            const r = p.res ? (_f = sh.res) === null || _f === void 0 ? void 0 : _f[p.res] : null;
+            const r = p.res ? (_g = sh.res) === null || _g === void 0 ? void 0 : _g[p.res] : null;
             const price = typeof p.n === 'number' ? p.n : p.n === 'slot' ? rec.lvl : undefined;
             out.push({ via: 'alt', n: (r === null || r === void 0 ? void 0 : r.n) ? `за ${String(r.n).toLowerCase()}` : 'другой ценой', from: fromName(sh, alt), res: p.res, price, at: at || undefined,
-                left: r === null || r === void 0 ? void 0 : r.left, max: r === null || r === void 0 ? void 0 : r.max, cmd: { t: 'cast', spell: id, via: 'alt' }, ok: ((_h = (_g = sh.levels) === null || _g === void 0 ? void 0 : _g[alt.cls]) !== null && _h !== void 0 ? _h : 0) >= at && (!r || r.left >= (price !== null && price !== void 0 ? price : 1)) });
+                left: r === null || r === void 0 ? void 0 : r.left, max: r === null || r === void 0 ? void 0 : r.max, cmd: { t: 'cast', spell: id, via: 'alt', ...whoOf(alt) }, ok: ((_j = (_h = sh.levels) === null || _h === void 0 ? void 0 : _h[alt.cls]) !== null && _j !== void 0 ? _j : 0) >= at && (!r || r.left >= (price !== null && price !== void 0 ? price : 1)) });
         }
     }
-    const rit = ritualOf(sh, rules, rec);
-    if (rit) {
-        out.push({ via: 'ritual', n: rit.book ? 'ритуалом из книги' : 'ритуалом', cmd: { t: 'cast', spell: id, via: 'ritual' }, ok: true });
-        const q = quickRitual(sh, rit);
+    const rites = ritualsOf(sh, rules, rec, cls);
+    if (rites.length) {
+        out.push({ via: 'ritual', n: rites[0].book ? 'ритуалом из книги' : 'ритуалом', cmd: { t: 'cast', spell: id, via: 'ritual', ...who }, ok: true });
+        const q = rites.map((x) => quickRitual(sh, x)).find(Boolean);
         if (q)
-            out.push({ via: 'ritual', quick: true, n: 'быстрым ритуалом', from: (_j = q.src) === null || _j === void 0 ? void 0 : _j.n, res: QUICK_RITUAL, left: q.left, max: q.max, cmd: { t: 'cast', spell: id, via: 'ritual', quick: true }, ok: q.left > 0 });
+            out.push({ via: 'ritual', quick: true, n: 'быстрым ритуалом', from: (_k = q.src) === null || _k === void 0 ? void 0 : _k.n, res: QUICK_RITUAL, left: q.left, max: q.max, cmd: { t: 'cast', spell: id, via: 'ritual', quick: true, ...who }, ok: q.left > 0 });
     }
     for (const a of sh.acts || []) {
         if (a.spell !== id || a.ok === false)
             continue;
-        const ch = a.item ? (_k = sh.charges) === null || _k === void 0 ? void 0 : _k[a.item] : undefined;
+        const ch = a.item ? (_l = sh.charges) === null || _l === void 0 ? void 0 : _l[a.item] : undefined;
         const pay = (a.pay || []).find((p) => p.charges !== undefined);
         const price = pay ? (typeof pay.charges === 'number' ? pay.charges : 1) : undefined;
-        const r = a.res ? (_l = sh.res) === null || _l === void 0 ? void 0 : _l[a.res] : (_m = sh.res) === null || _m === void 0 ? void 0 : _m[a.id];
+        const r = a.res ? (_m = sh.res) === null || _m === void 0 ? void 0 : _m[a.res] : (_o = sh.res) === null || _o === void 0 ? void 0 : _o[a.id];
         const left = ch ? ch.left : r === null || r === void 0 ? void 0 : r.left;
         out.push({
-            via: 'act', n: ((_o = a.src) === null || _o === void 0 ? void 0 : _o.n) || a.n, from: (_p = a.src) === null || _p === void 0 ? void 0 : _p.n, lvl: (_q = a.slot) !== null && _q !== void 0 ? _q : rec.lvl, price, left, max: ch ? ch.max : r === null || r === void 0 ? void 0 : r.max,
+            via: 'act', n: ((_p = a.src) === null || _p === void 0 ? void 0 : _p.n) || a.n, from: (_q = a.src) === null || _q === void 0 ? void 0 : _q.n, lvl: (_r = a.slot) !== null && _r !== void 0 ? _r : rec.lvl, price, left, max: ch ? ch.max : r === null || r === void 0 ? void 0 : r.max,
             cmd: { t: 'use', act: a.id }, ok: left === undefined || left >= (price !== null && price !== void 0 ? price : 1),
         });
     }
@@ -154,7 +158,7 @@ export function rollSources(sh, rules, q) {
 export function spendsOf(sh, rules, a) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const def = (_c = (_b = (_a = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
-    const list = a.pay || (def === null || def === void 0 ? void 0 : def.pay) || [];
+    const list = a.flow ? [] : a.pay || (def === null || def === void 0 ? void 0 : def.pay) || [];
     const res = (sh === null || sh === void 0 ? void 0 : sh.res) || {};
     const out = [];
     const num = (v, d) => (v === undefined ? d : typeof v === 'number' ? v : null);

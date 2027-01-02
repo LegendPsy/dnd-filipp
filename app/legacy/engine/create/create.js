@@ -379,7 +379,7 @@ export function creator(bundle, opt = {}) {
         if (kind === 'skill')
             ok.sort((a, b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab));
         return {
-            id, step: 'skills', kind: 'pick', from: { [KINDS[kind].from]: 'any' }, title: kind === 'skill' ? 'Навык взамен повторного' : 'Инструмент взамен повторного', n: dups, value: v,
+            id, step: 'skills', kind: 'pick', from: { [KINDS[kind].from]: 'any' }, title: D.DUP_CHOICES[id].n, n: dups, value: v,
             rec: ok.slice(0, dups).map((o) => o.id), need: true, options, done: asList(v).length === dups,
             about: `${kind === 'skill' ? 'Один и тот же навык пришёл' : 'Владение одним и тем же инструментом пришло'} дважды. По правилам вместо повтора берут любой другой.`,
         };

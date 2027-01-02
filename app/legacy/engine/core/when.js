@@ -42,9 +42,18 @@ export function guessed(raw, ev, atk) {
 export function whenFits(raw, trig) {
     return whenOf(raw).some((w) => trig.has(w));
 }
+export const faceWords = (face) => (face === 20 ? 'выпало 20' : face === 19 ? 'выпало 19 или 20' : `выпало ${face} или больше`);
+export function hitNat(log, row, crit) {
+    const mine = (e) => e.of !== undefined && (e.of === row.with || e.of === row.uid);
+    const at = log.findLastIndex((e) => e.kind === 'attack' && !e.sum);
+    const e = log[at];
+    if (!e || !mine(e) || e.nat === undefined || log.slice(at + 1).some((x) => x.kind === 'dmg' && mine(x)))
+        return undefined;
+    return crit && !e.crit && e.nat < 20 ? undefined : e.nat;
+}
 export function throwRow(row) {
     const t = row.throw;
-    return { ...row, ...t, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
+    return { ...row, ...t, abBy: t.abBy, range: 'ranged', reach: undefined, thrown: true, props: t.impro ? [] : row.props, power: t.power, extra: t.extra, savage: undefined };
 }
 export function rowCtx(row) {
     if (row.kind === 'spell') {
@@ -209,6 +218,8 @@ export function condText(raw, nameOf = (id) => id) {
         case 'has': return `${not}${or((v) => HAS_WORDS[v] || v)}`;
         case 'moved': return t.val === 'none' ? 'в этот ход не перемещались' : 'в этот ход прошли не больше половины скорости';
         case 'ally': return 'рядом с целью ваш союзник';
+        case 'sense': return `${not}полагается на ${or((v) => ({ sight: 'зрение', hear: 'слух', smell: 'нюх' })[v] || v)}`;
+        case 'terrain': return `${not}${or((v) => ({ water: 'под водой', rocky: 'среди камней', snow: 'на снегу', climb: 'на скалах и деревьях', outdoors: 'под открытым небом', favored: 'на вашей местности' })[v] || v)}`;
         case 'foe': return `цель — ${t.neg ? 'не ' : ''}та, на ком ${or((v) => `«${nameOf(v)}»`)}`;
     }
     return `${not}${((_a = D.IF[t.key]) === null || _a === void 0 ? void 0 : _a.n) || raw}`;

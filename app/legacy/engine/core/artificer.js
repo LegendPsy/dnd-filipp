@@ -149,20 +149,23 @@ export function storeItems(hero, rules, sheet) {
     });
 }
 export function storeSet(c, cmd) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const i = storeLevel(c.h, c.rules);
     if (i < 0)
         c.no('none', 'Хранящий предмет появляется на 11 уровне изобретателя');
     if (c.fight)
         c.no('fight', 'Заклинание вкладывают после долгого отдыха. Сначала закончите бой', { go: 'fight.end' });
     const lv = c.h.build.lv, was = (_b = (_a = lv[i].picks) === null || _a === void 0 ? void 0 : _a[STORED]) === null || _b === void 0 ? void 0 : _b[0], uid = (_c = cmd.uid) !== null && _c !== void 0 ? _c : (_d = c.st.store) === null || _d === void 0 ? void 0 : _d.uid;
+    const spent = was ? [was, `${was}@spell-storing-item`].some((id) => { var _a; return (_a = c.st.res) === null || _a === void 0 ? void 0 : _a[id]; }) : false;
+    if (cmd.spell && ((c.st.rest && c.st.rest.k !== 'long') || spent))
+        c.no('rest', spent && ((_e = c.st.rest) === null || _e === void 0 ? void 0 : _e.k) === 'long' ? 'Из вещи уже накладывали: наполнить её заново можно после следующего продолжительного отдыха' : 'Заклинание вкладывают в конце продолжительного отдыха. Сначала отдохните', { go: 'rest.long' });
     if (!cmd.spell) {
-        if (!was || ((_e = c.st.store) === null || _e === void 0 ? void 0 : _e.off))
+        if (!was || ((_f = c.st.store) === null || _f === void 0 ? void 0 : _f.off))
             c.no('same', 'Вещь и так пустая');
         c.st.store = { ...(uid ? { uid } : {}), off: true };
     }
     else {
-        const sp = c.rules.spells.get(cmd.spell), from = (_k = (_j = (_h = (_g = (_f = c.rules.features.get('spell-storing-item')) === null || _f === void 0 ? void 0 : _f.f) === null || _g === void 0 ? void 0 : _g.choose) === null || _h === void 0 ? void 0 : _h[0]) === null || _j === void 0 ? void 0 : _j.from) === null || _k === void 0 ? void 0 : _k.spells;
+        const sp = c.rules.spells.get(cmd.spell), from = (_l = (_k = (_j = (_h = (_g = c.rules.features.get('spell-storing-item')) === null || _g === void 0 ? void 0 : _g.f) === null || _h === void 0 ? void 0 : _h.choose) === null || _j === void 0 ? void 0 : _j[0]) === null || _k === void 0 ? void 0 : _k.from) === null || _l === void 0 ? void 0 : _l.spells;
         if (!sp)
             c.no('unknown', 'Такого заклинания нет в правилах');
         if (!(from === null || from === void 0 ? void 0 : from.lvl.includes(sp.lvl)) || sp.time !== from.time)

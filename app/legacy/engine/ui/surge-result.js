@@ -34,7 +34,7 @@ export function surgeResult(ctx, box, s) {
     const cls = (_d = (_c = ctx.rules.tables.get((_b = ctx.sheet.hooks) === null || _b === void 0 ? void 0 : _b['wild-surge'])) === null || _c === void 0 ? void 0 : _c.owner) === null || _d === void 0 ? void 0 : _d.cls;
     const x = {
         die: (_e = s.die) !== null && _e !== void 0 ? _e : 0, dmg, sum: dmg.reduce((p, q) => p + q, 0), saved: s.saved, slot: s.slot, points: s.points, lost: s.lost, action: s.action,
-        dc: (_g = (_f = s.spell) === null || _f === void 0 ? void 0 : _f.dc) !== null && _g !== void 0 ? _g : (_h = (ctx.sheet.spellcasting.find((c) => c.cls === cls) || ctx.sheet.spellcasting[0])) === null || _h === void 0 ? void 0 : _h.dc,
+        dc: (_g = (_f = s.spell) === null || _f === void 0 ? void 0 : _f.dc) !== null && _g !== void 0 ? _g : (_h = ctx.sheet.spellcasting.find((c) => c.cls === cls)) === null || _h === void 0 ? void 0 : _h.dc,
         copy: 10 + ((_k = (_j = ctx.sheet.mod) === null || _j === void 0 ? void 0 : _j.dex) !== null && _k !== void 0 ? _k : 0),
         full: s.heal > 0 && !diff.some((d) => d.k === 'hp'),
     };

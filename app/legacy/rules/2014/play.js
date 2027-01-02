@@ -9,4 +9,5 @@ export const play = {
     insp: 'adv',
     spellsPerTurn: 'bonus-cantrip',
     heavy: 'small-dis',
+    profTwice: 'other',
 };

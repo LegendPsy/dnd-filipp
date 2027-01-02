@@ -27,7 +27,7 @@ export const alchemist = {
             id: 'experimental-elixir', n: 'Экспериментальный эликсир', en: 'Experimental Elixir',
             acts: [
                 {
-                    id: 'experimental-elixir', n: 'Экспериментальный эликсир', spot: 'bar', cost: 'free', roll: '1d6', use: { n: 'step(clvl, 3:1, 6:2, 15:3)', on: 'long' },
+                    id: 'experimental-elixir', n: 'Экспериментальный эликсир', spot: 'bar', cost: 'free', when: 'rest-long', roll: '1d6', use: { n: 'step(clvl, 3:1, 6:2, 15:3)', on: 'long' },
                     table: ELIXIRS.map((x, k) => [k + 1, k + 1, x.n, x.id]),
                     eff: { id: 'experimental-elixir', dur: 'special', end: 'rest-long', rows: 'stock', acts: ELIXIRS },
                     note: 'после продолжительного отдыха: каждый эликсир бросается отдельно; нужны инструменты алхимика и пустая фляга',

@@ -1,12 +1,14 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/onme.js
 export function onMeEff(sp) {
-    var _a, _b;
+    var _a, _b, _c;
     const on = sp === null || sp === void 0 ? void 0 : sp.on;
     if (on === null || on === void 0 ? void 0 : on.eff)
         return { dur: (_b = (_a = sp.eff) === null || _a === void 0 ? void 0 : _a.dur) !== null && _b !== void 0 ? _b : sp.dur, ...(sp.conc ? { conc: true } : {}), ...on.eff };
-    if ((sp === null || sp === void 0 ? void 0 : sp.eff) && !sp.eff.foe && !(on === null || on === void 0 ? void 0 : on.keep))
-        return sp.eff;
+    if ((sp === null || sp === void 0 ? void 0 : sp.eff) && !sp.eff.foe && !(on === null || on === void 0 ? void 0 : on.keep)) {
+        const acts = (_c = sp.eff.acts) === null || _c === void 0 ? void 0 : _c.filter((a) => a.bearer);
+        return acts && acts.length < sp.eff.acts.length ? { ...sp.eff, acts } : sp.eff;
+    }
     return { dur: sp === null || sp === void 0 ? void 0 : sp.dur, ...((sp === null || sp === void 0 ? void 0 : sp.conc) ? { conc: true } : {}) };
 }
 export function otherRec(sp) {

@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/buttons.js
+import { keepFit } from './fit-words.js';
 export function setWords(b, label) {
     const two = Array.isArray(label);
     b.classList.toggle('go-two', two);
@@ -66,5 +67,5 @@ export function footBtn(cls, icon, name, tap, on = '') {
         t.append(span('foot-on', on));
     }
     b.append(icon, t, span('foot-more', '›'));
-    return b;
+    return keepFit(b);
 }

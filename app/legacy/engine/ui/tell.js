@@ -24,6 +24,7 @@ export const SAID = {
     'save.dis': { hold: true, say: (x) => (x.v === 'all' ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : 'Скажите мастеру: одна цель на ваш выбор бросает первый спасбросок с помехой.') },
     protect: { hold: true, say: (x) => { var _a; return `Скажите мастеру: до ${x.v} ${beings(x.v)} на ваш выбор сами проходят спасбросок${(((_a = x.cmd.opts) === null || _a === void 0 ? void 0 : _a.with) || []).includes('sculpt-spells') ? ' и не получают урона' : ''}.`; } },
     range: { say: (x) => { var _a; return farther((_a = x.far) !== null && _a !== void 0 ? _a : x.rec.range, Number(x.v) || 2); } },
+    'range.add': { say: (x) => { var _a; const r = (_a = x.far) !== null && _a !== void 0 ? _a : x.rec.range; return typeof r === 'number' ? `Дальность ${ft(r + Number(x.v))} вместо ${r}.` : r === 'touch' ? farther(r, 1) : `Дальность ещё +${ft(Number(x.v))}.`; } },
     target: { hold: true, say: (x) => (x.cast.twin && x.rec.atk ? '' : x.rec.heal !== undefined ? 'Целей две: каждая получает столько же, назовите обе мастеру.' : 'Целей две: назовите обе мастеру.') },
     time: { say: (x) => ({ bonus: 'Накладывается бонусным действием.', reaction: 'Накладывается реакцией.', action: 'Накладывается действием.' }[(x.v)] || '') },
     dur: { say: (x) => `Длится вдвое дольше: ${span(String(x.v))}.` },
@@ -37,7 +38,7 @@ export const SAID = {
 export const CORE_READS = ['dmg.reroll', 'atk.reroll', 'dmg.type', 'cost.down', 'heal.reroll', 'dmg.max'];
 export const twoWords = (n) => `${n}: можно взять и вторую цель не дальше 5 футов от первой.`;
 export function tellOf(ctx, r, cmd = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
     const lines = [];
     let hold = false;
     const put = (t, h = false) => { if (t && !lines.includes(t)) {
@@ -59,28 +60,38 @@ export function tellOf(ctx, r, cmd = {}) {
         if (cast.two && !cast.twin)
             put(twoWords(cast.two));
     }
-    const full = (_e = r.out) === null || _e === void 0 ? void 0 : _e.healFull;
+    if ((_e = r.out) === null || _e === void 0 ? void 0 : _e.healBack)
+        put(`Вы лечили другого и вылечились сами: ${r.out.healBack} ${hits(r.out.healBack, false)} (${(((_f = ctx.sheet.changes) === null || _f === void 0 ? void 0 : _f.get('heal.back', undefined, ctx.sheet.hpOk)) || []).map((m) => { var _a; return (_a = m.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean).join(', ') || 'ваше умение'}).`, true);
+    const full = (_g = r.out) === null || _g === void 0 ? void 0 : _g.healFull;
     if (full)
         put(`Если лечите того, ${full.who.join(' или ')}, он получает сразу ${full.n} ${hits(full.n, false)}: кубики для него не считаются.`, true);
-    for (const x of ((_f = r.out) === null || _f === void 0 ? void 0 : _f.say) || [])
-        put(`${x.n}: ${x.v || `сопротивление этот урон не уменьшает (${String(DAMAGE[(x.res)]).toLowerCase()})`}.`, !((_g = cast === null || cast === void 0 ? void 0 : cast.rolls) === null || _g === void 0 ? void 0 : _g.length) && !((_h = r.out) === null || _h === void 0 ? void 0 : _h.dmg));
-    for (const x of ((_j = r.out) === null || _j === void 0 ? void 0 : _j.kin) || [])
+    for (const x of ((_h = r.out) === null || _h === void 0 ? void 0 : _h.say) || [])
+        put(`${x.n}: ${x.v || `сопротивление этот урон не уменьшает (${String(DAMAGE[(x.res)]).toLowerCase()})`}.`, !((_j = cast === null || cast === void 0 ? void 0 : cast.rolls) === null || _j === void 0 ? void 0 : _j.length) && !((_k = r.out) === null || _k === void 0 ? void 0 : _k.dmg));
+    for (const x of ((_l = r.out) === null || _l === void 0 ? void 0 : _l.kin) || [])
         put(`${x.name}: +${x.n} ${hits(x.n, false)}.`, true);
-    const share = (_k = r.out) === null || _k === void 0 ? void 0 : _k.share;
+    const share = (_m = r.out) === null || _m === void 0 ? void 0 : _m.share;
     if (share) {
         const w = (n) => `${n} ${hits(n, share.thp)}`;
         put(`${share.mine ? `Вам ${w(share.mine)}. ` : ''}${share.left ? `Осталось раздать другим: ${w(share.left)}. Скажите мастеру, кому сколько.` : 'Весь запас роздан.'}`, share.left > 0);
     }
-    const def = rec || ((_o = ctx.rules.acts.get((_m = (_l = r.out) === null || _l === void 0 ? void 0 : _l.use) === null || _m === void 0 ? void 0 : _m.act)) === null || _o === void 0 ? void 0 : _o.a);
-    if (def && !share && ((_p = cmd.opts) === null || _p === void 0 ? void 0 : _p.self) === false && (def.heal !== undefined || def.thp !== undefined)) {
-        const rolls = [...((cast === null || cast === void 0 ? void 0 : cast.rolls) || []), ...(((_r = (_q = r.out) === null || _q === void 0 ? void 0 : _q.use) === null || _r === void 0 ? void 0 : _r.rolls) || [])].map((id) => (ctx.hero.log || []).find((e) => e.id === id)).filter((e) => e && (e.kind === 'heal' || e.kind === 'thp'));
+    const def = rec || ((_q = ctx.rules.acts.get((_p = (_o = r.out) === null || _o === void 0 ? void 0 : _o.use) === null || _p === void 0 ? void 0 : _p.act)) === null || _q === void 0 ? void 0 : _q.a);
+    if (def && !share && ((_r = cmd.opts) === null || _r === void 0 ? void 0 : _r.self) === false && (def.heal !== undefined || def.thp !== undefined)) {
+        const rolls = [...((cast === null || cast === void 0 ? void 0 : cast.rolls) || []), ...(((_t = (_s = r.out) === null || _s === void 0 ? void 0 : _s.use) === null || _t === void 0 ? void 0 : _t.rolls) || [])].map((id) => (ctx.hero.log || []).find((e) => e.id === id)).filter((e) => e && (e.kind === 'heal' || e.kind === 'thp'));
         if (def.healAll)
             put('Цель получает все свои хиты, скажите мастеру.', true);
         else if (rolls.length)
-            put('Себе вы ничего не взяли: назовите мастеру, кому эти хиты.', rolls.every((e) => { var _a; return !((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); }));
+            put(r.out.healBack ? 'Число на кубиках назовите мастеру: это хиты того, кого вы лечили.' : 'Себе вы ничего не взяли: назовите мастеру, кому эти хиты.', rolls.every((e) => { var _a; return !((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); }));
     }
-    const flat = [...((cast === null || cast === void 0 ? void 0 : cast.rolls) || []), ...(((_t = (_s = r.out) === null || _s === void 0 ? void 0 : _s.use) === null || _t === void 0 ? void 0 : _t.rolls) || [])].map((id) => (ctx.hero.log || []).find((e) => e.id === id)).filter((e) => { var _a; return (e === null || e === void 0 ? void 0 : e.kind) === 'dmg' && !e.me && !((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) && e.total > 0; });
-    if (flat.length && !((_u = r.out) === null || _u === void 0 ? void 0 : _u.foes))
+    const flat = [...((cast === null || cast === void 0 ? void 0 : cast.rolls) || []), ...(((_v = (_u = r.out) === null || _u === void 0 ? void 0 : _u.use) === null || _v === void 0 ? void 0 : _v.rolls) || [])].map((id) => (ctx.hero.log || []).find((e) => e.id === id)).filter((e) => { var _a; return (e === null || e === void 0 ? void 0 : e.kind) === 'dmg' && !e.me && !((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) && e.total > 0; });
+    for (const e of flat.filter((x) => cast && x.of !== cast.spell)) {
+        const a = (_w = ctx.rules.acts.get(e.of)) === null || _w === void 0 ? void 0 : _w.a, t = ((a === null || a === void 0 ? void 0 : a.dmg) || []).flatMap((d) => (Array.isArray(d.t) ? d.t : []));
+        if (!a)
+            continue;
+        const kinds = (t.length ? t : e.tags || []).map((k) => String(DAMAGE[(k)] || '').toLowerCase()).filter(Boolean);
+        put(`${a.n || ((_x = ctx.sheet.acts.find((x) => x.id === e.of)) === null || _x === void 0 ? void 0 : _x.n)}: ${e.total} урона (${kinds.join(' или ')}${kinds.length > 1 ? ', на выбор' : ''})${((_y = a.area) === null || _y === void 0 ? void 0 : _y.size) ? ` в ${a.area.size} футах от вас` : ''}${a.note ? `, ${a.note}` : ''}. Скажите мастеру.`, true);
+        flat.splice(flat.indexOf(e), 1);
+    }
+    if (flat.length && !((_z = r.out) === null || _z === void 0 ? void 0 : _z.foes))
         put(`Назовите урон мастеру: ${flat.map((e) => { var _a; return `${e.total}${((_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) in DAMAGE ? ` (${DAMAGE[(e.tags[0])].toLowerCase()})` : ''}`; }).join(', ')}.`, true);
     return { lines, hold };
 }

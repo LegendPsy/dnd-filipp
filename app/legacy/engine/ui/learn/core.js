@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/core.js
 import { has, q, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY } from './find.js';
-import { tap, read, openLeft, openRight, shut, open, press, toss, result, answer, ready, slot, spent, any, FRIEND, USE } from './steps.js';
+import { tap, read, openLeft, openRight, shut, open, press, toss, result, answer, ready, slot, spent, any, say, USE } from './steps.js';
 import { WAR, hurtBy, halfOf } from './fight.js';
 import { save } from './first.js';
 import { wide } from '../wide-mode.js';
@@ -98,7 +98,7 @@ export const CORE = {
             steps: [
                 read('Действие и бонусное ещё целы', 'Сейчас потратим оба с толком.', field('action'), { sign: COIN }),
                 open('Огненный шар'),
-                tap('Нажмите «Ускоренное заклинание»', half('Ускоренное заклинание'), 'Две единицы, и шар станет бонусным действием.'),
+                tap('Нажмите «Ускоренное»', half('Ускоренное'), 'Две единицы, и шар станет бонусным действием.'),
                 toss('Бросайте урон'),
                 result('Шар взорвался', 'Мастер бросит спасброски за врагов.'),
                 ready(),
@@ -120,12 +120,13 @@ export const CORE = {
             ] },
     ],
     bard: [
-        { id: 'restsong', n: 'Песнь отдыха', s: 'Всем друзьям ещё немного хитов', hero: 'bard', dice: { 6: [5] },
+        { id: 'restsong', n: 'Песнь отдыха', s: 'Всем друзьям ещё немного хитов', hero: 'bard', dice: { 6: [5] }, before: [{ t: 'rest.short' }],
             can: 'Партия садится на короткий отдых? Напомните всем о своей песне.',
             steps: [
-                openRight('Короткий отдых. Проведите влево'),
-                tap('Нажмите «Песнь отдыха»', has('.mg-layer .ft-card', 'Песнь отдыха'), 'На «Бою» её нет: в бою она не нужна.'),
-                ...FRIEND,
+                tap('Короткий отдых закончился. Нажмите на луну', '.rest-moon', 'Знак на ней говорит: после отдыха есть что сделать.'),
+                open('Песнь отдыха', '', 'На «Бою» её нет: в бою она не нужна.'),
+                press('Выбрать, на кого'),
+                tap('Поём друзьям: «Другого»', say('Другого'), 'Себя выбирать не нужно: потратите на отдыхе кость хитов, и лист прибавит вам сам.'),
                 result('Пять хитов каждому', 'Скажите друзьям. Получат те, кто тоже тратил кости хитов.'),
                 ready(),
             ] },

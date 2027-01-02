@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/sheet.js
+import { remindRoll } from './remind.js';
 import { skinClass } from './skin.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
@@ -40,7 +41,7 @@ import { turnOver } from './turn-over.js';
 import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
-import { mountLive } from './live/live.js';
+import { mountLive, soaked } from './live/live.js';
 import { makeUnfinished } from '../store/unfinished.js';
 import { warmPics } from '../body/gl/pics.js';
 import { bleeds, mountPanelLive } from './live/panel.js';
@@ -120,7 +121,7 @@ export function mountSheet(root, opts) {
             usedCard = false;
         },
         boost: {
-            model: (spec) => boostModel(rules, spec), apply: (spec, change, kept) => redoRoll(spec, change, kept),
+            model: (spec) => { const m = boostModel(rules, spec); return (m === null || m === void 0 ? void 0 : m.items) ? { ...m, items: m.items.filter((x) => !x.card) } : m; }, apply: (spec, change, kept) => redoRoll(spec, change, kept),
             play: (cmd) => {
                 noMemo = true;
                 let r;
@@ -163,7 +164,7 @@ export function mountSheet(root, opts) {
     for (const t of ['pointerup', 'pointercancel'])
         addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
     const borning = () => app.dataset.live === born.id;
-    const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet })));
+    const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet, after: (box, e) => remindRoll(ctx, box, e) })));
     if (!((globalThis).APP_TRAY_OFF)) {
         const idle = (f) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
         const step = () => {
@@ -653,6 +654,7 @@ export function mountSheet(root, opts) {
         keep();
     };
     ctx.partyGive = () => party.give();
+    ctx.partyWhole = () => { var _a; return !!((_a = party.party) === null || _a === void 0 ? void 0 : _a.whole); };
     ctx.partyMates = () => party.mates();
     ctx.partyTab = (pane) => party.mountTab(pane);
     let magic2 = null;
@@ -703,7 +705,7 @@ export function mountSheet(root, opts) {
         busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
         big: (a, b, cmd, host) => {
             var _a, _b, _c, _d;
-            const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
+            const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd, ...soaked(cmd, rules)], app, rules }));
             const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
             const aside = !!wide() && !!cmd.spell && ((_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) === cmd.spell;
             const turns = ((_c = a.sheet.look) === null || _c === void 0 ? void 0 : _c.key) !== ((_d = b.sheet.look) === null || _d === void 0 ? void 0 : _d.key);
