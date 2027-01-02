@@ -294,14 +294,17 @@ export function mountParty(app, ctx, link, lay) {
     ctx.drawer.relight();
   }
 
+  /** Докуда прокручена вкладка «Партия». */
+  let tabTop = 0;
   /**
    * Вкладка «Партия» внизу листа: то же содержимое, что в шторке, на весь экран вкладки.
    * Открыли вкладку — партия подтягивается с сервера (eyes, его зовёт лист, когда нарисовал всё).
    * @param {HTMLElement} pane
    */
   function mountTab(pane) {
-    const box = el('div', 'party-body party-tab');
+    const box = el('div', 'party-body party-tab'), y = eyed ? tabTop : 0; // лист перерисован после дела на самой «Партии»: остаёмся там, где были
     pane.append(box);
+    box.addEventListener('scroll', () => { if (box.isConnected) tabTop = box.scrollTop; }, { passive: true });
     body = box;
     inTab = true;
     melt = edgeMelt(box);
@@ -310,6 +313,7 @@ export function mountParty(app, ctx, link, lay) {
     if (told && Date.now() - told > TOLD_MS) { told = 0; post.seen(); }
     if (party === undefined && !eyed) net = link ? 'wait' : 'ok';
     draw();
+    box.scrollTop = tabTop = y;
   }
 
   /**

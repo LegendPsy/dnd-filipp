@@ -25,6 +25,7 @@ import { goldBtn, softBtn } from './buttons.js';
 import { heroCloud, isSample } from './samples.js';
 import { heroLine, mainClass } from './hero-words.js';
 import { sureAsk } from './ask-box.js';
+import { askTwo } from './two-heroes.js';
 import { saveWords } from './settings.js';
 import { askFresh } from '../shell/fresh.js';
 import { refit, PIC_HEAVY } from './portrait.js';
@@ -124,7 +125,7 @@ export async function openSheet(root, id, party) {
     if (!s || !sheet || learn?.busy) return;
     if (s.readonly) askOld(root, s, show); // герой из более новой версии приложения: только смотреть
     else sheet.swap(s.journal, beside);
-  }), { live, join: /** @type {NonNullable<import('../store/session.js').Env['join']>} */ ((j, box, other) => joinMoves(j, box, other, tables.of(j.hero))), calm: () => !!learn?.busy || !sheet || sheet.calm(), onGone: () => askBack(), onRefuse: (/** @type {import('../store/cloud.js').Own} */ own) => { refused = own; } });
+  }), { live, join: /** @type {NonNullable<import('../store/session.js').Env['join']>} */ ((j, box, other) => joinMoves(j, box, other, tables.of(j.hero))), calm: () => !!learn?.busy || !sheet || sheet.calm(), onFork: () => askWhich(), onGone: () => askBack(), onRefuse: (/** @type {import('../store/cloud.js').Own} */ own) => { refused = own; } });
   /** @type {import('../store/cloud.js').Own | false} */
   let refused = false;
   const s = await openHero(id, env);
@@ -163,6 +164,15 @@ export async function openSheet(root, id, party) {
     if (!env.calm()) { setTimeout(tellLost, 400); return; }
     told = true;
     root.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit, own) } } }));
+  }
+
+  /** Героем играли в двух местах сразу, и листы разошлись: спросить, какой оставить, когда на листе спокойно (СД-6). */
+  function askWhich() {
+    const two = s && sheet && s.mode === 'play' && !learn?.busy ? s.other() : null;
+    const at = root.querySelector('.hero-top');
+    if (!s || !two || !at) return; // выберут «Играю» или закончат урок — спросит show
+    if (!env.calm()) { setTimeout(askWhich, 400); return; }
+    askTwo(/** @type {HTMLElement} */ (at), { here: s.journal.hero, two, rules, pick: (take) => s.pick(take) });
   }
 
   /** Героя удалили на другом устройстве: спросить, когда на листе спокойно. Уйти в меню можно и так, шаги отсюда не теряются. */
@@ -215,6 +225,7 @@ export async function openSheet(root, id, party) {
       // открыли заново: в прошлых шагах лежит герой до применения, которое не закончили (store/unfinished.js)
       ...(tab ? {} : { was: s.journal }),
     });
+    setTimeout(askWhich, 600); // не ответили в прошлый раз
     return sheet;
   }
 

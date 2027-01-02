@@ -366,8 +366,15 @@ function creating(rules, opt) {
         const sh = sheetWithout(dr, d);
         return sh ? uselessOf(f, cands, sh) : new Map();
     };
+    const gotQuestion = (d, all) => ({
+        id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: 0, rec: null, need: true, done: true, value: undefined,
+        options: d.from.feats.map((id) => { var _a; return ({ id, n: ((_a = rules.feats.get(id)) === null || _a === void 0 ? void 0 : _a.n) || id, ok: false, why: 'у вас уже есть' }); }),
+        about: 'Эта черта у вас уже есть, а взять её можно один раз. Хотите две разные: выберите другую черту у расы.',
+    });
     const dueQuestion = (dr, d, all) => {
         var _a, _b;
+        if (d.got)
+            return gotQuestion(d, all);
         const { cands, why } = fitting(dr, d);
         const lack = cands.filter((c) => !why.has(c.id)).length < d.n && !wantsProf(d.from);
         const know = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.spells) ? knownSpells(dr, d) : null;
