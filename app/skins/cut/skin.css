@@ -252,7 +252,7 @@
   --tb-line: rgba(var(--l-gold), .24);
   /* открытая вкладка внизу: чем залита, край, углы. Рисунок края: в середине ряда, у левого края, у правого, на планшете */
   --tab-fill: var(--tb-page); --tab-line: var(--tb-line); --tab-ear: 1; --tab-r: 0 0 16px 16px; --tab-rp: 0 0 16px 16px; --tab-rs: 14px 0 0 14px; --tab-port: -9px; --tab-side: -1px;
-  --tab-war: linear-gradient(180deg, var(--tb-page) 2px, rgb(var(--s-red-41)) 16px, rgb(var(--s-red-33))); --tab-war-line: rgba(var(--l-red-77), .6);
+  --tab-war: linear-gradient(180deg, var(--tb-page) 2px, rgb(var(--s-red-41)) 16px, rgb(var(--s-red-33))); --tab-war-line: rgba(var(--l-red-77), .6); --tab-war-leaf-line: rgba(var(--l-red-77), .6); --tab-war-rest: none; --p-tab-war: initial;
   --tab-well: rgb(var(--s-night-17)); --leaf-fill: linear-gradient(180deg, var(--tb-page), color-mix(in srgb, var(--tb-page) 88%, rgb(var(--s-white)))); --leaf-ring: inset 0 -1px 0 var(--c-line-strong), inset 1px 0 0 var(--tb-line), inset -1px 0 0 var(--tb-line); --m-leaf-foot: none; --p-leaf: none; --p-leaf-l: none; --p-leaf-r: none; /* ленты внизу шторки */
   --p-tab: none; --p-tab-l: none; --p-tab-r: none; --p-tab-w: none;
   /* край листа рисунком: низ отрезками вокруг открытой вкладки; прут для листа с боковыми закладками (0: тонкая линия) */

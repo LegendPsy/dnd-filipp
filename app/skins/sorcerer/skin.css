@@ -21,6 +21,9 @@
   --live-mask-b: url('../../skins/sorcerer/img/live-b.webp') center / 100% 100% no-repeat;
   --live-glass-b: url('../../skins/sorcerer/img/live-wall-b.webp') center / 100% 100% no-repeat;
   /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   --t-ink: 232, 231, 239;
   --t-gold: 234, 218, 190;
   --t-gold-61: 164, 123, 52;
@@ -299,7 +302,8 @@
   --tab-rs: 0;
   --tab-port: 0px;
   --tab-side: 4px;
-  --tab-war: radial-gradient(60% 52% at 50% 50%, rgba(220, 40, 50, .62), transparent);
+  --tab-war: none; --m-tab-war-leaf: none; --tab-war-leaf-line: transparent; --tab-war-rest: brightness(.72);
+  --p-tab-war: url('../../skins/sorcerer/img/tab-war.webp') 0 fill / 0 / 0 5px 2px;
   --tab-war-line: transparent;
   --tab-well: linear-gradient(180deg, rgba(5, 6, 13, .30), rgba(5, 6, 13, .62));
   --leaf-fill: none;

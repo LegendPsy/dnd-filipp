@@ -307,7 +307,8 @@
   --tab-line: transparent;
   --tab-ear: 0;
   --tab-well: linear-gradient(180deg, rgba(4, 8, 20, 0), rgba(4, 8, 20, .55));
-  --tab-war: radial-gradient(60% 52% at 50% 50%, rgba(214, 44, 54, .55), transparent);
+  --tab-war: none; --m-tab-war-leaf: none; --tab-war-leaf-line: transparent; --tab-war-rest: brightness(.72);
+  --p-tab-war: url('../../skins/wizard/img/tab-war.webp') 54 90 fill / 18px 24px / 3px 2px 5px;
   --tab-war-line: transparent;
   --c-tab-on: rgb(250, 246, 234);
   --leaf-fill: none;
