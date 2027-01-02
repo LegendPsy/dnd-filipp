@@ -1776,7 +1776,7 @@ export function cast(c, cmd) {
   if (rec.grant && !wait) {
     const inHand = new Set((c.h.bag?.items || []).filter((/** @type {any} */ x) => ['main', 'off', 'both'].includes(x.eq)).map((/** @type {any} */ x) => x.uid));
     if (!sh.attacks.some((/** @type {any} */ a) => a.uid !== undefined && inHand.has(a.uid) && grantFits(rec.grant.only, a))) {
-      c.no('need-weapon', `«${rec.n}» бьёт рукопашным оружием: возьмите его в руку в «Экипировке»`, { go: 'item.wear' });
+      c.no('need-weapon', `«${rec.n}» бьёт ${rec.grant.only === 'weapon-prof' ? 'оружием, которым вы владеете' : 'рукопашным оружием'}: возьмите его в руку в «Экипировке»`, { go: 'item.wear' });
     }
   }
   // заклинание на оружие в руке (Дубинка: дубинка или боевой посох): без такого оружия оно ни на что не ляжет
@@ -3107,6 +3107,7 @@ export function attack(c, cmd) {
       if (cmd.opp && cmd.ready) c.no('bad', 'Атака либо провоцированная, либо подготовленная');
       if (row.kind === 'spell') c.no('opp-spell', 'Заклинание так не бросают: подготовьте его в «Действиях» или наложите как обычно');
       if (cmd.opp && row.range !== 'melee') c.no('opp-melee', 'Провоцированная атака только рукопашная: выберите оружие ближнего боя или удар без оружия');
+      if (cmd.opp && sh.no.opportunity) c.no('no-opp', `Провоцированную атаку сейчас совершить нельзя: ${[...new Set(sh.changes.get('no.opportunity', {}, sh.hpOk).map((/** @type {any} */ e) => `«${e.src?.n}»`))].join(', ')}. Это ненадолго`, { go: 'act.end' });
       const held = cmd.ready ? readyAct(c) : null;
       if (cmd.ready && held?.opts?.k !== 'attack') c.no('no-ready', 'Подготовленной атаки нет. Подготовьте её действием в свой ход: «Общие действия» → «Подготовка»');
       if (c.fight) c.spend('reaction');
@@ -3744,6 +3745,8 @@ export function grantFits(only, row) {
   const own = row.kind === 'act' && !row.spell && row.cost === 'action';
   if (only === 'weapon') return row.kind === 'weapon' || row.kind === 'unarmed' || own;
   // «рукопашным оружием в руке» (Громовой клинок): кулак не годится
+  // оружием, которым владеешь, любым: кулак не годится (Меткий удар 2024)
+  if (only === 'weapon-prof') return row.kind === 'weapon' && !!row.prof;
   if (only === 'melee-held') return row.kind === 'weapon' && row.range === 'melee';
   if (only === 'melee' || only === 'melee-weapon') return row.range === 'melee' && (row.kind === 'weapon' || row.kind === 'unarmed' || own);
   if (only === 'ranged-weapon') return row.range === 'ranged' && row.kind === 'weapon';

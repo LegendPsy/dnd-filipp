@@ -17,6 +17,7 @@
 import { makeRules, collectChoices } from '../engine/format/check.js';
 import { rules2014 } from './2014/index.js';
 import { R24, TIED } from './2024/index.js';
+import { LISTS } from './2024/spells/lists.js';
 
 const BASE = '2014', NEXT = '2024';
 const YEARS = [BASE, NEXT];
@@ -144,7 +145,25 @@ function lists(mix, s, classes) {
   const { listsOpt: _l, ...rest } = s;
   const by = (/** @type {any} */ t) => say.filter((/** @type {any[]} */ x) => x[1] === t).map((/** @type {any[]} */ x) => x[0]);
   const yes = by(true), no = by(false), wait = by(undefined);
-  return { ...rest, ...(yes.length ? { lists: [...(s.lists || []), ...yes] } : {}), ...(no.length ? { listsWas: no } : {}), ...(wait.length ? { listsOpt: wait } : {}) };
+  return { ...rest, ...(yes.length ? { lists: [...(s.lists || []), ...yes] } : {}), ...(no.length ? { listsWas: [...(s.listsWas || []), ...no] } : {}), ...(wait.length ? { listsOpt: wait } : {}) };
+}
+
+/**
+ * Чьё заклинание: списки классов 2024 года другие, и у того, что играется по-прежнему, тоже. Решено о самом заклинании — список того
+ * же года; нет — года класса; нет — основы. Чего в списке больше нет, класс помнит (listsWas): взятое раньше остаётся верным.
+ * @param {Mix} mix @param {string} base @param {any} s
+ */
+function lists24(mix, base, s) {
+  const next = LISTS[s.id];
+  if (!next) return s;
+  const said = (/** @type {string} */ kind, /** @type {string} */ id) => (versions(kind, id) && YEARS.includes(mix[`${kind}:${id}`]) ? mix[`${kind}:${id}`] : undefined);
+  const own = said('spell', s.id), was = s.lists || [], opt = s.listsOpt || [];
+  const moved = [...new Set([...was, ...opt, ...next])].filter((l) => (own ?? said('cls', l) ?? base) === NEXT);
+  if (!moved.length) return s;
+  const { lists: _l, listsOpt: _o, ...rest } = s;
+  const stay = (/** @type {string[]} */ l) => l.filter((x) => !moved.includes(x));
+  const gone = moved.filter((l) => !next.includes(l)), wait = stay(opt);
+  return { ...rest, lists: [...stay(was), ...next.filter((l) => moved.includes(l))].sort(), ...(wait.length ? { listsOpt: wait } : {}), ...(gone.length ? { listsWas: gone } : {}) };
 }
 
 /** Подкласс другого года, чем класс: первые умения приходят тогда, когда этот класс берёт подкласс. @param {any} s @param {any} cls */
@@ -174,7 +193,7 @@ export function tableRules(hero = {}) {
   }
   const classes = new Map(b.classes.map((/** @type {any} */ c) => [c.id, c]));
   b.subclasses = each(b.subclasses, (/** @type {any} */ s) => (s.year || classes.get(s.cls)?.year ? atClass(s, classes.get(s.cls)) : s));
-  b.spells = each(b.spells, (/** @type {any} */ s) => lists(mix, s, classes));
+  b.spells = each(b.spells, (/** @type {any} */ s) => lists(mix, lists24(mix, base, s), classes));
   for (const [id, x] of Object.entries(R24.rule)) {
     if (yearOf(hero, 'rule', id) !== NEXT) continue;
     b.conditions = each(b.conditions, (/** @type {any} */ c) => (x.cond?.[c.id] ? { ...x.cond[c.id](c), year: NEXT } : c));

@@ -892,7 +892,7 @@ function doPart(r, path, o, ctx) {
 
 const ACT_FIELDS = ['id', 'rides', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', 'face', 'typeBy', 'unexh', ...DO_FIELDS, ...ATK_ROW_FIELDS, 'auto', 'restHd', 'takes', 'nock', 'rollAdv', 'usedOf', 'worn', 'sure'];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
-export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'melee-held', 'ranged-weapon', 'thrown', 'monk'];
+export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'melee-held', 'ranged-weapon', 'thrown', 'monk', 'weapon-prof'];
 
 /** @param {Report} r @param {string} path @param {any} a @param {Ctx} ctx */
 function act(r, path, a, ctx) {
@@ -1350,12 +1350,13 @@ const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note
 /** Год издания правил. Какие бывают, знает сборщик набора (rules/table.js). */
 export const YEAR = /^\d{4}$/;
 /**
- * Свои слова записи: s — одна строка на карточке, f — описание целиком. У записей 2014 года они лежат в texts/ru по id.
+ * Свои слова записи: s — одна строка на карточке, f — описание целиком, g — два слова на плитку. У заклинания ещё up — кругом выше,
+ * hit, fail, ok — что сказать после броска (texts/ru/spells/after.js). У записей 2014 года они лежат в texts/ru по id.
  * @param {Report} r @param {string} path @param {any} t
  */
 function words(r, path, t) {
   if (t === undefined) return;
-  if (shape(r, path + '.text', t, ['s'], ['f', 'about'])) for (const [k, v] of Object.entries(t)) if (typeof v !== 'string' || !v.trim()) r.add(`${path}.text.${k}`, 'слова строкой');
+  if (shape(r, path + '.text', t, ['s'], ['f', 'about', 'g', 'up', 'hit', 'fail', 'ok'])) for (const [k, v] of Object.entries(t)) if (typeof v !== 'string' || !v.trim()) r.add(`${path}.text.${k}`, 'слова строкой');
 }
 
 /**
@@ -1728,7 +1729,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'rangeUp', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1799,6 +1800,7 @@ function spellRec(r, s, ctx) {
     if (!(isInt(Number(k)) && Number(k) > s.lvl && Number(k) <= 9)) r.add(path + '.durUp', 'круг ячейки выше круга заклинания');
     dur(r, `${path}.durUp.${k}`, v);
   }
+  if (s.rangeUp !== undefined && !(s.lvl === 0 && typeof s.range === 'number' && Array.isArray(s.rangeUp) && s.rangeUp.length === 3 && s.rangeUp.every(isInt))) r.add(path + '.rangeUp', 'дальность заговора с 5, 11 и 17 уровня героя: три числа, а range тоже числом');
   if (s.freeAt !== undefined && !(s.conc && isInt(s.freeAt) && s.freeAt > s.lvl && s.freeAt <= 9)) r.add(path + '.freeAt', 'круг ячейки, у заклинания с концентрацией');
   if (s.one !== undefined && s.one !== true) r.add(path + '.one', 'только true: новое накладывание кончает прежнее');
   if (s.drain !== undefined && !(['all', 'half'].includes(s.drain) && s.dmg && s.atk)) r.add(path + '.drain', "'all' или 'half', у заклинания с атакой и уроном");

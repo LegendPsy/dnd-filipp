@@ -4,9 +4,10 @@
 // Собирает набор rules/table.js. Внёс запись: node tools/ledger-2024.js done <вид:id>; слова игроку — полем text у самой записи.
 import { feats } from './feats.js';
 import { rule } from './rule.js';
+import { spells } from './spells/index.js';
 import { wildMagic24 } from './wild-magic.js';
 
-export const R24 = { feat: feats, sub: { 'wild-magic': wildMagic24 }, rule };
+export const R24 = { feat: feats, sub: { 'wild-magic': wildMagic24 }, spell: spells, rule };
 
 /** Связки: правило переехало из одной вещи в другую, поэтому год у них общий. Щит: у средних доспехов 2014, у лёгких 2024. */
 export const TIED = [['feat:lightly-armored', 'feat:moderately-armored']];

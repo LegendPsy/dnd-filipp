@@ -1071,6 +1071,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (!rec || !allowed(rec)) return;
     const key = `${id}|${info.cls ?? ''}|${info.how}|${info.res ?? ''}`;
     if (spells.has(key)) return;
+    // дальность растёт с уровнем героя (Уход за умирающим 2024: 15, 30, 60, 120 футов)
+    if (rec.rangeUp) info = { ...info, range: Math.max(info.range ?? 0, [rec.range, ...rec.rangeUp][tierOf(lvl) - 1]) };
     spells.set(key, { id, lvl: rec.lvl, school: rec.school, ...info });
   };
   /** Характеристика заклинаний варианта, взятого чертой, когда его класса у героя нет («Адепт таинств»). @param {any} o @param {any} g */
@@ -1377,6 +1379,9 @@ export function derive(hero, rulesIn, opt = {}) {
     const dieFor = bag.get('weapon.die', mine, hpOk);
     const minDie = range === 'melee' && dieFor.length ? Math.max(...dieFor.map(val)) : undefined;
     if (minDie && die.dice.length === 1 && die.dice[0].d < minDie) die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
+    // кости ровно такие, какое бы оружие ни было (Дубинка 2024)
+    const dieAs = range === 'melee' ? bag.get('weapon.dice', mine, hpOk).map((e) => dice(e.v, e.src)).find(Boolean) : undefined;
+    if (dieAs) die = { dice: toDice(dieAs, {}).dice, k: die.k };
     // кость Боевых искусств вместо обычной, если она больше
     if (monkArts && martialDie && die.dice.length === 1 && die.dice[0].n === 1 && die.dice[0].d < martialDie) die = { dice: [{ n: 1, d: martialDie }], k: die.k };
     // оружие выросло вместе с героем (Зелье размеров великана): костей втрое больше
