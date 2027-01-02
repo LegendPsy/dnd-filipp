@@ -33,7 +33,7 @@ import { asHitOf } from './when.js';
 import { bestCast, bestFirst } from './whose.js';
 import { gmLens, bookScores, GM_SRC } from './gm.js';
 import { gmTook } from '../format/gm.js';
-import { ModBag, chargesOf, toEntries, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
+import { ModBag, chargesOf, toEntries, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll, kindsOf } from './mods.js';
 
 /** Изменения, которые и так видны в числах листа: владения, языки, прибавки к характеристикам. */
 const IN_NUMS = /^(prof|exp|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic|say\.)/;
@@ -1627,7 +1627,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const dType = typeBy(a, st) ?? ow.type;
     // число назовёт игрок (upTo: «сколько союзников согласились»): до ответа считать нечего
     const told = (/** @type {any} */ f) => !!a.upTo && /\bn\b/.test(String(f));
-    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : told(d.d) ? null : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : subst(d.t) }));
+    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : told(d.d) ? null : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : kindsOf(subst, d.t) }));
     if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
     if (a.heal) {
       const more = laterHeal(ow);

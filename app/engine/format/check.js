@@ -907,9 +907,12 @@ function act(r, path, a, ctx) {
   if (a.kin !== undefined && typeof a.kin !== 'string') r.add(path + '.kin', 'вид вещи, строкой');
   if ((a.hook === 'give') !== !!a.give) r.add(path + '.give', "только вместе с hook 'give': что вещь делает");
   if (a.give) {
-    if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask', 'onto'].includes(k)) || ![undefined, true, 'two-handed'].includes(a.give.onto)) r.add(path + '.give', "{from: [id вещей], n, ask, onto: true | 'two-handed'}");
+    if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask', 'onto', 'by'].includes(k)) || ![undefined, true, 'two-handed'].includes(a.give.onto)) r.add(path + '.give', "{from: [id вещей], n, ask, onto: true | 'two-handed'}");
     else if (a.give.n !== undefined && !(isInt(a.give.n) && a.give.n > 0) && !/^\d*d\d+$/.test(String(a.give.n))) r.add(path + '.give.n', "сколько штук: целое от 1 или кость вида '1d4'");
-    else for (const id of a.give.from) ctx.later(() => { if (!ctx.rules.items.get(id)) r.add(path + '.give.from', `вещи «${id}» нет`); });
+    // by — каким инструментом это делают: вещь не предлагается, пока инструмента нет в сумке и герой им не владеет (Ремесленник)
+    else if (a.give.by !== undefined && !(isObj(a.give.by) && Object.values(a.give.by).every((l) => Array.isArray(l) && l.every((id) => a.give.from.includes(id))) && a.give.from.every((/** @type {string} */ id) => Object.values(a.give.by).flat().includes(id)))) r.add(path + '.give.by', '{инструмент: [вещи из from]}, каждая вещь названа');
+    if (isObj(a.give.by)) for (const t of Object.keys(a.give.by)) ctx.needItem(r, path + '.give.by', t, 'tool');
+    if (Array.isArray(a.give.from)) for (const id of a.give.from) ctx.later(() => { if (!ctx.rules.items.get(id)) r.add(path + '.give.from', `вещи «${id}» нет`); });
   }
   if (a.pickMax !== undefined) num(r, path + '.pickMax', a.pickMax, ctx);
   if ((a.hook === 'pick-spell') !== !!a.pick) r.add(path + '.pick', "только вместе с hook 'pick-spell': какой выбор делает умение");
@@ -1022,7 +1025,7 @@ function act(r, path, a, ctx) {
   if (a.face !== undefined && !(isInt(a.face) && a.face >= 2 && a.face <= 20 && ['crit', 'my-hit'].includes(a.when))) r.add(path + '.face', "что выпало на к20 атаки: 2–20, вместе с when 'crit' или 'my-hit'");
   // typeBy — вид урона уже выбран другой кнопкой вещи (Оружие драконьего гнева: чей выдох в оружии)
   if (a.typeBy !== undefined) ctx.later(() => { if (!ctx.rules.acts.get(a.typeBy)?.a?.eff || !(a.dmg || []).some((/** @type {any} */ d) => Array.isArray(d.t))) r.add(path + '.typeBy', 'кнопка с эффектом, где выбран вид урона, а у самого умения виды списком'); });
-  if (a.afterAct !== undefined && a.afterAct !== 'meta' && !(['attack', 'spell', 'cantrip', 'dash', 'ki'].includes(a.afterAct) && a.cost === 'bonus') && !(['attack', 'attack-unarmed'].includes(a.afterAct) && a.cost === 'free' && (a.grant || a.eff))) r.add(path + '.afterAct', "'attack', 'spell', 'cantrip', 'dash' или 'ki' у бонусного действия, 'attack' или 'attack-unarmed' у бесплатного с grant (ещё один удар в действии «Атака») или с eff, 'meta' у любого");
+  if (a.afterAct !== undefined && a.afterAct !== 'meta' && !(['attack', 'spell', 'cantrip', 'dash', 'ki'].includes(a.afterAct) && a.cost === 'bonus') && !(['attack', 'attack-unarmed'].includes(a.afterAct) && a.cost === 'free' && (a.grant || a.eff)) && !(a.afterAct === 'attack-magic' && a.cost === 'free')) r.add(path + '.afterAct', "'attack', 'spell', 'cantrip', 'dash' или 'ki' у бонусного действия, 'attack' или 'attack-unarmed' у бесплатного с grant (ещё один удар в действии «Атака») или с eff, 'attack-magic' у бесплатного, 'meta' у любого");
   if (a.afterBy !== undefined && shape(r, path + '.afterBy', a.afterBy, ['if', 'n'], ['all'])) {
     if (a.afterAct !== 'attack') r.add(path + '.afterBy', "только вместе с afterAct 'attack'");
     for (const w of [].concat(a.afterBy.if)) cond(r, path + '.afterBy.if', w, ctx);
@@ -1353,12 +1356,12 @@ const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note
 /** Год издания правил. Какие бывают, знает сборщик набора (rules/table.js). */
 export const YEAR = /^\d{4}$/;
 /**
- * Свои слова записи: s — одна строка на карточке, f — описание целиком. У записей 2014 года они лежат в texts/ru по id.
+ * Свои слова записи: s — одна строка на карточке, f — описание целиком, g — два слова на плитке выбора. У записей 2014 года они лежат в texts/ru по id.
  * @param {Report} r @param {string} path @param {any} t
  */
 function words(r, path, t) {
   if (t === undefined) return;
-  if (shape(r, path + '.text', t, ['s'], ['f', 'about'])) for (const [k, v] of Object.entries(t)) if (typeof v !== 'string' || !v.trim()) r.add(`${path}.text.${k}`, 'слова строкой');
+  if (shape(r, path + '.text', t, ['s'], ['f', 'g', 'about'])) for (const [k, v] of Object.entries(t)) if (typeof v !== 'string' || !v.trim()) r.add(`${path}.text.${k}`, 'слова строкой');
 }
 
 /**

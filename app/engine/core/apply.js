@@ -422,9 +422,12 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     if (c.harm && !cmd.t.startsWith('sum')) life.endOn(c, 'harm');
     if (c.dealt && !cmd.t.startsWith('sum')) life.endOn(c, 'my-dmg', cmd.spell);
     // потратил действие или реакцию (Единство с тенями спадает); само это умение только начинается
-    if (c.acted) {
+    if (c.actedAny) {
       const was = new Set((hero.state.act || []).map((/** @type {any} */ a) => a.id));
-      life.endOn(c, 'acted', undefined, new Set((c.st.act || []).map((/** @type {any} */ a) => a.id).filter((/** @type {string} */ id) => !was.has(id) || id === cmd.act)));
+      const fresh = new Set((c.st.act || []).map((/** @type {any} */ a) => a.id).filter((/** @type {string} */ id) => !was.has(id) || id === cmd.act));
+      if (c.acted) life.endOn(c, 'acted', undefined, fresh);
+      // невидимость «Дара ночного духа» кончается и от бонусного действия
+      life.endOn(c, 'acted-any', undefined, fresh);
     }
     // последнее заклинание хода: с метамагией или нет (Звёздный шаг Астрального осколка)
     if (c.st.turn?.me && c.st.turn.used) {

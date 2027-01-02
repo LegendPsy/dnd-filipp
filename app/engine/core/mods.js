@@ -348,6 +348,15 @@ export class ModBag {
 }
 
 /**
+ * Вид урона умения: '$вид' с одним ответом — он сам, с двумя — список на выбор (Дар стойкости к стихиям).
+ * @param {Subst} sub @param {any} t @returns {any}
+ */
+export function kindsOf(sub, t) {
+  const l = typeof t === 'string' && sub.each ? sub.each(t) : [];
+  return l.length > 1 ? l : sub(t);
+}
+
+/**
  * Посчитать величину изменения.
  * @param {Entry} e @param {(name:string) => number|undefined} vars
  * @returns {number}

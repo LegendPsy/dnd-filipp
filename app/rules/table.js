@@ -18,7 +18,7 @@
 
 import { makeRules, collectChoices } from '../engine/format/check.js';
 import { rules2014 } from './2014/index.js';
-import { R24, TIED } from './2024/index.js';
+import { R24, SAME24, TIED } from './2024/index.js';
 
 const BASE = '2014', NEXT = '2024';
 const YEARS = [BASE, NEXT];
@@ -101,6 +101,15 @@ function yearOf(hero, kind, id) {
 }
 /** Есть ли у вещи две версии. @param {string} kind @param {string} id */
 const versions = (kind, id) => Object.hasOwn(/** @type {any} */ (R24)[kind] || {}, id) && !freshIds.has(`${kind}:${id}`);
+
+/**
+ * Вещь глазами основы 2024: прежняя вещь, напечатанная в новой книге заново, — уже её вещь (страница, уровень черты, без согласия
+ * на дополнение). Решение о годе у неё не бывает: она не изменилась.
+ * @param {Who} hero @param {string} kind @param {any} r
+ */
+const moved = (hero, kind, r) => ((hero.edition || BASE) === NEXT && SAME24[kind]?.[r.id] ? SAME24[kind][r.id](r) : r);
+/** Запись, какой её видит основа 2024: своя версия, перепечатанная или прежняя. @param {string} kind @param {any} r */
+const late = (kind, r) => (versions(kind, r.id) ? /** @type {any} */ (R24)[kind][r.id](r, NEXT) : moved({ edition: NEXT }, kind, r));
 
 /** Список с правкой записей. Ничего не поменялось — тот же список: нетронутое в наборе остаётся общим. @template T @param {T[]|undefined} list @param {(x: T) => T} f */
 function each(list, f) {
@@ -187,8 +196,8 @@ export function tableRules(hero = {}) {
   if (plain) return b;
   for (const [kind, list] of Object.entries(KINDS)) {
     b[list] = each(b[list], (/** @type {any} */ r) => {
-      const take = takesAt(hero, kind, r.id, bookFor(b, kind, r));
-      const own = yearOf(hero, kind, r.id) === NEXT ? { .../** @type {any} */ (R24)[kind][r.id](r, base), year: NEXT } : r;
+      const take = takesAt(hero, kind, r.id, bookFor(b, kind, base === NEXT ? late(kind, r) : r));
+      const own = yearOf(hero, kind, r.id) === NEXT ? { .../** @type {any} */ (R24)[kind][r.id](r, base), year: NEXT } : moved(hero, kind, r);
       const x = inside(mix, ruled(own, take, 'new'));
       return kind === 'race' ? race(mix, x) : x;
     });
@@ -212,7 +221,7 @@ const KEEP = 4;
 export function makeTables() {
   /** @type {Map<string, any>} */
   const sets = new Map();
-  /** @type {{kinds: Map<string, Map<string, any>>, choices: Set<string>, homes: Map<string, string | undefined>, owners: Map<string, {by: string, of: string, from: string, ch: string}>} | null} */
+  /** @type {{kinds: Map<string, Map<string, any>>, choices: Set<string>, homes: Map<string, string | undefined>, now: Map<string, {r: any, book: string | undefined}>, owners: Map<string, {by: string, of: string, from: string, ch: string}>} | null} */
   let all = null;
   /** Всё, о чём можно решать: вещи по видам (и умения внутри них), книги, которым они подчиняются, вопросы обеих версий. */
   const index = () => {
@@ -227,15 +236,19 @@ export function makeTables() {
     const add = (/** @type {string} */ kind, /** @type {string} */ id, /** @type {any} */ r, /** @type {string | undefined} */ book) => { kinds.get(kind)?.set(id, r); homes.set(`${kind}:${id}`, book); };
     /** @type {Map<string, {by: string, of: string, from: string, ch: string}>} */
     const owners = new Map();
+    /** Вещи, которые в основе 2024 живут в другой книге или больше не ждут согласия. @type {Map<string, {r: any, book: string | undefined}>} */
+    const now = new Map();
     for (const [kind, list] of Object.entries(KINDS)) for (const r of [...b[list], ...FRESH[kind].on]) {
       add(kind, r.id, r, bookFor(b, kind, r));
+      const x = late(kind, r);
+      if (x.book !== r.book || x.opt !== r.opt) now.set(`${kind}:${r.id}`, { r: x, book: bookFor(b, kind, x) });
       if (kind === 'race') for (const s of r.subs || []) add(kind, `${r.id}/${s.id}`, s, bookFor(b, kind, s, r));
       const deep = (/** @type {any} */ f) => { for (const c of f.choose || []) for (const o of c.from?.opts || []) { put(o, c); deep(o); } };
       const put = (/** @type {any} */ f, /** @type {any} */ c = {}) => { if (!added(f, r)) return; add('cf', `${r.id}:${f.id}`, f, f.book); owners.set(`${r.id}:${f.id}`, { by: r.n, of: kind, from: c.n || '', ch: c.id || '' }); };
       for (const own of [r, ...(r.subs || [])]) { deep(own); for (const f of Array.isArray(own.feats) ? own.feats : []) { put(f); deep(f); } }
     }
     for (const set of [b, tableRules({ edition: NEXT })]) for (const id of collectChoices(set).map.keys()) choices.add(id);
-    return (all = { kinds, choices, homes, owners });
+    return (all = { kinds, choices, homes, now, owners });
   };
 
   /** @param {Who} hero */
@@ -274,10 +287,12 @@ export function makeTables() {
 
   /** Запись по ключу исключения. @param {string} k */
   const recOf = (k) => { const i = k.indexOf(':'); return index().kinds.get(k.slice(0, i))?.get(k.slice(i + 1)); };
-  /** Книга вещи: ей подчиняется вещь, если о ней самой не сказано. @param {string} k @returns {string | undefined} */
-  const bookOf = (k) => index().homes.get(k);
-  /** Есть ли в книге (в её разделе) необязательное: без согласия стола оно не действует. @param {string} book @param {string} [part] */
-  const asks = (book, part) => [...index().kinds].some(([p, m]) => (!part || p === part) && [...m].some(([x, r]) => bookOf(`${p}:${x}`) === book && r.opt === 'tce'));
+  /** Книга вещи: ей подчиняется вещь, если о ней самой не сказано. В основе 2024 перепечатанное — уже в новой книге. @param {string} k @param {string} [edition] основа стола @returns {string | undefined} */
+  const bookOf = (k, edition) => ((edition === NEXT && index().now.get(k)) || { book: index().homes.get(k) }).book;
+  /** Какого согласия вещь ждёт за этим столом. @param {string} k @param {any} r @param {string} [edition] */
+  const optAt = (k, r, edition) => ((edition === NEXT && index().now.get(k)?.r) || r)?.opt;
+  /** Есть ли в книге (в её разделе) необязательное: без согласия стола оно не действует. @param {string} book @param {string | undefined} part @param {string} [edition] */
+  const asks = (book, part, edition) => [...index().kinds].some(([p, m]) => (!part || p === part) && [...m].some(([x, r]) => bookOf(`${p}:${x}`, edition) === book && optAt(`${p}:${x}`, r, edition) === 'tce'));
 
   /** Одно решение стола. @param {{edition?: string, mix: Mix, opt: Record<string, boolean>}} s @param {string} k @param {string | undefined} v */
   const put = (s, k, v) => {
@@ -295,7 +310,7 @@ export function makeTables() {
       }
       // общее решение принято позже частных: они больше не действуют
       for (const x of Object.keys(mix)) {
-        if (part ? x.startsWith(`${part}:`) && bookOf(x) === book : x.startsWith(`${k}/`) || bookOf(x) === book) if (!YEARS.includes(mix[x])) delete mix[x];
+        if (part ? x.startsWith(`${part}:`) && bookOf(x, s.edition) === book : x.startsWith(`${k}/`) || bookOf(x, s.edition) === book) if (!YEARS.includes(mix[x])) delete mix[x];
       }
       // замены при росте — часть тех же умений «Котла Таши»; раздел «как в книге» — как решено о книге
       if (book === 'tce' && (!part || part === 'cf')) { if ((v ?? (part && mix['book:tce'])) === 'yes') opt.swaps = true; else delete opt.swaps; }
@@ -304,11 +319,11 @@ export function makeTables() {
     if (v === undefined) return;
     if (isFresh(k) && v === NEXT) v = 'yes'; // версия у неё одна: взять из 2024 — просто взять
     // решение, которое и так действует (основа, книга), исключением не записываем: меньше исключений — тот же набор
-    const [book, part] = kind === 'book' ? k.slice(5).split('/') : [bookOf(k)];
+    const [book, part] = kind === 'book' ? k.slice(5).split('/') : [bookOf(k, s.edition)];
     const over = (kind === 'book' ? (part ? mix[`book:${book}`] : undefined) : book && (mix[`book:${book}/${kind}`] ?? mix[`book:${book}`]))
       || (isFresh(k) && (s.edition || BASE) === BASE ? 'no' : undefined);
     if (YEARS.includes(v) ? v === (s.edition || BASE) && over !== 'no' : v === over) return;
-    if (v === 'yes' && !over && (kind === 'book' ? !asks(book || '', part) : recOf(k)?.opt !== 'tce')) return;
+    if (v === 'yes' && !over && (kind === 'book' ? !asks(book || '', part, s.edition) : optAt(k, recOf(k), s.edition) !== 'tce')) return;
     mix[k] = v;
   };
 
@@ -341,11 +356,11 @@ export function makeTables() {
       const mix = mixOf(hero), kind = k.slice(0, k.indexOf(':')), id = k.slice(kind.length + 1);
       if (kind === 'rule') return k === INSP && rerolls(hero) ? NEXT : yearOf(hero, 'rule', id);
       if (kind !== 'book') {
-        const r = index().kinds.get(kind)?.get(id), t = takesAt(hero, kind, id, bookOf(k));
-        return t === false || (t === undefined && !!r?.opt && hero.house?.opt?.[r.opt] !== true) ? 'no' : versions(kind, id) ? yearOf(hero, kind, id) : 'yes';
+        const opt = optAt(k, index().kinds.get(kind)?.get(id), hero.edition), t = takesAt(hero, kind, id, bookOf(k, hero.edition));
+        return t === false || (t === undefined && !!opt && hero.house?.opt?.[opt] !== true) ? 'no' : versions(kind, id) ? yearOf(hero, kind, id) : 'yes';
       }
       const [book, part] = id.split('/');
-      const say = new Set([...index().kinds].filter(([p]) => !part || p === part).flatMap(([p, m]) => [...m].filter(([x, r]) => bookOf(`${p}:${x}`) === book && r.opt !== 'swaps').map(([x]) => (tables.now(hero, `${p}:${x}`) === 'no' ? 'no' : 'yes'))));
+      const say = new Set([...index().kinds].filter(([p]) => !part || p === part).flatMap(([p, m]) => [...m].filter(([x, r]) => bookOf(`${p}:${x}`, hero.edition) === book && r.opt !== 'swaps').map(([x]) => (tables.now(hero, `${p}:${x}`) === 'no' ? 'no' : 'yes'))));
       return say.size > 1 ? 'part' : say.has('no') ? 'no' : 'yes';
     },
     list: () => {

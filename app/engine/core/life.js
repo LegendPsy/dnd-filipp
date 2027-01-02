@@ -428,7 +428,7 @@ function halved(c, sh, cmd) {
   for (const a of picked) {
     const raw = c.rules.acts.get(a.id)?.a || a;
     // только к урону своего вида («Дар цветного дракона»: стихии и яд)
-    if (raw.if && cmd.type && !fitIf(String(c.subst()(raw.if)), { type: [cmd.type] }).ok) c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
+    if (raw.if && cmd.type && !fitIf(String(c.subst().any(raw.if)), { type: [cmd.type] }).ok) c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
     if (raw.less !== undefined) {
       n -= lessen(c, raw, n, cmd.opts || {});
       continue;

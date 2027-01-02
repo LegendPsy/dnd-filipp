@@ -95,6 +95,8 @@ export class Ctx {
     this.hold = null;
     /** команда потратила действие или реакцию: конец эффектов end 'acted' */
     this.acted = false;
+    /** то же, но и бонусное действие: конец эффектов end 'acted-any' */
+    this.actedAny = false;
     /** команда потратила действие, в бою или вне его: конец эффектов endBy 'other-action' */
     this.deed = false;
     /** команда нанесла урон или вынудила к спасброску: конец эффектов end 'harm' */
@@ -543,6 +545,7 @@ export class Ctx {
     }
     if (o.spell && t.me) u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
     if (time === 'action' || time === 'reaction') this.acted = true;
+    if (time === 'action' || time === 'reaction' || time === 'bonus') this.actedAny = true;
     if (time === 'action') this.deed = true;
     this.emit('cost', { what: time });
   }

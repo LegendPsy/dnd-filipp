@@ -169,7 +169,7 @@ export function offers(hero, ev, rulesIn) {
     if (ev.t === 'cast' && raw.alter) continue;
     // условие «состояние» ложно (не в Ярости, не в свой ход): сейчас не к месту, не показываем
     if (view.ok === false) continue;
-    const cond = raw.if ? sub(raw.if) : undefined;
+    const cond = raw.if ? sub.any(raw.if) : undefined;
     if (raw.if && typeof cond !== 'string') continue;
     const fit = fitIf(cond, ctx);
     // не та атака (кара — только рукопашная оружием): не показываем
@@ -200,6 +200,8 @@ export function offers(hero, ev, rulesIn) {
     if (raw.hook === 'divination-slot' && castRec) opts.lvl = Math.max(castRec.lvl, ev.slot ?? 0);
     // после броска урона или лечения: броски события, заклинание и круг — умению (какой бросок менять, решает его код)
     if (after) Object.assign(opts, afterOpts(raw, ev, rolled, castRec?.lvl));
+    // «урон того же вида» (Дар стойкости к стихиям): вид события известен — его и возвращают
+    if (ev.t === 'damage' && ev.type && (view.dmg || []).some((/** @type {any} */ d) => Array.isArray(d.t) && d.t.includes(ev.type))) opts.type = ev.type;
     sayDice(o, raw, opts, sh);
     const paySlot = (raw.pay || []).find((/** @type {any} */ p) => p.slot !== undefined);
     if (paySlot) {
@@ -479,7 +481,7 @@ export function hitPlan(hero, q, rulesIn) {
     for (const view of sh.acts) {
       const raw = rules.acts.get(view.id)?.a;
       if (!raw?.crit || view.ok === false || !whenFits(raw, new Set(['my-hit']))) continue;
-      const cond = raw.if ? base.subst()(raw.if) : undefined;
+      const cond = raw.if ? base.subst().any(raw.if) : undefined;
       const fit = fitIf(typeof cond === 'string' ? cond : undefined, ctx);
       if (fit.ok && !fit.ask.length) out.autoCrit = raw.n || view.id;
     }

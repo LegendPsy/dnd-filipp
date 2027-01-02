@@ -124,10 +124,8 @@ test('«Стойкий» (с. 203): бонусным действием одна
 
 test('«Стихийный адепт» (с. 203), взятый дважды: работают оба вида урона', () => {
   const h = hero('elemental-adept', { cls: 'sorcerer', ab: 'cha', picks: { 'elemental-adept-type': 'fire' }, more: [['elemental-adept', 'cha', { 'elemental-adept-type': 'cold' }]] });
-  const on = (/** @type {string} */ t) => sheet(h).changes.get('ignore.res', { spell: true, type: [t] }).length + sheet(h).changes.get('dmg.die.min', { spell: true, type: [t] }).length;
-  assert.ok(on('fire') > 0);
-  assert.ok(on('cold') > 0);
-  assert.equal(on('acid'), 0);
+  const on = (/** @type {string} */ t) => [sheet(h).changes.get(`ignore.res.${t}`, { spell: true, type: [t] }).length > 0, sheet(h).changes.get('dmg.die.min', { spell: true, type: [t] }).length > 0];
+  assert.deepEqual(['fire', 'cold', 'acid'].map(on), [[true, true], [true, true], [false, false]]);
 });
 
 test('«Лекарь» (с. 201): набор целителя лечит костью раненого, единица перебрасывается', () => {
@@ -255,4 +253,179 @@ test('«Убийца магов» (с. 205): провал Мудрости ст�
 test('«Драчун» (с. 202): кулак 1к4, единица перебрасывается', () => {
   const h = hero('tavern-brawler');
   assert.match(String(row(h, 'unarmed').dmg), /1d4 \+ 3/);
+});
+
+// ——— новые черты и эпические дары, с. 200–211 ———
+
+test('«Ремесленник» (с. 200): вещь своим инструментом после долгого отдыха, на следующем она разваливается', () => {
+  const pick = { 'crafter-tools': ['smiths-tools', 'woodcarvers-tools', 'potters-tools'] };
+  const bare = hero('crafter', { picks: pick });
+  assert.equal(no(run(bare, [{ t: 'rest.long' }]).hero, { t: 'use', act: 'crafter-make' }).code, 'no-item', 'без инструмента в сумке');
+  const h = hero('crafter', { picks: pick, items: [['woodcarvers-tools'], ['weavers-tools']] });
+  assert.equal(no(run(h, [...FIGHT, { t: 'turn.end' }, { t: 'fight.end' }]).hero, { t: 'use', act: 'crafter-make', opts: { give: 'club' } }).code, 'rest', 'только после отдыха');
+  const a = run(h, [{ t: 'rest.long' }]).hero;
+  assert.deepEqual(no(a, { t: 'use', act: 'crafter-make' }).need.from, ['club', 'greatclub', 'quarterstaff'], 'ткачом он не владеет');
+  const b = run(a, [{ t: 'use', act: 'crafter-make', opts: { give: 'quarterstaff' } }]).hero;
+  const has = (/** @type {any} */ x) => x.bag.items.some((/** @type {any} */ i) => i.id === 'quarterstaff');
+  assert.ok(has(b));
+  assert.deepEqual(checkHero(b, T.of(b)).filter((x) => !x.startsWith('build')), []);
+  assert.ok(has(run(b, [{ t: 'rest.short' }]).hero));
+  assert.ok(!has(run(b, [{ t: 'rest.long' }]).hero));
+});
+
+test('«Музыкант» (с. 201): после отдыха, союзников — бонус мастерства', () => {
+  const h = hero('musician', { picks: { 'musician-instruments': ['lute', 'flute', 'drum'] } });
+  assert.ok(sheet(h).prof.tools.includes('lute'));
+  const a = run(h, [{ t: 'rest.short' }, { t: 'use', act: 'musician-song', opts: { self: false } }]).hero;
+  assert.ok(no(a, { t: 'use', act: 'musician-song', opts: { self: false } }));
+  assert.ok(!a.state.insp, 'себе вдохновения нет');
+});
+
+const TOP = { n: 19 };
+test('эпический дар поднимает характеристику до 30, обычная черта только до 20', () => {
+  const at = (/** @type {number} */ str) => sheet(hero('boon-of-truesight', { ...TOP, ab: 'str', score: { str } })).scores.str;
+  assert.deepEqual([at(20), at(18)], [21, 19]);
+  assert.equal(sheet(hero('athlete', { ...TOP, ab: 'str', score: { str: 20 } })).scores.str, 20);
+  assert.equal(sheet(hero('boon-of-truesight', { ...TOP, ab: 'str' })).senses.truesight, 60);
+});
+
+test('«Дар боевого мастерства» (с. 210): промах становится попаданием, снова с начала своего хода', () => {
+  const h = hero('boon-of-combat-prowess', { ...TOP, ab: 'str', items: [['longsword', 'main']] });
+  const a = run(h, [...FIGHT, { t: 'attack', with: 'w0' }], [2]).hero;
+  const roll = a.log.find((/** @type {any} */ x) => x.kind === 'attack').id;
+  assert.ok(offered(a, { t: 'miss', with: 'w0', roll }).includes('boon-of-combat-prowess'));
+  const b = run(a, [{ t: 'use', act: 'boon-of-combat-prowess', opts: { roll } }]);
+  assert.equal(b.out.hit, true);
+  assert.equal(sheet(b.hero).res['boon-of-combat-prowess'].left, 0);
+  assert.equal(sheet(run(b.hero, [{ t: 'turn.end' }]).hero).res['boon-of-combat-prowess'].left, 0, 'на чужом ходу ещё нет');
+  assert.equal(sheet(run(b.hero, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero).res['boon-of-combat-prowess'].left, 1);
+});
+
+test('«Дар пространственного шага» (с. 210): сразу после атаки или заклинания действием', () => {
+  const h = hero('boon-of-dimensional-travel', { ...TOP, ab: 'str', items: [['longsword', 'main']] });
+  const a = run(h, FIGHT).hero;
+  assert.equal(no(a, { t: 'use', act: 'boon-of-dimensional-travel' }).code, 'act-first');
+  run(a, [{ t: 'attack', with: 'w0' }, { t: 'use', act: 'boon-of-dimensional-travel' }], [5]);
+});
+
+test('«Дар стойкости к стихиям» (с. 210): два сопротивления, и урон того же вида летит в другого', () => {
+  const h = hero('boon-of-energy-resistance', { ...TOP, ab: 'con', score: { con: 15 }, picks: { 'boon-of-energy-resistance-type': ['fire', 'cold'] } });
+  assert.deepEqual(sheet(h).defense.res.filter((/** @type {string} */ x) => ['fire', 'cold', 'acid'].includes(x)).sort(), ['cold', 'fire']);
+  const on = (/** @type {string} */ type) => offers(h, { t: 'damage', type, n: 10 }, T.of(h)).list.find((x) => x.id === 'boon-of-energy-resistance-turn');
+  assert.equal(on('acid'), undefined);
+  const o = on('cold');
+  assert.equal(o?.cmd.opts.type, 'cold');
+  assert.deepEqual([o?.save.ab, o?.save.dc], ['dex', 8 + 6 + 4]);
+  const a = run(h, [{ t: 'use', act: 'boon-of-energy-resistance-turn', opts: { ...o?.cmd.opts, self: false } }], [12, 12]).hero;
+  const e = a.log.find((/** @type {any} */ x) => x.kind === 'dmg');
+  assert.deepEqual([e.total, e.tags[0]], [24 + 4, 'cold']);
+});
+
+test('«Дар судьбы» (с. 210): 2к4 к броску рядом, снова с инициативой или после отдыха', () => {
+  const h = hero('boon-of-fate', { ...TOP, ab: 'str' });
+  const a = run(h, [{ t: 'roll.save', ab: 'wis', dc: 30 }], [10]).hero, roll = a.log.find((/** @type {any} */ x) => x.kind === 'save');
+  const b = run(a, [{ t: 'use', act: 'boon-of-fate', opts: { roll: roll.id } }], [4, 3]).hero;
+  assert.equal(b.log.find((/** @type {any} */ x) => x.id === roll.id).total, roll.total + 7);
+  assert.equal(sheet(b).res['boon-of-fate'].left, 0);
+  for (const t of ['fight.start', 'rest.short', 'rest.long']) assert.equal(sheet(run(b, [{ t }]).hero).res['boon-of-fate'].left, 1, t);
+});
+
+test('«Дар крепости» (с. 210): хитов +40, лечение больше на Телосложение раз до своего хода', () => {
+  const calm = sheet(hero('boon-of-truesight', { ...TOP, ab: 'con', score: { con: 15 } })).hp.max;
+  const h = hero('boon-of-fortitude', { ...TOP, ab: 'con', score: { con: 15 } });
+  assert.equal(sheet(h).hp.max, calm + 40);
+  h.state.hp.cur = 10;
+  const a = run(h, [...FIGHT, { t: 'hp.heal', n: 5 }, { t: 'hp.heal', n: 5 }]).hero;
+  assert.equal(a.state.hp.cur, 10 + 5 + 4 + 5);
+  const b = run(a, [{ t: 'turn.end' }, { t: 'turn.start' }, { t: 'hp.heal', n: 5 }]).hero;
+  assert.equal(b.state.hp.cur, 24 + 5 + 4);
+});
+
+test('«Дар неодолимого натиска» (с. 211): 20 на к20 — урон ещё на значение характеристики', () => {
+  const h = hero('boon-of-irresistible-offense', { ...TOP, ab: 'str', score: { str: 20 }, items: [['longsword', 'main']] });
+  assert.ok(['blunt', 'pierce', 'slash'].every((t) => sheet(h).changes.get(`ignore.res.${t}`).length));
+  const hit = (/** @type {number} */ d) => { const a = run(h, [...FIGHT, { t: 'attack', with: 'w0' }], [d]).hero; return offers(a, { t: 'my-hit', with: 'w0', crit: d === 20 }, T.of(h)).list.find((x) => x.id === 'boon-of-irresistible-offense-strike'); };
+  assert.equal(hit(19), undefined);
+  assert.equal(String(hit(20)?.dmg?.[0].d), '21');
+});
+
+test('«Дар восстановления» (с. 211): вместо падения 1 хит и половина максимума, даже от смертельного урона; десять к10', () => {
+  const h = hero('boon-of-recovery', { ...TOP, ab: 'con' }), max = sheet(h).hp.max;
+  const a = run(h, [{ t: 'hp.damage', n: max * 3 }]).hero;
+  assert.equal(a.state.hp.cur, 1 + Math.floor(max / 2));
+  assert.equal(run(a, [{ t: 'hp.damage', n: max - 20 }]).hero.state.hp.cur, 0, 'второй раз только после долгого отдыха');
+  h.state.hp.cur = 20;
+  const b = run(h, [...FIGHT, { t: 'use', act: 'boon-of-recovery-heal', opts: { n: 3 } }], [10, 1, 4]).hero;
+  assert.equal(b.state.hp.cur, 35);
+  assert.equal(sheet(b).res['boon-of-recovery-dice'].left, 7);
+  assert.equal(b.state.turn.used.bonus, 1);
+});
+
+test('«Дар умелости» и «Дар быстроты» (с. 211)', () => {
+  const h = sheet(hero('boon-of-skill', { ...TOP, ab: 'dex', picks: { 'boon-of-skill-exp': 'boon-of-skill-exp-stealth' } }));
+  assert.ok(Object.values(h.skills).every((/** @type {any} */ s) => s.prof >= 1));
+  assert.equal(h.skills.stealth.prof, 2);
+  const s = hero('boon-of-speed', { ...TOP, ab: 'dex' });
+  assert.equal(sheet(s).speed.walk, 25 + 30);
+  const a = run(s, [...FIGHT, { t: 'cond.on', id: 'grappled' }, { t: 'use', act: 'boon-of-speed-disengage' }]).hero;
+  assert.ok(!sheet(a).cond.includes('grappled'));
+  run(s, [...FIGHT, { t: 'use', act: 'boon-of-speed-disengage' }]); // и когда никто не держит
+});
+
+test('«Дар памяти на заклинания» (с. 211): к4 показал круг ячейки — она цела', () => {
+  const h = hero('boon-of-spell-recall', { ...TOP, cls: 'sorcerer', ab: 'cha' });
+  h.build.lv[0].picks = { 'sorcerer-spells': ['magic-missile', 'shield'] };
+  const cast = (/** @type {number} */ slot, /** @type {number} */ d) => run(h, [{ t: 'cast', spell: 'magic-missile', slot }], [d, 1, 1, 1, 1, 1, 1, 1]);
+  assert.ok(!cast(2, 2).hero.state.slots?.used?.[2]);
+  assert.equal(cast(2, 3).hero.state.slots.used[2], 1);
+  assert.match(cast(2, 2).out.say[0].v, /не потрачена/);
+  const five = cast(5, 2);
+  assert.equal(five.hero.state.slots.used[5], 1);
+  assert.ok(!five.out.say?.some((/** @type {any} */ x) => /ячейка/.test(x.v)), 'для 5 круга кость не бросают');
+});
+
+test('«Дар ночного духа» (с. 211): невидимость до любого действия, в тени сопротивление', () => {
+  const h = hero('boon-of-the-night-spirit', { ...TOP, ab: 'dex' });
+  const a = run(h, [...FIGHT, { t: 'use', act: 'boon-of-the-night-spirit-hide' }]).hero;
+  assert.ok(sheet(a).cond.includes('invisible'));
+  const b = run(a, [{ t: 'turn.end' }, { t: 'turn.start' }, { t: 'use', act: 'second-wind' }], [5]);
+  assert.ok(sheet(b.hero).cond.includes('invisible') === false);
+  const res = sheet(h).hints.filter((/** @type {any} */ x) => x.k.startsWith('res.') && x.src.id === 'boon-of-the-night-spirit').map((/** @type {any} */ x) => x.k.slice(4));
+  assert.equal(res.length, 11);
+  assert.ok(!res.includes('psy') && !res.includes('rad'));
+});
+
+// ——— боевые стили, с. 209–210 ———
+
+test('«Сражение большим оружием» (с. 209): 1 и 2 на кости урона считаются за 3, ничего не перебрасывают', () => {
+  const at = (/** @type {any} */ mix) => { const h = hero('boon-of-truesight', { ...TOP, ab: 'dex', lv1: { 'fighter-style': 'great-weapon-fighting' }, items: [['greatsword', 'both']] }); h.house.mix = { ...MIX, ...mix }; return h; };
+  const dmg = (/** @type {any} */ h, /** @type {number[]} */ d) => run(h, [...FIGHT, { t: 'attack', with: 'w0', mode: 'dmg' }], d).hero.log.find((/** @type {any} */ e) => e.kind === 'dmg').total;
+  assert.equal(dmg(at({ 'opt:great-weapon-fighting': '2024' }), [1, 2]), 3 + 3 + 3);
+  assert.equal(dmg(at({}), [1, 6, 2, 5]), 6 + 5 + 3, 'в 2014 году это переброс');
+});
+
+test('«Защита» (с. 209): до своего хода все бьют прикрытого с помехой; «Бой метательным оружием» больше не ждёт «Котла Таши»', () => {
+  const h = hero('boon-of-truesight', { ...TOP, ab: 'dex', lv1: { 'fighter-style': 'protection' }, items: [['shield', 'shield']] });
+  h.house.mix = { ...MIX, 'opt:protection': '2024', 'opt:thrown-weapon-fighting': '2024' };
+  const a = run(h, [...FIGHT, { t: 'turn.end' }, { t: 'use', act: 'protection' }]).hero;
+  const on = (/** @type {any} */ x) => (x.state.act || []).some((/** @type {any} */ e) => e.id === 'protection');
+  assert.ok(on(a));
+  assert.ok(!on(run(a, [{ t: 'turn.start' }]).hero));
+  assert.equal(T.of(h).options.get('thrown-weapon-fighting').opt, undefined);
+  assert.equal(T.of(h).options.get('blind-fighting').opt, 'tce');
+});
+
+test('основа 2024: перепечатанное в «Книге игрока» живёт по ней, а не по «Котлу Таши»', () => {
+  /** @param {any} [mix] @param {any} [opt] */
+  const at = (mix, opt) => ({ edition: '2024', house: { ...(mix ? { mix } : {}), ...(opt ? { opt } : {}) } });
+  const rec = (/** @type {any} */ h, /** @type {string} */ id) => T.of(h).feats.get(id);
+  assert.deepEqual(['book', 'page', 'cat', 'pre'].map((k) => rec(at(), 'crusher')[k]), ['phb', 203, 'general', { lvl: 4 }]);
+  assert.deepEqual([rec(at(), 'tough').cat, rec(at(), 'tough').pre], ['origin', undefined]);
+  assert.equal(T.now(at(), 'opt:blind-fighting'), 'yes', 'согласия на дополнение не ждёт');
+  assert.equal(T.now(at(), 'opt:superior-technique'), 'no');
+  const no = at({ 'book:tce': 'no' });
+  assert.equal(T.now(no, 'feat:crusher'), 'yes');
+  assert.equal(rec(no, 'crusher').off, undefined);
+  assert.equal(rec(no, 'gunner').off, 'new');
+  assert.equal(rec({ edition: '2014' }, 'crusher').pre, undefined, 'в основе 2014 всё по-прежнему');
 });

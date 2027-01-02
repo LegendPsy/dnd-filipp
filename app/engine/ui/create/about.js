@@ -130,6 +130,8 @@ export function gistOf(rules, d, q, o) {
   }
   const ft = q.kind === 'pick' ? rules.feats.get(o.id) : null;
   if (ft?.text) return ft.text.g || '';
+  const own = q.kind === 'pick' && rules.options.get(o.id)?.text?.g;
+  if (own) return own;
   if (optHints[o.id]) return optHints[o.id];
   if (q.kind === 'pick' && q.options.every((/** @type {any} */ x) => skillN(x.id))) return abN(skillN(o.id).ab).toLowerCase();
   if (q.kind === 'pick' && !rules.feats.get(o.id)) return tailWords(o.n, aboutOf(rules, d, q, o).s);

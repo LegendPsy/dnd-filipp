@@ -20,6 +20,8 @@ import { featureText, actText, actLine, pickText, anyText } from '../../texts/ru
  * @typedef {{s: string, f?: string, g?: string, up?: string, l?: string, c?: any}} Text */
 /** @typedef {ReturnType<typeof wordsWith>} Texts */
 
+/** Первая строка описания варианта, который ждёт согласия стола. */
+const OPTIONAL = /^Необязательн[^\n]*включает мастер\.\n/;
 /** Свои слова записей набора: «вид:id» → текст. @param {any} b правила (RulesBundle) @returns {Map<string, Text>} */
 function ownTexts(b) {
   /** @type {Map<string, Text>} */
@@ -30,6 +32,9 @@ function ownTexts(b) {
     for (const r of list || []) {
       put(`${kind}:${r.id}`, r.text);
       for (const s of r.subs || []) put(`race:${r.id}/${s.id}`, s.text);
+      // стол взял вариант без отдельного согласия: «необязательный, его включает мастер» уже неправда
+      const t = kind === 'opt' && !r.opt && !r.text ? featureText({ id: r.id, kind: 'option' }) : undefined;
+      if (t?.f && OPTIONAL.test(t.f)) put(`opt:${r.id}`, { ...t, f: t.f.replace(OPTIONAL, '') });
     }
   }
   eachFeature(b, (f, owner) => {

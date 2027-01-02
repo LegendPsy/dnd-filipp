@@ -1840,7 +1840,7 @@ function bag(r, hero, rules, attMax = 3) {
     if (it.sum !== undefined && !(isInt(it.sum) && it.sum >= 0)) r.add(p + '.sum', 'сколько зарядов вещь приняла за всё время: целое');
     if (it.hid !== undefined && it.hid !== true) r.add(p + '.hid', 'true: находка не изучена');
     if (it.kin !== undefined && !(rules.items.get(it.id)?.acts || []).some((/** @type {any} */ a) => a.kins && it.kin in a.kins.from)) r.add(p + '.kin', 'такого вида у этой вещи нет');
-    if (it.via !== undefined && !rules.acts.get(it.via)?.a?.eff?.gives && !rules.acts.get(it.via)?.a?.eff?.weapon?.make) r.add(p + '.via', 'какое вливание создало эту копию вещи');
+    if (it.via !== undefined && !rules.acts.get(it.via)?.a?.eff?.gives && !rules.acts.get(it.via)?.a?.eff?.weapon?.make && !(rules.acts.get(it.via)?.a?.give && rules.acts.get(it.via)?.a?.eff)) r.add(p + '.via', 'какое вливание создало эту копию вещи');
     if (it.cu !== undefined && it.cu !== true) r.add(p + '.cu', 'true: проклятие вещи сработало');
     if (it.mg !== undefined && typeof it.mg !== 'boolean') r.add(p + '.mg', 'волшебная: да/нет');
     if (it.price !== undefined && !(typeof it.price === 'number' && it.price >= 0)) r.add(p + '.price', 'цена в зм за штуку, 0 и больше');
