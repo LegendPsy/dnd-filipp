@@ -228,8 +228,8 @@
 .skin-on .sg-star { background: var(--art-star) center / contain no-repeat; }
 .skin-on .sg-nest { background: var(--art-nest) center / contain no-repeat; }
 .skin-on .sg-moon { background: var(--art-moon) center / contain no-repeat; }
-.skin-on :is(.hero-top .lv-plus, .lv-go) .lv-m { background: var(--art-level) center / contain no-repeat; }
-.skin-on :is(.sg-star, .sg-nest, .sg-moon, .lv-plus .lv-m, .lv-go .lv-m) > :not(.lv-m-g) { opacity: var(--vec-sign); }
+.skin-on :is(.hero-top .lv-plus, .lv-go, .lv-layer) > .lv-m { background: var(--art-level) center / contain no-repeat; }
+.skin-on :is(.sg-star, .sg-nest, .sg-moon, .lv-plus .lv-m, .lv-go .lv-m, .lv-layer > .lv-m) > :not(.lv-m-g) { opacity: var(--vec-sign); }
 /* рисунок вкладки идёт за разделом, который сейчас наверху монетки, а не за кнопкой: иначе перевёрнутая показывает прежний */
 .skin-on .tabbar [data-icon='tab-char'] { --art-tab: var(--art-tab-char); }
 .skin-on .tabbar [data-icon='tab-talk'] { --art-tab: var(--art-tab-talk); }
@@ -386,9 +386,9 @@ html:root .skin-on :is(.mk-dis, .num-t.is-under > .num-v, .tag.is-under b)::befo
 .skin-on .ow-flask { background: var(--art-flask) center / contain no-repeat, radial-gradient(var(--flask-in, 0% 0% at 50% 50%), var(--w) 92%, transparent); }
 .skin-on .ow-flask > * { opacity: var(--vec-x); }
 /* ромб уровня: пройденный и нынешний */
-.skin-on :is(.pt-m, .lv-to) > svg.lv-m { background: var(--art-pt1) center / contain no-repeat; }
-.skin-on :is(.is-now > .pt-m, .lv-to.is-won) > svg.lv-m { background-image: var(--art-pt2); }
-.skin-on :is(.pt-m, .lv-to) > svg.lv-m > :is(.lv-m-b, .lv-m-g) { fill-opacity: var(--vec-x); stroke-opacity: var(--vec-x); }
+.skin-on :is(.pt-m, .lv-to, .lv-fly) > svg.lv-m { background: var(--art-pt1) center / contain no-repeat; }
+.skin-on :is(.is-now > .pt-m, .lv-to.is-won, .lv-fly) > svg.lv-m { background-image: var(--art-pt2); } /* и пока летит: взятый ромб из окна в шапку */
+.skin-on :is(.pt-m, .lv-to, .lv-fly) > svg.lv-m > :is(.lv-m-b, .lv-m-g) { fill-opacity: var(--vec-x); stroke-opacity: var(--vec-x); }
 /* место настройки: фонарик погасший и горящий */
 .skin-on .tk-mk-att { border: 0 solid transparent; border-image: var(--p-lamp0); }
 .skin-on .tk-mk-att.is-on { border-image: var(--p-lamp1); }

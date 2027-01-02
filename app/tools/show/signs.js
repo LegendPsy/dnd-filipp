@@ -9,14 +9,14 @@
 /** Скин рисует их под своим именем (правила в cover.css). @type {Record<string, string>} */
 export const NAMED = {
   '.sg-nest': '--art-nest', '.sg-moon': '--art-moon',
-  ':is(.lv-plus, .lv-go) > .lv-m': '--art-level', ':is(.pt-m, .lv-to) > .lv-m': '--art-pt1',
+  ':is(.lv-plus, .lv-go, .lv-layer) > .lv-m': '--art-level', ':is(.pt-m, .lv-to, .lv-fly) > .lv-m': '--art-pt1',
   '.ft-undo > svg': '--p-btn-undo', '.ft-gear > svg': '--p-btn-gear',
   '.ow-gun': '--art-gun-fire', '.ow-flask': '--art-flask', '.ward-pic > svg': '--m-ward',
 };
 
 /** Рисует код, одинаково у всех скинов. @type {Record<string, string>} */
 export const BY_CODE = {
-  '.st-ic': 'знаки шагов в окне броска и уровня', '.lv-from': 'кружок «откуда» на дорожке уровня', '.lv-rim': 'вспышка по краю окна уровня',
+  '.st-ic': 'знаки шагов в окне броска и уровня', '.lv-from': 'кружок «откуда» на дорожке уровня', '.lv-rim': 'вспышка по краю окна уровня', '.lv-bead > svg': 'огонёк, бегущий по дорожке уровня',
   '.sd-lines': 'линии левой шторки', '.hp-art': 'росток и оберег в окне хитов: краски --art-*', '.el-all': 'четыре стихии разом',
   '.as-fig': 'астральное тело', '.ow-suit': 'мистический доспех', '.ow-con': 'созвездия', '.ow-arrow': 'магические стрелы', '.ow-rune': 'руны',
   '.ow-d20': 'кубик знамения', '.ow-ic': 'значок своей механики в «Запасах»', '.sb-pic > svg': 'стрелки обмена', '.tk-mk-att > svg': 'ромб настройки на вещь',
