@@ -608,7 +608,7 @@ export function mountSheet(root, opts) {
         get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
         get canUndo() { return j.past.length > 0; },
         grow: (o) => pathSheet(ctx, '', o),
-        level: (from = null, n = 0, cls) => levelNow().open(from, n, cls),
+        level: (from = null, n = 0, cls, redo) => levelNow().open(from, n, cls, redo),
         raise: opts.raise,
         levelUndone: () => levelNow().undone(),
         levelBegun: () => { var _a; return !!(level === null || level === void 0 ? void 0 : level.begun()) || levelBegun(growKv, (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id, j.hero, rules); },

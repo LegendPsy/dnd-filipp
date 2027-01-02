@@ -238,12 +238,11 @@ const inLine = (a) => a.map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1
 /** Какой уровень отдать второму классу. Выбирать не из чего — сразу окно уровня. @param {any} ctx @param {{id: string, n: string, gm?: string}} o */
 function secondTake(ctx, o) {
   const L = levelerOf(ctx.rules), lv = ctx.hero.build.lv, lvl = lv.length, name = (/** @type {string} */ id) => gmName(ctx, 'cls', id);
-  /** Освободить уровень, если его переделывают, и открыть окно с этим классом: слово мастера запишется с уровнем. @param {boolean} redo */
+  /** Открыть окно уровня с этим классом: слово мастера запишется с уровнем; redo — вместо последнего взятого, он у героя, пока новый не готов. @param {boolean} redo */
   const take = (redo) => {
     if (ctx.hero.house?.opt?.multi !== true && ctx.play({ t: 'house.set', opt: 'multi', on: true }).no) return;
-    if (redo) { if (ctx.play({ t: 'level.down' }).no) return; ctx.levelUndone?.(); }
     ctx.redraw();
-    ctx.level(null, 0, o.id);
+    ctx.level(null, 0, o.id, redo);
   };
   if (lvl < 2 && o.gm !== 'gave') { take(false); return; }
   /** «Следопыт 1, бард 1». @param {any[]} list классы уровней */
