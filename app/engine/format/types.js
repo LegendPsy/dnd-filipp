@@ -132,7 +132,12 @@ export {};
 /**
  * Таблица на кости (Волна дикой магии). Строка — умение «само» (cost 'auto') с диапазоном выпавшего lo–hi;
  * строки идут подряд от 1 до die без дыр. Эффект строки с dur 'special' и roll длится выпавшее на roll число дней.
- * @typedef {{id:Id, n:string, die:number, rows:Array<Act & {lo:number, hi:number}>}} Table
+ * at — на каком числе к20 случается (нет — на 1); slot — только от заклинания, на которое потратили ячейку; auto — ресурс («Поток
+ * хаоса»): пока он потрачен, такое заклинание возвращает его и приводит волну само, без к20.
+ * @typedef {{id:Id, n:string, die:number, rows:TableRow[], at?:number, slot?:true, auto?:Id}} Table
+ * Строка: sub — второй бросок («бросьте к8, чтобы узнать какая»), его исходы — такие же строки; every — id строки, все исходы которой
+ * случаются разом; text — свои слова: f — фраза таблицы, r — итог по числам (texts/ru/features/surge-results.js).
+ * @typedef {Act & {lo:number, hi:number, sub?:{die:number, rows:TableRow[]}, every?:Id, text?:{f:string, r?:(x:any) => any}}} TableRow
  */
 
 /**

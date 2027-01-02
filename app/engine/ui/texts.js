@@ -3,8 +3,8 @@
 // нести свои слова (поле text, rules/table.js), и тогда показать надо их, а не слова книги 2014 года с тем же id.
 // Своих слов нет ни у одной записи — ответ точно тот же, что у texts/ru. Сторож: tests/ui/texts.test.js.
 
-import { eachFeature } from '../format/check.js';
-import { featText } from '../../texts/ru/features/index.js';
+import { eachFeature, rowsOf } from '../format/check.js';
+import { featText, surgeTexts, surgeResults } from '../../texts/ru/features/index.js';
 import { conditionTexts, condGist } from '../../texts/ru/features/conditions.js';
 import { raceTexts, raceFeatText } from '../../texts/ru/races/index.js';
 import { backgroundTexts } from '../../texts/ru/backgrounds/index.js';
@@ -37,6 +37,7 @@ function ownTexts(b) {
     const top = String(owner.id).split('/')[0];
     const acts = (/** @type {any[]|undefined} */ list) => { for (const a of list || []) { put(`act:${a.id}`, a.text || f.text); acts(a.eff?.acts); } };
     acts(f.acts);
+    for (const x of rowsOf(f.table)) put(`row:${x.id}`, x.text);
     if (['class', 'subclass', 'race', 'bg'].includes(owner.kind)) { put(`cf:${top}:${f.id}`, f.text); put(`f:${f.id}`, f.text); }
     for (const c of f.choose || []) for (const o of c.from?.opts || []) put(`ch:${c.id}/${o.id}`, o.text);
   });
@@ -87,6 +88,11 @@ function wordsWith(own) {
     feature: (f) => ownFeature(f) || featureText(f),
     /** Действие: свои слова, слова умения, которое его даёт, или слова хозяина (черта, заклинание, вещь). @param {any} a @returns {Text|undefined} */
     act: (a) => (own.size ? of(`act:${a.id}`) || (a.spell && of(`spell:${a.spell}`)) || (a.src?.kind && ({ spell: of(`spell:${a.src.id}`), item: of(`item:${a.src.id}`), feat: of(`feat:${a.src.id}`) })[/** @type {'spell'} */ (a.src.kind)]) : undefined) || actText(a),
+    /** Строка таблицы на кости (волна дикой магии): f — фраза таблицы, r — итог по выпавшим числам. @param {string} id */
+    row: (id) => {
+      const x = /** @type {any} */ (of(`row:${id}`)), t = /** @type {Record<string, {f: string}|undefined>} */ (surgeTexts)[id];
+      return { f: x?.f || t?.f || '', r: /** @type {(x: import('../../texts/ru/features/surge-results.js').SurgeFacts) => import('../../texts/ru/features/surge-results.js').SurgeResult} */ (x?.r || surgeResults[id]) };
+    },
     /** Что делает именно эта кнопка, когда описание о ней молчит. @param {any} a @param {string|undefined} note @param {any[]} acts @returns {string} */
     actLine(a, note, acts) { return actLine(a, note, acts, this.act); },
     /** Вариант выбора. @param {string} ch @param {{id: string, lvl?: number}} o @param {any} [from] @returns {Text|undefined} */

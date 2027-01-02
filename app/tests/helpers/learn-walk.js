@@ -18,9 +18,10 @@ export const FREE = LESSONS.filter((l) => l.steps.some((s) => s.or || s.act === 
 /**
  * @param {import('playwright').Browser} browser @param {string} appUrl @param {string} id
  * @param {{width: number, height: number}} size @param {boolean} [own] делать по-своему везде, где урок это принимает
+ * @param {any} [who] чей стол: урок учит тому, как играют здесь (Lesson.byTable)
  * @returns {Promise<string[]>} что не так; пусто — урок пройден до конца
  */
-export async function walkLesson(browser, appUrl, id, size, own = false) {
+export async function walkLesson(browser, appUrl, id, size, own = false, who = undefined) {
   const { width: W, height: H } = size;
   const ctx = await browser.newContext({ viewport: size, hasTouch: true, isMobile: W < 700 });
   const page = await ctx.newPage();
@@ -29,10 +30,10 @@ export async function walkLesson(browser, appUrl, id, size, own = false) {
   try {
     await page.goto(appUrl + 'stand/sheet/?tab=fight');
     await page.waitForSelector('html[data-ready="1"]');
-    await page.evaluate(async ({ id, url }) => {
+    await page.evaluate(async ({ id, url, who }) => {
       const [{ runLesson }, { lessonOf }, { standRules }] = await Promise.all([import(url + 'engine/ui/learn/run.js'), import(url + 'engine/ui/learn/plan.js'), import(url + 'stand/sheet/rules.js')]);
-      /** @type {any} */ (window).LEARN = runLesson(/** @type {HTMLElement} */ (document.getElementById('app')), { rules: standRules(), lesson: lessonOf(id), onEnd: () => {} });
-    }, { id, url: appUrl });
+      /** @type {any} */ (window).LEARN = runLesson(/** @type {HTMLElement} */ (document.getElementById('app')), { rules: standRules(who), lesson: lessonOf(id), onEnd: () => {} });
+    }, { id, url: appUrl, who });
     const cdp = await ctx.newCDPSession(page);
     const touch = (/** @type {'touchStart'|'touchMove'|'touchEnd'} */ type, x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     /** Провести пальцем; first — сколько задержать в начале. @param {number[]} a @param {number[]} b @param {number} [first] */

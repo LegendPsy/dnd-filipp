@@ -11,6 +11,7 @@ import { ICON, GLYPH, COLORS } from '../../engine/ui/res-icons.js';
 import { iconKey, skinName } from '../../engine/ui/res.js';
 import { RELIEF, glyphSvg, reliefAt } from '../../engine/ui/res-relief.js';
 import { seal } from '../../tools/relief.js';
+import { tableArg } from '../../tools/table-arg.js';
 
 // Один рисунок на несколько id можно только там, где по правилам это одна кучка или одно и то же умение
 // в разных доменах (герою не взять два домена жреца).
@@ -31,9 +32,10 @@ const sameTrait = (id) => id.replace(/-2022$/, '').replace(/-use$/, '').replace(
 /** @param {string} a @param {string} b */
 const mayShare = (a, b) => sameTrait(a) === sameTrait(b) || SHARED.some((g) => (Array.isArray(g) ? g.includes(a) && g.includes(b) : g.test(a) && g.test(b)));
 
-/** Все запасы из правил: [id запаса, id умения-источника, где взято]. */
-function allRes() {
-  const r = rules2014();
+/** Все запасы из правил, 2014 года и со всем, что внесено из 2024: [id запаса, id умения-источника, где взято]. */
+const allRes = () => [rules2014(), tableArg(['--table', '2024']).bundle].flatMap(resOf);
+/** @param {any} r набор правил */
+function resOf(r) {
   /** @type {[string, string, string][]} */
   const out = [];
   /** @param {any} f @param {string} where */

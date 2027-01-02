@@ -258,7 +258,7 @@ const PROP_WORDS = /** @type {Record<string, string>} */ ({
 /** Слова has: что есть у заклинания. */
 const HAS_WORDS = /** @type {Record<string, string>} */ ({
   save: 'заклинание со спасброском', atk: 'заклинание с броском атаки', dmg: 'заклинание с уроном', heal: 'заклинание с лечением', conc: 'заклинание с концентрацией',
-  touch: 'заклинание касанием', range: 'заклинание с дальностью', dur: 'заклинание с длительностью', vs: 'заклинание со словами или жестами', 'one-target': 'заклинание с одной целью',
+  touch: 'заклинание касанием', range: 'заклинание с дальностью', dur: 'заклинание с длительностью', vs: 'заклинание со словами или жестами', 'one-target': 'заклинание с одной целью', voice: 'заклинание со словами',
 });
 const ITEM_WORDS = /** @type {Record<string, string>} */ ({
   magic: 'волшебной вещью', infused: 'вещью с вашим вливанием', alchemist: 'через инструменты алхимика', pact: 'оружием договора', kensei: 'выбранным оружием кэнсэя', monk: 'оружием монаха',
@@ -282,6 +282,12 @@ export function condsText(list, nameOf = (/** @type {string} */ id) => id) {
   }
   return [phrase, ...rest.map((raw) => condText(raw, nameOf))];
 }
+
+/** Минута боя словами игрока: пояснение из dict.IF написано для того, кто пишет правила (ОЩ-207). @type {Record<string, string>} */
+const TURN_WORDS = {
+  own: 'идёт ваш ход', other: 'идёт чужой ход', first: 'идёт ваш первый ход', before: 'бой начался, а ваш первый ход ещё не пришёл',
+  round1: 'идёт первый раунд', fight: 'идёт бой',
+};
 
 /** Имя слова TAGS или вида существа. @param {string} v */
 function tagName(v) {
@@ -318,7 +324,13 @@ export function condText(raw, nameOf = (/** @type {string} */ id) => id) {
     case 'ally': return 'рядом с целью ваш союзник';
     case 'sense': return `${not}полагается на ${or((v) => ({ sight: 'зрение', hear: 'слух', smell: 'нюх' })[v] || v)}`;
     case 'terrain': return `${not}${or((v) => ({ water: 'под водой', rocky: 'среди камней', snow: 'на снегу', climb: 'на скалах и деревьях', outdoors: 'под открытым небом', favored: 'на вашей местности' })[v] || v)}`;
+    case 'turn': return `${not}${or((v) => TURN_WORDS[v] || v)}`;
+    case 'hp': return `${not}${or((v) => ({ half: 'осталось не больше половины хитов', under: 'осталось меньше половины хитов', zero: '0 хитов', temp: 'есть временные хиты' })[v] || v)}`;
+    case 'align': return `мировоззрение: ${not}${or((v) => String(/** @type {any} */ (D.ALIGNMENTS)[v] || v).toLowerCase())}`;
+    case 'with': return `атака ${t.neg ? 'другой вещью' : 'этой вещью или этим заклинанием'}`;
+    case 'skill': return `проверка ${t.neg ? 'другого' : 'этого'} навыка`;
     case 'foe': return `цель — ${t.neg ? 'не ' : ''}та, на ком ${or((v) => `«${nameOf(v)}»`)}`;
   }
-  return `${not}${D.IF[t.key]?.n || raw}`;
+  // пояснение из dict.IF написано для того, кто пишет правила: примеры с латиницей игроку не показываем
+  return `${not}${(D.IF[t.key]?.n || 'так, как сказано в описании').split(/ — |;/)[0].replace(/\s*[(:][^а-яё]*[a-z][^)]*\)?.*$/i, '')}`;
 }

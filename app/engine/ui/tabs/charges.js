@@ -41,7 +41,7 @@ const CONC_END = /(?:; нужна концентрация|(?:,| или)(?: пр
  * Условия заклинания ИЗ ВЕЩИ (ОЩ-144): вещь меняет срок, концентрацию, цель и время, и окно говорит её словами, а не
  * общими словами заклинания. Один расчёт на карточку вещи и на окно заклинания в «Бою».
  * @param {any} ctx @param {any} a умение вещи с заклинанием (лист)
- * @returns {{time: string, range: string, dur: string, dc: string, text: string, notes: string[]}} dc — «Сл 15», пусто, если спасброска нет
+ * @returns {{time: string, range: string, dur: string, dc: string, text: string, own: string, notes: string[]}} dc — «Сл 15», пусто, если спасброска нет; own — пояснение самой вещи (оно же первым в notes)
  */
 export function itemSpellFacts(ctx, a) {
   const rec = ctx.rules.spells.get(a.spell), raw = ctx.rules.acts.get(a.id)?.a || a, t = textsOf(ctx.rules).spell(rec.id);
@@ -56,10 +56,11 @@ export function itemSpellFacts(ctx, a) {
   }
   const note = raw.note ? raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.') : '';
   return {
-    time: COST_WORDS[raw.cost] || (/^\d+ /.test(raw.cost || '') ? span(raw.cost) : f.time),
+    // «особый» повод: когда накладывать, говорит пояснение вещи, а не время самого заклинания
+    time: raw.cost === 'special' ? '' : COST_WORDS[raw.cost] || (/^\d+ /.test(raw.cost || '') ? span(raw.cost) : f.time),
     range: me ? 'на себя' : f.range, dur: raw.spellDur ? span(raw.spellDur) : f.dur,
     dc: a.dc !== undefined && (rec.save || /спасброс/i.test(text)) ? `Сл ${a.dc}` : '',
-    text, notes: [note, rec.conc && raw.noConc ? 'Вещь держит заклинание сама: концентрация не нужна.' : ''].filter(Boolean),
+    text, own: note, notes: [note, rec.conc && raw.noConc ? 'Вещь держит заклинание сама: концентрация не нужна.' : ''].filter(Boolean),
   };
 }
 

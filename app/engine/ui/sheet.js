@@ -334,7 +334,7 @@ export function mountSheet(root, opts) {
     if (finger || roll2?.isOpen || drawer.open || app.querySelector('.app-notice:not(.is-off), .drawer-layer .drawer.is-in')) { setTimeout(surgeWatch, 160); return; }
     surgeOf = null;
     // прошлая волна не доиграна: новая не бросается поверх, карточка напоминает про неё
-    if (surgeWay() === 'ask' || j.hero.state?.surge) { surgeOpen(ctx, true); return; }
+    if (surgeWay() === 'ask' || j.hero.state?.surge) { surgeOpen(ctx, !j.hero.state?.surge); return; }
     rollWin().alone(() => ctx.play({ t: 'surge', how: 'd20', step: true }), () => { draw(); if (j.hero.state?.surge?.due) surgeOpen(ctx, false); });
   };
   /** Команды, с которых начинается применение. */
@@ -608,7 +608,7 @@ export function mountSheet(root, opts) {
         glass.take(j.hero, cmd.t === 'undo');
         panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
         pipsLive(app, cmd);
-        if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
+        if (r.out?.cast?.surgeAsk && (surgeWay() !== 'self' || j.hero.state?.surge?.auto)) { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
         magic?.refresh();
         const win = rollWin();
         if (cmd.t !== 'undo' && win.again(r.events || [], cmd)) {

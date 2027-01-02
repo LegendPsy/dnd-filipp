@@ -1,12 +1,12 @@
 // Правила стенда листа: настоящие rules/2014 плюс то, чего в них ещё нет (fixture.js). Отдельным файлом, чтобы проверки
 // считали героя стенда по тем же правилам, что и страница (tests/ui/places.test.js).
-import { rules2014 } from '../../rules/2014/index.js';
+import { tableRules } from '../../rules/table.js';
 import { makeRules } from '../../engine/format/check.js';
 import { FIXTURE } from './fixture.js';
 
-/** Настоящие правила; недостающее берём из стенда, своё у правил главнее. */
-export function standRules() {
-  const real = rules2014();
+/** Настоящие правила стола этого героя; недостающее берём из стенда, своё у правил главнее. @param {any} [hero] */
+export function standRules(hero) {
+  const real = tableRules(hero);
   /** @param {any[]} have @param {any[]} add */
   const join = (have, add) => [...have, ...add.filter((x) => !have.some((h) => h.id === x.id))];
   return makeRules({

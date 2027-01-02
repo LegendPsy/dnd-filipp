@@ -32,7 +32,8 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, now, col, SLOTS, x } from './
  * уже пользовался у себя (seen.js); party — учебная партия (none — её ещё нет, full — с друзьями), save — в «Настройках» есть
  * перенос на другой телефон; first — плитки, без которых урока нет: на «Бое» они стоят первыми, и на маленьком телефоне
  * тоже видны; on — где урок к месту: 'phone' телефон, 'wide' планшет и компьютер, пусто — везде.
- * @typedef {{ id: string, n: string, s: string, can: string, steps: Step[], hero?: string, set?: (h: any) => void, before?: any[], tab?: string, dice?: Record<number, number[]>, first?: string[], party?: string, save?: boolean, on?: 'phone'|'wide' }} Lesson
+ * @typedef {{ id: string, n: string, s: string, can: string, steps: Step[], hero?: string, set?: (h: any) => void, before?: any[], tab?: string, dice?: Record<number, number[]>, first?: string[], party?: string, save?: boolean, on?: 'phone'|'wide', byTable?: (rules: any) => Partial<Lesson> }} Lesson
+ *   byTable — что в уроке иначе, когда за столом игрока эта вещь по другим правилам: урок учит тому, как играют здесь
  * Тема: cls — чей класс; door — за дверью какого класса открыта общая тема, чтобы после урока вернуться туда же.
  * @typedef {{ id: string, n: string, s: string, lessons: Lesson[], cls?: string, door?: string }} Topic
  */
