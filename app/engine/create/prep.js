@@ -14,7 +14,8 @@ const quiet = { add() {}, errs: [] };
  * Готовящие классы героя: сколько можно, что подготовлено, из чего выбирать.
  * @param {any} hero @param {any} rulesIn собранные правила
  * @returns {Array<{cls: string, n: string, max: number, book: boolean, always: Array<{id: string, n: string, lvl: number}>,
- *   have: string[], options: Array<{id: string, n: string, lvl: number, ritual: boolean}>}>}
+ *   have: string[], options: Array<{id: string, n: string, lvl: number, ritual: boolean}>,
+ *   outside: Array<{id: string, n: string, lvl: number, ritual: boolean}>}>} outside — чего мир героя не предлагает
  */
 export function prepPlan(hero, rulesIn) {
   const rules = tableOf(rulesIn, hero);
@@ -33,16 +34,21 @@ export function prepPlan(hero, rulesIn) {
     const pool = isBook
       ? bookOf(w, sc.cls, st).map((id) => rules.spells.get(id)).filter(Boolean)
       : [...rules.spells.values()].filter((s) => onList(hero, s, cast.list, sc.adds));
-    const options = pool
-      .filter((/** @type {any} */ s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || mayTake(hero, rules, s)))
+    /** @param {any} who */
+    const from = (who) => pool
+      .filter((/** @type {any} */ s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || mayTake(who, rules, s)))
       .sort((/** @type {any} */ a, /** @type {any} */ b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
       .map((/** @type {any} */ s) => ({ id: s.id, n: s.n, lvl: s.lvl, ritual: !!s.ritual }));
-    const ids = new Set(options.map((o) => o.id));
+    const options = from(hero);
+    const own = new Set(options.map((/** @type {any} */ o) => o.id));
+    // мир героя их не предлагает, но мастер мог разрешить: экран держит их отдельно
+    const others = hero.camp && !isBook ? from({ ...hero, camp: undefined }).filter((/** @type {any} */ o) => !own.has(o.id)) : [];
+    const ids = new Set([...own, ...others.map((/** @type {any} */ o) => o.id)]);
     out.push({
       cls: sc.cls, n: cls?.n || sc.cls, max: sc.prep.max, book: isBook,
       always: [...always].map((id) => rules.spells.get(id)).filter((/** @type {any} */ s) => s && s.lvl <= top).map((/** @type {any} */ s) => ({ id: s.id, n: s.n, lvl: s.lvl })),
       have: (st.prep?.[sc.cls] || []).filter((/** @type {string} */ id) => ids.has(id)),
-      options,
+      options, outside: others,
     });
   }
   return out;
