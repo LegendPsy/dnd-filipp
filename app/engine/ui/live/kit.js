@@ -204,7 +204,7 @@ export const playing = () => cur;
 /** @typedef {ReturnType<typeof stage>} Stage */
 
 /** Плитки и кнопки листа, которые отзываются на удар. */
-export const TILES = '.sheet-pane :is(.ft-card, .ps-bar, .num-t, .ft-start, .ft-turn-coin, .ft-now, .ft-basic, .ft-slotbar, .foot-b, .insp-star, .rest-moon, .b2-money, .b2-load, .p2-cell, .fld, .go-add, .ft-gem, .vit-hp, .ch-pic)';
+export const TILES = '.sheet-pane :is(.ft-card, .ps-bar, .num-t, .ft-start, .ft-turn-coin, .ft-now, .ft-basic, .ft-slotbar, .foot-b, .cond-tile, .p2-st, .insp-star, .rest-moon, .b2-money, .b2-load, .p2-cell, .fld, .go-add, .ft-gem, .vit-hp, .ch-pic)';
 /** Видимые плитки. @param {HTMLElement} app */
 export const tiles = (app) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(TILES)]).filter((n) => n.getClientRects().length && !n.parentElement?.closest(TILES));
 
@@ -237,7 +237,17 @@ export const warm = (S, n, delay = 0) => S.move(n, [{ filter: 'brightness(1)' },
  */
 const onSheet = (app, q) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(q)]).filter((n) => { const l = n.closest('.drawer-layer, .side-layer, .mg-layer, .r2-layer, .party-layer, .app-notice'); return !l || l.contains(app); });
 /** Первый видимый элемент. @param {HTMLElement} app @param {string} q @returns {HTMLElement | null} */
-export const seen = (app, q) => onSheet(app, q).find((n) => n.getClientRects().length) || null;
+export const seen = (app, q) => onSheet(app, q).find((n) => n.getClientRects().length) || (STAND[q] ? seen(app, STAND[q]) : null);
+/**
+ * Компьютер: пока «Запасы», «Общие действия» и «Состояния» лежат открытыми (desk-open.js), их кнопок на экране нет. Кто ищет
+ * кнопку, получает то, что стоит на её месте: включённое состояние, плитку подготовки, плашку запаса.
+ * @type {Record<string, string>}
+ */
+const STAND = {
+  '.foot-cond': '.op-b[data-open="conds"] .cond-tile.is-on',
+  '.foot-stocks': '.op-b[data-open="stocks"] .p2-st',
+  '.ft-basic': '.op-b[data-open="basics"] [data-basic="ready"]',
+};
 
 /** Где лист говорит «Действует»: строка .ft-now на «Бое», одна на телефоне, планшете и компьютере. На других вкладках её нет, и дело играет в нажатой плитке. */
 export const NOW = '.ft-now';

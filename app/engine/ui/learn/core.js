@@ -1,6 +1,6 @@
 // Общие умения классов, которые есть у каждого в этом классе, какой бы подкласс он ни выбрал.
 // Уроки подклассов: arms.js, casters.js, maker.js.
-import { has, q, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY } from './find.js';
+import { has, q, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY, foot, openOf } from './find.js';
 import { tap, read, openLeft, openRight, shut, open, press, toss, result, answer, ready, slot, spent, any, say, USE } from './steps.js';
 import { WAR, hurtBy, halfOf } from './fight.js';
 import { save } from './first.js';
@@ -122,7 +122,7 @@ export const CORE = {
     { id: 'invo', n: 'Воззвания', s: 'Подарки покровителя: что они делают', hero: 'warlock',
       can: 'Забыли, что умеют ваши воззвания? Они в «Запасах», и сказано, какие включать самому.',
       steps: [
-        tap('Нажмите «Запасы»', has('.foot-b', 'Запасы')),
+        tap('Нажмите «Запасы»', foot('Запасы'), '', { skip: () => !!openOf('stocks') }),
         tap('Нажмите «Воззвания»', has('.p2-st', 'Воззвания')),
         read('«Работает само»', 'Нажимать не нужно. Лист уже прибавил Харизму к урону лучей.', has('.drawer.is-in .as-row', 'Мучительный взрыв'), { sign: 'small' }),
         read('«Применяете вы»', 'А это включаете сами: здесь «Маскировка» без всякой ячейки.', has('.drawer.is-in .as-row', 'Маска многих лиц'), { sign: 'small' }),

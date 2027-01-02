@@ -20,6 +20,10 @@ html:root body .g2-slot.is-wait { background: none; border: 1px dashed var(--c-a
 html:root body .g2-slot.is-wait .ft-card-h { color: var(--c-accent); }
 .edit-b.g2-full { gap: 5px; }
 .b2-h .g2-pips { margin-left: 0; gap: 2px; }
+/* шесть мест у изобретателя не входят в строку узкого окна: уходят под слово, а не рвут его */
+.part-h:has(.g2-pips) { flex-wrap: wrap; row-gap: 2px; }
+.part-h:has(.g2-pips) > .part-h-n { flex-shrink: 0; }
+.part-h:has(.g2-pips) > .g2-full { margin-left: auto; }
 .g2-pips .rs-cost { display: block; }
 .g2-pips .tk-mk-att:not(.is-on) { opacity: .4; }
 .g2-more { white-space: nowrap; font-size: 13px; color: var(--c-accent); }

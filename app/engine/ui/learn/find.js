@@ -56,6 +56,8 @@ export const row = (words) => has('.pk-row', words);
 export const tab = (words) => has('.tab', words);
 /** Нижний ряд героя: «Де/бафф», «Состояния», «Запасы». @param {string} words */
 export const foot = (words) => has('.foot-b', words);
+/** Компьютер: это лежит на листе открытым, и кнопки у него нет (desk-open.js). @param {'stocks'|'basics'|'conds'} id */
+export const openOf = (id) => q(`.op-b[data-open="${id}"]`);
 export const x = '.drawer.is-in .drawer-close';
 export const heart = '.vit-hp';
 /** Что на герое действует: строка на «Бое». */
