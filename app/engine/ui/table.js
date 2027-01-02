@@ -18,7 +18,7 @@ import { actsOf } from './drawer.js';
 import { doorBtn } from './door.js';
 import { lineIcon } from './icons.js';
 import { pickRow, rowList } from './rows.js';
-import { pickList, optionPicker, doneBtn, setHint, setPicked, lvlTitle } from './picks.js';
+import { pickList, optionPicker, setHint, setPicked, lvlTitle } from './picks.js';
 import { tileEl, tileOf } from './tile.js';
 import { partHead } from './heads.js';
 import { modeSwitch, modeShow } from './modes.js';
@@ -448,8 +448,6 @@ const HOUSE = [
 const isOn = (ctx, r) => (r.kind === 'opt' ? optOn(ctx.hero.house, r.k) : ctx.hero.house?.rules?.[r.k] === true);
 /** Что включено, через запятую. @param {{hero: any}} ctx */
 const houseOn = (ctx) => HOUSE.filter((r) => isOn(ctx, r)).map((r) => r.n.charAt(0).toLowerCase() + r.n.slice(1)).join(', ');
-/** Весь стол словами: для первого вопроса создания. @param {{hero: any, rules: any}} ctx */
-export const deskSay = (ctx) => { const on = houseOn(ctx); return `${tableSay(ctx)}.${on ? ` Домашние правила: ${on}.` : ''}`; };
 
 /** Домашние правила: строка включается и выключается нажатием. @param {Ctx} ctx */
 function housePage(ctx) {
@@ -512,8 +510,6 @@ export function tableSheet(ctx) {
       const own = el('div'), foot = el('div', 'gm-foot'), line = answerLine();
       const base = el('p', 'drawer-text');
       base.append('Основа: ', el('b', '', baseSay(ctx)), '. Всё, что не отмечено ниже, работает по ней.');
-      // герой ещё создаётся: собрал набор — и дальше к вопросам
-      if (ctx.draft) actsOf(box).append(doneBtn(ctx));
       box.append(base, line.el, keep(own, () => {
         const list = different(ctx);
         own.replaceChildren(...(list.length ? [partHead('Не как в основе', { count: list.length }), rowList(list.map((x) => { const r = pickRow(x.n, x.s, x.open, { go: true }); r.classList.add('is-on'); return r; }))] : []));
