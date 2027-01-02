@@ -1,4 +1,6 @@
 // Слова и числа на экране: знак прибавки, склонения. Без сокращений (завет: слова целиком).
+import { costNow } from '../core/ready.js';
+
 
 /** «+2», «−1», «+0» (настоящий минус, а не дефис). @param {number} n */
 export function signed(n) {
@@ -78,7 +80,7 @@ export function span(t) {
 }
 
 /** Время накладывания у этого героя: умение может его менять (Круг смертности). @param {any} sheet @param {any} rec */
-export const spellTime = (sheet, rec) => sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time;
+export const spellTime = (sheet, rec) => costNow(sheet, sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time);
 
 /**
  * Основа заклинания словами, без сокращений: время, дальность, длительность, компоненты.
@@ -88,7 +90,7 @@ export const spellTime = (sheet, rec) => sheet?.spells?.find((/** @type {any} */
  */
 export function spellFacts(rec, far, sheet) {
   const own = sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id && (s.time || s.range));
-  const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[/** @type {string} */ (own?.time ?? rec.time)] || span(String(rec.time));
+  const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[/** @type {string} */ (costNow(sheet, own?.time ?? rec.time))] || span(String(rec.time));
   const r = far ?? own?.range ?? rec.range;
   const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
     : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля', sight: 'пока видите', special: 'по-разному' }[/** @type {string} */ (r)] || String(r);

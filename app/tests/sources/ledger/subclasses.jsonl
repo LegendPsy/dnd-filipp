@@ -473,7 +473,7 @@
 {"k":"sub:hunter/hunter-multiattack","b":"phb","p":93,"ok":"9a835e4d99","m":"ЕЧУТР"}
 {"k":"sub:hunter/superior-hunters-defense","b":"phb","p":93,"w":["спасбросок dex не в данных"],"ok":"931dff7ec9","m":"ЕЧУТР"}
 {"k":"sub:beast-master","b":"phb","p":93,"ok":"7257ece17b","m":"ЕЧУТР"}
-{"k":"sub:beast-master/beast-master-companion","b":"phb","p":93,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"2ece716731","m":"ЕЧУТР","n":"оживление возвращает погибшего через минуту с полными хитами (TCE)"}
+{"k":"sub:beast-master/beast-master-companion","b":"phb","p":93,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"22a490d68b","m":"ЕЧУТР","n":"оживление возвращает погибшего через минуту с полными хитами (TCE)"}
 {"k":"sub:beast-master/exceptional-training","b":"phb","p":93,"s":["в книге bonus, у нас без кнопки"],"ok":"6037378cc7","m":"ЕЧУТР"}
 {"k":"sub:beast-master/bestial-fury","b":"phb","p":93,"ok":"25e0a3caef","m":"ЕЧУТР"}
 {"k":"sub:beast-master/share-spells","b":"phb","p":93,"ok":"df331fbb56","m":"ЕЧУТР"}

@@ -47,7 +47,7 @@ const stepIcon = (n) => {
 /** В окне броска атака названа шагом: «Попадание», потом «Урон». */
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 /** Название окна, когда кубиков этого вида несколько: у каждого своя строка «Кость хитов», а окно про все. */
-const KINDS = /** @type {Record<string, string>} */ ({ hd: 'Кости хитов' });
+const KINDS = /** @type {Record<string, string>} */ ({ hd: 'Кости хитов', charges: 'Заряды вещей' });
 /** Броски к20 с выбором кубика: у них двадцатка и единица на кубике значат своё. */
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 /**
@@ -106,7 +106,8 @@ const el = (tag, cls, text) => {
  * @typedef {object} UseSpec
  * @property {HTMLElement} flow узел шагов: в нём кнопки шага (класс go); пока шаг ждёт ответа, на узле метка pend, номер шага в метке step
  * @property {string} name что применяют
- * @property {() => (HTMLElement | null)} [tile] та же плитка, что на листе
+ * @property {(slot?: number) => (HTMLElement | null)} [tile] та же плитка, что на листе; slot — круг ячейки, которой наложили
+ * @property {number} [slot]
  * @property {string[]} [steps] названия шагов («Попадание», «Урон»)
  * @property {() => void} [undo] ответ «Отменить всё»: лист как до применения (кубики запомнены)
  * @property {() => void} [done] применение закончено или оборвано: закрыть карточку под окном
@@ -626,7 +627,7 @@ export function mountRoll2(app, opts = {}) {
     layer.classList.add('is-use');
     dock.hidden = false;
     dock.replaceChildren(spec.flow);
-    const t = spec.tile?.() || null;
+    const t = spec.tile?.(spec.slot) || null;
     tileBox.hidden = !t;
     title.hidden = !!t;
     if (t) tileBox.replaceChildren(t);
@@ -1164,7 +1165,11 @@ export function mountRoll2(app, opts = {}) {
       if (say) zone.append(el('p', 'r3-used', say));
       if (crit) list = [];
       if (curRolls.length === 1) list = gather20(list, 0);
-      drawAfter(zone, [...late.map((/** @type {any} */ x) => ({ ...x, cost: x.cost || [], late: true })), ...list], (it) => (/** @type {any} */ (it).late ? applyNow({ add: it }) : playMore(it)), pickApi);
+      // одна и та же кость (Указание) приходит и добавкой до броска, и предложением к лежащему: плитка ей одна (ПМ-13)
+      // (слова берутся у добавки: она говорит, кто наложил и что это)
+      const twin = new Set(list.map((/** @type {any} */ x) => x.key));
+      for (const x of late) { const y = list.find((/** @type {any} */ z) => z.key === x.key); if (y && x.text) y.text = x.text; }
+      drawAfter(zone, [...late.filter((/** @type {any} */ x) => !twin.has(x.key) && !moreUsed.has(x.key)).map((/** @type {any} */ x) => ({ ...x, cost: x.cost || [], late: true })), ...list], (it) => (/** @type {any} */ (it).late ? applyNow({ add: it }) : playMore(it)), pickApi);
       const e0 = curRolls.length === 1 ? curRolls[0] : null;
       if (!moved && m && !crit && !said) zone.prepend(forgotRow(m, done));
       else if (moved && e0?.id && e0.dice?.length && !crit && !said && !e0.luck && !e0.fate) zone.prepend(advRow(e0.word ?? cur?.adv ?? cur?.cmd?.adv ?? 0, (v) => rayAdv(e0.id, v)));
@@ -1925,6 +1930,12 @@ export function mountRoll2(app, opts = {}) {
     const what = (many && e.tags?.[0] ? String(/** @type {any} */ (DAMAGE)[e.tags[0]] || '') : '') || KIND[e.kind] || 'Кость';
     const away = many && (sumOf?.apart || []).includes(String(e.id)) ? ', отдельно' : '';
     let own = nameOf[String(e.id)];
+    // ночью разом бросают заряды нескольких вещей и Знамение: у каждого числа своё имя, иначе не понять, чьё оно (ОЩ-52)
+    if (!own && curRolls.length > 1 && e.of && (e.kind === 'charges' || e.kind === 'die')) {
+      const t = opts.name?.(e) || '', at = t.indexOf(': '), n = at > 0 ? t.slice(at + 2) : '';
+      const kin = curRolls.filter((x) => x.kind === e.kind && x.of === e.of);
+      if (n) return kin.length > 1 ? `${n}, ${kin.findIndex((x) => x.id === e.id) + 1}` : n;
+    }
     // просто кость (Знамение: три к20 подряд): какая по счёту, слово «кость» ничего не добавляет
     if (!KIND[e.kind]) return own || (curRolls.some((x) => x.kind === 'surge-table') ? 'Для исхода' : curRolls.length > 1 ? `Кубик ${curRolls.findIndex((x) => x.id === e.id) + 1}` : what);
     // два броска одного вида урона (меч и приём, две кары): чей второй, говорит имя умения

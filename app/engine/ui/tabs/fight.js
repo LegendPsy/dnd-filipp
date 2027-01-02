@@ -39,7 +39,7 @@ import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
-import { itemCast } from '../../core/ready.js';
+import { costNow, itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
@@ -88,9 +88,9 @@ import { startBtn, deedBtn, softBtn } from '../kit.js';
 import { settle, setPicked, tray, dmgPicks } from '../picks.js';
 import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
-import { fightPlaces, fightAttacks, turnCost, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
+import { fightPlaces, fightAttacks, turnCost, actWays, attackCost, atkLeft, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, ofCls, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg, resWords, usesPact } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, castLvl, actN, ofCls, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg, resWords, usesPact } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
@@ -753,7 +753,7 @@ function clsChip(ctx, a) {
 }
 
 /** Цена атаки, оружие в руках, списки боя — из ядра (core/places.js); здесь короткие имена для окон «Боя». */
-const atkCost = (/** @type {any} */ ctx, /** @type {any} */ a) => attackCost(ctx.hero, ctx.rules, a);
+const atkCost = (/** @type {any} */ ctx, /** @type {any} */ a) => (a.kind === 'spell' ? costNow(ctx.sheet, attackCost(ctx.hero, ctx.rules, a)) : attackCost(ctx.hero, ctx.rules, a));
 const held = (/** @type {any} */ ctx, /** @type {any} */ a) => heldWeapon(ctx.hero, a);
 const attackList = (/** @type {any} */ ctx) => fightAttacks(ctx.hero, ctx.sheet);
 // ——— ход, справка, отмена ———
@@ -1323,6 +1323,27 @@ const longStart = (ctx, cmd) => {
 const castSpan = (rec, cmd) => (cmd.via === 'ritual' && !cmd.quick ? minsWords(ritualMins(rec)) : spellFacts(rec).time);
 
 /**
+ * Умение, которое своей концентрации не просит, но держать чужую не даёт (Ярость; дело, после которого герой
+ * недееспособен). Пробный ход ядра, запись не меняется. Решают кубики — заранее не знаем и не пугаем (ПВ-14).
+ * @param {any} ctx @param {any} cmd @returns {string} имя умения или ''
+ */
+function concStops(ctx, cmd) {
+  if (cmd.t !== 'use' || !ctx.hero.state?.conc) return '';
+  const r = apply(ctx.hero, cmd, ctx.rules);
+  if (r.no || r.hero.state?.conc || !['no-conc', 'incapacitated'].includes(r.out?.concWhy) || r.events.some((/** @type {any} */ e) => e.t === 'roll')) return '';
+  return ctx.sheet.acts.find((/** @type {any} */ x) => x.id === cmd.act)?.n || ctx.rules.acts.get(cmd.act)?.a?.n || '';
+}
+
+/** Строка вопроса о концентрации: что держится. @param {string} n @param {string} h @param {string} cls */
+function concRow(n, h, cls) {
+  const r = el('div', `ft-conc-row ${cls}`);
+  const t = el('div', 'ft-conc-t');
+  t.append(el('b', '', n), el('span', '', h));
+  r.append(concRings(), t);
+  return r;
+}
+
+/**
  * Держать можно одно: если команда начнёт новую концентрацию, а старая держится, — спросить прямо в шторке.
  * Возвращает true, когда вопрос показан (команду пока не выполнять); «Сменить» вызовет go().
  * @param {any} ctx @param {HTMLElement} out куда поставить вопрос @param {any} cmd @param {() => void} go
@@ -1331,20 +1352,21 @@ const castSpan = (rec, cmd) => (cmd.via === 'ritual' && !cmd.quick ? minsWords(r
 export function concAsk(ctx, out, cmd, go, _back) {
   const st = ctx.hero.state || {};
   const nw = st.conc ? concStarts(ctx, cmd) : '';
+  const old = st.conc ? concName(ctx) : '';
+  const stop = nw ? '' : concStops(ctx, cmd);
+  if (stop) {
+    const body = el('div', 'ft-conc-ask');
+    body.append(concRow(old, 'держите сейчас · закончится', 'is-old'), el('p', 'drawer-foot', `Пока действует «${stop}», концентрацию не удержать: «${old}» закончится сразу.`));
+    notice(out, { title: `«${stop}» оборвёт «${old}»`, body, yes: `Использовать «${stop}»`, no: `Оставить «${old}»`, onYes: go });
+    return true;
+  }
   if (!nw) return false;
-  const old = concName(ctx);
   // само заклинание концентрации не требует, но накладывают его дольше действия: держать прежнее в это время нельзя
   const rec = cmd.t === 'cast' ? ctx.rules.spells.get(cmd.spell) : null;
   const long = !!rec && !rec.conc && longStart(ctx, cmd);
   // то же заклинание ещё раз: не «сменить Паутину на Паутину», а наложить заново (прежняя закончится)
   const same = old === nw;
-  const row = (/** @type {string} */ n, /** @type {string} */ h, /** @type {string} */ cls) => {
-    const r = el('div', `ft-conc-row ${cls}`);
-    const t = el('div', 'ft-conc-t');
-    t.append(el('b', '', n), el('span', '', h));
-    r.append(concRings(), t);
-    return r;
-  };
+  const row = concRow;
   const body = el('div', 'ft-conc-ask');
   if (same) {
     body.append(
@@ -2610,9 +2632,9 @@ function atkTile(ctx, a) {
     flag: flagFor(ctx, a) || undefined,
     n: atkName(ctx, a),
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
-    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [atkDmg(a) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : '', ammoLies(ctx, a) ? 'подобрать' : ''].filter(Boolean).join(' · '),
+    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [(rec && castLvl(ctx, rec) > (rec.lvl || 0) ? spellGist(ctx, rec) : atkDmg(a)) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : '', ammoLies(ctx, a) ? 'подобрать' : ''].filter(Boolean).join(' · '),
     // нечем наложить (ячеек нужного круга нет) — карточка гаснет; нажатие скажет, что сделать
-    spent: !costOpen(ctx, cost) || (!!a.ammo && !a.ammo.left && !a.ammo.nock) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
+    spent: (!costOpen(ctx, cost) && !(cost === 'action' && atkLeft(ctx.hero, a))) || (!!a.ammo && !a.ammo.left && !a.ammo.nock) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
   });
 }
 
@@ -2680,15 +2702,23 @@ export function useMark(flow, pend, step) {
 /**
  * Плитка в шапке окна применения: та же общая плитка, что нажимали (lit: не гаснет от собственной траты).
  * Нажатие открывает описание в окне же. @param {import('../tile.js').Tile} t @param {string} [ref] ссылка на описание
- * @returns {() => HTMLElement}
+ * @param {(slot: number) => object} [up] что меняется на плитке от ячейки, которой наложили
+ * @returns {(slot?: number) => HTMLElement}
  */
-export function useHead(t, ref) {
-  return () => {
-    const b = tileEl(t, () => {}, { lit: true });
+export function useHead(t, ref, up) {
+  return (slot) => {
+    // наложили ячейкой старше: круг и кости на плитке — этой ячейки (ПМ-8)
+    const b = tileEl(slot && up ? { ...t, ...up(slot) } : t, () => {}, { lit: true });
     if (ref) b.dataset.desc = ref;
     return b;
   };
 }
+
+/** Плитка заклинания, наложенного ячейкой другого круга: круг и кости той ячейки. @param {any} ctx @param {any} rec */
+const slotFace = (ctx, rec) => (/** @type {number} */ slot) => {
+  const gist = slot > (rec.lvl || 0) && rec.lvl ? spellGist(ctx, rec, slot) : '';
+  return gist ? { lvl: slot, gist } : {};
+};
 
 /**
  * Шторка атаки: цифры, текст заклинания, бросок попадания, «попал / мимо», добавки после попадания, урон одним разом.
@@ -2799,7 +2829,7 @@ export function atkSheet(ctx, a, mode = {}) {
         ctx.useFlow?.(flow, {
           name,
           // та же плитка, что на «Бое» (снятая до нажатия: трата на ней ещё не погашена); нажатие — описание в окне
-          tile: useHead(atkTile(ctx, thr ? { ...a, dmg: x.dmg, t: x.t ?? a.t, extra: x.extra } : a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : ''),
+          tile: useHead(atkTile(ctx, thr ? { ...a, dmg: x.dmg, t: x.t ?? a.t, extra: x.extra } : a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : '', rec ? slotFace(ctx, rec) : undefined),
           steps: x.hit !== undefined && x.dmg ? ['Попадание', 'Урон'] : undefined,
         });
         if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
@@ -3956,13 +3986,16 @@ export function useTail(ctx, flow, plain) {
 
 // ——— после броска урона или лечения ———
 
+/** По кому били, когда это спросили до броска (foeRow): добавка «к урону по отмеченному» второй раз не спрашивает. @param {any} ctx */
+const atPicked = (ctx) => { const foe = pickedFoe(ctx); return foe ? { foe } : {}; };
+
 /**
  * Событие «урон брошен» для подсказок под итогом: атакой оружием или заклинанием с броском атаки.
  * @param {any} ctx @param {any} base {with, slot?, cls?} @param {string[]|undefined} ids броски урона в журнале
  */
 export function dmgEvent(ctx, base, ids) {
   const spell = ctx.rules.spells.has(base.with) ? base.with : undefined, cls = spell && (base.cls ?? shotCls(ctx.hero.log, spell));
-  return { t: 'my-dmg', rolls: ids || [], with: base.with, ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
+  return { t: 'my-dmg', rolls: ids || [], with: base.with, ...atPicked(ctx), ...(spell ? { spell } : {}), ...(cls ? { cls } : {}), ...(spell && base.slot ? { slot: base.slot } : {}) };
 }
 
 /**
@@ -3978,7 +4011,7 @@ function castEvents(ctx, r) {
   const out = [];
   const dmg = rolls.filter((/** @type {any} */ x) => x.kind === 'dmg').map((/** @type {any} */ x) => x.id);
   const heal = rolls.filter((/** @type {any} */ x) => x.kind === 'heal').map((/** @type {any} */ x) => x.id);
-  if (dmg.length) out.push({ t: 'my-dmg', rolls: dmg, ...more });
+  if (dmg.length) out.push({ t: 'my-dmg', rolls: dmg, ...more, ...atPicked(ctx) });
   if (heal.length) out.push({ t: 'my-heal', rolls: heal, ...more });
   return out;
 }
@@ -4688,7 +4721,7 @@ export function spellSheet(ctx, x, mode = {}) {
       const flow = el('div', 'ft-flow');
       actsOf(box).append(...(who ? [who] : []), flow); // чем наложить — сверху, под названием (полоса действий шторки)
       // бросок заклинания (урон, лечение) переносит шаги в окно применения, итог встаёт там же
-      ctx.useFlow?.(flow, { name: rec.n, tile: useHead(tileOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp }), 'spell:' + rec.id) });
+      ctx.useFlow?.(flow, { name: rec.n, tile: useHead(tileOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp }), 'spell:' + rec.id, slotFace(ctx, rec)) });
       useMark(flow, true);
       const cast = () => castButtons(ctx, flow, rec, sp, (r, cmd) => {
         who?.remove(); // наложено: выбирать больше нечего

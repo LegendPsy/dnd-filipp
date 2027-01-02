@@ -20,10 +20,11 @@ import { isDiceF } from './rolls.js';
 import { itemName } from './item-name.js';
 import { stopsTaken, tableOf, works } from '../format/allow.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
-import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
+import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts, nowAct } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
 import { NO_MOVE, poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
+import { actRec } from './ctx.js';
 import { offIdle, typeBy } from './item-off.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
@@ -1200,7 +1201,11 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const a of bodyActs) if (a.use) addRes(a.id, a.use.n, a.use.on, { kind: 'creature', id: bc.id, n: bc.n }, undefined, a.n);
   for (const k of bag.keys('back.')) {
     const m = /^back\.(.+)\.([a-z-]+)$/.exec(k);
-    if (m && res[m[1]]) res[m[1]].back = { ...(res[m[1]].back || {}), [m[2]]: sum(k) };
+    const r = m && res[m[1]];
+    if (!m || !r) continue;
+    r.back = { ...(r.back || {}), [m[2]]: sum(k) };
+    // возвращается всё (Источник вдохновения барда): запас и зовётся «после любого отдыха», на плитке и в отказе (ПМ-11)
+    if (m[2] === 'short' && sum(k) >= r.max && !r.gain) r.on = [...new Set(['short', .../** @type {string[]} */ ([]).concat(r.on)])];
   }
   // лишние использования умения (возвышенный бесконечный гримуар: Магическое восстановление дважды)
   for (const k of bag.keys('uses.')) {
@@ -1998,7 +2003,7 @@ export function derive(hero, rulesIn, opt = {}) {
       id: body0.c.id, n: body0.c.n, via: st.form.via, size: body0.c.size, kind: body0.kind,
       ac: sheet.ac, hp: { max: formHp, cur: st.form.hp?.cur ?? formHp, temp: st.form.hp?.temp ?? 0 },
       speed, scores, mod, saves, skills, checks, senses, passive: { ...sheet.passive },
-      ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf, rc: st.form.rc || [] }),
+      ...bodyAttacks(body0, { sheet, calc, dice, sum, flag, extraDice, withExtra, critOf, rc: st.form.rc || [], hp: { cur: st.form.hp?.cur, max: formHp } }),
       res: body0.c.res ?? [], imm: body0.c.imm ?? [], vuln: body0.c.vuln ?? [], cimm: body0.c.cimm ?? [],
     } : { id: st.form.id, missing: true };
   }
@@ -2016,6 +2021,12 @@ export function derive(hero, rulesIn, opt = {}) {
     sheet.spells = sheet.spells.filter((/** @type {any} */ x) => !from(x));
     sheet.attacks = sheet.attacks.filter((/** @type {any} */ a) => a.kind !== 'spell' || !off.has(a.with) || sheet.spells.some((/** @type {any} */ x) => x.id === a.with));
     for (const [k, r] of Object.entries(sheet.res)) if (/** @type {any} */ (r).src?.id === 'spell-storing-item') delete sheet.res[k];
+  }
+  // действующее меняет время накладывания (волна «Быстрые заклинания»: действие становится бонусным): плитки и карточки
+  // обязаны называть то же время, которое возьмёт накладывание (core/ready.js costNow, ПМ-10)
+  for (const a of st.act || []) for (const al of actRec(rules, a)?.eff?.alter || []) {
+    const from = al.k === 'time' && /^time:(\w+)$/.exec(al.if || '')?.[1];
+    if (from) sheet.retime = { ...(sheet.retime || {}), [from]: al.v };
   }
   if (Object.keys(sheet.levels).length > 1) nameTwins(sheet, rules);
   return sheet;
@@ -2123,7 +2134,8 @@ function summonSheet(s, rules, varsFor, problems) {
   /** @type {any[]} */
   const acts = [];
   for (const k of ['actions', 'bonus', 'reactions', 'legendary']) {
-    for (const a of (k === 'legendary' ? x.legendary?.acts : x[k]) || []) {
+    for (const a0 of (k === 'legendary' ? x.legendary?.acts : x[k]) || []) {
+      const a = nowAct(a0, { cur: s.hp.cur, max: hpMax });
       if (a.multi) continue;
       // своего хода не тратят: последствия (free: цель горит, рана кровоточит) и легендарные действия — в ряду «само»
       const cost = k === 'bonus' ? 'bonus' : k === 'reactions' ? 'reaction' : k === 'legendary' || a.cost === 'free' ? 'auto' : a.cost;
@@ -2226,7 +2238,8 @@ function bodyAttacks(body, k) {
   };
   // удар бонусным действием («Прыжок на добычу», «Буйство») стоит бонусное действие и в этом теле
   const all = [...(c.actions || []), ...(c.bonus || []).map((/** @type {any} */ a) => ({ ...a, cost: 'bonus' }))];
-  for (const a of all) {
+  for (const a0 of all) {
+    const a = nowAct(a0, k.hp);
     if (a.multi || !a.atk) continue;
     const range = a.atk.startsWith('melee') ? 'melee' : 'ranged';
     const spell = a.atk.endsWith('-spell');

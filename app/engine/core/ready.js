@@ -22,6 +22,9 @@ export function turnCost(rec, mine) {
   return own ? own.time : live.some((s) => !s.time) && TURN.includes(rec.time) ? rec.time : '';
 }
 
+/** Сколько заклинание стоит прямо сейчас: действующее могло сменить его время (sheet.retime). @param {any} sheet @param {string} time */
+export const costNow = (sheet, time) => sheet?.retime?.[time] ?? time;
+
 /**
  * Встаёт ли на «Бой» САМО, пока игрок не выбирал: что-то делает в бою (урон, эффект, спасбросок, лечение, состояние) или
  * идёт бонусным действием и реакцией. Остальное быстрое (turnCost) ждёт в списке «Можно поставить». @param {any} rec

@@ -79,7 +79,7 @@ import { covered } from './covers.js';
  * @property {(from: HTMLElement, on: any[], k: number, fire: () => void) => void} throwFrom  бросок с карточки: применить выбранное и бросить
  * @property {() => void} throwAll  оставшиеся лучи одним броском
  * @property {(list: {n: string, main?: boolean, go: () => void}[] | null) => void} trayAsk  что спросить в лотке после броска
- * @property {(flow: HTMLElement, info: {name: string, tile?: () => (HTMLElement|null), steps?: string[], undone?: () => void}) => void} useFlow  узел шагов применения карточки (окно применения)
+ * @property {(flow: HTMLElement, info: {name: string, tile?: (slot?: number) => (HTMLElement|null), steps?: string[], undone?: () => void}) => void} useFlow  узел шагов применения карточки (окно применения)
  * @property {() => (HTMLElement|null)} useDock  место шагов в открытом окне применения
  * @property {() => boolean} useOn  окно применения есть: броски из карточек с шагами идут в окно
  * @property {() => void} useClose  применение кончилось само (ответ «Мимо»): окно и карточка под ним уходят без «Готово»
@@ -300,11 +300,11 @@ export function mountSheet(root, opts) {
   // в окно броска, и оно живёт до конца применения. Карточка регистрирует свой узел шагов (ctx.useFlow).
   // undone — применение отменили целиком («Отменить всё»), а началось оно в окне со многими делами (шторка вещи):
   // это окно рисуется заново
-  /** @type {WeakMap<HTMLElement, {name: string, tile?: () => (HTMLElement|null), steps?: string[], undone?: () => void}>} */
+  /** @type {WeakMap<HTMLElement, {name: string, tile?: (slot?: number) => (HTMLElement|null), steps?: string[], undone?: () => void}>} */
   const useInfo = new WeakMap();
   /** Узел шагов, названный последним: в окне со многими делами (атаки существа, свойства вещи) его называют в миг нажатия. @type {HTMLElement | null} */
   let useLast = null;
-  /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number, cmd: any} | null} */
+  /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number, cmd: any, slot?: number} | null} */
   let useRun = null;
   /**
    * Начатое применение помнит телефон (store/unfinished.js): закроется приложение посреди него — лист спросит, что делать.
@@ -386,7 +386,7 @@ export function mountSheet(root, opts) {
     return f instanceof HTMLElement && useInfo.has(f) ? f : null;
   };
   /** @param {HTMLElement} flow @returns {import('./roll2.js').UseSpec} */
-  const useSpecOf = (flow) => ({ flow, .../** @type {{name: string}} */ (useInfo.get(flow)), undo: useUndo, done: useDone });
+  const useSpecOf = (flow) => ({ flow, .../** @type {{name: string}} */ (useInfo.get(flow)), slot: useRun?.slot, undo: useUndo, done: useDone });
   // карточка под окном применения сменилась или закрылась (шаг открыл другую карточку, отказ увёл на другую вкладку,
   // бросок отменён): применение ушло вместе с ней — окно уходит без вопросов
   drawer.watch((what) => {
@@ -598,6 +598,8 @@ export function mountSheet(root, opts) {
           useSee.disconnect();
           useSee.observe(flowEl, { attributes: true, attributeFilter: ['data-pend'] });
         }
+        // какой ячейкой наложили: шапка окна броска называет этот круг и его кости, а не свои у заклинания (ПМ-8)
+        if (useRun && r.out?.cast?.slot !== undefined) useRun.slot = r.out.cast.slot;
         if (hasDice(r.events)) diceN++;
         if (MOVES_ON.test(cmd.t)) memo = null;
         const leave = card ? leaveAfter(cmd, r, hasDice(r.events), card, holdWhy) : 'окна нет';

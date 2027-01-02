@@ -5,6 +5,7 @@
 
 import { el } from './tabs/parts.js';
 import { stepBtn } from './kit.js';
+import { endsOf } from './ends.js';
 import { linkDesc } from './marks.js';
 import { roman } from './words.js';
 import { resPipsEl, slotRow } from './res.js';
@@ -108,21 +109,25 @@ const SPANS = /** @type {const} */ ([[1, '1 минута', '1 мин'], [10, '10
 
 /**
  * «Прошло время» в шторке отдыха: вне боя, заклинания и эффекты идут своим временем.
- * @param {any} ctx @param {HTMLElement} box
+ * Если что-то закончилось, окно остаётся и называет, что именно: иначе игрок узнаёт об этом по пустому месту (ОЩ-51).
+ * @param {any} ctx @param {HTMLElement} box @param {string} [said] что случилось за прошлое нажатие
+ * @param {(said: string) => void} [again] перерисовать окно: всё, что в нём посчитано, уже другое
  */
-export function timeBlock(ctx, box) {
+export function timeBlock(ctx, box, said, again) {
   const part = el('div', 'fx-time');
   part.append(partHead('Прошло время'));
   part.append(el('p', 'fx-why', 'Дорога, разговор, поиски: заклинания и эффекты кончатся вовремя.'));
-  const out = el('p', 'gr-todo');
+  const out = el('p', 'gr-todo', said || '');
+  out.setAttribute('role', 'status');
   const row = modeSwitch(SPANS.map(([min, label, short]) => ({ v: min, n: short, data: { span: label } })), undefined, (min) => {
     const label = SPANS.find((x) => x[0] === min)?.[1];
-    const act = (ctx.hero.state?.act || []).length;
+    const was = ctx.hero.state || {};
     const r = ctx.play({ t: 'time.pass', min });
     if (r.no) { out.textContent = r.no.n; return; }
     ctx.redraw();
-    const gone = act - (ctx.hero.state?.act || []).length;
-    out.textContent = `Прошло: ${label}.${gone > 0 ? ` Закончилось действующих эффектов: ${gone}.` : ''}`;
+    const gone = endsOf(ctx, was, ctx.hero.state);
+    const words = `Прошло: ${label}.${gone.length ? ` Закончилось: ${gone.join(', ')}.` : ''}`;
+    if (gone.length && again) again(words); else out.textContent = words;
   }, { label: 'Сколько времени прошло', hide: true, again: true, key: 'spans' });
   part.append(row, out);
   box.append(part);

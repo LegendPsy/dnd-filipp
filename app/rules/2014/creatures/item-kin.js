@@ -264,7 +264,7 @@ export const itemKin = [
       { id: 'swarm-of-rats-swarm', prop: { noHeal: true }, n: 'Рой', note: 'стоит в пространстве другого существа и проходит всюду, где пролезет крыса; не лечится и не получает временных хитов' },
     ],
     actions: [
-      { id: 'swarm-of-rats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 2, dmg: [{ d: '2d6', t: 'pierce' }], note: 'только по цели в своём пространстве; хитов осталась половина или меньше — 1к6', onHit: [{ id: 'half', n: 'хитов половина или меньше', dmg: [{ d: '1d6', t: 'pierce' }] }] },
+      { id: 'swarm-of-rats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 2, dmg: [{ d: '2d6', t: 'pierce' }], note: 'только по цели в своём пространстве; хитов осталась половина или меньше — 1к6', onHit: [{ id: 'half', n: 'хитов половина или меньше', half: true, dmg: [{ d: '1d6', t: 'pierce' }] }] },
     ],
   },
   {
@@ -277,7 +277,7 @@ export const itemKin = [
       { id: 'swarm-of-bats-swarm', prop: { noHeal: true }, n: 'Рой', note: 'стоит в пространстве другого существа и проходит всюду, где пролезет летучая мышь; не лечится и не получает временных хитов' },
     ],
     actions: [
-      { id: 'swarm-of-bats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 4, dmg: [{ d: '2d4', t: 'pierce' }], note: 'только по существу в своём пространстве; хитов осталась половина или меньше — 1к4', onHit: [{ id: 'half', n: 'хитов половина или меньше', dmg: [{ d: '1d4', t: 'pierce' }] }] },
+      { id: 'swarm-of-bats-bites', n: 'Укусы', cost: 'action', atk: 'melee-weapon', hit: 4, dmg: [{ d: '2d4', t: 'pierce' }], note: 'только по существу в своём пространстве; хитов осталась половина или меньше — 1к4', onHit: [{ id: 'half', n: 'хитов половина или меньше', half: true, dmg: [{ d: '1d4', t: 'pierce' }] }] },
     ],
   },
   {

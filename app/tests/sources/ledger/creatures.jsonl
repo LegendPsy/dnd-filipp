@@ -394,8 +394,8 @@
 {"k":"creature:stone-golem","b":"mm","p":170,"ok":"0e194f0813","m":"ЕЧУТР"}
 {"k":"creature:shield-guardian","b":"mm","p":271,"ok":"f3377ad41e","m":"ЕЧУТР"}
 {"k":"creature:orc-war-chief","b":"mm","p":246,"ok":"3f6bda2148","m":"ЕЧУТР"}
-{"k":"creature:swarm-of-rats","b":"mm","p":339,"s":["0 фт из книги нет"],"w":["временные хиты"],"ok":"bbe3cd4eed","m":"ЕЧУТР"}
-{"k":"creature:swarm-of-bats","b":"mm","p":337,"w":["состояние deafened только словами","временные хиты"],"ok":"34b7be6bf5","m":"ЕЧУТР"}
+{"k":"creature:swarm-of-rats","b":"mm","p":339,"s":["0 фт из книги нет"],"w":["временные хиты"],"ok":"059d7e7027","m":"ЕЧУТР"}
+{"k":"creature:swarm-of-bats","b":"mm","p":337,"w":["состояние deafened только словами","временные хиты"],"ok":"5552788ca3","m":"ЕЧУТР"}
 {"k":"creature:knight","b":"mm","p":347,"w":["состояние frightened только словами","состояние incapacitated только словами"],"ok":"cd30b94a45","m":"ЕЧУТР"}
 {"k":"creature:deck-defender","b":"bmt","p":72,"w":["числа зависят от хозяина: сверить глазами"],"ok":"73d80767a2","m":"ЕЧУТР"}
 {"k":"creature:mighty-servant","b":"tce","p":131,"ok":"9e1f82733c","m":"ЕЧУТР"}
