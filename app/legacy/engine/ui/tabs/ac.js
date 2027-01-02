@@ -1,10 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/ac.js
-import { BASIC_ACTS } from '../../format/dict.js';
+import { basicAct } from '../../format/basic.js';
 import { acUps } from '../../core/acups.js';
 import { signed } from '../words.js';
 import { el, useBtn, say } from './parts.js';
-import { costSign, costOpen, spellSheet, actSheet, basicSheet, noLine, BASIC_TEXT } from './fight.js';
+import { costSign, costOpen, spellSheet, actSheet, basicSheet, noLine } from './fight.js';
 import { acParts } from './gear.js';
 import { itemSheet } from './bag.js';
 import { formNow } from '../form.js';
@@ -17,6 +17,7 @@ import { wholeWords, markPlace } from '../place.js';
 import { softBtn } from '../kit.js';
 import { footRow, onMeBtn } from '../foot.js';
 import { partHead } from '../heads.js';
+import { textsOf } from '../texts.js';
 const GROUPS = [
     { k: 'reaction', n: 'Реакцией' },
     { k: 'free', n: 'Без траты действия' },
@@ -216,11 +217,11 @@ function open(ctx, u) {
         itemSheet(ctx, u.id, { ac: { ac: u.ac, slot: u.slot, attune: u.attune }, done: (t) => acSheet(ctx, t) });
 }
 function coverSheet(ctx, u) {
-    const a = BASIC_ACTS.find((x) => x.id === u.id);
+    const a = basicAct(ctx.rules, u.id);
     ctx.drawer.push({
         title: u.n, sub: `класс доспеха станет ${u.ac}`,
         body: (box) => {
-            say(box, (BASIC_TEXT)[u.id] || (a === null || a === void 0 ? void 0 : a.note) || '');
+            say(box, textsOf(ctx.rules).basic(u.id) || (a === null || a === void 0 ? void 0 : a.note) || '');
             say(box, 'Укрытие держится, пока вы стоите за преградой. Вышли — нажмите «Закончить» в окне класса доспеха.');
             const out = el('div', 'ft-note');
             const go = useBtn(() => {

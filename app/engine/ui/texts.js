@@ -11,14 +11,22 @@ import { backgroundTexts } from '../../texts/ru/backgrounds/index.js';
 import { charFeatTexts } from '../../texts/ru/feats/index.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
+import { afterTexts } from '../../texts/ru/spells/after.js';
 import { itemText } from '../../texts/ru/items/index.js';
 import { classAboutTexts } from '../../texts/ru/words.js';
 import { ruleTips } from '../../texts/ru/rules.js';
+import { basicTexts } from '../../texts/ru/basic.js';
 import { featureText, actText, actLine, pickText, anyText } from '../../texts/ru/describe.js';
 
-/** s — строка на карточке, f — описание целиком, g — два слова на плитку, up — ячейкой выше, l — чем улучшает другое, c — проклятие.
- * @typedef {{s: string, f?: string, g?: string, up?: string, l?: string, c?: any}} Text */
+/** s — строка на карточке, f — описание целиком, g — два слова на плитку, up — ячейкой выше, l — чем улучшает другое, c — проклятие;
+ * hit, fail, ok — что сказать после броска заклинания (texts/ru/spells/after.js).
+ * @typedef {{s: string, f?: string, g?: string, up?: string, l?: string, c?: any, hit?: string, fail?: string, ok?: string}} Text */
 /** @typedef {ReturnType<typeof wordsWith>} Texts */
+
+/** Первая строка описания варианта, который ждёт согласия стола. */
+const OPTIONAL = /^Необязательн[^\n]*включает мастер\.\n/;
+/** Слова записи: готовые или правка прежних (правило для многих вещей сразу меняет в описании одну фразу). @param {any} t @param {() => any} was */
+const said = (t, was) => (typeof t === 'function' ? t(was()) : t);
 
 /** Свои слова записей набора: «вид:id» → текст. @param {any} b правила (RulesBundle) @returns {Map<string, Text>} */
 function ownTexts(b) {
@@ -28,8 +36,11 @@ function ownTexts(b) {
   const put = (k, t) => { if (t && !own.has(k)) own.set(k, t); };
   for (const [kind, list] of Object.entries({ cls: b.classes, sub: b.subclasses, race: b.races, bg: b.backgrounds, feat: b.feats, opt: b.options, spell: b.spells, item: b.items, cond: b.conditions })) {
     for (const r of list || []) {
-      put(`${kind}:${r.id}`, r.text);
+      put(`${kind}:${r.id}`, said(r.text, () => itemText(r.id)));
       for (const s of r.subs || []) put(`race:${r.id}/${s.id}`, s.text);
+      // стол взял вариант без отдельного согласия: «необязательный, его включает мастер» уже неправда
+      const t = kind === 'opt' && !r.opt && !r.text ? featureText({ id: r.id, kind: 'option' }) : undefined;
+      if (t?.f && OPTIONAL.test(t.f)) put(`opt:${r.id}`, { ...t, f: t.f.replace(OPTIONAL, '') });
     }
   }
   eachFeature(b, (f, owner) => {
@@ -41,7 +52,12 @@ function ownTexts(b) {
     if (['class', 'subclass', 'race', 'bg'].includes(owner.kind)) { put(`cf:${top}:${f.id}`, f.text); put(`f:${f.id}`, f.text); }
     for (const c of f.choose || []) for (const o of c.from?.opts || []) put(`ch:${c.id}/${o.id}`, o.text);
   });
-  for (const [k, t] of Object.entries(b.words || {})) put(`rule:${k}`, t);
+  // ключ с видом («cond:concentration») — слова не о правиле
+  for (const [k, t] of Object.entries(b.words || {})) {
+    const at = k.startsWith('cond:') ? /** @type {any} */ (conditionTexts)[k.slice(5)] : /** @type {any} */ (ruleTips)[k];
+    put(k.includes(':') ? k : `rule:${k}`, said(t, () => at));
+  }
+  for (const a of b.basic || []) put(`basic:${a.id}`, a.text);
   return own;
 }
 
@@ -66,6 +82,8 @@ function wordsWith(own) {
   };
   return {
     spell: (/** @type {string} */ id) => of(`spell:${id}`) || /** @type {Record<string, Text|undefined>} */ (spellTexts)[id],
+    /** Что сказать после броска: у записи со своими словами — только её слова, прежние про неё уже неправда. @param {string} id @returns {{hit?: string, fail?: string, ok?: string} | undefined} */
+    after: (id) => of(`spell:${id}`) || afterTexts[id],
     /** Два слова заклинания на плитку: пусто — их соберёт из чисел сама плитка. @param {any} rec */
     spellGist: (rec) => (rec.text ? rec.text.g : /** @type {Record<string, string|undefined>} */ (SPELL_GIST)[rec.id]),
     cond: (/** @type {string} */ id) => of(`cond:${id}`) || /** @type {Record<string, Text|undefined>} */ (conditionTexts)[id],
@@ -83,7 +101,7 @@ function wordsWith(own) {
     subFeat: (sub, id) => of(`cf:${sub}:${id}`) || /** @type {Text|undefined} */ (featText(id, sub)),
     opt: (/** @type {string} */ id) => of(`opt:${id}`) || featureText({ id, kind: 'option' }),
     /** Правило игры: имя, одна строка, целиком. @param {string} id */
-    rule: (id) => { const t = /** @type {Record<string, {n: string, s: string, f: string}|undefined>} */ (ruleTips)[id], x = of(`rule:${id}`); return t && x ? { ...t, ...x, f: x.f || x.s } : t; },
+    rule: (id) => { const t = /** @type {Record<string, {n: string, s: string, f: string}|undefined>} */ (ruleTips)[id], x = of(`rule:${id}`); return x && (t || /** @type {any} */ (x).n) ? { .../** @type {any} */ (t), ...x, f: x.f || x.s } : t; },
     /** Умение героя (список feats листа). @param {any} f @returns {Text|undefined} */
     feature: (f) => ownFeature(f) || featureText(f),
     /** Действие: свои слова, слова умения, которое его даёт, или слова хозяина (черта, заклинание, вещь). @param {any} a @returns {Text|undefined} */
@@ -98,13 +116,15 @@ function wordsWith(own) {
     /** Вариант выбора. @param {string} ch @param {{id: string, lvl?: number}} o @param {any} [from] @returns {Text|undefined} */
     pick: (ch, o, from) => (from?.langs || from?.skills ? undefined : of(`ch:${ch}/${o.id}`) || (o.lvl !== undefined ? of(`spell:${o.id}`) : some(o.id))) || pickText(ch, o, from),
     any: (/** @type {string|undefined} */ id) => some(id) || anyText(id),
+    /** Общее действие боя целиком. @param {string} id @returns {string} */
+    basic: (id) => of(`basic:${id}`)?.f || basicTexts[id] || '',
     /** Имена правил для справки. */
-    rules: () => Object.entries(ruleTips).map(([id, t]) => ({ id, n: t.n })),
+    rules: () => [...Object.entries(ruleTips), ...[...own].filter(([k, t]) => k.startsWith('rule:') && /** @type {any} */ (t).n && !(k.slice(5) in ruleTips)).map(([k, t]) => /** @type {[string, any]} */ ([k.slice(5), t]))].map(([id, t]) => ({ id, n: t.n })),
   };
 }
 
 /** Слова вещи по её записи: справочник не нужен, запись на руках. @param {any} rec @returns {Text | undefined} */
-export const itemWords = (rec) => rec.text || itemText(rec.id);
+export const itemWords = (rec) => said(rec.text, () => itemText(rec.id)) || itemText(rec.id);
 
 /** Слова без своих записей: словари как есть. */
 const PLAIN = wordsWith(new Map());

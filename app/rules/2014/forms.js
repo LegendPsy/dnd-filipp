@@ -34,6 +34,8 @@ export const forms = {
     shapes: { self: false, mind: true, gear: 'melt', gearOn: false, hold: false, hands: 'no', voice: 'no', cast: 'no' },
     // SRD 5.1, «Shapechange»: ум и умения свои, снаряжение по выбору, речь — если существо говорит
     shape: { self: true, mind: true, gear: 'ask', gearOn: true, hold: true, hands: 'creature', voice: 'creature', cast: 'yes' },
+    // Heroes of Faerûn, с. 42, «Boon of Fluid Forms»: числа существа; ум, хиты, владения и речь свои, из умений класса — только заклинания
+    mask: { self: false, mind: true, gear: 'ask', gearOn: true, hold: true, hands: 'creature', voice: 'yes', cast: 'yes' },
   },
 
   /**

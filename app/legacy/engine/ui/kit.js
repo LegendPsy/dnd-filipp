@@ -65,6 +65,11 @@ export function condTile(id, onTap, o = {}) {
     t.append(i);
     return t;
 }
+export function condGo(n, on, onTap) {
+    const t = btn('cond-tile op-go' + (on ? ' is-on' : ''), onTap);
+    t.append(el('b', 'cond-tile-n', n));
+    return t;
+}
 const PURSE = [['gp', 'Золото'], ['pp', 'Платина'], ['ep', 'Электрум'], ['sp', 'Серебро'], ['cp', 'Медь']];
 export function pursePlate(money, label, onTap, cls) {
     const b = btn('purse' + (cls ? ' ' + cls : ''), onTap);

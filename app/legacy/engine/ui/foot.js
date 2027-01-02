@@ -12,7 +12,7 @@ import { restSheet } from './rest.js';
 import { pickState } from './repick.js';
 import { stocksSheet } from './tabs/character2.js';
 import { othersSheet } from './tabs/fight.js';
-const soft = (s) => s.replace(/^(Бессозна|Парализо|Ошелом|Недееспо|Окаме|Ослеп|Очаро|Отрав|Схва|Неви|Опу|Испу)(?=[а-яё]{4})/, '$1\u00AD');
+export const soft = (s) => s.replace(/^(Бессозна|Парализо|Ошелом|Недееспо|Окаме|Ослеп|Очаро|Отрав|Схва|Неви|Опу|Испу)(?=[а-яё]{4})/, '$1\u00AD');
 export function statesBtn(on, tap) {
     const b = footBtn('foot-cond', lineIcon('cond'), 'Состояния', tap, on.length ? soft(on[0]) + (on.length > 1 ? `\u2009+${on.length - 1}` : '') : '');
     if (on.length)

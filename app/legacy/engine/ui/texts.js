@@ -8,19 +8,26 @@ import { backgroundTexts } from '../../texts/ru/backgrounds/index.js';
 import { charFeatTexts } from '../../texts/ru/feats/index.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
+import { afterTexts } from '../../texts/ru/spells/after.js';
 import { itemText } from '../../texts/ru/items/index.js';
 import { classAboutTexts } from '../../texts/ru/words.js';
 import { ruleTips } from '../../texts/ru/rules.js';
+import { basicTexts } from '../../texts/ru/basic.js';
 import { featureText, actText, actLine, pickText, anyText } from '../../texts/ru/describe.js';
+const OPTIONAL = /^Необязательн[^\n]*включает мастер\.\n/;
+const said = (t, was) => (typeof t === 'function' ? t(was()) : t);
 function ownTexts(b) {
     const own = new Map();
     const put = (k, t) => { if (t && !own.has(k))
         own.set(k, t); };
     for (const [kind, list] of Object.entries({ cls: b.classes, sub: b.subclasses, race: b.races, bg: b.backgrounds, feat: b.feats, opt: b.options, spell: b.spells, item: b.items, cond: b.conditions })) {
         for (const r of list || []) {
-            put(`${kind}:${r.id}`, r.text);
+            put(`${kind}:${r.id}`, said(r.text, () => itemText(r.id)));
             for (const s of r.subs || [])
                 put(`race:${r.id}/${s.id}`, s.text);
+            const t = kind === 'opt' && !r.opt && !r.text ? featureText({ id: r.id, kind: 'option' }) : undefined;
+            if ((t === null || t === void 0 ? void 0 : t.f) && OPTIONAL.test(t.f))
+                put(`opt:${r.id}`, { ...t, f: t.f.replace(OPTIONAL, '') });
         }
     }
     eachFeature(b, (f, owner) => {
@@ -43,8 +50,12 @@ function ownTexts(b) {
             for (const o of ((_a = c.from) === null || _a === void 0 ? void 0 : _a.opts) || [])
                 put(`ch:${c.id}/${o.id}`, o.text);
     });
-    for (const [k, t] of Object.entries(b.words || {}))
-        put(`rule:${k}`, t);
+    for (const [k, t] of Object.entries(b.words || {})) {
+        const at = k.startsWith('cond:') ? (conditionTexts)[k.slice(5)] : (ruleTips)[k];
+        put(k.includes(':') ? k : `rule:${k}`, said(t, () => at));
+    }
+    for (const a of b.basic || [])
+        put(`basic:${a.id}`, a.text);
     return own;
 }
 function wordsWith(own) {
@@ -67,6 +78,7 @@ function wordsWith(own) {
     };
     return {
         spell: (id) => of(`spell:${id}`) || (spellTexts)[id],
+        after: (id) => of(`spell:${id}`) || afterTexts[id],
         spellGist: (rec) => (rec.text ? rec.text.g : (SPELL_GIST)[rec.id]),
         cond: (id) => of(`cond:${id}`) || (conditionTexts)[id],
         condGist: (id) => { var _a; return ((_a = of(`cond:${id}`)) === null || _a === void 0 ? void 0 : _a.g) || condGist[id] || ''; },
@@ -80,7 +92,7 @@ function wordsWith(own) {
         sub: (id, cls) => of(`sub:${id}`) || (featText(id, cls)),
         subFeat: (sub, id) => of(`cf:${sub}:${id}`) || (featText(id, sub)),
         opt: (id) => of(`opt:${id}`) || featureText({ id, kind: 'option' }),
-        rule: (id) => { const t = (ruleTips)[id], x = of(`rule:${id}`); return t && x ? { ...t, ...x, f: x.f || x.s } : t; },
+        rule: (id) => { const t = (ruleTips)[id], x = of(`rule:${id}`); return x && (t || (x).n) ? { ...(t), ...x, f: x.f || x.s } : t; },
         feature: (f) => ownFeature(f) || featureText(f),
         act: (a) => { var _a; return (own.size ? of(`act:${a.id}`) || (a.spell && of(`spell:${a.spell}`)) || (((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) && ({ spell: of(`spell:${a.src.id}`), item: of(`item:${a.src.id}`), feat: of(`feat:${a.src.id}`) })[(a.src.kind)]) : undefined) || actText(a); },
         row: (id) => {
@@ -90,10 +102,11 @@ function wordsWith(own) {
         actLine(a, note, acts) { return actLine(a, note, acts, this.act); },
         pick: (ch, o, from) => ((from === null || from === void 0 ? void 0 : from.langs) || (from === null || from === void 0 ? void 0 : from.skills) ? undefined : of(`ch:${ch}/${o.id}`) || (o.lvl !== undefined ? of(`spell:${o.id}`) : some(o.id))) || pickText(ch, o, from),
         any: (id) => some(id) || anyText(id),
-        rules: () => Object.entries(ruleTips).map(([id, t]) => ({ id, n: t.n })),
+        basic: (id) => { var _a; return ((_a = of(`basic:${id}`)) === null || _a === void 0 ? void 0 : _a.f) || basicTexts[id] || ''; },
+        rules: () => [...Object.entries(ruleTips), ...[...own].filter(([k, t]) => k.startsWith('rule:') && (t).n && !(k.slice(5) in ruleTips)).map(([k, t]) => ([k.slice(5), t]))].map(([id, t]) => ({ id, n: t.n })),
     };
 }
-export const itemWords = (rec) => rec.text || itemText(rec.id);
+export const itemWords = (rec) => said(rec.text, () => itemText(rec.id)) || itemText(rec.id);
 const PLAIN = wordsWith(new Map());
 const CACHE = new WeakMap();
 export function textsOf(rules) {

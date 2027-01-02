@@ -5,7 +5,8 @@ import { PART_GUARDS } from './parts/index.js';
 import { holdsLife } from './panel.js';
 import { shot, cover, place } from './shot.js';
 import { fallChips, wound, woundType } from './wounds.js';
-export const hpOf = (s) => { var _a, _b; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) ? s.hero.state.form.hp : (_b = s.hero.state) === null || _b === void 0 ? void 0 : _b.hp) || { cur: 0, temp: 0 }; };
+import { hpIn } from '../../core/forms.js';
+export const hpOf = (s) => hpIn(s.hero.state) || { cur: 0, temp: 0 };
 const same = (a, b) => { var _a, _b, _c, _e; return (((_b = (_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || '') === (((_e = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.form) === null || _e === void 0 ? void 0 : _e.id) || ''); };
 const paneOf = (app) => (app.querySelector('.sheet-pane'));
 function hpTone() {

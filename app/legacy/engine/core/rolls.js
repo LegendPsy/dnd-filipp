@@ -38,8 +38,8 @@ export function rollCtx(q, sheet) {
     if (q.kind === 'init')
         return { ab: 'dex', ...(q.ctx || {}) };
     if (q.kind === 'conc')
-        return { ab: 'con', ...(q.ctx || {}) };
-    return { ab: q.ab, ...(q.ctx || {}) };
+        return { ab: 'con', ...((sheet === null || sheet === void 0 ? void 0 : sheet.concOf) || {}), ...(q.ctx || {}) };
+    return { ab: q.ab, ...(sheet && q.tool && toolPb(sheet, q) ? { tool: q.tool } : {}), ...(q.ctx || {}) };
 }
 const DEEDS = {
     'vs:grapple': { skill: ['athletics', 'acrobatics'], ab: ['str', 'dex'] },

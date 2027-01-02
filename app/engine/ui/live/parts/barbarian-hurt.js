@@ -13,7 +13,7 @@ import { at, ink, poly, TAU } from './barbarian-draw.js';
 /** @typedef {import('../live.js').Shot} Shot */
 const ACT = 'relentless-rage';
 /** @param {Shot} s */
-const hp = (s) => (s.hero.state?.form ? 0 : s.hero.state?.hp?.cur || 0);
+const hp = (s) => (s.hero.state?.form?.hp ? 0 : s.hero.state?.hp?.cur || 0);
 /** @param {Shot} s */
 const spent = (s) => s.hero.state?.res?.[ACT] || 0;
 const HIT = 150, LEAN = [230, 400], BEATS = [560, 800, 1010], RISE = [1010, 1170], END = 1620;

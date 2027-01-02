@@ -40,7 +40,7 @@ import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { withArt } from './sign-art.js';
 import { classGlyph } from './class-signs.js';
-import { optionPicker, pickList, sayCard, OUT_GROUP, OUT_SAY, setPicked, settle, tray, fitTiles } from './picks.js';
+import { optionPicker, plusRow, pickList, sayCard, OUT_GROUP, OUT_SAY, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile, allDmg } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
@@ -982,36 +982,16 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }
     dock.append(box);
     // «+1 к чему»: черта, которая ещё и поднимает характеристику
-    if (s.plus) dock.append(plusRow(s.plus));
+    const p = s.plus;
+    if (p) dock.append(plusRow(p, Object.keys(p.value || {}), (next) => {
+      put(p.id, Object.fromEntries(next.map((x) => [x, 1])));
+      drawHead();
+      drawDock();
+    }));
     // начатый выбор больше не годится (заклинание с тех пор переписали в книгу): это сказано сразу, не дожидаясь нажатия
     dock.append(sayBox(q, words || q.bad || '', have.length ? '' : 'Нажмите на вариант: здесь будет сказано, что он даёт.'));
     fitTiles(box);
     settle(box);
-  }
-  /** @param {Question} p */
-  function plusRow(p) {
-    const row = el('div', 'lv-plus1');
-    const have = Object.keys(p.value || {});
-    if (p.options.length <= p.n) {
-      // выбирать не из чего: только сказать, что вырастет
-      for (const o of p.options) row.append(el('span', 'lv-plus1-n', o.why ? `${o.n} ${o.why}, остальное от черты вы получите` : `${o.n} ${o.v} → ${Number(o.v) + 1}`));
-      return row;
-    }
-    row.classList.toggle('is-many', p.options.length > 3);
-    row.append(el('span', 'lv-plus1-n', p.n > 1 ? `+1 к ${p.n} характеристикам на выбор` : '+1 к характеристике на выбор'));
-    for (const o of p.options) {
-      const b = numTile({ n: o.n, v: have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`, note: o.why ? 'не вырастет' : undefined, sm: true }, () => {
-        const next = have.includes(o.id) ? have.filter((x) => x !== o.id) : p.n > 1 ? [...have, o.id].slice(-p.n) : [o.id];
-        put(p.id, Object.fromEntries(next.map((x) => [x, 1])));
-        drawHead();
-        drawDock();
-      }, 'lv-p1');
-      b.dataset.ab = o.id;
-      /** @type {HTMLButtonElement} */ (b).disabled = !o.ok;
-      setPicked(b, have.includes(o.id));
-      row.append(b);
-    }
-    return row;
   }
   /** Слова под гнёздами: что это; нажатие открывает целиком. @param {Question} q @param {string} words @param {string} hint */
   function sayBox(q, words, hint) {

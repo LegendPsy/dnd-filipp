@@ -22,6 +22,7 @@ import { itemSheet } from './tabs/bag.js';
 import { noLine } from './tabs/fight.js';
 import { descSheet, hasDesc } from './desc.js';
 import { featSheet } from './magic.js';
+import { CREATURE_TYPES } from '../format/dict.js';
 import { BODY_GO, heroSheet, heroWords } from '../core/forms.js';
 import { derive } from '../core/derive.js';
 import { summonMeta } from '../core/summons.js';
@@ -98,7 +99,7 @@ export function formMark(ctx) {
 /**
  * Что будет, если снять облик: строки последствий, команда и цена. Считает по листу, а не по имени умения, поэтому
  * верно для любого облика.
- * @param {any} ctx @returns {{n: string, rows: {k: string, v: string}[], cmd: any, cost?: 'bonus', again: string} | null}
+ * @param {any} ctx @returns {{n: string, rows: {k: string, v: string}[], cmd: any, cost?: 'bonus'|'action', again: string} | null}
  */
 export function leavePlan(ctx) {
   const s = ctx.sheet;
@@ -118,7 +119,8 @@ export function leavePlan(ctx) {
   }
   const own = s.hp;
   const via = viaOf(ctx, f.via);
-  rows.push({ k: 'Хиты', v: `Станут вашими: ${own.cur} из ${own.max}. Хиты облика (${f.hp.cur}) пропадут.` });
+  const spare = f.hp.own && st.hp?.from === f.via ? f.hp.temp : 0;
+  rows.push({ k: 'Хиты', v: !f.hp.own ? `Станут вашими: ${own.cur} из ${own.max}. Хиты облика (${f.hp.cur}) пропадут.` : `Они и так ваши: ${own.cur} из ${own.max}.${spare ? ` Временные хиты облика (${spare}) пропадут.` : ''}` });
   const left = leftText(ctx);
   if (left) rows.push({ k: 'Время', v: `${left[0].toUpperCase() + left.slice(1)}. Оно пропадёт.` });
   if (st.conc?.id === f.via) rows.push({ k: 'Концентрация', v: `Закончится: ею держится «${via.n}».` });
@@ -126,7 +128,7 @@ export function leavePlan(ctx) {
   const again = via.spell ? `Чтобы превратиться снова, «${via.n}» придётся наложить ещё раз.`
     : via.left ? (via.left.left > 0 ? `Чтобы превратиться снова, потратите ещё один «${via.n}»: ${leftOf(via.left.left, via.left.max)}.` : `Превратиться снова не выйдет до отдыха: «${via.n}» потрачен весь.`)
       : 'То, что вы потратили на облик, не вернётся.';
-  return { n: f.n, rows, cmd: { t: 'form.leave' }, ...(via.spell ? {} : { cost: 'bonus' }), again };
+  return { n: f.n, rows, cmd: { t: 'form.leave' }, ...(via.spell && !(via.spell.form?.leave && st.conc?.id !== f.via) ? {} : { cost: via.spell?.form?.leave ?? 'bonus' }), again };
 }
 
 /** Окно «Снять облик?»: последствия и одно согласие. @param {any} ctx */
@@ -210,8 +212,10 @@ export function formInfo(ctx) {
       say(box, f.kind === 'poly'
         ? 'Вкладки сейчас показывают это существо: его характеристики, ум, спасброски и атаки. Боковые шторки по-прежнему ваши: умения, заклинания и вещи стоят там тусклыми и вернутся вместе с вашим телом.'
         : 'Вкладки сейчас показывают этот облик и то, что в этом теле можно. Сила, Ловкость и Телосложение его; Интеллект, Мудрость, Харизма и ваши владения остались с вами. Боковые шторки по-прежнему ваши: чего в этом теле нельзя, там тускло.');
-      say(box, 'Урон сначала снимает хиты облика. Когда они кончатся, облик спадёт сам, а лишний урон перейдёт на ваши хиты.');
-      if (ctx.rules.spells.get(f.via)?.form?.thp) say(box, 'Хиты облика здесь временные: лечение идёт вашим собственным хитам, а другие временные хиты эти не заменят.');
+      const thp = (ctx.rules.spells.get(f.via)?.form ?? ctx.rules.acts.get(f.via)?.a?.form)?.thp;
+      say(box, !f.hp.own ? 'Урон сначала снимает хиты облика. Когда они кончатся, облик спадёт сам, а лишний урон перейдёт на ваши хиты.'
+        : `Хиты в этом облике ваши собственные, а хиты облика пришли временными: урон сначала снимает их. ${thp === 'out' ? 'Когда временные кончатся, облик спадёт сам.' : 'Кончатся временные — облик останется, пока длится заклинание.'}`);
+      if (thp === true && !f.hp.own) say(box, 'Хиты облика здесь временные: лечение идёт вашим собственным хитам, а другие временные хиты эти не заменят.');
       const traits = (c?.traits || []).filter((/** @type {any} */ t) => t.n && t.note);
       if (traits.length) {
         box.append(el('h3', 'fm-traits', 'Особенности облика'));
@@ -315,7 +319,7 @@ export function enterSheet(ctx, act, from) {
   const limits = only ? [hours] : [`опасность до ${crText(fm.cr)}`, fm.swim ? 'можно плавающих' : 'без плавающих', fm.fly ? 'можно летающих' : 'без летающих', hours];
   creatureSheet(ctx, {
     title: act.n, pips: r ? { id: res, r } : null, from, go: 'Принять облик', loved: !only,
-    text: `${only ? 'Стать элементалем' : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
+    text: `${only ? 'Стать элементалем' : fm.types ? `Принять облик: ${fm.types.map((/** @type {keyof typeof CREATURE_TYPES} */ t) => CREATURE_TYPES[t].toLowerCase()).join(', ')}` : 'Стать зверем, которого вы видели'}: ${limits.filter(Boolean).join(', ')}.`,
     pick: (id, out) => {
       const r1 = ctx.play({ t: 'form.enter', via: act.id, creature: id });
       if (r1.no) { out.replaceChildren(el('p', 'gr-todo', r1.no.n)); return; }

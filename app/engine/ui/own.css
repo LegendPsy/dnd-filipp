@@ -87,7 +87,7 @@
 .sb-say.is-no { color: var(--c-accent); }
 .sb-low .sb-undo { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; cursor: pointer; }
 .sb-low:has(.sb-undo) .sb-say { flex: 1; text-align: left; }
-@media (max-width: 374px) {
+@media (max-width: 374px), (min-width: 1240px) and (max-width: 1614px) {
   .sb { grid-template-columns: 92px 48px minmax(0, 1fr); gap: 0 4px; }
   .sb .sb-field { padding: 12px 3px; }
   .sb-field .sb-nest { width: 26px; height: 26px; }
@@ -151,7 +151,7 @@
 .ow-fg .as-row.is-seat > .ow-seat { grid-row: 1 / span 2; }
 .ow-fg .as-row.is-seat > :is(b, span) { grid-column: 2; }
 .ow-fg .as-row.is-one > b { grid-row: 1 / span 2; }
-@media (max-width: 359px) {
+@media (max-width: 359px), (min-width: 1240px) and (max-width: 1554px) {
   .ow-forge { gap: 8px; }
   .ow-fg .as-row { padding: 8px 7px; }
   .ow-fg .as-row.is-seat { grid-template-columns: 20px minmax(0, 1fr); column-gap: 6px; }
@@ -192,7 +192,7 @@
 .ow-flasks .ow-x { right: -11px; font-size: 11px; line-height: 14px; }
 .is-shelf .so-it b { font-size: 13px; }
 .is-shelf .so-it :is(b, small) { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
-@media (max-width: 359px) { .is-shelf .so-it b { font-size: 12px; } .is-shelf .so-it.so-it { padding-left: 3px; padding-right: 3px; } }
+@media (max-width: 359px), (min-width: 1240px) and (max-width: 1554px) { .is-shelf .so-it b { font-size: 12px; } .is-shelf .so-it.so-it { padding-left: 3px; padding-right: 3px; } }
 .is-shelf .ow-x { right: -16px; bottom: 0; font-size: 14px; line-height: 20px; padding: 0 6px; border-radius: 10px; }
 .as-row.is-flask { grid-template-columns: 26px 1fr auto; align-items: center; column-gap: 10px; }
 .as-row.is-flask .ow-flask { width: 20px; height: 26px; }

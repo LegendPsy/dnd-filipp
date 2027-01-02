@@ -16,6 +16,7 @@ import { warmPics } from '../../body/gl/pics.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
 import { wardHeart } from './ward.js';
+import { byScreen } from '../wide-mode.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -133,25 +134,31 @@ export function heroTop(ctx, o = {}) {
     const face = el('i', 'sm2-face');
     face.innerHTML = beingGlyph(form.id, type);
     const pic = picBox(face, ' sm2-pic');
-    // свои хиты: они ждут под обликом, и лишний урон перейдёт на них
-    const hint = el('span', 'hp-hint is-me');
-    const me = heroPic(ctx);
-    me.classList.add('ft-me');
-    me.setAttribute('aria-hidden', 'true');
-    hint.append(me, `свои ${s.hp.cur} / ${s.hp.max}`);
+    // свои хиты: они ждут под обликом, и лишний урон перейдёт на них. Хиты и так свои (превращение 2024) — второй раз их не показываем
+    const own = form.hp.own, down = own && form.hp.cur <= 0;
+    const hint = own && !down ? null : el('span', own ? 'hp-hint' : 'hp-hint is-me');
+    if (down) hint?.append(deathPips(s.death), ` ${ZERO_HINT[zeroState(s)]}`);
+    else if (!own) {
+      const me = heroPic(ctx);
+      me.classList.add('ft-me');
+      me.setAttribute('aria-hidden', 'true');
+      hint?.append(me, `свои ${s.hp.cur} / ${s.hp.max}`);
+    }
     return sheetTop(ctx, {
       cls: 'is-form', pic, n: form.n, say: `${form.n}: ваш облик, открыть «Кто я сейчас»`, onName: () => formInfo(ctx),
       sub: [name, leftText(ctx)].filter(Boolean).join(' · '),
       ac: form.ac, onAc, mark, help,
       hp: { cur: form.hp.cur, max: form.hp.max, temp: form.hp.temp, seal: type || 'beast', hint, zero: form.hp.cur <= 0,
-        say: `Хиты облика ${form.hp.cur} из ${form.hp.max}, свои ${s.hp.cur} из ${s.hp.max}: ранили или вылечили`, onTap: () => hpSheet(ctx, 'hurt') },
+        ...(own ? {} : { say: `Хиты облика ${form.hp.cur} из ${form.hp.max}, свои ${s.hp.cur} из ${s.hp.max}: ранили или вылечили` }), onTap: () => hpSheet(ctx, down ? 'death' : 'hurt') },
     });
   }
   // подпись под полосой только когда есть что сказать: спасброски от смерти на нуле
   let hint = null;
   if (s.hp.cur <= 0) {
     hint = el('span', 'hp-hint');
-    hint.append(deathPips(s.death), ` ${ZERO_HINT[zeroState(s)]}`);
+    const words = ZERO_HINT[zeroState(s)];
+    // шапка на компьютере уже телефонной: длинные слова заезжали в соседнее окно
+    hint.append(deathPips(s.death), ` ${byScreen(words, words, words.replace('спасбросок ', ''))}`);
   }
   return wardHeart(ctx, sheetTop(ctx, {
     pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: lvlLine(ctx),

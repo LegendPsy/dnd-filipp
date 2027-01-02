@@ -32,6 +32,13 @@ export function textField(o = {}) {
     }
     return f;
 }
+export function numField(label) {
+    const lab = el('label', 'ft-num');
+    lab.append(el('span', 'tk-field-n', label));
+    const inp = textField({ num: { max: 999 } });
+    lab.append(inp);
+    return { lab, inp };
+}
 export function textArea(o = {}) {
     const f = dress((el('textarea', 'fld fld-area' + (o.cls ? ' ' + o.cls : ''))), o);
     f.rows = o.rows || 5;

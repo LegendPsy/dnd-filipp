@@ -5,7 +5,7 @@ import { gunName, isCannon } from '../own.js';
 import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
-import { offered } from '../../format/allow.js';
+import { beings } from '../../format/kin.js';
 import { textsOf } from '../texts.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
 import { signed, roman, spellFacts, kindWords } from '../words.js';
@@ -407,7 +407,7 @@ export function rollPart(ctx, box, x, st) {
     const advOpt = adv ? { adv } : {};
     box.append(partHead('Спасброски', { s: true, cls: 'sm-rh' }));
     if ((_b = s.props) === null || _b === void 0 ? void 0 : _b.magicRes) {
-        const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
+        const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => again('', { magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
         box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
     }
     const own = (v, ab) => { var _a, _b; return ((v !== null && v !== void 0 ? v : 0) > ((_b = (_a = s.mod) === null || _a === void 0 ? void 0 : _a[ab]) !== null && _b !== void 0 ? _b : 0) ? 1 : 0); };
@@ -452,7 +452,7 @@ export function rollPart(ctx, box, x, st) {
         const sk = SKILLS[(k)];
         if (!sk)
             continue;
-        const v = (_j = (_g = (_f = s.skills) === null || _f === void 0 ? void 0 : _f[k]) !== null && _g !== void 0 ? _g : (_h = s.mod) === null || _h === void 0 ? void 0 : _h[sk.ab]) !== null && _j !== void 0 ? _j : 0;
+        const v = (_g = (_f = s.skills) === null || _f === void 0 ? void 0 : _f[k]) !== null && _g !== void 0 ? _g : ((_j = (_h = s.mod) === null || _h === void 0 ? void 0 : _h[sk.ab]) !== null && _j !== void 0 ? _j : 0) + (s.every || 0);
         chip(sk.n, v, { skill: k }, sk.n);
         if (k === 'perception')
             for (const sense of keen)
@@ -467,7 +467,7 @@ export function rollPart(ctx, box, x, st) {
             box.append(el('p', 'drawer-foot sm-why', `${t.n}: ${t.note}.`));
     const checks = el('div', 'k-rolls');
     for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
-        const b = rollTile('check', n, (_l = (_k = s.mod) === null || _k === void 0 ? void 0 : _k[ab]) !== null && _l !== void 0 ? _l : 0, () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
+        const b = rollTile('check', n, ((_l = (_k = s.mod) === null || _k === void 0 ? void 0 : _k[ab]) !== null && _l !== void 0 ? _l : 0) + (s.every || 0), () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
             again(`Проверка ${abWord(ab)}: ${r.out.check.total}. Сравните со Сл, которую назовёт мастер.`);
         }, () => again('')));
         b.dataset.check = ab;
@@ -532,7 +532,7 @@ function condPart(ctx, box, x) {
     draw();
     box.append(grid, hint, stick);
 }
-function infoPart(ctx, box, x) {
+export function infoPart(ctx, box, x) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const s = x.s;
     const facts = factBox();
@@ -592,7 +592,7 @@ function infoPart(ctx, box, x) {
     }
 }
 const SAVE_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
-function loosePart(ctx, box, x) {
+export function loosePart(ctx, box, x) {
     var _a, _b, _c, _d, _e, _f;
     const s = x.s;
     const loose = (_c = (_b = (_a = ctx.rules.spells.get(s.via)) === null || _a === void 0 ? void 0 : _a.summon) === null || _b === void 0 ? void 0 : _b.loose) !== null && _c !== void 0 ? _c : (_f = (_e = (_d = ctx.rules.acts.get(s.via)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.summon) === null || _f === void 0 ? void 0 : _f.loose;
@@ -662,7 +662,7 @@ function callSpellSheet(ctx, x) {
                 const out = el('div', 'ft-note');
                 flow.append(out);
                 const sum = rec.summon;
-                const from = offered(ctx.rules.creatures).filter((c) => c.type === sum.from.type && (sum.from.sub ? c.sub === sum.from.sub : c.sub !== 'swarm') && c.cr !== null && c.cr <= got.cr).map((c) => c.id);
+                const from = beings(ctx.rules, sum.from).filter((c) => c.type === sum.from.type && (sum.from.sub ? c.sub === sum.from.sub : c.sub !== 'swarm') && c.cr !== null && c.cr <= got.cr).map((c) => c.id);
                 askThen(ctx, out, { n: `Выпало ${got.d}: придут ${got.n}. Кого призвать?`, need: { field: 'creature', n: 'Существо', from }, cmd: { t: 'summon.add', via: rec.id } }, (r) => afterCall(ctx, r, rec.n));
                 return;
             }

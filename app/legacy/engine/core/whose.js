@@ -34,6 +34,7 @@ export function spellRow(sh, id, cls) {
     return (cls && rows.find((a) => a.cls === cls)) || rows[0] || null;
 }
 export const shotCls = (log, id) => { var _a; return (_a = [...(log || [])].reverse().find((x) => x.kind === 'attack' && x.of === id)) === null || _a === void 0 ? void 0 : _a.cls; };
+export const shotVia = (log, id) => { var _a; return (_a = [...(log || [])].reverse().find((x) => x.kind === 'attack' && x.of === id)) === null || _a === void 0 ? void 0 : _a.via; };
 export const attackCls = (hero, cmd) => { var _a, _b, _c; return (_a = cmd.cls) !== null && _a !== void 0 ? _a : (cmd.ray ? (_c = (_b = hero === null || hero === void 0 ? void 0 : hero.state) === null || _b === void 0 ? void 0 : _b.rays) === null || _c === void 0 ? void 0 : _c.cls : (cmd.mode || 'hit') !== 'hit' ? shotCls(hero === null || hero === void 0 ? void 0 : hero.log, cmd.with) : undefined); };
 function mayFit(raw, rec) {
     var _a;

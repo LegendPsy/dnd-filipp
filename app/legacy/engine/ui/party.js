@@ -15,7 +15,8 @@ import { makePost, moveOn } from '../store/post.js';
 import { stockOf as wholeOf, lossOf } from '../store/whole.js';
 import { makePartySync } from '../store/party-sync.js';
 import { makePartyPics } from '../store/party-pics.js';
-import { numTile } from './nums.js';
+import { addFact, factBox, numTile } from './nums.js';
+import { LANGS } from '../format/dict.js';
 import { partHead, stepHead } from './heads.js';
 import { stepNode, stepMark } from './steps.js';
 import { stepRow, textField } from './fields.js';
@@ -73,6 +74,8 @@ export function mountParty(app, ctx, link, lay) {
     const ovBody = el('div', 'party-body');
     panel.append(el('i', 'party-spine'), ovBody);
     let body = ovBody;
+    let side = null;
+    let sideTop = 0;
     let melt = null;
     let inTab = false;
     const tabOn = () => inTab && body.isConnected;
@@ -132,7 +135,7 @@ export function mountParty(app, ctx, link, lay) {
         layer.hidden = true;
         ovBody.replaceChildren();
     };
-    const toPanel = () => { body = ovBody; inTab = false; };
+    const toPanel = () => { body = ovBody; side = null; inTab = false; };
     const show = () => {
         toPanel();
         if (peeked) {
@@ -261,7 +264,7 @@ export function mountParty(app, ctx, link, lay) {
         ctx.drawer.relight();
     }
     let tabTop = 0;
-    function mountTab(pane) {
+    function mountTab(pane, next) {
         const box = el('div', 'party-body party-tab'), y = eyed ? tabTop : 0;
         pane.append(box);
         box.addEventListener('scroll', () => { if (box.isConnected)
@@ -269,6 +272,16 @@ export function mountParty(app, ctx, link, lay) {
         body = box;
         inTab = true;
         melt = edgeMelt(box);
+        side = null;
+        if (next) {
+            const two = side = el('div', 'party-body party-tab party-side'), at = eyed ? sideTop : 0;
+            next.append(two);
+            two.addEventListener('scroll', () => { if (two.isConnected)
+                sideTop = two.scrollTop; }, { passive: true });
+            const a = melt, b = edgeMelt(two);
+            melt = () => { a(); b(); };
+            queueMicrotask(() => { two.scrollTop = sideTop = at; });
+        }
         note = '';
         if (!eyed) {
             mates.reset();
@@ -435,6 +448,7 @@ export function mountParty(app, ctx, link, lay) {
         drawn = onScreen = looks();
         follow();
         body.replaceChildren();
+        side === null || side === void 0 ? void 0 : side.replaceChildren();
         const head = el('header', 'party-head');
         const t = el('div', 'party-t');
         t.append(el('h2', 'party-title', 'Партия'));
@@ -462,8 +476,13 @@ export function mountParty(app, ctx, link, lay) {
             return;
         if (alone() && !link.readonly)
             drawWay();
-        if (!party)
+        if (!party) {
+            if (side) {
+                side.append(partHead('Общее партии'));
+                say(side, 'Соберёте партию, и здесь будут общая казна, общие запасы и кто на каком языке говорит.');
+            }
             return;
+        }
         const mailed = sent();
         mailTop = !!mailed && (mailed.way || mailTop);
         if (mailed && mailTop)
@@ -473,6 +492,8 @@ export function mountParty(app, ctx, link, lay) {
             body.append(mailed.sec);
         drawMoney();
         drawStock();
+        if (side)
+            drawLangs(side);
         drawLog();
     }
     function sent() {
@@ -580,7 +601,7 @@ export function mountParty(app, ctx, link, lay) {
         const p = (party);
         const sec = el('section', 'party-sec');
         sec.append(partHead('Общая казна'), pursePlate(p.money, 'Общая казна', () => moneySheet(), 'party-money'));
-        body.append(sec);
+        (side || body).append(sec);
     }
     function drawStock() {
         const p = (party);
@@ -592,7 +613,7 @@ export function mountParty(app, ctx, link, lay) {
             sec.append(things(p.stock.map((x) => ({ it: x, k: x.k, tap: () => stockSheet(x.k) }))));
         if (!(link === null || link === void 0 ? void 0 : link.readonly))
             sec.append(addBtn('В запасы партии', () => addSheet(), 'party-add'));
-        body.append(sec);
+        (side || body).append(sec);
     }
     function things(list) {
         var _a, _b, _c;
@@ -608,6 +629,27 @@ export function mountParty(app, ctx, link, lay) {
         requestAnimationFrame(() => wholeWords(box));
         return box;
     }
+    function drawLangs(to) {
+        var _a;
+        const all = (party).members, mates = all.filter((m) => !m.me);
+        const who = new Map();
+        const add = (lang, n) => who.set(lang, [...(who.get(lang) || []), n]);
+        for (const l of ctx.sheet.langs || [])
+            add((LANGS)[l] || l, 'вы');
+        for (const m of mates)
+            for (const l of ((_a = m.card) === null || _a === void 0 ? void 0 : _a.langs) || [])
+                add(l, m.card.n);
+        if (!who.size)
+            return;
+        const sec = el('section', 'party-sec party-langs'), box = factBox();
+        for (const [lang, l] of [...who].sort((a, b) => b[1].length - a[1].length))
+            addFact(box, lang, l.join(', '));
+        sec.append(partHead('Языки партии'), box);
+        const hid = mates.filter((m) => { var _a, _b; return !((_b = (_a = m.card) === null || _a === void 0 ? void 0 : _a.langs) === null || _b === void 0 ? void 0 : _b.length); }).map((m) => { var _a; return (_a = m.card) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean);
+        if (hid.length)
+            sec.append(el('p', 'party-empty', `Языки не открыты: ${hid.join(', ')}.`));
+        to.append(sec);
+    }
     function drawLog() {
         var _a;
         const p = (party);
@@ -615,12 +657,12 @@ export function mountParty(app, ctx, link, lay) {
             return;
         const sec = el('section', 'party-sec party-log');
         sec.append(partHead('Что менялось'));
-        for (const l of p.log.slice(0, 6)) {
+        for (const l of p.log.slice(0, side ? 14 : 6)) {
             const r = el('p', 'party-log-r');
             r.append(el('b', '', l.who + ':'), ` ${l.what} `, el('small', '', ago(l.at)));
             sec.append(r);
         }
-        body.append(sec);
+        (side || body).append(sec);
     }
     function takeItem(x) {
         var _a, _b;

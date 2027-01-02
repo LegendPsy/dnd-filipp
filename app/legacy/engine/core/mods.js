@@ -4,7 +4,7 @@ import * as D from '../format/dict.js';
 import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
 export const chargesOf = (rec) => { var _a, _b; return (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.charges) !== null && _b !== void 0 ? _b : rec === null || rec === void 0 ? void 0 : rec.charges; };
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill']);
+export const ROLL_WORDS = new Set(['weapon', 'mastery', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill', 'tool']);
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see', 'paid']);
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
 export function makeSubst(rules, picked) {
@@ -37,7 +37,28 @@ export function makeSubst(rules, picked) {
         });
         return miss ? null : out;
     };
-    return { ref, sub };
+    const all = (ch, field) => {
+        var _a, _b, _c;
+        const opts = (_c = (_b = (_a = rules.choices.get(ch)) === null || _a === void 0 ? void 0 : _a.c) === null || _b === void 0 ? void 0 : _b.from) === null || _c === void 0 ? void 0 : _c.opts;
+        return (picked.get(ch) || []).map((id) => { var _a, _b; return (field ? (_b = (_a = opts === null || opts === void 0 ? void 0 : opts.find((o) => o.id === id)) === null || _a === void 0 ? void 0 : _a.data) === null || _b === void 0 ? void 0 : _b[field] : id); }).filter((x) => x !== undefined && typeof x !== 'object');
+    };
+    const any = (v) => {
+        if (typeof v !== 'string' || !v.includes('$'))
+            return v;
+        let miss = false;
+        const out = v.replace(PLACE, (_m, ch, field) => {
+            const list = all(ch, field);
+            if (!list.length)
+                miss = true;
+            return list.join('|');
+        });
+        return miss ? null : out;
+    };
+    const each = (v) => {
+        const m = typeof v === 'string' ? /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/.exec(v) : null;
+        return m ? all(m[1], m[2]).flatMap((x) => each(v.replace(m[0], x))) : [v];
+    };
+    return { ref, sub: Object.assign(sub, { any, each }) };
 }
 export function parseToken(raw) {
     const t = raw.trim();
@@ -80,10 +101,13 @@ export function stateToken(t, s) {
             ok = t.vals.some((v) => { var _a; return !!((_a = s.sum) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;
         case 'paid':
-            ok = s.paid ? t.vals.some((v) => { var _a; return !!((_a = s.paid) === null || _a === void 0 ? void 0 : _a.has(v)); }) : undefined;
+            ok = s.paid ? t.vals.some((v) => { var _a; return !!((_a = s.paid) === null || _a === void 0 ? void 0 : _a.has(v)); }) : t.vals.some((v) => s.act.has(v)) || undefined;
             break;
         case 'have':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.have) === null || _a === void 0 ? void 0 : _a.has(v)); });
+            break;
+        case 'unspent':
+            ok = t.vals.some((v) => { var _a; return !((_a = s.spent) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;
         case 'bag':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.bag) === null || _a === void 0 ? void 0 : _a.has(v)); });
@@ -125,11 +149,17 @@ export function rollToken(t, c) {
         case 'weapon':
             ok = !!c.weapon && t.vals.some((v) => { var _a; return (_a = c.weapon) === null || _a === void 0 ? void 0 : _a.has(v); });
             break;
+        case 'mastery':
+            ok = !!c.mastery && t.vals.includes(c.mastery);
+            break;
         case 'ab':
             ok = !!c.ab && t.vals.includes(c.ab);
             break;
         case 'skill':
             ok = !!c.skill && t.vals.includes(c.skill);
+            break;
+        case 'tool':
+            ok = !!c.tool;
             break;
         case 'spell':
             ok = t.val === undefined ? !!c.spell : !!c.spellId && t.vals.includes(c.spellId);
@@ -159,7 +189,7 @@ export function rollToken(t, c) {
             ok = !!c.time && t.vals.includes(c.time);
             break;
         case 'pay':
-            ok = !!c.alt;
+            ok = (t.vals.includes('alt') && !!c.alt) || (t.vals.includes('free') && !!c.gratis) || (t.vals.includes('slot') && !!c.slotted);
             break;
         case 'magic':
             ok = !!c.magic;
@@ -179,10 +209,11 @@ export function fitsRoll(e, c = {}) {
     return e.roll.every((raw) => rollToken(parseToken(raw), c));
 }
 export function splitIf(cond, s, sub) {
+    var _a;
     const out = { roll: [], ask: [], hp: [] };
     if (cond === undefined)
         return out;
-    const full = sub(cond);
+    const full = ((_a = sub.any) !== null && _a !== void 0 ? _a : sub)(cond);
     if (full === null || typeof full !== 'string')
         return null;
     for (const raw of full.split(' & ')) {
@@ -235,6 +266,10 @@ export class ModBag {
         return [...this.byKey.keys()].filter((k) => k.startsWith(prefix));
     }
 }
+export function kindsOf(sub, t) {
+    const l = typeof t === 'string' && sub.each ? sub.each(t) : [];
+    return l.length > 1 ? l : sub(t);
+}
 export function valueOf(e, vars) {
     if (typeof e.v === 'number')
         return e.v;
@@ -259,3 +294,14 @@ export function toEntry(m, src, s, sub) {
         return null;
     return { k, v, op: rule.op, src, roll: parts.roll, ask: parts.ask, hp: parts.hp, once: m.once, if: m.if, ...(m.t !== undefined ? { t: m.t } : {}), ...((src === null || src === void 0 ? void 0 : src.onUid) !== undefined ? { uid: src.onUid } : {}) };
 }
+export function toEntries(m, src, s, sub) {
+    var _a;
+    const keys = ((_a = sub.each) !== null && _a !== void 0 ? _a : ((v) => [v]))(m.k);
+    return (keys.map((k) => toEntry(k === m.k ? m : { ...m, k }, src, s, sub)).filter(Boolean));
+}
+export const sumCtx = (rules, via) => {
+    var _a, _b, _c, _d;
+    const by = (_a = rules.acts.get(via)) === null || _a === void 0 ? void 0 : _a.a;
+    return { spell: true, spellId: (_d = (_b = by === null || by === void 0 ? void 0 : by.spell) !== null && _b !== void 0 ? _b : (_c = by === null || by === void 0 ? void 0 : by.summon) === null || _c === void 0 ? void 0 : _c.like) !== null && _d !== void 0 ? _d : via };
+};
+export const sumRes = (bag, rules, via, hpOk) => Object.keys(D.DAMAGE).filter((t) => bag.get(`sum.res.${t}`, sumCtx(rules, via), hpOk).length);

@@ -7,7 +7,7 @@ import { gunName, isCannon } from '../own.js';
 import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
-import { offered } from '../../format/allow.js';
+import { beings } from '../../format/kin.js';
 import { textsOf } from '../texts.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
 import { signed, roman, spellFacts, kindWords } from '../words.js';
@@ -440,7 +440,7 @@ export function rollPart(ctx, box, x, st) {
   // спасброски
   box.append(partHead('Спасброски', { s: true, cls: 'sm-rh' }));
   if (s.props?.magicRes) {
-    const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
+    const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => again('', { magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
     box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
   }
   // владеет: число больше голой характеристики (щиток у спасброска, кружок у навыка — как в левой шторке)
@@ -482,7 +482,7 @@ export function rollPart(ctx, box, x, st) {
   for (const k of skills) {
     const sk = SKILLS[/** @type {keyof typeof SKILLS} */ (k)];
     if (!sk) continue;
-    const v = s.skills?.[k] ?? s.mod?.[sk.ab] ?? 0;
+    const v = s.skills?.[k] ?? (s.mod?.[sk.ab] ?? 0) + (s.every || 0);
     chip(sk.n, v, { skill: k }, sk.n);
     if (k === 'perception') for (const sense of keen) chip(sk.n, v, { skill: k, sense }, `${sk.n} ${SENSE_BY[sense] || sense}`, SENSE_BY[sense] || sense);
   }
@@ -492,7 +492,7 @@ export function rollPart(ctx, box, x, st) {
   for (const t of s.traits || []) if (!t.prop && /преимуществ|помех/i.test(t.note || '') && !/острые/i.test(t.n)) box.append(el('p', 'drawer-foot sm-why', `${t.n}: ${t.note}.`));
   const checks = el('div', 'k-rolls');
   for (const [ab, n] of Object.entries(ABILITY_NAMES)) {
-    const b = rollTile('check', n, s.mod?.[ab] ?? 0, () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
+    const b = rollTile('check', n, (s.mod?.[ab] ?? 0) + (s.every || 0), () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ab, ...advOpt }, (r) => {
       again(`Проверка ${abWord(ab)}: ${r.out.check.total}. Сравните со Сл, которую назовёт мастер.`);
     }, () => again('')));
     b.dataset.check = ab;
@@ -557,7 +557,7 @@ function condPart(ctx, box, x) {
 }
 
 /** Часть «Сведения»: вид, скорость, характеристики, чувства, особенности. @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x */
-function infoPart(ctx, box, x) {
+export function infoPart(ctx, box, x) {
   const s = x.s;
   const facts = factBox();
   /** @param {string} k @param {string} v */
@@ -618,7 +618,7 @@ const SAVE_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосло
  * «О существе»: призванный, который может выйти из-под контроля (элементаль, планарный союзник): приказ
  * против его желаний и чем кончилась проверка. @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x
  */
-function loosePart(ctx, box, x) {
+export function loosePart(ctx, box, x) {
   const s = x.s;
   const loose = ctx.rules.spells.get(s.via)?.summon?.loose ?? ctx.rules.acts.get(s.via)?.a?.summon?.loose;
   if (s.loose) return;
@@ -675,7 +675,7 @@ function callSpellSheet(ctx, x) {
         const out = el('div', 'ft-note');
         flow.append(out);
         const sum = rec.summon;
-        const from = offered(ctx.rules.creatures).filter((/** @type {any} */ c) => c.type === sum.from.type && (sum.from.sub ? c.sub === sum.from.sub : c.sub !== 'swarm') && c.cr !== null && c.cr <= got.cr).map((/** @type {any} */ c) => c.id);
+        const from = beings(ctx.rules, sum.from).filter((/** @type {any} */ c) => c.type === sum.from.type && (sum.from.sub ? c.sub === sum.from.sub : c.sub !== 'swarm') && c.cr !== null && c.cr <= got.cr).map((/** @type {any} */ c) => c.id);
         askThen(ctx, out, { n: `Выпало ${got.d}: придут ${got.n}. Кого призвать?`, need: { field: 'creature', n: 'Существо', from }, cmd: { t: 'summon.add', via: rec.id } }, (r) => afterCall(ctx, r, rec.n));
         return;
       }

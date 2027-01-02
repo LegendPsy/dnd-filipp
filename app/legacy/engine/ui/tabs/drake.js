@@ -7,7 +7,8 @@ import { textField } from '../fields.js';
 import { tileOf, turnState } from '../tile.js';
 import { actsOf } from '../drawer.js';
 import { dmgPicks } from '../picks.js';
-import { BASIC_ACTS, DAMAGE, DRAKE_N_MAX } from '../../format/dict.js';
+import { DAMAGE, DRAKE_N_MAX } from '../../format/dict.js';
+import { basicAct } from '../../format/basic.js';
 import { DRAKE, essenceOf, isDrake } from '../../core/drake.js';
 import { DRAKE_ACTS } from '../../core/places.js';
 import { actSheet, askNeed, noLine } from './fight.js';
@@ -127,7 +128,7 @@ export function petSections(ctx, x) {
     const hits = oppAttacks(s);
     if (hits.length)
         by.reaction.push({ t: tileOf(ctx, { kind: 'sum', s, a: { ...hits[0], n: 'Провоцированная атака', cost: 'reaction' }, gist: 'враг уходит от него' }), tap: () => oppSheet(ctx, s.uid) });
-    const basic = SUM_BASIC.map((id) => BASIC_ACTS.find((b) => b.id === id)).filter(Boolean)
+    const basic = SUM_BASIC.map((id) => basicAct(ctx.rules, id)).filter(Boolean)
         .map((a) => ({ t: { kind: 'basic', id: a.id, n: a.n, lvl: 0, cost: 'action', gist: '', res: null, spent: false }, tap: () => basicCard(ctx, s.uid, a) }));
     const both = DRAKE_ACTS.map((id) => actOf(ctx, id)).filter(Boolean).map((a) => ({ t: tileOf(ctx, { kind: 'act', act: a }), tap: () => actSheet(ctx, a) }));
     const traits = [...by.auto, ...s.traits.map((t) => ({

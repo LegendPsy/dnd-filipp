@@ -16,12 +16,14 @@ import { SOULS, soulsOf } from '../core/souls.js';
 import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
-import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
+import { onOne } from '../core/ctx.js';
+import { AFTER_ROLL, fixOf, foeSaid, offers, slotTo } from '../core/offers.js';
 import { sayLines } from '../../texts/ru/describe.js';
 import { textsOf } from './texts.js';
+import { numField } from './fields.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
-import { plural, roman } from './words.js';
+import { plural, roman, ABILITY_OF } from './words.js';
 import { RECHARGE_NAMES, DAMAGE } from '../format/dict.js';
 import { rollOffers, REST_WHEN } from '../core/gather.js';
 import { tileOf, tileEl, wayTile } from './tile.js';
@@ -29,7 +31,7 @@ import { markPlace, wholeWords } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
-import { condsText, kindFits } from '../core/when.js';
+import { condsText, kindFits, nextBlow } from '../core/when.js';
 import { attackCls, spellRow } from '../core/whose.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
@@ -121,6 +123,8 @@ export function rollQuery(cmd, sheet, rolled, rules, hero) {
  * @property {string} [econ]  цена хода (action/bonus/reaction): рамка карточки её цветом, как у плиток «Боя»
  * @property {{max: number, of?: string}} [pick] нужны выбранные кубики: сколько не больше и чьего урона
  * @property {{names: string[], src: any}} [souls] платят безделушкой души: какой, отмечают перед «Применить»
+ * @property {number[]} [slots] ячейки, которыми это можно оплатить, когда их несколько (кара сильнее): круг выбирают перед «Применить»
+ * @property {(slot: number) => {what: string, cost: string[], patch: Record<string, any>}} [slotAt] тот же пункт ячейкой этого круга
  * @property {boolean} [spend] кость, которую игрок тратит сам (Вдохновение барда): «Добавить» вместо «Применить»
  */
 
@@ -502,8 +506,9 @@ export function afterWill(rules, hero, sh, q) {
   const out = [];
   for (const ev of evs) {
     for (const o of offers(hero, /** @type {any} */ (ev), rules).list) {
-      if (o.kind !== 'act' || o.auto || out.some((x) => x.id === o.id)) continue;
-      const { hook, kinds } = rules.acts?.get?.(o.id)?.a || {};
+      const fix = o.kind === 'act' || o.kind === 'spell' ? fixOf(rules, o) : undefined;
+      if ((o.kind !== 'act' && !fix) || o.auto || out.some((x) => x.id === o.id)) continue;
+      const { hook, kinds } = fix || {};
       // «только Запугивание или Убеждение»: перед другой проверкой об умении не напоминаем
       if (kinds && q.kind !== 'attack' && !kindFits(kinds, { kind: q.kind, of: q.skill ?? q.ab })) continue;
       const fits = q.kind === 'attack' ? true : hook === 'reroll-fail' || AFTER_ROLL.has(hook);
@@ -606,26 +611,41 @@ function dmgModel(rules, spec, q, sh0) {
   const sh1 = r0.no ? sh0 : derive(r0.journal.hero, rules);
   const done = new Set(adds0.map((/** @type {any} */ c) => JSON.stringify(c)));
   for (const x of o.list.flatMap((/** @type {any} */ v) => byType(v, rules))) {
-    if (x.auto || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd))) continue;
+    if (x.auto || nextBlow(rules, x.id) || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd))) continue;
     if (!x.can) { if (x.no?.n) nope.push({ n: x.n, no: x.no.n }); continue; }
     const r1 = play(spec.base, { ...cur, add: [...adds0, x.cmd] }, rules, {});
     if (r1.no) { nope.push({ n: x.n, no: r1.no.n }); continue; }
-    const def = rules.acts?.get?.(x.cmd?.act)?.a || rules.spells?.get?.(x.cmd?.act) || {};
-    const t = textsOf(rules).act({ id: x.cmd?.act || x.id });
+    // кара 2024 года — заклинание, наложенное этим попаданием; остальное — умения
+    const id = x.cmd?.spell || x.cmd?.act || x.id;
+    const def = (x.cmd?.spell ? rules.spells?.get?.(id) : rules.acts?.get?.(id)?.a || rules.spells?.get?.(id)) || {};
+    const t = x.cmd?.spell ? textsOf(rules).spell(id) : textsOf(rules).act({ id });
     // вопли ранят другого врага: сразу видно, кому урон
-    const cry = wailWords(sh0, x.cmd?.act || x.id);
+    const cry = wailWords(sh0, id);
     // костей на этом уровне ещё нет («Изгоняющая стрела» до 18): «+0» не пишем
     const dice = (x.dmg || []).filter((/** @type {any} */ d) => String(d.d) !== '0');
-    const what = [dice.length ? dice.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+    const whatOf = (/** @type {any[]} */ list) => [list.length ? list.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+    const what = whatOf(dice);
+    const costBy = (/** @type {any} */ r) => costOf({ cost: x.cost || def.cost }, sh1, derive(r.journal.hero, rules), r0.no ? hero : r0.journal.hero, r.journal.hero, id);
     items.push({
       key: 'add:' + x.id,
       n: x.n,
       what: cry?.what || what || addWord(def, x),
-      cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
+      cost: costBy(r1),
       text: cry?.text || [x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? sayLines(t).join('\n') : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
       // к кубикам ничего не прибавило — в окне броска ему сыграть нечем, своя сцена ждёт плитку (live/deed.js)
       ...(dice.length || cry ? {} : { mute: true }),
+      // ячейкой какого круга: кубиков больше у старшей — считает ядро, когда круг выбрали
+      ...(x.slots?.length > 1 ? {
+        slots: x.slots,
+        slotAt: (/** @type {number} */ s) => {
+          const add = slotTo(x.cmd, s);
+          const r = play(spec.base, { ...cur, mode: 'dmg', add: [...adds0, add] }, rules, {});
+          const mine = r.no ? [] : (r.out?.adds || []).filter((/** @type {any} */ y) => y.act === id || def.eff?.acts?.some((/** @type {any} */ a) => a.id === y.act)).flatMap((/** @type {any} */ y) => y.rolls);
+          const rolls = r.no ? [] : (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll' && mine.includes(e.id));
+          return { what: whatOf(rolls.map((/** @type {any} */ e) => ({ d: `${e.dice.length}d${e.dice[0]?.d}`, t: e.tags?.[0] }))) || what, cost: r.no ? [] : costBy(r), patch: { add: [add] } };
+        },
+      } : {}),
       // платят безделушкой души: какой, отметит игрок
       ...(def.pay?.some((/** @type {any} */ p) => p.res === SOULS) ? { souls: { names: soulsOf(hero, sh0), src: sh0.res[SOULS]?.src } } : {}),
     });
@@ -993,9 +1013,12 @@ export function drawBoost(zone, m, act) {
     zone.replaceChildren();
     zone.classList.add('is-desc');
     const head = el('div', 'tb-desc-h');
-    head.append(el('b', 'tb-desc-n', it.n), el('span', 'tb-desc-w', it.what + (it.left && !on ? ` · осталось ${it.left}` : '')));
+    const gives = el('span', 'tb-desc-w', it.what + (it.left && !on ? ` · осталось ${it.left}` : ''));
+    head.append(el('b', 'tb-desc-n', it.n), gives);
     const body = el('div', 'tb-desc-t');
-    if (it.cost?.length) body.append(el('p', 'tb-desc-c', (on ? 'Потрачено: ' : 'Тратит: ') + it.cost.join(', ') + (on ? '. «Отменить» вернёт.' : '.') + (it.back && !on ? ` Вернётся: ${it.back.toLowerCase()}.` : '')));
+    const costSays = (/** @type {string[]} */ c) => (on ? 'Потрачено: ' : 'Тратит: ') + c.join(', ') + (on ? '. «Отменить» вернёт.' : '.') + (it.back && !on ? ` Вернётся: ${it.back.toLowerCase()}.` : '');
+    const price = it.cost?.length ? el('p', 'tb-desc-c', costSays(it.cost)) : null;
+    if (price) body.append(price);
     // описание с разметкой: игровые слова нажимаются и открываются здесь же, в зоне лотка (readLinks)
     const ctx0 = ZONE_CTX.get(zone) || { rules: m?.rules, sheet: m?.sheet };
     const og = it.osrc ? originBox(ctx0, actOrigin(ctx0, { src: it.osrc }, it.n), it.n, true) : null;
@@ -1018,10 +1041,22 @@ export function drawBoost(zone, m, act) {
       const soul = !on && it.souls ? soulPick(it.souls.names, it.souls.src, /** @type {HTMLButtonElement} */ (go), (i) => {
         one = { ...it, patch: { add: (it.patch?.add || []).map((/** @type {any} */ c) => ({ ...c, opts: { ...(c.opts || {}), soul: i } })) } };
       }) : null;
+      // ячейкой какого круга платить: кубики и цена в описании меняются сразу
+      const cell = !on && it.slots && it.slotAt ? slotSwitch(it.slots, (s) => {
+        const x = /** @type {NonNullable<BoostItem['slotAt']>} */ (it.slotAt)(s);
+        one = { ...it, ...x };
+        gives.textContent = x.what;
+        if (price && x.cost.length) price.textContent = costSays(x.cost);
+      }) : null;
+      // под ценой, внутри прокрутки: на низком экране начало описания остаётся видно
+      if (cell) { if (price) price.after(cell); else body.prepend(cell); }
       zone.append(back, head, body, ...(soul ? [soul] : []), no, row);
     }
   }
 }
+
+/** Ячейкой какого круга оплатить добавку к попаданию: сначала наименьшая. @param {number[]} slots @param {(slot: number) => void} set */
+export const slotSwitch = (slots, set) => modeSwitch(slots.map((s) => ({ v: s, n: `${roman(s)} круг` })), slots[0], set, { label: 'Ячейкой', key: 'slot', cols: Math.min(slots.length, 5) });
 
 /**
  * Зона после броска: что было применено (или ничего).
@@ -1121,6 +1156,7 @@ function rollW(f) {
  * @property {any} cmd команда ядру @property {boolean} throw бросает новый кубик (переброс, ещё к20, кость умения)
  * @property {import('./tile.js').Tile} [tile] общая плитка умения (tile.js) @property {string} [way] вариант (число знамения)
  * @property {string} [same] имя без номера луча: пункт к одному из нескольких лучей
+ * @property {{n: string, min: number, max: number}} [num] число, которое называет игрок (инициатива союзника): уходит в команду как opts.n
  * @property {() => void} [then] что сделать после применения (ещё одна атака: лоток закрывается, шторка открывает новый бросок)
  */
 
@@ -1150,8 +1186,9 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       out.push({ key: 'die-back', n: o.n, what: 'проверка всё равно не удалась', cost: [], text: o.note || '', cmd: o.cmd, throw: false });
       continue;
     }
-    if (o.kind !== 'act' || !o.can) continue;
-    const def = ctx.rules.acts.get(o.id)?.a;
+    const spell = o.kind === 'spell';
+    const def = o.kind === 'act' || spell ? fixOf(ctx.rules, o) : undefined;
+    if ((o.kind !== 'act' && !def) || !o.can) continue;
     const hook = def?.hook;
     const re = hook === 'reroll-fail';
     const next = hook === 'new-attack' && !!then;
@@ -1159,26 +1196,44 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
     const rid = (sh.acts || []).find((/** @type {any} */ a) => a.id === o.id)?.res || o.id;
     const rr = sh.res?.[rid];
     const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === o.id);
-    const tx = view ? textsOf(ctx.rules).act(view) : undefined;
+    const tx = spell ? textsOf(ctx.rules).spell(o.id) : view ? textsOf(ctx.rules).act(view) : undefined;
     // сколько прибавить, называет игрок («Сохранить лицо»: по 1 за союзника): каждое число — свой пункт
     const nums = hook === 'add-to-roll' && o.need?.field === 'n' ? /** @type {number[]} */ (o.need.from) : [undefined];
     const what = next ? 'ещё одна атака, бросок откроется следом'
       : re ? (def?.advReroll ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
       : hook === 'lucky' ? 'ещё к20, берётся больший'
         : hook === 'roll-pass' ? 'если провал: считать успехом'
-          : hook === 'roll-twenty' ? (def?.to ? `на к20 считать ${def.to}` : 'если провал: на к20 считать 20')
+          : hook === 'roll-twenty' ? (def?.to ? `на к20 считать ${def.to}` : t === 'miss' ? 'промах станет попаданием' : 'если провал: на к20 считать 20')
             : `прибавить ${rollW(o.roll)}`;
     for (const v of nums) out.push({
-      key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-      text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
-      cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...o.cmd?.opts, n: v } }) },
+      key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: spell ? payWords({ cost: o.cost, pay: o.slots?.length ? [{ slot: o.slots[0] }] : [] }, sh, rid) : payWords(def, sh, rid),
+      text: tx ? [view && liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
+      cmd: spell ? o.cmd : re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...o.cmd?.opts, n: v } }) },
       ...(v === undefined ? {} : { way: String(v) }),
       ...(next ? { then } : {}),
-      tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
+      tile: spell ? tileOf(ctx, { kind: 'spell', rec: def, sp: (sh.spells || []).find((/** @type {any} */ x) => x.id === o.id) }) : view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
       throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),
     });
   }
-  return out.concat(t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
+  return oneItems(ctx, roll).concat(out, initItems(ctx, roll), t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
+}
+
+/**
+ * На к20 выпала 1, а у героя тёмный дар: сделать свой спасбросок (act.trial). Это не выбор, поэтому первым в списке;
+ * сделали — пункт уходит: спасбросок дара в журнале уже стоит после этого броска.
+ * @param {any} ctx @param {string} roll @returns {AfterItem[]}
+ */
+export function oneItems(ctx, roll) {
+  const cap = (/** @type {string} */ s) => s.slice(0, 1).toUpperCase() + s.slice(1);
+  const log = ctx.hero.log || [], i = log.findIndex((/** @type {any} */ x) => x.id === roll);
+  if (!onOne(log[i])) return [];
+  return offers(ctx.hero, { t: 'one' }, ctx.rules).list.filter((/** @type {any} */ o) => o.kind === 'act' && o.can && !log.slice(i + 1).some((/** @type {any} */ e) => e.of === o.id)).map((/** @type {any} */ o) => {
+    const view = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === o.id), tr = view?.trial;
+    return {
+      key: o.id, n: o.n, what: tr ? `выпала 1: спасбросок ${/** @type {any} */ (ABILITY_OF)[tr.ab]}, Сл ${tr.dc}` : 'на к20 выпала 1', cost: [], text: cap(view?.note || o.note || ''), src: view?.src,
+      cmd: { t: 'use', act: o.id }, tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined, throw: false,
+    };
+  });
 }
 
 /**
@@ -1238,6 +1293,26 @@ function inspDmg(sh, spec, r0) {
   const rolls = (r0.events || []).filter((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg');
   if (!rolls.some((/** @type {any} */ e) => e.dice?.length) || rolls.some((/** @type {any} */ e) => e.sum)) return [];
   return [{ key: 'insp-die', n: 'Вдохновение', what: 'перебросить один кубик', cost: ['вдохновение'], text: INSP_TEXT, pick: { max: 1 } }];
+}
+
+/**
+ * Инициатива брошена, и сразу после неё можно: поменяться местом в очереди с союзником (Бдительный; число союзника называет
+ * игрок здесь же), вдохновить своих (Новобранец Пурпурных Драконов). Окно хода после броска закрывается, поэтому предлагаем тут.
+ * @param {any} ctx @param {string} roll @returns {AfterItem[]}
+ */
+function initItems(ctx, roll) {
+  const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+  if (e?.kind !== 'init') return [];
+  return offers(ctx.hero, { t: 'init' }, ctx.rules).list.filter((/** @type {any} */ o) => o.kind === 'act' && o.can).map((/** @type {any} */ o) => {
+    const swap = ctx.rules.acts.get(o.id)?.a?.hook === 'init-swap';
+    const view = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === o.id);
+    const tx = view ? textsOf(ctx.rules).act(view) : undefined;
+    return {
+      key: o.id, n: o.n, what: swap ? 'поменяться местом с союзником' : 'сразу после инициативы', cost: [], src: view?.src, throw: false,
+      text: tx?.f || tx?.s || '', cmd: { t: 'use', act: o.id }, ...(swap ? { num: { n: 'Инициатива союзника', min: 1, max: 40 } } : {}),
+      tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
+    };
+  });
 }
 
 /**
@@ -1323,7 +1398,13 @@ export function drawAfter(zone, list, apply, pick = /** @type {any} */ (null)) {
       zone.replaceChildren(...prev);
       zone.className = cls;
     });
+    const num = it.num ? numField(it.num.n) : null;
     const go = deedBtn('Применить', () => {
+      if (num && it.num) {
+        const v = Number(num.inp.value);
+        if (!num.inp.value || v < it.num.min || v > it.num.max) { no.textContent = `Впишите число: ${it.num.n.toLowerCase()}`; num.inp.focus(); return; }
+        it = { ...it, cmd: { ...it.cmd, opts: { ...it.cmd.opts, n: v } } };
+      }
       const r = apply(it);
       if (r) no.textContent = r;
     }, 'tb-apply');
@@ -1338,7 +1419,8 @@ export function drawAfter(zone, list, apply, pick = /** @type {any} */ (null)) {
       return;
     }
     row.append(go);
-    zone.append(back, head, body, no, row);
+    // число называют сразу под названием: на низком экране клавиатура закрыла бы его под описанием
+    zone.append(back, head, ...(num ? [num.lab] : []), body, no, row);
     zone.scrollTop = 0;
   }
 }

@@ -6,6 +6,7 @@ import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
 import { castOf, walkHero } from '../format/hero.js';
 import { onList, tableOf } from '../format/allow.js';
+import { kinId } from '../format/kin.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -192,6 +193,8 @@ export function storeWhy(c, s, sp) {
   if (sp.lvl < lo || sp.lvl > hi) return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
   // вложить можно только то, что накладывают действием или от минуты (самоцветы заклинаний)
   if (s.long && ['bonus', 'reaction'].includes(sp.time)) return `«${sp.n}» накладывают ${sp.time === 'bonus' ? 'бонусным действием' : 'реакцией'}, а эта вещь принимает заклинания, которые накладывают действием или от минуты`;
+  // заклинание даёт само умение, и только такое, что накладывают действием (Магия джиннов)
+  if (s.act && sp.time !== 'action') return `«${sp.n}» накладывают не действием, а здесь нужно такое`;
   if (s.cls && !onList(c.h, sp, s.cls.map((/** @type {string} */ x) => castOf(c.rules, x)?.list ?? x))) {
     return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((/** @type {string} */ x) => (c.rules.classes.get(x)?.n ?? x).toLowerCase()).join(' или ')}`;
   }
@@ -1260,8 +1263,9 @@ export function onMePin(c, cmd) {
 export function lovedSet(c, cmd) {
   if (!c.rules.creatures.has(cmd.id)) c.no('none', 'Такого существа в правилах нет');
   const { loved = [], ...prefs } = c.h.prefs || {};
-  const l = loved.filter((/** @type {string} */ x) => x !== cmd.id);
-  if (cmd.on) l.push(cmd.id);
+  // любят зверя, а не его версию: звезда одна на обе
+  const id = kinId(cmd.id), l = loved.filter((/** @type {string} */ x) => x !== id);
+  if (cmd.on) l.push(id);
   if (l.length) prefs.loved = l;
   if (Object.keys(prefs).length) c.h.prefs = prefs;
   else delete c.h.prefs;

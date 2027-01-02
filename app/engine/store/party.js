@@ -81,7 +81,7 @@ function fightOn(card, hero, sheet, rules, things) {
     if (open(by)) {
       card.form = short(rules.creatures?.get?.(st.form.id)?.n || st.form.id);
       // ранят сейчас облик, а не самого героя: видно и его хиты, иначе друзьям не понять, кого лечить
-      const f = sheet.form?.hp;
+      const f = st.form.hp && sheet.form?.hp;
       if (f) card.fhp = [f.cur ?? 0, f.max ?? 0, f.temp || 0];
     }
   }

@@ -71,7 +71,8 @@ test('черты: требования по книгам', () => {
   assert.equal(byId('medium-armor-master').pre.prof, 'armor.medium');
   assert.equal(byId('moderately-armored').pre.prof, 'armor.light');
   // умение накладывать заклинания
-  for (const id of ['elemental-adept', 'spell-sniper', 'war-caster', 'eldritch-adept', 'metamagic-adept', 'cartomancer']) assert.equal(byId(id).pre.cast, true, id);
+  for (const id of ['elemental-adept', 'spell-sniper', 'war-caster', 'eldritch-adept', 'metamagic-adept']) assert.equal(byId(id).pre.cast, true, id);
+  assert.equal(byId('cartomancer').pre.cast, 'class', 'BMT, с. 49: нужно умение класса «Использование заклинаний» или «Магия договора», заговора от расы мало');
   // расы «Занатара»
   assert.deepEqual(byId('drow-high-magic').pre, { race: ['elf'], sub: ['drow'] });
   assert.deepEqual(byId('squat-nimbleness').pre, { or: [{ race: ['dwarf'] }, { size: ['small'] }] });
