@@ -42,7 +42,7 @@ test('заклинание из кольца при чужой концентр�
   await page.locator('.ch-spell .use-btn').first().click();
   await page.locator(`${NOTICE} .go:not(.go-soft)`).click();
   // «Героизм» из кольца (1 круг, одна цель): на кого — себе, следующим шагом того же окошка
-  await page.locator(NOTICE).locator('.go', { hasText: 'На себя' }).click();
+  await page.locator(NOTICE).locator('.ft-card', { hasText: 'На себя' }).click();
   await page.waitForTimeout(300);
   // наложили — карточка вещи закрылась сама (Алексей 2026-12-23), заклинание держится
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
