@@ -1504,4 +1504,5 @@ export function effAdd(c, cmd) {
     held: sp && (sp.conc || sp.eff?.conc) ? true : undefined,
     ...(way ? { opts: { way } } : {}),
   });
+  if (raw?.on?.unconc) breakConc(c, 'spell');
 }

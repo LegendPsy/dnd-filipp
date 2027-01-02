@@ -516,7 +516,7 @@ export const level2 = {
     id: 'disruptive-tune', n: 'Сбивающая мелодия', en: 'Disruptive Tune', book: 'au', page: 38, lvl: 2, school: 'abjuration', time: 'action', range: 120, comp: 'VS', dur: '1 min', conc: true, lists: ['bard', 'sorcerer', 'wizard'],
     area: { shape: 'sphere', size: 20 }, save: { ab: 'con' },
     note: 'провал: цель теряет концентрацию, и до конца заклинания у неё помеха на спасброски Телосложения, чтобы её удержать',
-    on: { note: 'вы теряете концентрацию: снимите заклинание, которое держите; дальше помеха на спасброски Телосложения ради концентрации', eff: { mods: [{ k: 'dis.conc' }] } },
+    on: { note: 'вы теряете концентрацию, а дальше у вас помеха на спасброски Телосложения ради концентрации', eff: { mods: [{ k: 'dis.conc' }] }, unconc: true },
     text: {
       g: 'сбить волшбу',
       s: 'Мелодия сбивает врагов: они теряют концентрацию.',

@@ -155,6 +155,7 @@ export {};
  * @property {Num} [hurt]        кость вместо d, если цель уже ранена (Погребальный звон)
  * @property {number} [both]     вместе с apart 'other': с этого уровня класса тот же урон получает и цель удара
  * @property {{on:number, max:Num}} [more] выпало on — бросают ещё одну такую же кость, всего таких не больше max (Чародейский всплеск)
+ * @property {{max:Num}} [leap] на костях этого урона одно число на двух — заклинание скачет на другую цель, всего скачков не больше max (Цветной шарик)
  * @property {true} [miss]       часть, которая достаётся и при промахе (холод Ледяного кинжала)
  * @property {true|'other'} [apart] у добавки после попадания: отдельный урон, не часть удара (Град шипов — цель и всё вокруг
  *                              со спасброском): на крите не удваивается и в сумму удара не входит; other — его получает
@@ -320,7 +321,7 @@ export {};
  * @property {Id} [cls]          считается заклинанием этого класса
  * @property {string} [ab]       базовая характеристика (для innate)
  * @property {number} [slot]     каким кругом
- * @property {{n:Num, on:Recharge|Recharge[], cast?:string}} [use]  cast — возвращает и такое заклинание
+ * @property {{n:Num, on:Recharge|Recharge[], cast?:string, hit?:number, say?:string[]}} [use]  hit — раз тратится, только если на кости броска выпало не меньше (двойник принял удар); cast — возвращает и такое заклинание
  * @property {Id[]} [held]      умение-атака бьёт оружием в руке, одним из этих: попадание и прибавки его, кость из dmg («Мастер древкового оружия»)
  * @property {'half'|'all'} [back] при hook void-dmg: сколько хитов вернётся от исчезнувшего урона
  * @property {string} [less]    на сколько меньше урон, вместе с которым умение отмечено: 'roll' — на итог roll, 'all' — весь, иначе формула
@@ -482,7 +483,7 @@ export {};
  *   where?: Array<'fight'|'talk'|'road'>,
  *   zone?: true|'cast', zoneAt?: 'end',
  *   grant?: {n:number, only:string},
- *   on?: {note?: string, eff?: Effect, cond?: Array<{id: Id, dur?: Dur}>, go?: 'heal'|'cure'|'revive', keep?: true, skip?: true}
+ *   on?: {note?: string, eff?: Effect, cond?: Array<{id: Id, dur?: Dur}>, go?: 'heal'|'cure'|'revive', keep?: true, skip?: true, unconc?: true}
  * }} Spell
  *   zone — область с уроном каждый ход (Лунный луч, Духовные стражи): урон бросается командой zone.hit, когда существо входит
  *          или начинает ход внутри; true — при накладывании не бросается, 'cast' — бросается и при накладывании (Огненная стена)
