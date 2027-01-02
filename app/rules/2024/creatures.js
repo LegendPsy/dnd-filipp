@@ -4,6 +4,7 @@
 //   id: {…запись}            существо новое: целиком, как в rules/2014/creatures; есть в наборе всегда, зовёт его только своё заклинание
 //   id: {by, edit: (r) => …} существо есть и в 2014, а в 2024 оно другое: правка действует, когда by (например 'spell:spiritual-weapon')
 //                            стол берёт из 2024
+// Существа «Бестиария», которых зовут многие (волк, скелет, бес), лежат в beings/ сразу двумя версиями: какую звать, решает зовущий.
 // Числа от ячейки: slot — круг ячейки, spell.atk и spell.dc — атака и Сл заклинаний героя.
 import { edit } from './spells/edit.js';
 
@@ -124,8 +125,91 @@ const dinosaur = (v, n, en, more) => ({
 /** @param {string} v */
 const slam = (v) => ({ id: `dinosaur-${v}-slam`, n: 'Удар', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 10, dmg: [{ d: '1d10 + 5 + slot', t: 'blunt' }] });
 
+// ——— духи «Котла Таши», вошедшие в Книгу игрока: тело прежнее, правка только того, что изменилось ———
+
+/** Правка духа. @param {string} spell @param {number} page @param {(r: any) => Record<string, any>} f */
+const spirit = (spell, page, f) => ({ by: `spell:${spell}`, edit: (/** @type {any} */ r) => edit(r, { book: 'phb', page, acNote: undefined, ...f(r) }) });
+/** То же дело с правкой. @param {any[]} list @param {string} end конец id @param {Record<string, any>} more */
+const redo = (list, end, more) => list.map((a) => (a.id.endsWith(end) ? edit(a, more) : a));
+/** Виды урона духа дракона: сопротивляется всем пяти. */
+const WYRM = ['acid', 'cold', 'fire', 'elec', 'poi'];
+
+const spirits = {
+  ...Object.fromEntries(['avenger', 'defender'].map((v) => [`celestial-spirit-${v}`, spirit('summon-celestial', 323, (r) => (v === 'avenger' ? { actions: redo(r.actions, '-bow', { range: 600, note: undefined }) } : {}))])),
+  ...Object.fromEntries(['clay', 'metal', 'stone'].map((v) => [`construct-spirit-${v}`, spirit('summon-construct', 324, (r) => ({
+    cimm: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
+    ...(v === 'clay' ? { reactions: [{ ...r.reactions[0], note: 'существо ранило духа: он бьёт его «Ударом», а если не достаёт, проходит к нему до половины скорости, не провоцируя атак' }] } : {}),
+    ...(v === 'metal' ? {
+      traits: [{ ...r.traits[0], note: 'кто попал по духу ближней атакой или начал ход в захвате с ним, получает 1к10 огня' }],
+      actions: redo(r.actions, '-burn', { n: 'Обжёгся о духа', note: 'попал по духу ближней атакой или начал ход в захвате с ним' }),
+    } : {}),
+    ...(v === 'stone' ? { traits: [{ ...r.traits[0], note: 'видимое духу существо начало ход в 10 футах от него: спасбросок Мудрости (Сл ваших заклинаний), провал — до начала своего следующего хода скорость вдвое меньше и нет внеочередных атак' }] } : {}),
+  }))])),
+  // семейств больше нет: дух один, сопротивляется всем пяти видам, а вид дыхания выбирают, когда призывают
+  'draconic-spirit': spirit('summon-draconic-spirit', 325, (r) => ({
+    res: WYRM,
+    choose: [
+      { id: 'spirit-share', n: 'Общее сопротивление', from: { dmg: WYRM } },
+      { id: 'spirit-breath-kind', n: 'Урон дыхания', from: { dmg: WYRM } },
+    ],
+    actions: redo(r.actions, 'spirit-breath', { dmg: [{ d: '2d6', t: '$spirit-breath-kind' }], note: 'вид урона вы выбрали, когда призывали духа' }),
+  })),
+  ...Object.fromEntries(Object.entries({ air: 'elec', earth: 'blunt', fire: 'fire', water: 'cold' }).map(([v, t]) => [`elemental-spirit-${v}`, spirit('summon-elemental', 325, (r) => ({
+    cimm: ['exhaustion', 'paralyzed', 'petrified', 'poisoned'], actions: redo(r.actions, '-slam', { dmg: [{ d: '1d10 + 4 + slot', t }] }),
+  }))])),
+  ...Object.fromEntries(['fuming', 'mirthful', 'tricksy'].map((v) => [`fey-spirit-${v}`, spirit('summon-fey', 326, (r) => ({
+    speed: { walk: 30, fly: 30 }, actions: redo(r.actions, '-sword', { n: 'Клинок феи', dmg: [{ d: '2d6 + 3 + slot', t: 'force' }] }),
+    ...(v === 'tricksy' ? { bonus: [{ ...r.bonus[0], note: 'телепорт до 30 футов, затем куб 10 футов рядом заполняется магической тьмой до конца следующего хода духа' }] } : {}),
+  }))])),
+  ...Object.fromEntries(['demon', 'devil', 'yugoloth'].map((v) => [`fiendish-spirit-${v}`, spirit('summon-fiend', 327, (r) => (v === 'devil' ? {
+    actions: [
+      ...redo(r.actions, '-flame', { n: 'Огненный удар издали', note: undefined }),
+      HALF(`${r.id}-multi-near`, `${r.id}-strike`),
+      { id: `${r.id}-strike`, n: 'Огненный удар вблизи', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, dmg: [{ d: '2d6 + 3 + slot', t: 'fire' }] },
+    ],
+  } : {}))])),
+  ...Object.fromEntries(['ghostly', 'putrid', 'skeletal'].map((v) => [`undead-spirit-${v}`, spirit('summon-undead', 328, (r) => (
+    v === 'ghostly' ? { actions: redo(r.actions, '-touch', { save: undefined, cond: [{ id: 'frightened', dur: '1 round' }], note: 'цель испугана до конца своего следующего хода, без спасброска' }) }
+      : v === 'putrid' ? { actions: redo(r.actions, '-claw', { save: undefined, cond: undefined, note: 'уже отравленная цель парализована до конца своего следующего хода, без спасброска' }) } : {}
+  ))])),
+};
+
+/** Зверь следопыта (Книга игрока 2024, с. 123): КД и урон растут от Мудрости, а не от бонуса мастерства. @param {number} page @param {(r: any) => Record<string, any>} f */
+const primal = (page, f) => ({ by: 'sub:beast-master', edit: (/** @type {any} */ r) => edit(r, { book: 'phb', page, ac: '13 + mod.wis', acNote: undefined, ...f(r) }) });
+/** Вид урона выбирают, когда призывают зверя. @param {string} id @param {string[]} dmg */
+const blow = (id, dmg) => [{ id, n: 'Вид урона', from: { dmg } }];
+
+/** Спутники подклассов: правка ждёт, когда подкласс внесут (by), и включится вместе с ним. */
+const companions = {
+  'beast-of-the-land': primal(123, (r) => ({
+    choose: blow('land-blow', ['blunt', 'pierce', 'slash']),
+    traits: [{
+      ...r.traits[0], prop: { charge: { a: ['land-maul'], dmg: [{ d: '1d6', t: '$land-blow' }], cond: ['prone'] } },
+      note: 'пробежал к цели не меньше 20 футов по прямой и попал: ещё 1к6 такого же урона, и цель Большого размера или меньше падает ничком, без спасброска',
+    }, ...r.traits.slice(1)],
+    actions: [edit(r.actions[0], { n: 'Удар зверя', dmg: [{ d: '1d8 + 2 + mod.wis', t: '$land-blow' }] })],
+  })),
+  'beast-of-the-sea': primal(124, (r) => ({
+    choose: blow('sea-blow', ['blunt', 'pierce']),
+    senses: { ...r.senses, darkvision: 90 },
+    actions: [edit(r.actions[0], { n: 'Удар зверя', dmg: [{ d: '1d6 + 2 + mod.wis', t: '$sea-blow' }], note: 'цель схвачена (вырваться: Сл ваших заклинаний)' })],
+  })),
+  'beast-of-the-sky': primal(124, (r) => ({ actions: [edit(r.actions[0], { n: 'Удар зверя', dmg: [{ d: '1d4 + 3 + mod.wis', t: 'slash' }] })] })),
+  // Eberron: Forge of the Artificer, с. 19
+  'steel-defender': {
+    by: 'sub:battle-smith',
+    edit: (/** @type {any} */ r) => edit(r, {
+      book: 'efa', page: 19, ac: '12 + mod.int', acNote: undefined, hp: '5 + 5 * lvl.artificer', saves: undefined, skills: undefined, senses: { darkvision: 60, pp: 10 },
+      traits: [{ id: 'defender-bond', n: 'Стальная связь', prop: { every: 'pb' }, note: 'к каждой его проверке и спасброску — ваш бонус мастерства' }],
+      actions: redo(redo(r.actions, '-rend', { dmg: [{ d: '1d8 + 2 + mod.int', t: 'force' }] }), '-repair', { heal: '2d8 + mod.int' }),
+    }),
+  },
+};
+
 /** @type {Record<string, any>} */
 export const creatures = {
+  ...spirits,
+  ...companions,
   ...Object.fromEntries(/** @type {const} */ (['celestial', 'fey', 'fiend']).map((v) => [`otherworldly-steed-${v}`, steed(v)])),
   ...Object.fromEntries(/** @type {const} */ (['brute', 'flyer', 'stalker']).map((v) => [`battle-familiar-${v}`, battle(v)])),
   // Слуга-гомункул заклинания (Eberron: Forge of the Artificer, с. 21); гомункул из вливания «Котла Таши» — другое существо

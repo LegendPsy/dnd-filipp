@@ -23,12 +23,12 @@ test('Изменение формы: хиты свои, сверху време�
   assert.deepEqual([a.sheet.body.cast, a.sheet.body.voice, a.sheet.body.self], ['yes', true, false]);
   // урон: сначала временные, потом свои; облик на месте
   const b = play(a.hero, [hurt(29, 'fire')], [20]);
-  assert.deepEqual([b.hero.state.hp.cur, b.hero.state.hp.temp, b.hero.state.form.id], [max - 3, 0, 'giant-eagle']);
+  assert.deepEqual([b.hero.state.hp.cur, b.hero.state.hp.temp, b.hero.state.form.id], [max - 3, 0, 'giant-eagle-v2']);
   // лечат свои хиты
   assert.equal(play(b.hero, [{ t: 'hp.heal', n: 2 }]).hero.state.hp.cur, max - 1);
   // другой облик действием: временных хитов больше не даёт
   const c = play(b.hero, [...NEXT, use('shapechange-again', { creature: 'giant-ape' })]);
-  assert.deepEqual([c.hero.state.form.id, c.hero.state.hp.cur, c.hero.state.hp.temp], ['giant-ape', max - 3, 0]);
+  assert.deepEqual([c.hero.state.form.id, c.hero.state.hp.cur, c.hero.state.hp.temp], ['giant-ape-v2', max - 3, 0]);
   // 0 своих хитов: герой без сознания, концентрация потеряна, облик ушёл
   const d = play(c.hero, [hurt(max - 3, 'fire')]);
   assert.deepEqual([d.hero.state.hp.cur, d.hero.state.form ?? null], [0, null]);
@@ -42,9 +42,10 @@ test('Изменение формы: хиты свои, сверху време�
 test('Животные облики: без концентрации, говорить можно, колдовать нельзя, снять бонусным действием', () => {
   const h = caster('druid', 15, ['animal-shapes', 'produce-flame']);
   const max = h.state.hp.cur;
-  const a = play(h, [...FIGHT, cast('animal-shapes', { self: true, creature: 'giant-eagle' })]); // 26 хитов
+  assert.equal(no(h, cast('animal-shapes', { self: true, creature: 'giant-eagle' })).code, 'form-type');
+  const a = play(h, [...FIGHT, cast('animal-shapes', { self: true, creature: 'brown-bear' })]); // 22 хита; гигантский орёл в 2024 не зверь, а небожитель
   assert.equal(a.hero.state.conc ?? null, null);
-  assert.deepEqual([a.hero.state.hp.cur, a.hero.state.hp.temp], [max, 26]);
+  assert.deepEqual([a.hero.state.hp.cur, a.hero.state.hp.temp], [max, 22]);
   assert.equal(a.sheet.body.voice, true);
   assert.equal(no(a.hero, cast('produce-flame')).code, 'form');
   const b = play(a.hero, [{ t: 'form.leave' }]);
@@ -59,12 +60,12 @@ test('Истинный полиморф: тело и ум чужие, хиты �
   const h = caster('wizard', 17, ['true-polymorph']);
   const max = h.state.hp.cur;
   const a = play(h, [cast('true-polymorph', { self: true, creature: 'giant-ape' })]);
-  assert.deepEqual([a.hero.state.hp.cur, a.hero.state.hp.temp, a.sheet.body.cast], [max, 157, 'no']);
+  assert.deepEqual([a.hero.state.hp.cur, a.hero.state.hp.temp, a.sheet.body.cast], [max, 168, 'no']);
   const b = play(h, [{ t: 'eff.add', spell: 'true-polymorph', creature: 'giant-ape', by: 'Маг' }]);
-  assert.deepEqual([b.hero.state.hp.cur, b.hero.state.hp.temp, b.hero.state.form.by], [max, 157, 'Маг']);
+  assert.deepEqual([b.hero.state.hp.cur, b.hero.state.hp.temp, b.hero.state.form.by], [max, 168, 'Маг']);
   // упал от урона в чужом облике: без сознания, облик остался
-  const c = play(b.hero, [hurt(157 + max, 'fire')]);
-  assert.deepEqual([c.hero.state.hp.cur, c.hero.state.form.id], [0, 'giant-ape']);
+  const c = play(b.hero, [hurt(168 + max, 'fire')]);
+  assert.deepEqual([c.hero.state.hp.cur, c.hero.state.form.id], [0, 'giant-ape-v2']);
   assert.ok(c.sheet.cond.includes('unconscious'));
   // за столом 2014 облик прежний: свои хиты существа
   const old = play({ ...h, edition: '2014' }, [cast('true-polymorph', { self: true, creature: 'giant-ape' })]);

@@ -30,6 +30,7 @@ import { kinOf } from './kin-way.js';
 import { put, stay } from './stay.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 import { ASTRAL } from '../../core/places.js';
+import { kinId } from '../../format/kin.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {{x: number, y: number, l: number, t: number, w: number, h: number}} Spot */
@@ -111,7 +112,7 @@ export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sh
  */
 export const held = (f, id) => {
   const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id);
-  return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
+  return who.length ? { ...o, creature: who.map((x) => kinId(x.id)), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
 /** Заклинание или умение само отнимает хиты у того, кто его творит («Связь с иным планом»: провалил спасбросок; «Защитная связь» и «Аура стража»:
  * принял чужой урон, `takes`), и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
@@ -125,6 +126,7 @@ export const bleeds = (cmd, rules) => {
 export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && [...(cmd.meta || []), ...(cmd.opts?.with || [])].find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
 /** Что случилось: одно, самое важное. Метамагия идёт вместе с заклинанием; были кубики, значит, она уже сыграла в окне броска. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} [dice] @returns {Deed | null} */
 export function deedOf(a, b, cmd, dice = false) {
+  if (cmd?.opts?.creature) cmd = { ...cmd, opts: { ...cmd.opts, creature: kinId(cmd.opts.creature) } }; // сцене всё равно, какой версии волк
   const d = happened(a, b, cmd); if (d && d.kind !== 'hold' && (QUIET.has(d.id) || (cmd.t === 'use' && QUIET.has(cmd.act)))) return null; // вещь без рисунка
   const meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
   // что выбрали для умения, отмеченного на заклинании (свойство камня), держит не заклинание, а само умение: берём из команды

@@ -24,7 +24,7 @@ const dice = (f, lvl, mod, tier) => f
  * Плитка одного заклинания: куда её положить и сама запись; null — накладывается дольше действия, в бою плитки нет.
  * @param {string} who @param {any} s @param {How} how @param {{lvl?: number, use?: any, words: string, note?: string, quick?: boolean}} o
  */
-function plate(who, s, how, o) {
+export function plate(who, s, how, o) {
   const time = o.quick ? 'action' : s.time;
   if (!['action', 'bonus', 'reaction'].includes(time)) return null;
   const group = time === 'action' ? 'actions' : time === 'bonus' ? 'bonus' : 'reactions';

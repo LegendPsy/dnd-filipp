@@ -7,6 +7,7 @@
 // которых накладывать нельзя (Алексей: «нужно найти источник и предотвратить, и для дальнейших тоже»).
 
 import { splitIf } from './mods.js';
+import { kinId } from '../format/kin.js';
 
 /**
  * Тело героя сейчас. kind: wild, poly, shape — чужое тело (state.form); own — своё, но с запретами эффекта (облако).
@@ -33,7 +34,7 @@ export function bodyOf(st, rules) {
   if (!kin) return null;
   // заклинание бывает строже или добрее своего вида (Изменение формы 2024: умения класса облик не оставляет, речь оставляет)
   const k = { ...kin, ...(rules.spells.get(f.via)?.form?.body || {}) };
-  const hands = k.hands === 'creature' && rules.forms.handed.includes(c.id);
+  const hands = k.hands === 'creature' && rules.forms.handed.includes(kinId(c.id));
   const gear = k.gear === 'ask' && (f.gear === undefined ? k.gearOn : f.gear === 'on');
   return {
     kind, key: c.id, n: c.n, via: f.via, c, self: k.self, mind: k.mind, gear, hold: gear && k.hold && hands, ask: k.gear === 'ask',

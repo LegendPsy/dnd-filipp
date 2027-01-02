@@ -6,6 +6,7 @@ import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
 import { castOf, walkHero } from '../format/hero.js';
 import { onList, tableOf } from '../format/allow.js';
+import { kinId } from '../format/kin.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -1227,8 +1228,9 @@ export function onMePin(c, cmd) {
 export function lovedSet(c, cmd) {
   if (!c.rules.creatures.has(cmd.id)) c.no('none', 'Такого существа в правилах нет');
   const { loved = [], ...prefs } = c.h.prefs || {};
-  const l = loved.filter((/** @type {string} */ x) => x !== cmd.id);
-  if (cmd.on) l.push(cmd.id);
+  // любят зверя, а не его версию: звезда одна на обе
+  const id = kinId(cmd.id), l = loved.filter((/** @type {string} */ x) => x !== id);
+  if (cmd.on) l.push(id);
   if (l.length) prefs.loved = l;
   if (Object.keys(prefs).length) c.h.prefs = prefs;
   else delete c.h.prefs;

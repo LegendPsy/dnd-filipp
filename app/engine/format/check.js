@@ -2,6 +2,7 @@
 // checkRules(bundle) → список ошибок (пусто — правила годятся). Тест в tests/format/ гоняет его по всем данным.
 
 import * as D from './dict.js';
+import { altId } from './kin.js';
 import { parse, varsOf, checkFormula, average, FormulaError } from './formula.js';
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -857,7 +858,8 @@ function doPart(r, path, o, ctx) {
       const okDur = (/** @type {any} */ d) => typeof d === 'string' && /^\d+ (round|min|h|d)$/.test(d);
       if (!(okDur(s.ctrl) || (isObj(s.ctrl) && Object.entries(s.ctrl).every(([k, d]) => isInt(Number(k)) && okDur(d))))) r.add(path + '.summon.ctrl', "срок власти: '24 h' или {круг: срок}");
     }
-    if (s.from && shape(r, path + '.summon.from', s.from, ['type'], ['cr', 'size', 'sub'])) {
+    if (s.from && shape(r, path + '.summon.from', s.from, ['type'], ['cr', 'size', 'sub', 'alt'])) {
+      if (s.from.alt !== undefined && s.from.alt !== true) r.add(path + '.summon.from.alt', 'только true: из второй версии');
       for (const t of [].concat(s.from.type)) oneOf(r, path + '.summon.from.type', t, D.CREATURE_TYPES, 'вид существа');
       if (s.from.size !== undefined) oneOf(r, path + '.summon.from.size', s.from.size, D.SIZES, 'размер');
       if (s.from.cr !== undefined) num(r, path + '.summon.from.cr', s.from.cr, ctx);
@@ -896,7 +898,8 @@ function doPart(r, path, o, ctx) {
     if (o.form.leave !== undefined) oneOf(r, path + '.form.leave', o.form.leave, ['action', 'bonus'], 'цена хода');
     // wild — Дикий облик (свой ум); poly — Превращение (всё тело и ум существа, заклинаний нет); shape — Изменение формы (свой ум, заклинания можно)
     oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly', 'shape', 'shapes'], 'вид облика');
-    if (shape(r, path + '.form.from', o.form.from, [], ['type', 'only', 'not', 'notSize'])) {
+    if (shape(r, path + '.form.from', o.form.from, [], ['type', 'only', 'not', 'notSize', 'alt'])) {
+      if (o.form.from.alt !== undefined && o.form.from.alt !== true) r.add(path + '.form.from.alt', 'только true: из второй версии');
       if (o.form.from.type !== undefined) oneOf(r, path + '.form.from.type', o.form.from.type, D.CREATURE_TYPES, 'вид существа');
       for (const t of o.form.from.notSize || []) oneOf(r, path + '.form.from.notSize', t, D.SIZES, 'размер');
       for (const t of o.form.from.not || []) oneOf(r, path + '.form.from.not', t, D.CREATURE_TYPES, 'вид существа');
@@ -1329,7 +1332,7 @@ function choice(r, path, c, ctx) {
     if ((c.count ?? 1) !== 1 || c.total !== undefined || c.each !== undefined) r.add(path, 'черту выбирают по одной: count 1');
   }
   if (f.dmg !== undefined) for (const l of ctx.expandAny(r, p + '.dmg', f.dmg)) for (const d of Array.isArray(l) ? l : [l]) oneOf(r, p + '.dmg', d, D.DAMAGE, 'вид урона');
-  if (f.creatures !== undefined && shape(r, p + '.creatures', f.creatures, ['type'], ['cr'])) {
+  if (f.creatures !== undefined && shape(r, p + '.creatures', f.creatures, ['type'], ['cr', 'alt'])) {
     oneOf(r, p + '.creatures.type', f.creatures.type, D.CREATURE_TYPES, 'вид существа');
     if (f.creatures.cr !== undefined) num(r, p + '.creatures.cr', f.creatures.cr, ctx);
   }
@@ -2015,7 +2018,7 @@ function itemRec(r, x, ctx) {
   }
 }
 
-const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'pool', 'choose', 'noHarm', 'made', 'share', 'mount', 'noCheck'];
+const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote', 'hp', 'hpAvg', 'hd', 'speed', 'ab', 'saves', 'skills', 'res', 'imm', 'vuln', 'cimm', 'senses', 'langs', 'cr', 'xp', 'pb', 'traits', 'actions', 'bonus', 'reactions', 'legendary', 'pool', 'choose', 'noHarm', 'made', 'share', 'mount', 'noCheck', 'alt'];
 
 /**
  * Общее свойство существа (traits[].prop, dict.CREATURE_PROPS): одно на умение.
@@ -2027,7 +2030,7 @@ function creatureProp(r, path, p, x, ctx) {
   if (!(k in D.CREATURE_PROPS)) { r.add(path, `свойства «${k}» нет`); return; }
   const dmgs = (/** @type {string} */ q, /** @type {any} */ list) => {
     if (!Array.isArray(list) || !list.length) { r.add(q, 'список частей урона {d, t}'); return; }
-    list.forEach((/** @type {any} */ d, /** @type {number} */ i) => { if (shape(r, `${q}[${i}]`, d, ['d', 't'], [])) { num(r, `${q}[${i}].d`, d.d, ctx); oneOf(r, `${q}[${i}].t`, d.t, D.DAMAGE, 'вид урона'); } });
+    list.forEach((/** @type {any} */ d, /** @type {number} */ i) => { if (shape(r, `${q}[${i}]`, d, ['d', 't'], [])) { num(r, `${q}[${i}].d`, d.d, ctx); for (const t of ctx.expand(r, `${q}[${i}].t`, d.t)) oneOf(r, `${q}[${i}].t`, t, D.DAMAGE, 'вид урона'); } });
   };
   const save = (/** @type {string} */ q, /** @type {any} */ sv) => {
     if (!shape(r, q, sv, ['ab', 'dc'], ['half'])) return;
@@ -2130,6 +2133,8 @@ function creatureRec(r, x, ctx) {
   else if (!(String(x.cr) in D.CR_XP)) r.add(path + '.cr', `показателя опасности ${x.cr} нет`);
   else if (x.xp !== undefined && D.CR_XP[String(x.cr)] !== x.xp && !(x.cr === 0 && x.xp === 0)) r.add(path + '.xp', `опыт за ПО ${x.cr} — ${D.CR_XP[String(x.cr)]}, а не ${x.xp}`);
   if (x.pb !== undefined) num(r, path + '.pb', x.pb, ctx, { dice: false });
+  // вторая версия существа (format/kin.js): чья она, или true — есть только во второй
+  if (x.alt !== undefined && x.alt !== true) { ctx.needCreature(r, path + '.alt', x.alt); if (x.id !== altId(x.alt)) r.add(path + '.alt', `вторую версию зовут «${altId(x.alt)}»`); }
   if (x.noHarm !== undefined && x.noHarm !== true) r.add(path + '.noHarm', 'только true');
   if (x.made !== undefined && x.made !== true) r.add(path + '.made', 'только true');
   if (x.mount !== undefined && x.mount !== true) r.add(path + '.mount', 'только true: возит хозяина верхом');

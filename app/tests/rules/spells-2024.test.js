@@ -41,7 +41,7 @@ const ONLY_DMG = new Set([
   'conjure-animals', 'conjure-barrage', 'glyph-of-warding', 'wind-wall', 'spirit-guardians', 'hunger-of-hadar', // круг 3
   'blight', 'conjure-woodland-beings', 'ice-storm', 'control-water', 'spellfire-storm', 'mordenkainens-faithful-hound', // круг 4
   'cloudkill', 'flame-strike', 'negative-energy-flood', 'conjure-volley', 'storm-of-radiance', // круг 5
-  'circle-of-death', 'otilukes-freezing-sphere', 'blade-barrier', 'conjure-celestial', 'incendiary-cloud', 'tsunami', 'detonate', // круги 6–9
+  'finger-of-death', 'circle-of-death', 'otilukes-freezing-sphere', 'blade-barrier', 'conjure-celestial', 'incendiary-cloud', 'tsunami', 'detonate', // круги 6–9
 ]);
 test('после броска: лист знает, что при провале; фраза без точки, попадание с точкой', () => {
   for (const s of all) {
@@ -92,7 +92,7 @@ function ask(h, cmd, id) {
     const f = r.no.need?.field;
     assert.ok(f && r.no.need.from, `${id}: отказ «${r.no.n}»`);
     const v = f === 'comp' ? 'gm' : f === 'slots' ? [r.no.need.from[0]] : r.no.need.from[0];
-    cmd = { ...cmd, opts: { ...cmd.opts, [f]: v } };
+    cmd = { ...cmd, opts: { ...cmd.opts, ...(f.startsWith('pick.') ? { pick: { ...cmd.opts?.pick, [f.slice(5)]: v } } : { [f]: v }) } };
   }
   throw new Error(`${id}: вопросы не кончаются`);
 }

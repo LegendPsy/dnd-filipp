@@ -178,7 +178,7 @@ export {};
  * Призыв.
  * @typedef {Object} Summon
  * @property {Id|Id[]} [creature]
- * @property {{type:string, sub?:string, cr?:Formula, size?:string}} [from] выбор существа по виду и подвиду
+ * @property {{type:string, sub?:string, cr?:Formula, size?:string, alt?:boolean}} [from] выбор существа по виду и подвиду; alt — из второй версии (kin.js, ставит сборщик набора)
  * @property {Array<{cr:number, n:number}>} [table]       таблица: одно ПО 2, или два ПО 1 …
  * @property {Formula} [n]
  * @property {Formula} [mul]                               множитель (ячейка выше)
@@ -200,7 +200,7 @@ export {};
  * @property {number} [nat]  roll-twenty: только когда на к20 выпало это число (Маска Шута: 1 считается за 20)
  * @property {Id} [way]  кнопка из eff.acts есть, только когда выбран этот вариант eff.pick (Шлем богов: заклинание своего бога)
  * @property {'wild'|'poly'|'shape'} kind   wild — Дикий облик (свой ум); poly — Превращение (тело и ум существа); shape — Изменение формы (свой ум, заклинания можно)
- * @property {{type?:string, only?:Id[], not?:string[]}} from   only — только эти существа (стихийный облик); not — кроме этих видов
+ * @property {{type?:string, only?:Id[], not?:string[], alt?:boolean}} from   only — только эти существа (стихийный облик); not — кроме этих видов
  * @property {Formula} cr        наибольший показатель опасности
  * @property {Formula} [fly]     1 — можно с полётом
  * @property {Formula} [swim]
@@ -390,7 +390,7 @@ export {};
  * @property {true} [asi]        увеличение характеристик или черта
  * @property {Id[]|'any'} [feats] одна черта (вариант человека, своё происхождение, предыстория); ответ 'id' или {feat, ab}
  * @property {string[]|string} [dmg]  виды урона или '$выбор.поле'
- * @property {{type:string, cr?:Formula}} [creatures]
+ * @property {{type:string, cr?:Formula, alt?:boolean}} [creatures]
  */
 
 /**
@@ -550,6 +550,7 @@ export {};
  *   senses: Record<string, Num>, langs?: string[],
  *   cr: number|null, xp?: number, pb?: Num,
  *   traits?: Feature[], actions?: Act[], bonus?: Act[], reactions?: Act[],
+ *   alt?: Id|true,  // вторая версия существа alt; true — есть только во второй (kin.js)
  *   legendary?: {n:number, acts:Act[], pay?: Record<Id, number>}, pool?: {n:number, pay: Record<Id, number>}, choose?: Choice[]
  * }} Creature
  * legendary — легендарные действия: n очков на круг, pay — цена действия (без записи 1); pool — запас, с которым создание

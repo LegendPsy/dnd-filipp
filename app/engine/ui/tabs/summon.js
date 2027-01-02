@@ -7,7 +7,7 @@ import { gunName, isCannon } from '../own.js';
 import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
-import { offered } from '../../format/allow.js';
+import { beings } from '../../format/kin.js';
 import { textsOf } from '../texts.js';
 import { descLink, srcRef, originBox, actOrigin, onName } from '../desc.js';
 import { signed, roman, spellFacts, kindWords } from '../words.js';
@@ -675,7 +675,7 @@ function callSpellSheet(ctx, x) {
         const out = el('div', 'ft-note');
         flow.append(out);
         const sum = rec.summon;
-        const from = offered(ctx.rules.creatures).filter((/** @type {any} */ c) => c.type === sum.from.type && (sum.from.sub ? c.sub === sum.from.sub : c.sub !== 'swarm') && c.cr !== null && c.cr <= got.cr).map((/** @type {any} */ c) => c.id);
+        const from = beings(ctx.rules, sum.from).filter((/** @type {any} */ c) => c.type === sum.from.type && (sum.from.sub ? c.sub === sum.from.sub : c.sub !== 'swarm') && c.cr !== null && c.cr <= got.cr).map((/** @type {any} */ c) => c.id);
         askThen(ctx, out, { n: `Выпало ${got.d}: придут ${got.n}. Кого призвать?`, need: { field: 'creature', n: 'Существо', from }, cmd: { t: 'summon.add', via: rec.id } }, (r) => afterCall(ctx, r, rec.n));
         return;
       }
