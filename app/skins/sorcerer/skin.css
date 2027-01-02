@@ -197,8 +197,8 @@
   --m-heart-rim: url('../../skins/sorcerer/img/heart-rim.webp') center / 100% 100% no-repeat;
   --m-heart: url('../../skins/sorcerer/img/heart.webp') center / 100% 100% no-repeat;
   --m-heart-low: rgba(14, 12, 24, .84);
-  --p-main: url('../../skins/sorcerer/img/btn-main.webp') 63 72 fill / 21px 24px / 0 4px;
-  --p-gold: url('../../skins/sorcerer/img/btn-gold.webp') 63 72 fill / 21px 24px / 0 4px;
+  --p-main: url('../../skins/sorcerer/img/btn-main.webp') 63 72 fill / 21px 24px / 2px 4px 0;
+  --p-gold: url('../../skins/sorcerer/img/btn-gold.webp') 63 72 fill / 21px 24px / 2px 4px 0;
   --p-soft: url('../../skins/sorcerer/img/btn-soft.webp') 63 72 fill / 21px 24px / 0 4px;
   --m-heart-ic: url('../../skins/sorcerer/img/heart.webp');
   --m-ward: url('../../skins/sorcerer/img/k-ward.webp');

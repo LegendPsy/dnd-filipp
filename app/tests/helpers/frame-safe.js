@@ -109,6 +109,10 @@ export async function scanSeats() {
     if (!framed(e) || !vis(e)) continue;
     const r = e.getBoundingClientRect(), k = r.width / (e.offsetWidth || r.width);
     if (r.width < 16 || r.height < 14) continue;
+    // табличка на единице нарочно падает набок: у наклонённой детали прямоугольник шире неё самой, середину по нему не узнать
+    let turned = false;
+    for (let q = e; q && !turned; q = q.parentElement) { const t = getComputedStyle(q).transform; if (t.startsWith('matrix(') && Math.abs(parseFloat(t.split(',')[1])) > .01) turned = true; }
+    if (turned) continue;
     const box = { l: 1e5, t: 1e5, r: -1e5, b: -1e5 };
     let word = '', size = 0;
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
