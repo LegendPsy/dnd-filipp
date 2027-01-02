@@ -221,6 +221,7 @@ html:root body .purse { flex-flow: row wrap; align-items: center; justify-conten
 html:root body .drawer-acts .mode-sw.mode-sw { margin-bottom: 8px; }
 .bar-b.is-top { height: 6px; margin: 2px 0 10px; }
 .bar-b > i { display: block; height: 100%; border-radius: 3px; background: var(--m-bar); }
+.bar-p.is-hp .bar-b { --hp-w: 1px; box-sizing: border-box; height: 6px; }
 .bar-p.is-hp .bar-b > i { background: var(--m-bar-hp); }
 .bar-p.is-over .bar-n { color: var(--c-warn); }
 .bar-p.is-over .bar-b > i { background: var(--c-warn); }

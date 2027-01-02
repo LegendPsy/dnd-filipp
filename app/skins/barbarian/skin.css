@@ -221,7 +221,7 @@
   --close-rim: rgba(236, 198, 159, .6);
   --close-lit: rgba(255, 239, 223, .2);
   --ring-glow: inset 0 1.5px 1px rgba(255, 245, 231, .3), inset 0 -2px 3px rgba(0, 0, 0, .5), 0 1px 4px rgba(0, 0, 0, .55);
-  --bar-ring: inset 0 0 0 1px rgba(219, 169, 121, .5), 0 1px 0 rgba(255, 255, 255, .06);
+  --hp-rim: linear-gradient(180deg, rgb(232, 214, 184), rgb(188, 166, 134) 22%, rgb(128, 102, 74) 60%, rgb(86, 64, 44) 84%, rgb(188, 166, 134));
   --panel-ring: inset 0 1px 0 rgba(255, 239, 220, .16), inset 0 0 0 1px rgba(var(--l-gold), .17);
   --pic-rim: rgb(201, 151, 105);
   --pic-lit: rgba(255, 245, 233, .14);

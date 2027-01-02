@@ -196,7 +196,9 @@
   --close-out: rgb(23, 28, 50);
   --m-ring: url('../../skins/sorcerer/img/ring.webp') center / 116% no-repeat;
   --ring-glow: 0 0 0 transparent;
-  --bar-ring: inset 0 0 0 1px rgba(180, 174, 212, .5), 0 1px 0 rgba(255, 255, 255, .06);
+  --hp-rim: linear-gradient(transparent, transparent);
+  --hp-edge: 0 0 0 transparent;
+  --p-hp: url('../../skins/sorcerer/img/hp-rim.webp') 60 69 / 15px 17px / 3px 4px;
   --panel-ring: 0 0 0 transparent;
   --pic-edge: rgb(13, 15, 28);
   --pic-rim: rgb(162, 157, 195);

@@ -29,7 +29,7 @@
 .sheet .sm2-tab.sm2-wide { width: 100%; max-width: none; margin: 0 0 6px; border: 1px solid var(--sm2-line); border-radius: 8px; }
 
 /* полоса хитов закладки и места стаи */
-.sm2-bar { display: block; flex: none; height: 4px; border-radius: 99px; background: var(--hp-track, rgba(var(--s-black), .4)); overflow: hidden; }
+.sm2-bar { --hp-w: 1px; display: block; flex: none; box-sizing: border-box; height: 6px; border-radius: 99px; background: var(--hp-track, rgba(var(--s-black), .4)); overflow: hidden; }
 .sm2-fill { display: block; height: 100%; border-radius: inherit; background: var(--c-hp, rgb(var(--s-red-65b))); }
 
 /* стая: пять мест в ряд */

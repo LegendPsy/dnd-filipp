@@ -196,7 +196,10 @@
   --close-out: rgb(19, 32, 28);
   --m-ring: url('../../skins/druid/img/blank.webp') center / 112% no-repeat;
   --ring-glow: 0 0 0 transparent;
-  --bar-ring: 0 0 0 transparent;
+  --hp-rim: linear-gradient(180deg, rgb(158, 148, 124), rgb(104, 96, 78) 30%, rgb(66, 60, 48));
+  --hp-edge: 0 0 0 transparent;
+  --p-hp-s: none;
+  --p-hp: url('../../skins/druid/img/win.webp') 66 64 / 11px / 3px 3px round;
   --panel-ring: 0 0 0 transparent;
   --pic-edge: rgb(11, 17, 15);
   --pic-rim: transparent;

@@ -35,7 +35,7 @@ const T = (dir, names) => names.trim().split(/\s+/).map((n) => `tests/${dir}/${n
 /** Общий набор: лист, бой, броски, сумка и обходы всех экранов. Его берёт и правка одного уголка. */
 export const COMMON = [
   ...T('ui', 'sweep same-buttons no-latin touch rows tile-size css-has skin-clean frame-safe sheet sample fight fight-read attack-quick'),
-  ...T('ui', 'use-close roll-ask asks desc char2 magic2 gear bag one-sign second-class-seen'),
+  ...T('ui', 'use-close roll-ask asks desc char2 magic2 gear bag one-sign second-class-seen hp-rim'),
   ...T('shell', 'loader phones viewport'),
 ];
 
@@ -49,7 +49,7 @@ export const AREAS = [
   { what: 'главное меню', re: /^engine\/ui\/(home\/|home\.js|home-sheet\.js|home-menu\.css)/, tests: T('ui', 'home home-parts account sweep-screens hero-safe hero-corners wide wide-keys drawer-back party-mates') },
   { what: 'создание героя', re: /^engine\/ui\/create\//, tests: T('ui', 'create sweep-screens home raise repick path level level-all win-back hero-safe marks desc-audit tile-marks card-leave wide') },
   { what: 'партия', re: /^engine\/(ui\/party(-mates)?\.(js|css)|store\/party)/, tests: T('ui', 'party party-mates party-live gaps tab-order tabbar2 summon2 sweep-drawers wide window-back') },
-  { what: 'скины', re: /^skins\/(?!base\/|cut\/|fonts\/)[^/]+\//, tests: [...T('ui', 'dress frame-safe res-icons res side2 tabbar2 show one-sign'), ...T('shell', 'fresh update whole')] },
+  { what: 'скины', re: /^skins\/(?!base\/|cut\/|fonts\/)[^/]+\//, tests: [...T('ui', 'dress frame-safe hp-rim res-icons res side2 tabbar2 show one-sign'), ...T('shell', 'fresh update whole')] },
   { what: 'витрина', re: /^tools\/show\//, tests: T('ui', 'show'), bare: true },
   { what: 'инструменты', re: /^tools\/(ledger|phones|robots|sql|fx)\/|^tools\/(ledger|fx-list|mech-audit|refuse-census|mix-walk|table-arg|perf|frames|make-icons|srd-index|guard-pr|guard-stamp|test-part|test-day|night)\.js$|^tools\/[^/]+\.py$/, tests: [], bare: true },
   { what: 'данные проверок', re: /^tests\/(sources|sql|format)\//, tests: [], bare: true },

@@ -288,7 +288,9 @@
   --close-rim: rgba(226, 201, 155, .6);
   --close-lit: rgba(252, 241, 220, .2);
   --ring-glow: inset 0 1.5px 1px rgba(252, 246, 229, .3), inset 0 -2px 3px rgba(0, 0, 0, .5), 0 1px 4px rgba(0, 0, 0, .55);
-  --bar-ring: inset 0 0 0 1px rgba(206, 174, 117, .5), 0 1px 0 rgba(255, 255, 255, .06);
+  --hp-rim: linear-gradient(transparent, transparent);
+  --hp-edge: 0 0 0 transparent;
+  --p-hp: url('../../skins/carnival/img/hp-rim.webp') 54 63 / 13px 15px / 0 2px;
   --pic-rim: rgb(188, 157, 103);
   --pic-lit: rgba(253, 246, 231, .14);
   --m-level-gem: conic-gradient(from -45deg, rgb(242, 223, 181) 25%, rgb(154, 118, 62) 0 50%, rgb(196, 161, 100) 0 75%, rgb(253, 248, 234) 0);
