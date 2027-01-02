@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/spell-book.js
+import { markEl } from '../sign-art.js';
 import { bookRule } from '../../core/book.js';
 import { fromTo } from '../nums.js';
 import { findBox } from '../fields.js';
@@ -23,7 +24,7 @@ export function booksOf(ctx) {
 const ruleOf = (ctx, cls) => bookRule(ctx.sheet, ctx.rules, ctx.hero, cls);
 const isMain = (ctx, cls) => { var _a; return !((_a = ctx.sheet.tomes) === null || _a === void 0 ? void 0 : _a[cls]); };
 export const bookWords = (ctx, cls) => { var _a; return ({ n: isMain(ctx, cls) ? 'Книга заклинаний' : cls === 'ritual-caster' ? 'Книга ритуалов' : ((_a = ctx.rules.options.get(TOME)) === null || _a === void 0 ? void 0 : _a.n) || 'Книга ритуалов' }); };
-export const bookPic = () => svg('ow-ic', '0 0 24 24', '<path d="M12 6C9 4 6 3.5 2.5 4v14.5C6 18 9 18.5 12 20.5 15 18.5 18 18 21.5 18.5V4C18 3.5 15 4 12 6z"/><path d="M12 6v14.5M5 8c1.7 0 3 .3 4.5 1M5 11.5c1.7 0 3 .3 4.5 1M19 8c-1.7 0-3 .3-4.5 1M19 11.5c-1.7 0-3 .3-4.5 1"/>');
+export const bookPic = () => markEl('book', 'ow-ic');
 function circles(max, tap) {
     const t = el('div', 'bk-tabs');
     const bs = Array.from({ length: max }, (_x, i) => {

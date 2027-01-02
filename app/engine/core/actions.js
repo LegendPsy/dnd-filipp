@@ -42,6 +42,8 @@ import { inAttack } from './flow.js';
 import { surgeAfter, tame, tameCheck } from './surge.js';
 import { shadeTake } from './shades.js';
 import { SOULS, soulCheck, soulDrop, soulTake } from './souls.js';
+import { basicAct } from '../format/basic.js';
+import { grabKind, grabSave } from './grab.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -491,16 +493,16 @@ export const HOOK_RUN = {
     check: (c, _a, opts) => { opts.type = drakeStrike(c).type; },
     run: (c) => { const { s } = drakeStrike(c); if (c.fight) s.used = { ...(s.used || {}), reaction: 1 }; c.dirty(); },
   },
-  // Высвободиться из захвата (rules.play.grapple; 2014 — состязание): действием навыком из play.grapple.skills
-  // (Атлетика или Акробатика) против Силы (Атлетики) схватившего. opts.skill — чем вырываться; opts.vs — итог
-  // схватившего (говорит мастер). Победа — только больше: при ничьей всё остаётся как было. Без opts.vs бросок идёт,
-  // решает мастер (cond.off).
+  // Высвободиться из захвата (rules.play.grapple.escape): действием навыком из play.grapple.skills (Атлетика или Акробатика).
+  // contest — против Силы (Атлетики) схватившего: победа — только больше, при ничьей всё остаётся как было;
+  // dc — против сложности его захвата: хватает и ровно столько. opts.skill — чем вырываться; opts.vs — итог схватившего
+  // или эта сложность (говорит мастер). Без opts.vs бросок идёт, решает мастер (cond.off).
   'escape-grapple': {
     check(c, a, opts) {
       if (!c.sheet().cond.includes('grappled')) c.no('none', 'Герой не схвачен: вырываться не из чего');
       const skills = c.rules.play.grapple.skills;
       if (!skills.includes(opts.skill)) c.no('need', 'Чем вырываться?', { need: { field: 'skill', n: 'Навык', from: [...skills] } });
-      if (opts.vs !== undefined && !Number.isInteger(opts.vs)) c.no('bad', 'Итог схватившего — целое число');
+      if (opts.vs !== undefined && !Number.isInteger(opts.vs)) c.no('bad', c.rules.play.grapple.escape === 'dc' ? 'Сложность захвата — целое число' : 'Итог схватившего — целое число');
     },
     run(c, a, opts) {
       const sh = c.sheet();
@@ -508,20 +510,22 @@ export const HOOK_RUN = {
       const e = c.d20({ kind: 'skill', skill: opts.skill }, { of: opts.skill, tags: ['grapple'], kind: 'skill', mod: f ? f.skills[opts.skill].v : undefined });
       /** @type {any} */
       const out = { roll: e.id, total: e.total };
+      const dc = c.rules.play.grapple.escape === 'dc';
       if (opts.vs !== undefined) {
         out.vs = opts.vs;
-        out.won = !e.fail && e.total > opts.vs;
+        out.won = !e.fail && (dc ? e.total >= opts.vs : e.total > opts.vs);
         if (out.won) condOff(c, { t: 'cond.off', id: 'grappled' });
-      } else out.n = 'Сравните с Атлетикой схватившего: больше — вырвался, ничья или меньше — захват держится';
+      } else out.n = dc ? 'Мастер назовёт сложность захвата: столько же или больше — вырвались, меньше — захват держится' : 'Сравните с Атлетикой схватившего: больше — вырвался, ничья или меньше — захват держится';
       c.out.escape = out;
     },
   },
-  // Захват и толчок (PHB гл. 9): состязание Атлетики; базовые действия стоят одну атаку действия Атака,
-  // умения (Драчун, Мастер щитов) — свою цену. opts.vs — итог цели; opts.how у толчка — prone или push
+  // Захват и толчок (rules.play.grapple.how): contest — состязание Атлетики, opts.vs — итог цели; save — бросает цель, спасбросок
+  // Силы или Ловкости против сложности героя (core/grab.js), своего кубика у героя нет. Базовые действия стоят одну атаку
+  // действия Атака, умения (Драчун, Мастер щитов) — свою цену. opts.how у толчка — prone или push;
+  // opts.opp — вдогонку вместо провоцированной атаки, реакцией (play.grapple.opp)
   contest: {
     check(c, a, opts) {
-      const shove = /shove/.test(a.id);
-      if (shove && opts.how !== 'prone' && opts.how !== 'push') c.no('need', 'Что сделать толчком?', { need: { field: 'how', n: 'Толчок', from: ['prone', 'push'] } });
+      if (grabKind(a.id) === 'shove' && opts.how !== 'prone' && opts.how !== 'push') c.no('need', 'Что сделать толчком?', { need: { field: 'how', n: 'Толчок', from: ['prone', 'push'] } });
       if (opts.vs !== undefined && !Number.isInteger(opts.vs)) c.no('bad', 'Итог цели — целое число');
       // хватают свободной рукой (PHB гл. 9); двуручное оружие на миг держат одной
       if (a.id === 'grapple' && !c.st.form && !c.sheet().flags.handFree) {
@@ -531,14 +535,15 @@ export const HOOK_RUN = {
       }
       if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
         const t = c.st.turn;
-        if (!t.me) c.no('not-my-turn', `${a.n} — вместо атаки в свой ход. Нажмите «Мой ход»`, { go: 'turn.start' });
+        if (!t.me && !(opts.opp && c.rules.play.grapple.opp)) c.no('not-my-turn', `${a.n} — вместо атаки в свой ход. Нажмите «Мой ход»`, { go: 'turn.start' });
       }
     },
     run(c, a, opts) {
       const sh = c.sheet();
       const st = c.st;
       // базовый захват или толчок занимает одну атаку действия Атака
-      if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
+      if ((a.id === 'grapple' || a.id === 'shove') && c.fight && opts.opp && c.rules.play.grapple.opp) c.spend('reaction');
+      else if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
         const t = st.turn;
         /** @type {any} */
         const u = (t.used = t.used || {});
@@ -549,8 +554,12 @@ export const HOOK_RUN = {
           u.atk = (f0 ? Math.max(multiCount(c, f0), sh.attacksPerAction) : sh.attacksPerAction) - 1;
         }
       }
+      const kind = grabKind(a.id);
+      if (c.rules.play.grapple.how === 'save') {
+        c.out.contest = { kind, save: grabSave(sh, a.id, opts.how), ...(opts.how ? { how: opts.how } : {}) };
+        return;
+      }
       const f = st.form && sh.form && !sh.form.missing ? sh.form : null;
-      const kind = /shove/.test(a.id) ? 'shove' : 'grapple';
       const e = c.d20({ kind: 'skill', skill: 'athletics' }, { of: a.id, tags: [kind], kind: 'skill', mod: f ? f.skills.athletics.v : undefined });
       /** @type {any} */
       const out = { kind, roll: e.id, total: e.total, ...(opts.how ? { how: opts.how } : {}) };
@@ -1555,7 +1564,7 @@ export function cast(c, cmd) {
   // без метамагии и добавок время известно сразу: чужой ход, потраченное действие и заклинание на час говорятся до вопросов
   const plain = rec;
   c.early = c.fight && !c.viaAct && !c.hold && !ready && rec.lvl > 0 && cmd.via !== 'surge' && !cmd.meta?.length && !cmd.opts?.with?.length && !cmd.quick
-    ? () => c.spend(cmd.via === 'ritual' ? '10 min' : sh.spells.find((/** @type {any} */ s) => s.id === plain.id && s.time)?.time ?? plain.time, { spell: { id: plain.id, lvl: plain.lvl, time: plain.time } }) : null;
+    ? () => c.spend(cmd.via === 'ritual' ? '10 min' : sh.spells.find((/** @type {any} */ s) => s.id === plain.id && s.time)?.time ?? plain.time, { spell: { id: plain.id, lvl: plain.lvl, time: plain.time, slot: cmd.via === 'slot' || cmd.via === 'pact' } }) : null;
   const opts = { ...fullOpts(cmd.opts || {}) };
   // «Сжатие магии»: заклинание не срабатывает, а ложится в бусину. Сейчас ячейка, время и компоненты; цели и броски при выпуске (castHeld)
   // «Условие»: второе заклинание откладывают так же, только держит его само «Условие» (c.hold)
@@ -1716,7 +1725,7 @@ export function cast(c, cmd) {
   // умение меняет само заклинание у этого героя (Круг смертности: «Уход за умирающим» бонусным действием)
   let mineTime = c.viaAct ? undefined : all.find((/** @type {any} */ s) => s.time)?.time;
   // домен ДАЁТ бонусное действие вдобавок к обычному (ОЩ-91): выбрал игрок (cmd.time) или бонусное уже занято
-  if (mineTime && mineTime !== rec.time && c.fight && (cmd.time === rec.time || (cmd.time === undefined && mineTime === 'bonus' && (st.turn.used?.bonus || (st.turn.used?.spells || []).some((/** @type {any} */ p) => !(p.time === 'action' && p.lvl === 0)))))) mineTime = undefined;
+  if (mineTime && mineTime !== rec.time && c.fight && (cmd.time === rec.time || (cmd.time === undefined && mineTime === 'bonus' && (st.turn.used?.bonus || (rules.play.spellsPerTurn === 'bonus-cantrip' && (st.turn.used?.spells || []).some((/** @type {any} */ p) => !(p.time === 'action' && p.lvl === 0))))))) mineTime = undefined;
   let time = mineTime ?? rec.time;
   let durMul = 1;
   let maxDmg = false;
@@ -1876,7 +1885,7 @@ export function cast(c, cmd) {
     takeAttack(c);
     swapped(st, 'cantrip-attack');
     st.turn.used.spells = [...(st.turn.used.spells || []), { id: rec.id, time, lvl: 0, ...(entry?.cls ? { cls: entry.cls } : {}) }];
-  } else if (!c.viaAct && !c.hold && (via !== 'ritual' || cmd.quick)) c.spend(time, { spell: { id: rec.id, lvl: rec.lvl, time, cls: entry?.cls } });
+  } else if (!c.viaAct && !c.hold && (via !== 'ritual' || cmd.quick)) c.spend(time, { spell: { id: rec.id, lvl: rec.lvl, time, cls: entry?.cls, slot: via === 'slot' || via === 'pact' || (via === 'res' && !!entry?.pact) } });
 
   // компонент с ценой: вещь должна быть в сумке; золото не списывается (правило мастера и книга),
   // вещь тратится, только если заклинание её расходует
@@ -2230,6 +2239,8 @@ export function cast(c, cmd) {
 
   // эффекты, которые кончаются на заклинании (невидимость), и одноразовые изменения (следующее со спасброском, с уроном)
   endOn(c, 'cast', rec.id, idle);
+  // заклинание вслух: спрятавшегося слышно; снятый голос (Неуловимое заклинание) не выдаёт
+  if (rec.comp.includes('V') && !noComp.includes('V')) endOn(c, 'cast-voice', rec.id, idle);
   // заклинание, которое касается врага (Убежище кончается только на таком, эррата PHB)
   if (rec.save || rec.atk || rec.dmg || rec.later || rec.eff?.foe || rec.eff?.them) endOn(c, 'cast-foe', rec.id, idle);
   if (rec.save) {
@@ -4178,7 +4189,7 @@ export function use(c, cmd, redo = false) {
   const st = c.st;
   let opts = fullOpts(cmd.opts || {});
   const view = sh.acts.find((/** @type {any} */ a) => a.id === cmd.act);
-  const basic = view ? null : D.BASIC_ACTS.find((x) => x.id === cmd.act);
+  const basic = view ? null : basicAct(c.rules, cmd.act);
   if (sh.body && !view) {
     const why = basic ? bodyBasic(sh.body, basic.id, c.rules) : sh.off.find((/** @type {any} */ x) => x.kind === 'act' && x.id === cmd.act)?.why;
     const g = c.rules.acts.get(cmd.act);
@@ -4670,7 +4681,7 @@ export function use(c, cmd, redo = false) {
   }
   for (const x of [{ raw }, ...also]) {
     const r = x.raw;
-    if (!r.eff || (stood && r === raw)) continue;
+    if (!r.eff || (stood && r === raw) || (basic && r.rolls?.eff)) continue; // rolls.eff: эффект решает проверка (life.js deedRoll)
     // погибший встаёт через минуту: в бою её отсчитывают ходы, вне боя она проходит сразу
     if (r.revive && !c.fight) { revived(c, r.revive); continue; }
     // кость уже легла к брошенной атаке: ждать следующей нечего

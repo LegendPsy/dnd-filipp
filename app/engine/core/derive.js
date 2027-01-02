@@ -35,6 +35,8 @@ import { bestCast, bestFirst } from './whose.js';
 import { gmLens, bookScores, GM_SRC } from './gm.js';
 import { gmTook } from '../format/gm.js';
 import { ModBag, chargesOf, toEntries, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll, kindsOf, sumRes } from './mods.js';
+import { basicAct } from '../format/basic.js';
+import { grabSave } from './grab.js';
 
 /** Изменения, которые и так видны в числах листа: владения, языки, прибавки к характеристикам. */
 const IN_NUMS = /^(prof|exp|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic|say\.)/;
@@ -302,7 +304,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const early = eff?.from === 'next-turn' && st.turn?.me && a.opts?.r === st.turn.round;
       if (eff && onSelf(sp, a)) { if (!early) selfEff.push({ a, rec: sp, eff, owner }); } else if (sp?.eff?.acts && !early) castEff.push({ a, eff: sp.eff, owner });
     } else {
-      const basic = a.src === 'basic' ? D.BASIC_ACTS.find((x) => x.id === a.id) : undefined;
+      const basic = a.src === 'basic' ? basicAct(rules, a.id) : undefined;
       const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (() => {
         // вещь ушла, а её эффект остался; заклинание кончилось, а то, что дала его кнопка, ещё держится (безумие после Связи с иным планом)
         const g = rules.acts.get(a.id);
@@ -779,6 +781,8 @@ export function derive(hero, rulesIn, opt = {}) {
     const e = toEntry({ k, if: cond }, src, sctx, subst);
     if (e) bag.push(e);
   };
+  // застигнут врасплох, и стол играет помехой на инициативу (play.surprise 'init-dis'): пока не кончился первый ход
+  if (st.turn?.surp && rules.play.surprise === 'init-dis') synth('dis.init', { kind: 'over', id: 'surprised', n: 'застали врасплох' });
   for (const x of [armorIt, shieldIt]) {
     if (!x) continue;
     const src = { kind: 'armor', id: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: itemName(rules, x.it) };
@@ -1705,6 +1709,8 @@ export function derive(hero, rulesIn, opt = {}) {
         half: a.save.half, ...(a.save.full ? { full: true } : {}), ...(a.save.fail ? { fail: a.save.fail } : {}), ...(later ? { dcF: a.save.dc } : {}),
       };
     }
+    // захват и толчок умением: защищается цель, сложность — как у самого захвата
+    if (a.hook === 'contest' && rules.play.grapple.how === 'save') out.save = grabSave({ mod, pb }, a.id);
     // заклинание за ци («Пламя феникса»): спасбросок цели — из заклинания, Сл — от характеристики умения
     // вещь со своей Сл («Дружба с животными» от зелья, Сл 13): окно говорит её до нажатия (ОЩ-136)
     const ownDc = ow.kind === 'item' && typeof a.dc === 'number' ? a.dc : undefined;

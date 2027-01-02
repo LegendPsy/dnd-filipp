@@ -34,6 +34,7 @@ import { markPlace } from './place.js';
 import { hideRow } from './party-mates.js';
 import { actKey } from '../core/see.js';
 import { standCost } from '../core/life.js';
+import { basicAct } from '../format/basic.js';
 
 /**
  * @typedef {{key: string, grp: 'hold'|'good'|'them'|'bad', n: string, ic: string, ref?: string, gist: string, left: string,
@@ -108,6 +109,9 @@ function actItem(ctx, a) {
   const spell = other ? a.spell : a.src === 'spell' ? a.id : undefined;
   const sp = spell ? ctx.rules.spells.get(spell) : undefined;
   const gift = other && a.gift ? /** @type {any} */ (GIFTS)[a.gift] : undefined;
+  const basic = a.src === 'basic' ? basicAct(ctx.rules, a.id) : undefined;
+  // число, которое помнит общее действие («Засада» по сложности: с ним вас ищут)
+  const seek = basic?.rolls?.eff && a.opts?.n ? `найти вас: Сл ${a.opts.n}` : '';
   const rec = sp ? (other ? otherRec(sp) : sp) : gift || ctx.rules.acts?.get?.(a.id)?.a;
   const foe = markedBy(a).map((x) => (st.foes || []).find((/** @type {any} */ f) => f.id === x)?.n).filter(Boolean).join(', ');
   // что выбрано при накладывании: вариант или вид урона, и у своего заклинания тоже (ОЩ-18)
@@ -129,17 +133,17 @@ function actItem(ctx, a) {
   const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
   const gist = give ? `${give}${GIVE_TO[id] ? ` ${GIVE_TO[id]}` : ''}` : other
     ? [onMeShort(id, sp) || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
-    : (rec?.eff?.many && way) || cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp, a.slot || undefined) : words[0]) || (a.src === 'item' && rec?.n) || '';
+    : (rec?.eff?.many && way) || cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp, a.slot || undefined) : words[0]) || (a.src === 'item' && rec?.n) || seek;
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
     : sp ? (UP_WHAT[spell]?.(a.slot || sp.lvl) || textsOf(ctx.rules).spell(spell)?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
-      : giveWords(ctx, a, rec) || (a.src === 'act' ? textsOf(ctx.rules).act(a)?.s : '') || '';
+      : giveWords(ctx, a, rec) || (a.src === 'act' ? textsOf(ctx.rules).act(a)?.s : '') || (basic?.text?.on || '') || '';
   const bead = !other && (rec?.hook === 'bead' || rec?.hook === 'contingency') && a.opts?.spell ? beadNow(ctx, a.opts.spell) : null;
   /** @type {NowItem} */
   const it = {
     key: `act:${a.id}${same ? `:${at}` : ''}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
-    facts: [leftShort(a.left) ? leftWords(a.left) : '', !other && sp?.lvl && a.slot > sp.lvl && !UP_WHAT[spell] && textsOf(ctx.rules).spell(spell)?.up ? `наложено ячейкой ${roman(a.slot)} круга. ${String(textsOf(ctx.rules).spell(spell)?.up).replace(/\.$/, '')}` : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+    facts: [seek, leftShort(a.left) ? leftWords(a.left) : '', !other && sp?.lvl && a.slot > sp.lvl && !UP_WHAT[spell] && textsOf(ctx.rules).spell(spell)?.up ? `наложено ячейкой ${roman(a.slot)} круга. ${String(textsOf(ctx.rules).spell(spell)?.up).replace(/\.$/, '')}` : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
     acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',

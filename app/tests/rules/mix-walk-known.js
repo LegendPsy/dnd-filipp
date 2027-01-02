@@ -3,7 +3,12 @@
 // Ошибку, внесённую своей правкой, сюда не писать: её чинят.
 
 /** @type {Array<{id: string, what: RegExp}>} */
-export const KNOWN = [];
+export const KNOWN = [
+  // «Волшебный камень» от «Посвящённого в магию» у героя без своей магии: бросок без числа (и за столом 2014)
+  { id: 'ПВ-19', what: /magic-stone.*нет значения «spell\.mod»/ },
+  // «Первобытное знание» дало повтор навыка, на него ответили другим навыком, и правило уже не выключить
+  { id: 'СМ-13', what: /^назад к прежним правилам: отказ .*picks\.dup-skill: лишний ответ/ },
+];
 
 /** Новые находки, словами. @param {import('../../tools/mix-walk.js').Log} log @returns {string[]} */
 export const fresh = (log) => [...log.found.values()].filter((f) => !KNOWN.some((k) => k.what.test(f.what))).map((f) => `×${f.n} ${f.what} — ${f.hero} · ${f.table}`);

@@ -49,6 +49,7 @@ import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
 import { breakConc, endAct } from './life.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts, nowAct } from './strike.js';
 import { hardy, poolLeft, poolOf } from './being.js';
+import { basicAct } from '../format/basic.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -1593,7 +1594,7 @@ export function summonAttack(c, cmd) {
 export function summonUse(c, cmd) {
   const s = find(c, cmd.uid);
   const x = c.rules.creatures.get(s.id);
-  const basic = D.BASIC_ACTS.find((/** @type {any} */ b) => b.id === cmd.act && ['dodge', 'dash', 'disengage', 'help', 'hide'].includes(b.id));
+  const basic = ['dodge', 'dash', 'disengage', 'help', 'hide'].includes(cmd.act) ? basicAct(c.rules, cmd.act) : undefined;
   const a = actOf(x, cmd.act) ?? basic;
   if (!a) c.no('bad', 'У него нет такого действия');
   if (!basic && a.atk) c.no('bad', 'Это атака: бросок атаки', { go: 'summon.attack' });
