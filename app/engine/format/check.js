@@ -589,11 +589,13 @@ function effect(r, path, e, ctx) {
       const seen = new Set();
       e.pick.forEach((/** @type {any} */ w, /** @type {number} */ i) => {
         const p = `${path}.pick[${i}]`;
-        if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn', 'thp', 'off', 'to', 'dur'])) return;
+        if (!shape(r, p, w, ['id', 'n'], ['mods', 'cond', 'note', 'turn', 'thp', 'off', 'to', 'dur', 'upto'])) return;
         // вариант меняет само заклинание: чего у него нет, какое состояние у цели, свой срок ('inst' — ничего не остаётся)
         for (const k of w.off || []) oneOf(r, p + '.off', k, ['atk', 'dmg', 'save', 'cond'], 'поле заклинания');
         for (const k of w.to || []) oneOf(r, p + '.to', k, D.CONDITIONS, 'состояние');
         if (w.dur !== undefined) dur(r, p + '.dur', w.dur);
+        // «хитов не больше стольких»: у кого хиты известны, вариант выбирает ядро
+        if (w.upto !== undefined && !(isInt(w.upto) && w.upto > 0)) r.add(p + '.upto', 'сколько хитов самое большее');
         if (w.thp !== undefined) num(r, p + '.thp', w.thp, ctx);
         if (w.turn !== undefined && shape(r, p + '.turn', w.turn, ['thp'], [])) num(r, p + '.turn.thp', w.turn.thp, ctx);
         for (const c of w.cond || []) oneOf(r, p + '.cond', c, D.CONDITIONS, 'состояние');

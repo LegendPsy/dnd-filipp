@@ -228,7 +228,7 @@ test('Переплести судьбу: под своим провалом, п�
   const a = play(h, [...FIGHT, { t: 'turn.end' }, { ...STRAIGHT, dc: 15 }], [3]);
   const roll = a.last().id;
   const list = (/** @type {any} */ r, /** @type {string} */ t) => offers(r.hero, { t, roll }, R14).list.find((/** @type {any} */ x) => x.id === 'reweave-fate');
-  const o = list(a, 'fail-save');
+  const o = /** @type {any} */ (list(a, 'fail-save'));
   assert.deepEqual([o?.can, o?.cmd], [true, { t: 'reroll', roll, via: 'reweave-fate', cast: { slot: 7 } }]);
   const b = play(a.hero, [o.cmd], [5, 18]);
   const left = (/** @type {any} */ r) => r.sheet.slots.find((/** @type {any} */ x) => x.lvl === 7).left;
@@ -280,4 +280,150 @@ test('Символ: шесть знаков, у смерти 10к10; Радуж�
   const b = play(h, [...FIGHT, cast('prismatic-spray')]);
   assert.equal(play(b.hero, [use('prismatic-spray-burn', { type: 'cold' })], ones(12)).last().total, 12);
   assert.equal(play(h, [cast('fractured-awareness')], ones(12)).last().total, 12);
+});
+
+// ——— 8 круг ———
+
+test('Слова силы сами смотрят на хиты: врага с поля и героя не спрашивают', () => {
+  const h = play(caster('wizard', 15, ['power-word-stun', 'power-word-pain']), [{ t: 'fight.start' }, { t: 'foe.add', n: 'Великан', hp: 180 }, { t: 'foe.add', n: 'Огр', hp: 60 }, { t: 'turn.start' }]).hero;
+  const [big, small] = h.state.foes.map((/** @type {any} */ x) => x.id);
+  assert.equal(no(h, cast('power-word-pain')).need.field, 'way'); // цель не названа: спросить
+  assert.equal(on(play(h, [cast('power-word-pain', undefined, undefined, { foe: big })], ones(6)).hero, 'power-word-pain'), undefined);
+  assert.ok(on(play(h, [cast('power-word-pain', undefined, undefined, { foe: small })], ones(6)).hero, 'power-word-pain'));
+  // героя ошеломили: хитов у него меньше 150
+  const a = play(h, [{ t: 'eff.add', spell: 'power-word-stun', by: 'Лич' }]);
+  assert.ok(a.sheet.cond.includes('stunned'));
+  // у варвара 20 уровня их больше: только скорость
+  const tank = caster('barbarian', 20, []);
+  assert.ok(tank.state.hp.cur > 150);
+  const b = play(tank, [{ t: 'eff.add', spell: 'power-word-stun', by: 'Лич' }]);
+  assert.deepEqual([b.sheet.cond.includes('stunned'), b.sheet.speed.walk], [false, 0]);
+  // боль: хитов больше 100 — только урон, ничего не висит
+  assert.equal(play(tank, [{ t: 'eff.add', spell: 'power-word-pain', by: 'Лич' }]).sheet.speed.walk, caster0(tank).speed.walk);
+});
+const caster0 = (/** @type {any} */ h) => play(h, []).sheet;
+
+test('Миг предвидения: на своём провале 20, от чужого попадания просто реакция', () => {
+  const h = caster('wizard', 15, ['moment-of-prescience']);
+  const a = play(h, [...FIGHT, { t: 'turn.end' }, { ...STRAIGHT, dc: 15 }], [3]);
+  const roll = a.last().id;
+  const o = /** @type {any} */ (offers(a.hero, /** @type {any} */ ({ t: 'fail-save', ab: 'dex', roll }), R14).list.find((/** @type {any} */ x) => x.id === 'moment-of-prescience'));
+  assert.ok(o?.can);
+  const b = play(a.hero, [o.cmd]);
+  assert.equal(b.hero.log.find((/** @type {any} */ x) => x.id === roll).total, 22);
+  assert.equal(b.hero.state.turn.used.reaction, 1);
+  const c = offers(a.hero, { t: 'hit' }, R14).list.find((/** @type {any} */ x) => x.id === 'moment-of-prescience');
+  assert.ok(c?.can);
+  play(a.hero, [c.cmd]);
+});
+
+test('Святая звезда: луч сразу и бонусным действием, укрытие +5, другое укрытие сверху не кладётся', () => {
+  const h = caster('cleric', 15, ['holy-star', 'sacred-flame']);
+  const ac = caster0(h).ac;
+  const a = play(h, [...FIGHT, cast('holy-star', { type: 'rad' }), dmg('holy-star', { type: 'force' })], [10, 1, 1, 1, 1]);
+  assert.equal(a.out.sum.total, 7);
+  assert.equal(a.hero.state.turn.used.bonus, 1);
+  assert.deepEqual([a.sheet.ac, a.sheet.saves.dex.v - caster0(h).saves.dex.v], [ac + 5, 5]);
+  assert.equal(no(a.hero, use('cover-half')).code, 'already');
+  const b = play(h, [use('cover-half'), cast('holy-star', { type: 'rad' })], [10]);
+  assert.equal(b.sheet.ac, ac + 5);
+  const bolt = (/** @type {string} */ mode) => use('holy-star-bolt', { type: 'force' }, { mode });
+  assert.equal(play(a.hero, [...NEXT, bolt('hit'), bolt('dmg')], [10, 2, 2, 2, 2]).last().total, 11);
+});
+
+test('Железное тело: яд и огонь почти не страшны, паралич проходит', () => {
+  const h = play(caster('wizard', 15, ['iron-body']), [{ t: 'cond.on', id: 'poisoned' }]).hero;
+  const a = play(h, [cast('iron-body', { self: true, comp: 'gm' })]);
+  assert.deepEqual(a.sheet.cond, []);
+  assert.equal(play(a.hero, [hurt(20, 'poi')]).out.taken, 0);
+  assert.equal(play(a.hero, [hurt(10, 'fire')], [20]).out.taken, 5);
+  no(a.hero, { t: 'cond.on', id: 'paralyzed' });
+});
+
+test('Кольцо молний: 3к6 и 3к6 тем, кого накрыло, и луч 6к6 действием', () => {
+  const h = caster('druid', 15, ['lightning-ring']);
+  const a = play(h, [...FIGHT, cast('lightning-ring')]);
+  assert.equal(a.hero.state.turn.used.bonus, 1);
+  const b = play(a.hero, [{ t: 'zone.hit', id: 'lightning-ring', save: 'fail' }], ones(6));
+  assert.deepEqual(b.out.zone.by, { elec: 3, snd: 3 });
+  assert.equal(play(a.hero, [use('lightning-ring-line')], ones(6)).last().total, 6);
+});
+
+test('Помрачение ума 10к12, обвал 12к6, дыхание дракона 6к6, зеркала 7к6; лабиринт ищут Анализом', () => {
+  const h = caster('wizard', 15, ['feeblemind', 'illusory-dragon', 'entrancing-mirrors', 'maze']);
+  assert.equal(play(h, [cast('feeblemind')], ones(10)).last().total, 10);
+  assert.equal(play(h, [cast('entrancing-mirrors')], ones(7)).last().total, 7);
+  const a = play(h, [...FIGHT, cast('illusory-dragon', { type: 'cold' }), ...NEXT, use('illusory-dragon-breath')], ones(6));
+  assert.equal(a.last().total, 6);
+  const q = play(caster('druid', 15, ['earthquake']), [...FIGHT, cast('earthquake'), use('earthquake-cracks'), use('earthquake-ruin')], [4, ...ones(12)]);
+  assert.equal(q.last().total, 12);
+  // на герое
+  const f = play(h, [{ t: 'eff.add', spell: 'feeblemind', by: 'Лич' }]);
+  assert.equal(f.sheet.scores.int, caster0(h).scores.int);
+  assert.ok(no(f.hero, cast('maze')));
+  const m = play(h, [{ t: 'eff.add', spell: 'maze', by: 'Лич' }]);
+  assert.ok(m.sheet.acts.some((/** @type {any} */ x) => x.id === 'maze-search'));
+});
+
+// ——— 9 круг ———
+
+test('Слово силы: смерть — больше 100 хитов: 12к12, меньше: без броска; хиты врага с поля лист знает сам', () => {
+  const h = play(caster('wizard', 18, ['power-word-kill']), [{ t: 'fight.start' }, { t: 'foe.add', n: 'Великан', hp: 180 }, { t: 'foe.add', n: 'Огр', hp: 60 }, { t: 'turn.start' }]).hero;
+  const [big, small] = h.state.foes.map((/** @type {any} */ x) => x.id);
+  assert.equal(no(h, cast('power-word-kill')).need.field, 'way');
+  assert.equal(play(h, [cast('power-word-kill', undefined, undefined, { foe: big })], ones(12)).last().total, 12);
+  const a = play(h, [cast('power-word-kill', undefined, undefined, { foe: small })]);
+  assert.equal((a.hero.log || []).some((/** @type {any} */ x) => x.total !== undefined), false);
+  assert.equal(a.sheet.slots.find((/** @type {any} */ x) => x.lvl === 9).left, 0);
+});
+
+test('Клинок разрушения: 10к6, крит с 18 удваивает кости, бонусным ещё два удара', () => {
+  const h = caster('wizard', 18, ['blade-of-disaster']);
+  const a = play(h, [...FIGHT, cast('blade-of-disaster'), dmg('blade-of-disaster')], [10, 9, ...ones(10)]);
+  assert.equal(a.last().total, 10);
+  // попали оба, первый критом: 20к6 и 10к6
+  const b = play(h, [...FIGHT, cast('blade-of-disaster'), dmg('blade-of-disaster', { rays: [true, false] })], [18, 9, ...ones(30)]);
+  assert.equal(b.out.sum.total, 30);
+  const c = play(b.hero, [...NEXT, use('blade-of-disaster-more', undefined, { mode: 'hit' }), use('blade-of-disaster-more', undefined, { mode: 'dmg', hits: [false, true] })], [10, 18, ...ones(30)]);
+  assert.deepEqual([c.last(1).total, c.last().total, c.hero.state.turn.used.bonus], [10, 20, 1]);
+});
+
+test('Подрыв: 10к10 цели, потом 10к10 вокруг одним нажатием; Смертельный ужас 10к10 и 5к10; видение эпох 10к12', () => {
+  const h = caster('wizard', 18, ['detonate', 'weird', 'vision-of-elapsing-eons', 'wail-of-the-banshee']);
+  const a = play(h, [...FIGHT, cast('detonate')], ones(10));
+  assert.equal(a.last().total, 10);
+  const b = play(a.hero, [use('detonate-blast')], ones(10));
+  assert.equal(b.last().total, 10);
+  no(b.hero, use('detonate-blast'));
+  const c = play(h, [...FIGHT, cast('weird')], ones(10));
+  assert.equal(c.last().total, 10);
+  assert.equal(play(c.hero, [use('weird-end')], ones(5)).last().total, 5);
+  assert.equal(play(h, [cast('wail-of-the-banshee')], ones(12)).last().total, 12);
+  const d = play(h, [...FIGHT, cast('vision-of-elapsing-eons')], ones(10));
+  assert.equal(d.last().total, 10);
+  assert.equal(d.hero.state.conc ?? null, null); // концентрация не нужна
+  // на герое: паралич
+  assert.ok(play(h, [{ t: 'eff.add', spell: 'vision-of-elapsing-eons', by: 'Лич' }]).sheet.cond.includes('paralyzed'));
+});
+
+test('Слово силы: исцеление и Множественное исцеление снимают отравление; Буря возмездия 2к6, 4к6, 10к6, 2к6, 1к6', () => {
+  const ill = [hurt(20, 'fire'), { t: 'cond.on', id: 'poisoned' }];
+  const b = play(caster('bard', 18, ['power-word-heal']), [...ill, cast('power-word-heal', { self: true })]);
+  assert.deepEqual([b.hero.state.hp.cur, b.sheet.cond], [b.sheet.hp.max, []]);
+  const c = play(caster('cleric', 18, ['mass-heal']), [...ill, cast('mass-heal', { self: true, mine: 20 })]);
+  assert.deepEqual([c.hero.state.hp.cur, c.sheet.cond], [c.sheet.hp.max, []]);
+  let s = play(caster('druid', 18, ['storm-of-vengeance']), [...FIGHT, cast('storm-of-vengeance')], ones(2));
+  assert.equal(s.last().total, 2);
+  for (const [id, n] of /** @type {[string, number][]} */ ([['acid', 4], ['bolts', 10], ['hail', 2], ['cold', 1]])) {
+    s = play(s.hero, [...NEXT, use('storm-of-vengeance-' + id)], ones(n));
+    assert.equal(s.last().total, n);
+  }
+});
+
+test('Предвидение: преимущество и помеха по вам; Радужная стена: слой 12к6', () => {
+  const h = caster('wizard', 18, ['foresight', 'prismatic-wall']);
+  const r = play(play(h, [cast('foresight', { self: true })]).hero, [STRAIGHT], [3, 15]);
+  assert.equal(r.last().total, 17);
+  const a = play(h, [...FIGHT, cast('prismatic-wall'), use('prismatic-wall-layer', { type: 'cold' })], ones(12));
+  assert.equal(a.last().total, 12);
 });

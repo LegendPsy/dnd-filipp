@@ -1373,6 +1373,16 @@ export function wayOf(c, rec, way, field = 'way', mine = false) {
 }
 
 /**
+ * Вариант по хитам цели (pick[].upto — «хитов не больше»: Слова силы): хиты известны — выбирает ядро, вопроса нет.
+ * @param {any} rec @param {number|undefined} hp @returns {string|undefined}
+ */
+export function wayByHp(rec, hp) {
+  const list = rec?.eff?.pick || [];
+  if (hp === undefined || !list.some((/** @type {any} */ w) => w.upto !== undefined)) return undefined;
+  return (list.find((/** @type {any} */ w) => hp <= w.upto) || list.find((/** @type {any} */ w) => w.upto === undefined))?.id;
+}
+
+/**
  * Заклинание с выбранным вариантом: off — чего у варианта нет (Пиротехника, дым: ни спасброска, ни ослепления), to — какое
  * состояние получает цель (Глухота/слепота), dur 'inst' — ничего не остаётся (Сотворение пламени: бросили сразу).
  * @param {any} rec @param {any} w вариант eff.pick
@@ -1535,7 +1545,7 @@ export function cast(c, cmd) {
   // вариант, который меняет само заклинание (Пиротехника: вспышка или дым; Глухота/слепота): спрашивается всегда, до оплаты
   // или даёт свои кнопки (Проклятие: лишняя 1к8)
   const side = sidePick(rec) && !wait
-    ? rec.eff.pick.find((/** @type {any} */ w) => w.id === (c.viaAct?.surge ? opts.way ?? rec.eff.pick[0].id : wayOf(c, rec, opts.way))) : undefined;
+    ? rec.eff.pick.find((/** @type {any} */ w) => w.id === (c.viaAct?.surge ? opts.way ?? rec.eff.pick[0].id : wayOf(c, rec, opts.way ?? wayByHp(rec, foesOf(st).find((x) => x.id === cmd.foe)?.hp?.cur)))) : undefined;
   // длящихся вариантов разом не больше числа many (Лепка земли: два): лишний не ложится, сначала закончить прежний
   if (side && side.dur !== 'inst' && typeof rec.eff.many === 'number' && (st.act || []).filter((/** @type {any} */ x) => x.id === rec.id && x.src === 'spell').length >= rec.eff.many) {
     c.no('many', `«${rec.n}»: уже держится ${rec.eff.many} длящихся эффекта, больше нельзя. Закончите один из них, в бою это действие`, { go: 'act.end' });
