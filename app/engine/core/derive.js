@@ -41,10 +41,11 @@ const IN_NUMS = /^(prof|exp|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\
  * @param {any} f
  */
 function pressed(f) {
-  const acts = (f.acts || []).filter((/** @type {any} */ a) => a.cost !== 'auto');
+  const acts = f.acts || [], btn = acts.find((/** @type {any} */ a) => a.cost !== 'auto');
   if (!acts.length) return {};
+  // плитка бывает и у того, что срабатывает само («Удар врасплох» Ликвидации): под её именем особенность тоже не найти
   const named = acts.some((/** @type {any} */ a) => !a.n || String(a.n).startsWith(f.n));
-  return { press: acts[0].id, ...(!named && (f.mods || []).some((/** @type {any} */ m) => !IN_NUMS.test(m.k)) ? { half: true } : {}) };
+  return { ...(btn ? { press: btn.id } : {}), ...(!named && (f.mods || []).some((/** @type {any} */ m) => !IN_NUMS.test(m.k)) ? { half: true } : {}) };
 }
 
 /** @typedef {import('./mods.js').Entry} Entry */
@@ -1248,11 +1249,13 @@ export function derive(hero, rulesIn, opt = {}) {
     if (monkish) Object.assign(item, { kensei: !!x && isKensei(x), monk: !!x && monkWeapon(x) });
     return Object.keys(item).length ? { item } : {};
   };
-  /** Сколько атак действием «Атака» именно этим оружием: условие item:… ядро о своём оружии знает. @param {any} x */
-  const perOf = (x) => {
+  /** Прибавки с условием item:… («оружием договора»), которое именно это оружие выполняет: ядро о своём оружии знает само. @param {string} k @param {any} x */
+  const ofItem = (k, x) => {
     const { item } = /** @type {any} */ (itemWords(marked, x));
-    return Math.max(0, ...bag.hints.filter((e) => e.k === 'attacks' && e.ask.every((a) => a.startsWith('item:') && item?.[a.slice(5)])).map(val));
+    return bag.hints.filter((e) => e.k === k && e.ask.every((a) => a.startsWith('item:') && item?.[a.slice(5)]));
   };
+  /** Сколько атак действием «Атака» именно этим оружием. @param {any} x */
+  const perOf = (x) => Math.max(0, ...ofItem('attacks', x).map(val));
   const martialDie = heldWeapons.every(monkWeapon) ? most('martial.die') : undefined;
   /** @type {any[]} */
   const attacks = [];
@@ -1331,7 +1334,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // свой вид урона от эффекта (Стихийный тесак, Оружие силы) главнее
     const wt = Object.keys(D.DAMAGE).find((t) => flag(`weapon.type.${t}`, mine)) ?? (flag('weapon.storm', mine) ? STORM[wp.t] ?? wp.t : wp.t);
     if (range === 'melee') {
-      for (const e of bag.get('weapon.ab', mine, hpOk)) {
+      for (const e of [...bag.get('weapon.ab', mine, hpOk), ...ofItem('weapon.ab', x)]) {
         const v = val(e);
         if (v > abv) {
           abv = v;
@@ -1341,7 +1344,7 @@ export function derive(hero, rulesIn, opt = {}) {
       }
     }
     // «вместо Силы или Ловкости» и вдали (Потусторонний облик): дальнобойное и метание
-    const farE = bag.get('weapon.ab.ranged', mine, hpOk).reduce((/** @type {any} */ a, /** @type {any} */ e) => (a && val(a) >= val(e) ? a : e), undefined);
+    const farE = [...bag.get('weapon.ab.ranged', mine, hpOk), ...ofItem('weapon.ab.ranged', x)].reduce((/** @type {any} */ a, /** @type {any} */ e) => (a && val(a) >= val(e) ? a : e), undefined);
     const farAb = farE ? val(farE) : -99;
     if (range === 'ranged' && farAb > abv) {
       abv = farAb;

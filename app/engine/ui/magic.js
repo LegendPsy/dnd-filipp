@@ -39,7 +39,8 @@ const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|a
 function selfWork(rules, f) {
   const o = rules.options.get(f.id);
   if (!o) return !!ownPick(rules, f);
-  if (o.acts?.length || ['metamagic', 'artificer-infusion'].includes(o.grp)) return false;
+  // кнопка названа иначе, а половина обещания работает сама (руна рыцаря рун, «Рукопашный бой»): видно под своим именем
+  if ((o.acts?.length && !f.half) || ['metamagic', 'artificer-infusion'].includes(o.grp)) return false;
   return !o.spells?.length || !!o.mods?.length;
 }
 
@@ -53,7 +54,7 @@ const SEEN = /^(prof|exp|asi|size$|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp
 function ownPick(rules, f) {
   const c = rules.choices.get(f.ch)?.c;
   const o = c?.from?.opts?.find((/** @type {any} */ x) => x.id === f.id);
-  if (!o || o.acts?.length || o.data?.at) return null;
+  if (!o || (o.acts?.length && !f.half) || o.data?.at) return null;
   if (!(o.mods || []).some((/** @type {any} */ m) => !SEEN.test(m.k)) && !o.note && !(o.data?.dmg && (o.data.area || o.data.save || /дракон/i.test(c.n)))) return null;
   const n = /\s/.test(o.n) || /^Какое умение/.test(c.n) ? o.n : `${c.n.replace(/, \d+ уровень$/, '')}: ${o.n}`;
   return { ...f, n, ...(o.note ? { note: o.note } : {}) };

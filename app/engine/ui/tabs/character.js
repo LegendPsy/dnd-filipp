@@ -1,7 +1,7 @@
 // Окна «Персонажа»: заклинания, защиты, владения, отдых, состояния. Сама вкладка — tabs/character2.js.
 // Нажатие сначала показывает, что это и откуда цифра; действие — кнопкой из окна.
 
-import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
+import { ABILITY_NAMES, CONDITIONS, DAMAGE, SIZES } from '../../format/dict.js';
 import { rollInfo } from '../../core/rolls.js';
 import { condsText } from '../../core/when.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
@@ -72,6 +72,9 @@ export function vitList(ctx) {
       from: `Откуда ${walk}: ${own.n}${more0 ? ` ${own.v}, ${more0 > 0 ? 'прибавки' : 'помехи'} ${signed(more0)}` : ''}`,
       text: 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.',
       more: (b) => {
+        // размер героя больше нигде не стоит, а за столом его спрашивают: кого схватить, где пройти (проверка promise-kinds, 2027-01-02)
+        const why = [...new Set([...s.changes.get('size'), ...s.changes.get('size.min')].filter((/** @type {any} */ e) => e.src.kind !== 'race').map((/** @type {any} */ e) => e.src.n).filter(Boolean))];
+        b.append(el('p', 'drawer-foot', `Размер: ${SIZES[/** @type {keyof typeof SIZES} */ (s.size)]}${why.length ? ` (${why.join(', ')})` : ''}.`));
         // скорость меньше обычной из-за доспеха: сказать почему и что сделать (обход 2026-12-19: «15 футов» без объяснения)
         if ((s.warn || []).some((/** @type {string} */ w) => w.startsWith('heavy-armor-str:'))) {
           const p = el('p', 'fix', 'Сейчас скорость меньше на 10 футов: для вашего тяжёлого доспеха не хватает Силы. Наденьте доспех полегче на вкладке «Экипировка», и скорость вернётся.');

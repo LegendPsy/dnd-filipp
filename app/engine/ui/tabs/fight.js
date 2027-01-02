@@ -55,7 +55,8 @@ import { GO_SAME } from '../../core/go.js';
 import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { afterTexts } from '../../../texts/ru/spells/after.js';
-import { actText } from '../../../texts/ru/describe.js';
+import { actText, actLine } from '../../../texts/ru/describe.js';
+import { saidIn } from '../eff-words.js';
 import { signed, plural, roman, minsWords, spellFacts, spellTime, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { throwOrUse, throwCard } from '../throw-card.js';
@@ -4795,6 +4796,9 @@ export function actSheet(ctx, a, note, done, me, did) {
       }
       const better = liftText(ctx, a);
       if (better) sayMarked(box, better);
+      // описание одно на все кнопки вещи или умения: сперва сказать, что делает эта (проверка promise-notes, 2027-01-02)
+      const mine = pw ? '' : actLine(a, def.note, ctx.sheet.acts);
+      if (mine && !saidIn(mine, t?.f || t?.s || '')) say(box, mine);
       if (pw) pw.text(box); else if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (a.note) say(box, a.note);
       if (t?.up && !pw) sayMarked(box, t.up);
       const sv = pw ? '' : saveWords(ctx, a, done);

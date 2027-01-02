@@ -18,6 +18,7 @@
 import * as D from '../format/dict.js';
 import { derive } from './derive.js';
 import { naturalSlot } from './wear.js';
+import { condsText } from './when.js';
 
 /** Ключи, которые меняют класс доспеха. */
 const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.natural', 'ac.min']);
@@ -202,6 +203,12 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
       seen.add(`f:${f.id}`);
       ups.push({ kind: 'when', id: f.id, n: f.n, src: { kind: f.kind, id: f.id, n: f.n }, ac: null, plus: typeof m.v === 'number' ? m.v : undefined, note: IF_WORDS[m.if] || 'при особом условии' });
     }
+  }
+  // то же от вещей и эффектов, когда условие знает только стол: «Ловящий стрелы щит» против стрел, «Свадьба» рядом с супругом
+  for (const h of sheet.hints || []) {
+    if (h.k !== 'ac' || !h.ask?.length || seen.has(`f:${h.src?.id}`)) continue;
+    seen.add(`f:${h.src?.id}`);
+    ups.push({ kind: 'when', id: h.src?.id, n: h.src?.n, src: h.src, ac: null, plus: sheet.valueOf(h), note: condsText(h.ask).join(' и ') });
   }
   // стиль боя и черты лежат в выборах героя: их записи — в правилах вариантов
   return { now, ups };

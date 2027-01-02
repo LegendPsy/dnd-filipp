@@ -101,6 +101,8 @@ export function rollInfo(sheet, q) {
     if (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death') return m[1] === 'save' && (m[2] === 'all' || m[2] === (q.kind === 'conc' ? 'con' : q.ab));
     // check.fail с условием (проверка, что полагается на зрение, — у ослеплённого) — подсказка к любой проверке
     if (q.kind === 'skill') return (m[1] === 'skill' && (m[2] === q.skill || m[2] === `exp.${q.skill}`)) || (m[1] === 'check' && (m[2] === 'all' || m[2] === 'fail' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
+    // «+2 к атаке по конструктам» (Булава кары): кто цель, знает только игрок (двойник, promise-twin, 2027-01-02)
+    if (q.kind === 'attack') return m[1] === 'atk' && plusKeys(q).includes(h.k);
     if (q.kind === 'check' || q.kind === 'init') return m[1] === 'check' && (m[2] === 'all' || (m[2] === 'fail' && q.kind === 'check') || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
     return false;
   });
