@@ -281,6 +281,8 @@
   --tab-line: transparent;
   --tab-ear: 0;
   --tab-well: linear-gradient(180deg, rgba(4, 8, 20, 0), rgba(4, 8, 20, .55));
+  --tab-war: radial-gradient(60% 52% at 50% 50%, rgba(214, 44, 54, .55), transparent);
+  --tab-war-line: transparent;
   --c-tab-on: rgb(250, 246, 234);
   --leaf-fill: none;
   --leaf-ring: 0 0 0 transparent;
@@ -289,6 +291,11 @@
   --drawer-flat: rgb(5, 12, 30);
   --m-stick: linear-gradient(transparent, rgb(5, 12, 30) 8px);
   --drawer-shadow: 0 -10px 30px rgba(0, 0, 0, .55);
+  --live-cut: inset(0 1px 2px);
+  --live-mask: url('../../skins/wizard/img/live.webp') center / 100% 100% no-repeat;
+  --live-bed: none;
+  --live-rim: 0 0 0 transparent;
+  --spot-line: transparent;
   --card-bg: none;
   --card-shadow: 0 0 0 transparent;
   --num-bg: none;

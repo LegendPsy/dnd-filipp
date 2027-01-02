@@ -4,8 +4,8 @@ html:root body .ft-card.is-lv { isolation: isolate; opacity: 1; filter: none; ba
 html:root body .ft-card.is-lv > .ft-card-n { opacity: 1; filter: none; }
 .ft-card.lv-gone, .ps-bar.lv-gone { isolation: isolate; position: relative; }
 .lv-gl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: 5px; pointer-events: none; }
-/* плитка не прямоугольная: вещество и стекло обрезаны по её форме (--live-cut), форму задаёт скин */
-.lv-gl, :is(.ft-card, .foot-b, .ps-bar).is-lv::after { clip-path: var(--live-cut); }
+/* плитка не прямоугольная: вещество и стекло обрезаны по её форме (--live-cut) или тают к краям по рисунку (--live-mask), форму задаёт скин */
+.lv-gl, :is(.ft-card, .foot-b, .ps-bar).is-lv::after { clip-path: var(--live-cut); -webkit-mask: var(--live-mask); mask: var(--live-mask); }
 .lv-sky { position: fixed; z-index: 40; pointer-events: none; }
 /* толщина стекла по краю, верхняя кромка ловит свет; стекло неподвижно */
 :is(.ft-card, .foot-b, .ps-bar).is-lv::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; pointer-events: none;
