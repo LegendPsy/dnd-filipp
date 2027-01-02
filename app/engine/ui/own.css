@@ -223,7 +223,7 @@
 .is-gun .so-it.so-it { height: auto; min-height: 104px; padding: 8px 4px; align-content: center; justify-items: center; }
 .is-gun .so-it .ow-gun, .is-gun-row .ow-gun { width: 84px; height: 49px; }
 .is-gun .so-it b { font-size: 14px; }
-.is-gun .so-it.is-pick { background: rgba(var(--s-gold-86), .16); border-color: var(--c-accent); }
+.is-gun .so-it.is-pick { background: var(--under, rgba(var(--s-gold-86), .16)); border-color: var(--c-accent); }
 .ow-gun-pay { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font: 400 13px/1 var(--f-text); color: var(--c-ink-soft); }
 .ow-gun-pay .tk-lvl { position: static; }
 .as-row.is-gun-row { grid-template-columns: 84px 1fr auto; column-gap: 12px; align-items: center; }
@@ -282,7 +282,7 @@
 /* куда вырезать: на вещи нарисована её руна, при обмене видно «было и станет» */
 .is-rune .so-it.so-it { height: auto; min-height: 96px; padding: 10px 6px; align-content: center; justify-items: center; }
 .is-rune .so-it.is-mine { background: rgba(var(--s-gold-86), .1); border-color: rgba(var(--l-gold-86), .55); }
-.is-rune .so-it.is-mine.is-pick { background: rgba(var(--s-gold-86), .18); border-color: var(--c-accent); }
+.is-rune .so-it.is-mine.is-pick { background: var(--under, rgba(var(--s-gold-86), .18)); border-color: var(--c-accent); }
 .is-rune :is(.is-swap, .is-here) small { color: rgb(var(--t-gold-90)); }
 .is-rune .is-here small { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .ow-stones { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; }

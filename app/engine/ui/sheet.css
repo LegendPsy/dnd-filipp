@@ -688,8 +688,8 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .ft-acts .ft-btiles { display: grid; gap: var(--gap-t) var(--tile-gap); grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
 /* по две плитки в ряд; группа из одной плитки занимает полряда */
 .ft-acts .ft-bgroup.is-one { grid-column: span 1; --cols: 1; }
-.ft-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 2px; font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.ft-legend-i { border: 1.5px solid var(--ca); border-radius: 5px; padding: 1px 5px; }
+.ft-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 2px; font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.ft-legend-i { border: 1.5px solid var(--ca); border-radius: 5px; padding: 3px 5px; }
 .ft-legend-i[data-cost="reaction"] { border-color: var(--cr); }
 .ft-legend-i[data-cost="free"] { border: var(--frame); }
 /* на телефоне повыше есть место: название группы ближе к своим плиткам, чем к чужим; на низком всё впритык, зато без прокрутки */
