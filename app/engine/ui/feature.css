@@ -131,7 +131,7 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 :is(.so-it, .so-free, .fo-it) > * { text-align: center; }
 :is(.so-it, .fo-it) b { font: 600 14px/1.15 var(--f-text); }
 :is(.so-it, .fo-it) small { font: 400 12px/1.25 var(--f-text); color: var(--c-ink-soft); }
-:is(.so-it, .fo-it).is-pick { border-color: var(--c-accent); background: rgba(var(--s-gold), .14); box-shadow: inset 0 0 0 1px var(--c-accent); }
+:is(.so-it, .fo-it).is-pick { border-color: var(--c-accent); background: var(--under, rgba(var(--s-gold), .14)); box-shadow: var(--on-ring, inset 0 0 0 1px var(--c-accent)); }
 .so-it.is-deed { align-content: start; padding-top: 10px; }
 .so-it:disabled { opacity: .5; }
 .so-keep { display: grid; gap: 3px; padding: 9px 12px; border-radius: 12px; background: rgba(var(--s-black), .2); font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }

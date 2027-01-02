@@ -106,7 +106,7 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .slot-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 html:root body .num-t.slot-tile { min-height: 48px; }
 .num-t.slot-tile > .num-l { font-weight: 600; font-size: 14px; color: var(--c-ink); }
-html:root body .num-t.slot-tile.is-picked { border-color: var(--c-accent); background: rgba(var(--s-gold), .12); box-shadow: 0 0 0 1px var(--c-accent); }
+html:root body .num-t.slot-tile.is-picked { border-color: var(--c-accent); background: var(--under, rgba(var(--s-gold), .12)); box-shadow: var(--on-ring, 0 0 0 1px var(--c-accent)); }
 .slot-tile .pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .slot-tile .pip.rs-slot { width: 10px; height: 10px; display: inline-block; }
 /* способ наложить не ячейкой: строка, слева значок того, что тратится, справа чьё это и когда вернётся */
