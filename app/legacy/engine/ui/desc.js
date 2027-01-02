@@ -12,6 +12,7 @@ import { liftText } from './lifts.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
 import { tagEl, factBox } from './nums.js';
+import { tableFoot } from './table.js';
 const full = (t) => (t ? [t.f || t.s || '', t.up || ''].filter(Boolean) : []);
 function all(src) {
     if (!src)
@@ -180,7 +181,16 @@ export function descSheet(ctx, ref, act) {
                 box.append(o);
             if ((_a = d.facts) === null || _a === void 0 ? void 0 : _a.length)
                 box.append(factBox(d.facts));
-            sayMarked(box, d.text, { self: ref });
+            const text = document.createElement('div');
+            const say = () => { const t = descOf(ctx, ref); text.replaceChildren(); if (t)
+                sayMarked(text, t.text, { self: ref }); };
+            const foot = tableFoot(ctx, ref, false, say);
+            if (!foot) {
+                sayMarked(box, d.text, { self: ref });
+                return;
+            }
+            say();
+            box.append(text, foot);
         },
     });
 }

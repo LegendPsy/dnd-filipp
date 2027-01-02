@@ -430,6 +430,7 @@ export function mountSheet(root, opts) {
         get sheet() { return sheet; },
         get hero() { return j.hero; },
         get rules() { return rules; },
+        get unfinished() { var _a; return (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) ? 'roll' : ctx.levelBegun() ? 'level' : ((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge) ? 'surge' : undefined; },
         get adv() { return adv; },
         drawer,
         setAdv(v) { adv = v; draw(); },

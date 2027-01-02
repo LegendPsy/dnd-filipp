@@ -23,7 +23,6 @@ function usedWords(rules, errs) {
     return names.length ? `Герой уже пользуется этим: ${names.slice(0, 3).join(', ')}` : 'Герой уже пользуется тем, что это решение меняет';
 }
 export function tableSet(c, cmd) {
-    var _a, _b, _c, _d, _e, _f;
     const T = c.rules.table;
     if (!T)
         c.no('bad', 'Правила стола здесь не настраивают');
@@ -35,7 +34,7 @@ export function tableSet(c, cmd) {
             c.no('bad', 'Для этой вещи так решить нельзя');
     }
     const was = c.h, house = T.set(was, { list });
-    if (JSON.stringify((_a = house === null || house === void 0 ? void 0 : house.mix) !== null && _a !== void 0 ? _a : null) === JSON.stringify((_c = (_b = was.house) === null || _b === void 0 ? void 0 : _b.mix) !== null && _c !== void 0 ? _c : null) && JSON.stringify((_d = house === null || house === void 0 ? void 0 : house.opt) !== null && _d !== void 0 ? _d : null) === JSON.stringify((_f = (_e = was.house) === null || _e === void 0 ? void 0 : _e.opt) !== null && _f !== void 0 ? _f : null))
+    if (['mix', 'opt', 'rules'].every((p) => { var _a, _b, _c; return JSON.stringify((_a = house === null || house === void 0 ? void 0 : house[p]) !== null && _a !== void 0 ? _a : null) === JSON.stringify((_c = (_b = was.house) === null || _b === void 0 ? void 0 : _b[p]) !== null && _c !== void 0 ? _c : null); }))
         c.no('same', 'У вашего стола уже так');
     const { house: _h, ...rest } = was;
     const next = ({ ...rest, ...(house ? { house } : {}) });
@@ -50,7 +49,7 @@ export function tableSet(c, cmd) {
     if (errs.length) {
         const asks = [...new Set(errs.map((e) => askWords(rules, e)).filter(Boolean))];
         c.no(asks.length ? 'ask' : 'in-use', asks.length ? `Вместе с этим правилом нужно выбрать: ${asks.join(', ')}`
-            : `${usedWords(c.rules, errs)}. Отмените в «Пути героя» уровень, где это взято, и решите снова`, { go: 'grow' });
+            : `${usedWords(c.rules, errs)}. Отмените в «Пути героя» уровень, где это взято, и решите снова`, { go: 'grow', ...(asks.length ? { need: { field: 'table', n: 'Выберите вместе с правилом' } } : {}) });
     }
     c.h = next;
     c.rules = rules;

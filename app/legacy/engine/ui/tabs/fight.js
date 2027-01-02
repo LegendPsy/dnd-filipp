@@ -67,6 +67,7 @@ import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { heroRow, footBtn } from '../foot.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
+import { ownFoot } from '../table.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, resClass, costPips, resPipsEl, slotGems, slotWords, leftOf, backWords, timesWords, backShort } from '../res.js';
 import { concSign, linkDesc } from '../marks.js';
@@ -4585,6 +4586,9 @@ export function actSheet(ctx, a, note, done, me, did) {
             const sv = pw ? '' : saveWords(ctx, a, done);
             if (sv)
                 box.append(el('p', 'drawer-foot act-save', sv));
+            const table = done ? null : ownFoot(ctx, a.src);
+            if (table)
+                box.append(table);
             if (!done)
                 remind(ctx, box, 'use', { with: a.id });
             const top = actsOf(box);
