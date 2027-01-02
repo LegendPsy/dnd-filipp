@@ -15,6 +15,7 @@
 .sheet .sm2-tab.is-on { border-color: var(--c-accent); background: var(--mode-on-bg); color: var(--c-ink); }
 .sm2-tab-t { flex: 1; display: flex; align-items: center; gap: 5px; min-width: 0; }
 .sm2-tab-n { flex: 1; min-width: 0; font: 500 12px/1.1 var(--f-text); overflow-wrap: anywhere; hyphens: auto; }
+@media (max-width: 340px) { .sheet .sm2-tab { padding-inline: 5px; } .sm2-tab-t { gap: 3px; } .sm2-tab-n { font-size: 11px; } .sm2-tab .sm2-ic { width: 15px; height: 15px; } }
 .sm2-tab-n b { font: 700 12px/1 var(--f-num); color: var(--c-accent); white-space: nowrap; }
 .sm2-tab .sm2-ic { flex: none; width: 18px; height: 18px; color: var(--c-accent); opacity: .7; }
 .sm2-tab.is-on .sm2-ic { opacity: 1; }

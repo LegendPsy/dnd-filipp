@@ -482,3 +482,12 @@ export function soft(text) {
     return out;
   });
 }
+
+/**
+ * То же там, где перед длинным словом стоит короткое («Держу: Благословение»): слово, которому хватает своей строки, уходит на
+ * неё целиком, а по слогу рвётся, только если и на целой строке не помещается (ВП-57).
+ * @param {string} text @returns {(Node | string)[]}
+ */
+export function softWords(text) {
+  return soft(text).split(/(?<= )/).map((w) => (w.includes('\u00ad') ? el('span', 'soft-w', w) : w));
+}

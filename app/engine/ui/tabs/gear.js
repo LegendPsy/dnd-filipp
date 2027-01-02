@@ -319,7 +319,14 @@ export function acParts(ctx) {
   const s = ctx.sheet;
   /** @type {Array<[string, string, string?]>} третье — ссылка на описание источника (desc.js): доспех, щит, умение, заклинание */
   const out = [];
+  // прибавка волшебного доспеха и щита — часть самой вещи: одна вещь, одна плитка («Латы +3» 21), а не две с одним именем (ВП-58)
+  /** @type {any[]} */
+  const list = [];
   for (const p of s.acParts || []) {
+    const same = p.what === 'mod' && p.src?.uid ? list.find((x) => (x.what === 'armor' || x.what === 'shield') && x.src?.uid === p.src.uid) : undefined;
+    if (same) same.v += p.v; else list.push({ ...p });
+  }
+  for (const p of list) {
     const it = p.src?.uid ? (ctx.hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === p.src.uid) : undefined;
     const name = it ? nameOf(ctx, it) : p.src?.n;
     const ref = it ? ((it.id ?? it.base) ? 'item:' + (it.id ?? it.base) : undefined) : srcRef(ctx, p.src);

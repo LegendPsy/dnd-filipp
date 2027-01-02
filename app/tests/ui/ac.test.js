@@ -88,3 +88,16 @@ test('окно КД помещается по ширине на всех тел�
     await page.close();
   }
 });
+
+test('волшебный щит и доспех: одна вещь — одна строка со всей прибавкой, имя без повтора (ВП-58)', async () => {
+  const page = await browser.newPage();
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  const got = await page.evaluate(async () => {
+    const { acParts } = await import(new URL('../../engine/ui/tabs/gear.js', location.href).href);
+    const sheet = { acParts: [{ what: 'armor', v: 18, src: { n: 'Латы' } }, { what: 'shield', v: 2, src: { uid: 'a', n: 'Щит +3' } }, { what: 'mod', v: 3, src: { uid: 'a', n: 'Щит +3' } }, { what: 'mod', v: 1, src: { n: 'Кольцо защиты' } }] };
+    return acParts({ sheet, hero: { bag: { items: [] } }, rules: {} }).map((/** @type {any[]} */ x) => x.slice(0, 2));
+  });
+  assert.deepEqual(got, [['Латы', '18'], ['Щит +3', '+5'], ['Кольцо защиты', '+1']]);
+  await page.close();
+});

@@ -3,12 +3,15 @@
 //  • textField, textArea — поле, в которое пишут: тёмное, скруглённое, высота 44. Буквы 16 точек: мельче айфон увеличивает
 //    весь экран при нажатии.
 //  • findBox — поиск: то же поле с лупой.
+//  • countRow — сколько штук: одна строка на сумку, «Отдать», запасы партии (ВП-53).
 //  • stepRow — счёт: минус и плюс по краям, посередине число и что оно значит.
 //
 // Экран говорит слова, вида не касается. Вид — kit.css, раздел «ПОЛЯ».
 import { el } from './tabs/parts.js';
 import { lineIcon } from './icons.js';
 import { workRow } from './rows.js';
+import { stepBtn } from './kit.js';
+import { num } from './words.js';
 
 /** @typedef {{hint?: string, label?: string, value?: string, max?: number, name?: string, cls?: string}} FieldOpts */
 
@@ -96,4 +99,21 @@ export function stepRow(steps, v, o = {}) {
  */
 export function stepLine(n, steps, v, cls) {
   return workRow(n, '', [steps[0], el('b', 'step-v', v), steps[1]], 'is-step' + (cls ? ' ' + cls : ''));
+}
+
+/**
+ * СКОЛЬКО ШТУК — одна деталь на все окна, где считают вещи. Много — −10 −1 +1 +10, как у монет; мало — «− 1 +» в строке.
+ * С пределом шаг +10 доводит до конца стопки: двадцать стрел это два нажатия.
+ * @param {{n: number, set: (n: number) => void, max?: number, many?: boolean, off?: boolean, line?: string, w?: string}} o
+ *   max — больше не выбрать; нет его — число правят как есть, и шаг, который не помещается, погашен;
+ *   line — слова строки, w — мелкие слова под числом
+ */
+export function countRow(o) {
+  const { n, max } = o, many = o.many ?? (max ?? 0) > 10;
+  const by = (/** @type {number} */ d) => {
+    const to = max === undefined ? n + d : Math.max(1, Math.min(max, n + d)), word = d < 0 ? 'Меньше' : 'Больше';
+    return stepBtn(d, () => o.set(to), { num: many, off: !!o.off || to < 1 || to === n, say: many ? `${word} на ${Math.abs(d)}` : word });
+  };
+  const of = max === undefined ? '' : ` из ${num(max)}`;
+  return many ? stepRow([-10, -1, 1, 10].map(by), num(n), { w: (o.w ?? 'штук') + of, cls: 'bg-count' }) : stepLine((o.line ?? 'Сколько') + (max === 1 ? '' : of), [by(-1), by(1)], num(n), 'bg-count');
 }

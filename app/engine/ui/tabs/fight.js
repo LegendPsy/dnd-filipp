@@ -64,7 +64,7 @@ import { saidIn } from '../eff-words.js';
 import { signed, plural, roman, minsWords, spellFacts, spellTime, span, SPAN_WORDS } from '../words.js';
 import { PROPS, TEXT_ROOM, dice } from './bag.js';
 import { throwOrUse, throwCard } from '../throw-card.js';
-import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
+import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, softWords, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spendMarkOf, itemSpellFacts } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
 import { compAsk, numAsk, slotsAsk, isLongNum, wordsAsk, isLongWords, pickSay } from '../asks.js';
@@ -1285,7 +1285,9 @@ function nowTile(ctx) {
   const b = btn('tile ft-now', () => (only ? vesselSheet(ctx) : nowSheet(ctx)));
   if (st.conc) {
     b.classList.add('is-conc');
-    b.append(concRings(), el('span', 'ft-now-v', soft(`Держу: ${names[0]}`)));
+    const held = el('span', 'ft-now-v');
+    held.append(...softWords(`Держу: ${names[0]}`));
+    b.append(concRings(), held);
     const dc = heldDc(ctx);
     if (dc) b.append(el('span', 'ft-now-dc', dc));
   } else {

@@ -9,7 +9,8 @@
 export function itemName(rules, it) {
   const rec = it.id !== undefined ? rules.items.get(it.id) : undefined, n = rec?.n ?? it.name ?? 'Вещь';
   const b = it.base !== undefined && rec?.base && (rec.base.of?.length ?? 2) > 1 ? rules.items.get(it.base)?.n : undefined;
-  if (!b) return n;
+  // щит бывает один: «Щит +3: щит» ничего не добавляет (ВП-58)
+  if (!b || rec.base.cat === 'shield') return n;
   const plus = /^(?:Оружие|Доспех|Боеприпасы) (\+\d)$/.exec(n);
   if (!plus) return `${n}: ${b.toLowerCase()}`;
   // «Арбалет, ручной» в каталоге стоит рядом с другими арбалетами; с прибавкой это «Ручной арбалет +1»

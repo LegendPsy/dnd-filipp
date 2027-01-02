@@ -348,3 +348,63 @@ test('«Поле боя» в архиве: в бою кнопки нет, с ?ar
   assert.equal(await page.locator('.tab[data-tab="field"]:not([hidden])').count(), 0);
   await page.close();
 });
+
+test('партия: стопку из запасов берут сразу, а не по одной; так же и кладут (ВП-53)', async () => {
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=party');
+  await waitReady(page);
+  await page.evaluate(() => { const p = /** @type {any} */ (window).partyServer.parties.get('K7M4PX'); p.stock.push({ k: 'arrow', id: 'arrow', name: 'Стрелы', n: 20 }); p.rev++; /** @type {any} */ (window).APP_SHEET.ctx.go('fight'); });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('party'));
+  const mine = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.hero.bag.items.filter((/** @type {any} */ x) => x.id === 'arrow').reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (x.n ?? 1), 0));
+  const left = () => page.evaluate(() => /** @type {any} */ (window).partyServer.parties.get('K7M4PX').stock.find((/** @type {any} */ x) => x.k === 'arrow')?.n ?? 0);
+  const was = await mine();
+  await page.locator('.party-stock [data-k="arrow"]').click();
+  const more = page.locator('.drawer .bg-count .k-step', { hasText: '+10' });
+  await more.click();
+  await more.click();
+  assert.equal(await more.isDisabled(), true, 'двадцать стрел — два нажатия, больше не выбрать');
+  await page.locator('.party-take', { hasText: '20' }).click();
+  await page.waitForFunction(() => !/** @type {any} */ (window).partyServer.parties.get('K7M4PX').stock.some((/** @type {any} */ x) => x.k === 'arrow'));
+  await page.waitForFunction(() => !document.querySelector('.drawer.is-in'));
+  assert.equal(await mine(), was + 20);
+  await page.locator('.party-add').click();
+  await page.locator('.party-pick-b', { hasText: 'Стрелы' }).first().click();
+  for (let i = 0; i < 3 && !(await more.isDisabled()); i++) await more.click();
+  await page.locator('.drawer .pk-go').click();
+  await page.waitForFunction(() => /** @type {any} */ (window).partyServer.parties.get('K7M4PX').stock.some((/** @type {any} */ x) => x.k === 'arrow'));
+  assert.equal(await left(), was + 20);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('партия: последнее зелье взял другой — карточка говорит это там, где нажали, и на «Партии» слова не остаются (ВП-52)', async () => {
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=party');
+  await waitReady(page);
+  const bag = () => page.evaluate(() => JSON.stringify(/** @type {any} */ (window).APP_SHEET.ctx.hero.bag.items));
+  const was = await bag();
+  /** Друг взял, а звонок ещё не пришёл. @param {number} left */
+  const gone = (left) => page.evaluate((left) => { const p = /** @type {any} */ (window).partyServer.parties.get('K7M4PX'); p.stock = p.stock.map((/** @type {any} */ x) => (x.k === 'potion-of-healing' ? { ...x, n: left } : x)).filter((/** @type {any} */ x) => x.n); p.rev++; }, left);
+  await page.locator('.party-stock [data-k="potion-of-healing"]').click();
+  const plus = page.locator('.drawer .bg-count button[aria-label="Больше"]');
+  await plus.click();
+  await plus.click();
+  await gone(1);
+  await page.locator('.party-take').click();
+  await page.locator('.drawer .party-net', { hasText: 'Осталось 1' }).waitFor();
+  await gone(0);
+  await page.locator('.party-take').click();
+  await page.locator('.drawer .party-net', { hasText: 'уже взяли' }).waitFor();
+  assert.equal(await page.locator('.party-net').count(), 1, 'отказ сказан один раз');
+  await page.locator('.party-late').click();
+  await page.waitForFunction(() => !document.querySelector('.drawer.is-in'));
+  assert.deepEqual(await page.locator('.party-tab .party-net').allInnerTexts(), []);
+  assert.equal(await bag(), was);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

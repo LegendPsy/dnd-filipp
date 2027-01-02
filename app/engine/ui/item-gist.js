@@ -85,6 +85,9 @@ export function itemTitle(ctx, it) {
 /** Вещи, что действуют, только когда надеты. */
 const WEAR = ['ring', 'wondrous', 'armor', 'shield'];
 
+/** Сколько волшебный доспех или щит прибавляет к КД сверх основы. @param {any} rec @returns {number} */
+export const acMore = (rec) => (rec?.mods || []).find((/** @type {any} */ m) => m.k === 'ac' && typeof m.v === 'number' && !m.if)?.v || 0;
+
 /**
  * Что вещь даёт сама по себе, по записи правил: действие расходника, урон, Класс Доспеха, прибавки. Нечего сказать — ''.
  * @param {any} rules @param {any} rec @param {string} [baseId] основа волшебной вещи
@@ -99,7 +102,7 @@ function whatGives(rules, rec, baseId) {
   const wp = rec?.weapon || base?.weapon;
   if (wp) return `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}`;
   const body = rec?.armor && rec.cat === 'armor' ? rec.armor : base?.armor && base.cat === 'armor' ? base.armor : null;
-  const more = (rec?.mods || []).find((/** @type {any} */ m) => m.k === 'ac' && typeof m.v === 'number' && !m.if)?.v || 0;
+  const more = acMore(rec);
   // чем доспех мешает, сказано сразу за тем, что он даёт
   if (body) return `КД ${body.ac + more}${body.dex ? ' + Ловкость' : ''}${body.stealth === 'dis' && !(rec?.mods || []).some((/** @type {any} */ m) => m.k === 'stealth.armor') ? ' · помеха Скрытности' : body.dex && body.dex !== true ? ' · до 2' : ''}`;
   const shield = rec?.cat === 'shield' && rec.armor ? rec.armor : base?.cat === 'shield' ? base.armor : null;
