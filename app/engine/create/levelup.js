@@ -229,9 +229,10 @@ export function leveler(rules) {
    * Новый черновик. seed — прежний черновик или запись отменённого уровня: из неё берётся то, что ещё годится.
    * Кость хитов уже брошена (закрыли окно, отменили уровень) — черновик начинается с выпавшего; бросок отменили, пока
    * кубик был в руке, — выпавшего больше нет, и хиты выбирают заново.
-   * @param {any} hero @param {string} cls @param {any} [seed] @returns {LevelDraft}
+   * taken — уровень уже взят (seed — его запись): подкласс остаётся, даже если стол таких больше не берёт.
+   * @param {any} hero @param {string} cls @param {any} [seed] @param {boolean} [taken] @returns {LevelDraft}
    */
-  const start = (hero, cls, seed) => {
+  const start = (hero, cls, seed, taken) => {
     const only = !!hero.house?.rules?.hp_avg;
     const roll = rolled(hero, cls);
     /** @type {LevelDraft} */
@@ -243,7 +244,7 @@ export function leveler(rules) {
     const turned = seed.v === 1 && (seed.roll ?? null) !== roll;
     if (!only && (seed.hp === 'avg' || num) && (!turned || (!roll && seed.hp !== seed.roll))) dr.hp = seed.hp;
     if (typeof dr.hp === 'number' && dr.hp !== roll) dr.own = true;
-    if (seed.sub && nextK(hero, cls) === R.classes.get(cls)?.sub.at && subsOf(anywhere(hero), cls).some((s) => s.id === seed.sub)) dr.sub = seed.sub;
+    if (seed.sub && nextK(hero, cls) === R.classes.get(cls)?.sub.at && (taken ? R.subclasses.get(seed.sub)?.cls === cls : subsOf(anywhere(hero), cls).some((s) => s.id === seed.sub))) dr.sub = seed.sub;
     if (seed.picks && typeof seed.picks === 'object') dr.picks = structuredClone(seed.picks);
     /** @type {Record<string, {out: string, in: string}>} */
     const swap = Array.isArray(seed.swap) ? {} : seed.swap;
@@ -731,7 +732,7 @@ export function leveler(rules) {
     }).filter((q) => q.kind !== 'swap' || q.from?.length);
     return {
       hero: then, entry: e,
-      start: () => start(then, e.cls, e),
+      start: () => start(then, e.cls, e, true),
       questions: list,
       /** @param {LevelDraft} dr */
       finish: (dr) => {
@@ -1031,7 +1032,7 @@ export function leveler(rules) {
    */
   const late = (hero) => [null, ...hero.build.lv].flatMap((/** @type {any} */ e, /** @type {number} */ lvl) => {
     const then = lvl ? { ...hero, build: { ...hero.build, lv: hero.build.lv.slice(0, lvl - 1) } } : hero, was0 = (lvl ? e : hero.build).picks || {};
-    const dr = lvl ? start(then, e.cls, e) : prune(hero, { v: 1, born: true, cls: '', hp: 'avg', roll: null, sub: null, picks: structuredClone(was0), swap: {} });
+    const dr = lvl ? start(then, e.cls, e, true) : prune(hero, { v: 1, born: true, cls: '', hp: 'avg', roll: null, sub: null, picks: structuredClone(was0), swap: {} });
     // взятая черта остаётся, даже если её требование теперь другое: заново спрашивают не её, а только то, чего не хватает
     const qs = (lvl ? questions(then, dr) : pickQuestions(hero, dr)).filter((q) => q.need && !q.done && (q.kind === 'plus' || (q.kind === 'pick' && !(q.data?.from?.feats && q.value))));
     const set = Object.fromEntries(Object.entries(dr.picks).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was0[k])));

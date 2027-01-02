@@ -76,6 +76,8 @@ export function tableSet(c, cmd) {
     c.no(asks.length ? 'ask' : 'in-use', asks.length ? `Вместе с этим правилом нужно выбрать: ${asks.join(', ')}`
       : `${usedWords(c.rules, errs)}. Отмените в «Пути героя» уровень, где это взято, и решите снова`, { go: 'grow', ...(asks.length ? { need: { field: 'table', n: 'Выберите вместе с правилом' } } : {}) });
   }
+  // здоровый остаётся здоровым: черта другого года меняет самый большой запас хитов, а не ранит и не лечит
+  const whole = c.st.hp.cur > 0 && c.st.hp.cur === c.sheet().hp.max;
   c.h = next;
   c.rules = rules;
   c._subst = null;
@@ -83,6 +85,6 @@ export function tableSet(c, cmd) {
   fitLevel(c);
   // хитов не больше нового максимума
   const max = c.sheet().hp.max;
-  if (c.st.hp.cur > max) { c.st.hp = { ...c.st.hp, cur: max }; c.dirty(); }
+  if (c.st.hp.cur > max || (whole && c.st.hp.cur !== max)) { c.st.hp = { ...c.st.hp, cur: max }; c.dirty(); }
   c.emit('house', { k: `table.${list.length === 1 ? list[0].k : 'list'}`, on: list.some((/** @type {any} */ x) => x.v !== undefined && x.v !== 'no') });
 }

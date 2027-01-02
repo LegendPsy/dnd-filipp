@@ -329,6 +329,35 @@ test('запас заклинания, которое стол больше не
   assert.equal(derive(off, R).res['magic-stone-throw'].left, 2, 'камни те же');
 });
 
+test('здоровый герой после смены правил остаётся здоровым, раненый ни хита не получает и не теряет', () => {
+  // «Драчун» 2014 поднял Телосложение, в 2024 году черта характеристику не трогает: самый большой запас хитов другой
+  const h = withFeat(made('fighter', 5, { sub: 'champion' }), { feat: 'tavern-brawler', ab: { con: 1 } });
+  h.build.gen = 'manual';
+  h.build.base.con = 15 - (derive(h, R).scores.con - 1 - h.build.base.con);
+  const max = (/** @type {any} */ x) => derive(x, R).hp.max, on = { t: 'table.set', k: 'feat:tavern-brawler', v: YEAR }, off = { t: 'table.set', k: 'feat:tavern-brawler' };
+  h.state.hp.cur = max(h);
+  const g = decided(h, { k: on.k, v: on.v }).h;
+  assert.ok(max(g) < max(h), `${max(g)} и ${max(h)}`);
+  assert.equal(g.state.hp.cur, max(g));
+  assert.equal(done(g, off).state.hp.cur, max(h), 'вернули правила — и хиты прежние');
+  const hurt = structuredClone(h);
+  hurt.state.hp.cur = 7;
+  assert.equal(done(decided(hurt, { k: on.k, v: on.v }).h, off).state.hp.cur, 7);
+});
+
+test('подкласс взят, а стол его книгу больше не берёт: он остаётся, а его устаревший выбор спрашивают', () => {
+  const h = T.of({ house: { mix: { 'spell:poison-spray': YEAR } } }).spells.get('poison-spray')?.school;
+  assert.equal(h, 'necromancy', 'в 2024 году «Ядовитые брызги» — некромантия');
+  const c = made('cleric', 2, { sub: 'death-domain' });
+  c.house = { ...c.house, mix: { 'spell:poison-spray': YEAR } };
+  c.build.lv[0].picks['reaper-cantrip'] = 'poison-spray';
+  const list = [{ k: 'book:dmg/sub', v: 'no' }, { k: 'spell:poison-spray' }];
+  const { h: g, asked } = decided(c, { list });
+  assert.deepEqual(asked, ['1 reaper-cantrip']);
+  assert.equal(g.build.lv[0].sub, 'death-domain');
+  assert.equal(tableLeveler(T.of(g)).past(g, 1).start().sub, 'death-domain', 'в «Пути героя» домен тоже на месте');
+});
+
 test('черта варианта человека взята при создании: о ней спрашивают там же', () => {
   const h = newHero('fighter', { race: 'human-variant', house: { opt: { feats: true } } });
   h.build.picks['variant-human-feat'] = 'sentinel';

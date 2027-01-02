@@ -539,9 +539,9 @@ const holds = (h, topic, spells) => topic.startsWith('rule:') || J([h.build, h.b
  */
 function strangers(h, bad) {
   const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id));
-  // вместе с вещью могло прийти общее правило («Мастер оружия» и мастерство): оно касается всех, такую тему здесь не спрашиваем
-  const wide = (/** @type {string} */ k) => Object.keys(T.set(h, { k, v: '2024' }).mix).some((x) => x !== k && x.startsWith('rule:'));
-  const alien = TOPICS.filter((k) => !holds(h, k, spells) && !wide(k));
+  // вместе с вещью приходит связанное с ней (TIED): общее правило («Мастер оружия» и мастерство) касается всех, а вторая черта
+  // связки может быть и у героя («Знаток лёгких доспехов» ведёт за собой средние) — такую тему здесь не спрашиваем
+  const alien = TOPICS.filter((k) => !Object.keys(T.set(h, { k, v: '2024' }).mix).some((x) => holds(h, x, spells)));
   const taken = (/** @type {string[]} */ list) => list.reduce((x, k) => ({ ...x, house: T.set(x, { k, v: '2024' }) }), h), all = taken(alien);
   if (face(h) === face(all)) return;
   let found = false;
