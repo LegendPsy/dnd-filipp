@@ -13,6 +13,7 @@
 import * as D from '../format/dict.js';
 import { walkHero } from '../format/hero.js';
 import { mayTake, tableOf } from '../format/allow.js';
+import { beings } from '../format/kin.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 /**
@@ -111,7 +112,7 @@ function pool(hero, rules, f) {
   if (f.langs) return f.langs === 'any' ? Object.keys(D.LANGS) : f.langs;
   if (f.tools) return [...rules.items.values()].filter((x) => x.cat === 'tool').map((x) => x.id);
   if (f.dmg) return f.dmg;
-  if (f.creatures) return [...rules.creatures.values()].filter((x) => x.type === f.creatures.type).map((x) => x.id);
+  if (f.creatures) return beings(rules, f.creatures).filter((x) => x.type === f.creatures.type).map((x) => x.id);
   return [];
 }
 

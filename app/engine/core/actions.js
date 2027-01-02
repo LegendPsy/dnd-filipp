@@ -11,6 +11,7 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { alwaysPrepared, castOf, maxSpellLvl, walkHero } from '../format/hero.js';
 import { offered, onList } from '../format/allow.js';
+import { beings, versionOf } from '../format/kin.js';
 import { Report } from '../format/check.js';
 import { slotOwn, ritualsOf, quickRitual, longCast } from './ritual.js';
 import { bySlot, byCastSlot, defaultWay, hdWays, slotsBack, BACK_WORDS } from './slots.js';
@@ -5580,7 +5581,7 @@ const formType = (raw, x) => !formTypes(raw).length || formTypes(raw).includes(x
  * @param {any} rules @param {any} raw умение из правил @param {any} f границы на этом уровне (sheet.acts[].form) @returns {any[]}
  */
 export function formBeasts(rules, raw, f = {}) {
-  return offered(rules.creatures).filter((/** @type {any} */ x) => formType(raw, x) && !isSwarm(x) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
+  return beings(rules, raw.form.from).filter((/** @type {any} */ x) => formType(raw, x) && !isSwarm(x) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
     (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id)));
 }
 
@@ -5590,6 +5591,7 @@ export function formBeasts(rules, raw, f = {}) {
  */
 function formPick(c, raw, view, id) {
   const f = view?.form || {};
+  id = versionOf(c.rules, id, raw.form.from);
   if (!id) {
     const from = formBeasts(c.rules, raw, f).map((x) => x.id);
     c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: 'Зверь', from } });
@@ -5614,6 +5616,7 @@ function formFull(c) {
 
 /** @param {Ctx} c @param {any} raw @param {any} view @param {string} id */
 function enterForm(c, raw, view, id) {
+  id = versionOf(c.rules, id, raw.form.from);
   const x = c.rules.creatures.get(id);
   const hp = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
   const hours = view?.form?.hours;
@@ -5640,11 +5643,12 @@ export function spellFormPick(c, rec, id, cr, again = false) {
   // облик назвала сама вещь (доспех стража: волк-страж, не зверь): вид и показатель опасности заклинания ей не помеха
   if (id && id === c.viaAct?.creature) return;
   const f = rec.form;
+  id = versionOf(c.rules, id, f.from);
   const max = Math.min(cr ?? Infinity, Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0);
   const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !isSwarm(x) && !(f.from?.not || []).includes(x.type) && !(f.from?.notSize || []).includes(x.size) && (!f.from?.only || f.from.only.includes(x.id));
   const what = `${f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо'}${f.from?.notSize ? ' Большого размера или меньше' : ''}`;
   if (!id) {
-    const from = offered(c.rules.creatures).filter((x) => fits(x) && x.cr !== null && (x.cr ?? 0) <= max).map((x) => x.id);
+    const from = beings(c.rules, f.from).filter((x) => fits(x) && x.cr !== null && (x.cr ?? 0) <= max).map((x) => x.id);
     c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: `${what[0].toUpperCase()}${what.slice(1)} с показателем опасности до ${max}`, from } });
   }
   const x = c.rules.creatures.get(id);
@@ -5661,6 +5665,7 @@ export function spellFormPick(c, rec, id, cr, again = false) {
  * @param {Ctx} c @param {any} rec @param {string} id @param {boolean} [again]
  */
 export function spellFormEnter(c, rec, id, again = false) {
+  if (id !== c.viaAct?.creature) id = versionOf(c.rules, id, rec.form.from);
   const x = c.rules.creatures.get(id);
   const full = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
   const own = typeof rec.form.thp === 'string';

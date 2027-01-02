@@ -18,6 +18,7 @@ import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
 import { STEPS } from './steps.js';
 import { enough, EVEN, mayTake, offered, shown, tableOf, campaignOf } from '../format/allow.js';
+import { beings } from '../format/kin.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
@@ -289,7 +290,7 @@ function creating(rules, opt) {
         .filter((x) => (f.feats === 'any' || f.feats.includes(x.id)) && allowed(dr, x, undefined, even))
         .map((x) => ({ id: x.id, n: x.n }));
     }
-    if (f.creatures) return offered(rules.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
+    if (f.creatures) return beings(rules, f.creatures).filter((c) => c.type === f.creatures.type).map((c) => ({ id: c.id, n: c.n }));
     if (f.spells) {
       let lvls = Array.isArray(f.spells.lvl) ? f.spells.lvl : [];
       if (f.spells.lvl === 'slot' || f.spells.lvl === 'slot+0') {

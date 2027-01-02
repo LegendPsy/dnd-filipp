@@ -3,11 +3,12 @@
 // кнопка в кнопке не нажимается с клавиатуры и не читается с экрана. Помнит ядро (loved.set, prefs.loved).
 import { btn } from './tabs/parts.js';
 import { lineIcon } from './icons.js';
+import { kinId } from '../format/kin.js';
 
 /** Заголовок группы любимых. */
 export const LOVED = 'Любимые';
-/** @param {any} ctx @returns {Set<string>} */
-export const lovedOf = (ctx) => new Set(ctx.hero.prefs?.loved || []);
+/** @param {any} ctx @returns {{has: (id: string) => boolean}} */
+export const lovedOf = (ctx) => { const l = new Set((ctx.hero.prefs?.loved || []).map(kinId)); return { has: (id) => l.has(kinId(id)) }; };
 /** Отметить или снять. @param {any} ctx @param {string} id @returns {boolean} любимый ли теперь */
 export function love(ctx, id) {
   const on = !lovedOf(ctx).has(id);

@@ -236,9 +236,9 @@ test('Каменная кожа гасит и волшебный меч; Сво�
 test('Превращение: хиты свои, хиты зверя временными; вышли они, и заклинания нет', () => {
   const h = caster('druid', 9, ['polymorph']);
   const r = play(h, [cast('polymorph', { self: true, creature: 'brown-bear' })]);
-  assert.equal(r.hero.state.hp.temp, 34);
+  assert.equal(r.hero.state.hp.temp, 22); // бурый медведь 2024 года: 3к10 + 6
   assert.ok(!no(h, cast('polymorph', { self: true })).need.from.some((/** @type {string} */ x) => x.startsWith('giant-insect')), 'призванное насекомое облика не даёт');
-  assert.equal(on(play(r.hero, [HIT(34, { type: 'fire' })]).hero, 'polymorph'), undefined);
+  assert.equal(on(play(r.hero, [HIT(22, { type: 'fire' })]).hero, 'polymorph'), undefined);
 });
 
 test('Гигантское насекомое: паук с КД 15 и 30 хитами, укол 1к6 + 7 и 1к4 ядом; с ячейкой 5 круга крепче', () => {
@@ -455,7 +455,7 @@ test('Телекинез: хватка спасброском Силы, и ср�
 test('Поток отрицательной энергии 3к10 + 25, зомби на сутки; Связь с иным планом: провал — недееспособен до долгого отдыха', () => {
   const n = play(caster('wizard', 9, ['negative-energy-flood']), [...FIGHT, cast('negative-energy-flood')], [1, 2, 3]);
   assert.equal(n.last().total, 31);
-  assert.equal(play(n.hero, [use('negative-energy-flood-zombie')]).sheet.sum[0].id.split('#')[0], 'zombie');
+  assert.equal(play(n.hero, [use('negative-energy-flood-zombie')]).sheet.sum[0].id.split('#')[0], 'zombie-v2');
   const c = play(caster('wizard', 9, ['contact-other-plane']), [cast('contact-other-plane'), use('contact-other-plane-mad', { self: true })], [1, 1, 1, 1, 1, 1]);
   assert.ok(c.sheet.cond.includes('incapacitated'));
   const m = play(caster('cleric', 11, ['mass-cure-wounds', 'flame-strike']), [cast('mass-cure-wounds', { self: true }, 5), cast('flame-strike', undefined, 6)], Array(17).fill(1));

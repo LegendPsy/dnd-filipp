@@ -18,8 +18,11 @@
 
 import { makeRules, collectChoices } from '../engine/format/check.js';
 import { BASIC_ACTS } from '../engine/format/dict.js';
+import { altId } from '../engine/format/kin.js';
+import { creatures as beings14 } from './2014/creatures/index.js';
 import { rules2014 } from './2014/index.js';
 import { creatures, needs24, R24, SAME24, TIED } from './2024/index.js';
+import { secondBeings } from './2024/beings/index.js';
 import { LISTS } from './2024/spells/lists.js';
 
 const BASE = '2014', NEXT = '2024';
@@ -35,9 +38,45 @@ const rerolls = (hero) => hero.house?.rules?.insp_any === true;
 export const KINDS = /** @type {const} */ ({ cls: 'classes', sub: 'subclasses', feat: 'feats', spell: 'spells', race: 'races', bg: 'backgrounds', opt: 'options', item: 'items' });
 /** Новое в главных книгах 2024 года берут отдельно от самих книг: «Книга игрока» у стола одна, а новое из неё — «phb24». @type {Record<string, string>} */
 const NEWS = { phb: 'phb24', dmg: 'dmg24', mm: 'mm24' };
+/** Существа, которых в 2014 году не было, и вторые версии прежних: в наборе есть всегда. Кого зовут, решает тот, кто зовёт (modern). */
+const SECOND = secondBeings(beings14).map((r) => ({ ...r, year: NEXT }));
+const BORN = [...Object.values(creatures).filter((r) => !r.by).map((r) => ({ ...r, year: NEXT })), ...SECOND.filter((r) => r.alt === true)];
+/** Вторая версия стоит в списке сразу за первой: порядок в выборе тот же. @type {Map<string, any>} */
+const twins = new Map(SECOND.filter((r) => r.alt !== true).map((r) => [r.alt, r]));
+
+/**
+ * Призывает и превращает по правилам 2024 года — значит, и существа оттуда: названные поимённо меняются на свою вторую версию, а
+ * выбор по виду получает метку alt (engine/format/kin.js). Ищем только там, где бывают призыв и облик.
+ * @template T @param {T} x запись, умение или действие @returns {T}
+ */
+function modern(x) {
+  const second = (/** @type {any} */ id) => (typeof id === 'string' ? (twins.has(id) ? altId(id) : id) : each(id, (/** @type {any} */ i) => second(i)));
+  const from = (/** @type {any} */ f) => f && { ...f, alt: true, ...(f.only ? { only: second(f.only) } : {}) };
+  /** @param {any} s */
+  const call = (s) => {
+    if (!s || typeof s !== 'object') return s;
+    const o = { ...s };
+    if (s.creature) o.creature = second(s.creature);
+    if (s.from) o.from = from(s.from);
+    for (const k of ['by', 'more']) if (Array.isArray(s[k])) o[k] = s[k].map(call);
+    return o;
+  };
+  const put = (/** @type {any} */ r, /** @type {string} */ k, /** @type {any} */ v) => (v === r[k] ? r : { ...r, [k]: v });
+  /** @param {any} r */
+  const deep = (r) => {
+    let o = r;
+    for (const k of ['summon', 'form']) if (r[k] && typeof r[k] === 'object') o = put(o, k, call(r[k]));
+    for (const k of ['acts', 'feats', 'choose']) if (Array.isArray(r[k])) o = put(o, k, each(r[k], (/** @type {any} */ y) => (y && typeof y === 'object' ? deep(y) : y)));
+    if (r.eff?.acts) o = put(o, 'eff', deep(r.eff));
+    if (r.from?.opts) o = put(o, 'from', put(r.from, 'opts', each(r.from.opts, deep)));
+    if (r.from?.creatures) o = put(o, 'from', { ...o.from, creatures: from(r.from.creatures) });
+    return o;
+  };
+  return deep(x);
+}
 /** Вещи, которых в 2014 году не было: записи целиком. В основе 2014 стоят с меткой off. @type {Record<string, {on: any[], off: any[]}>} */
 const FRESH = Object.fromEntries(Object.keys(KINDS).map((kind) => {
-  const on = Object.values(/** @type {any} */ (R24)[kind] || {}).filter((r) => typeof r === 'object').map((r) => ({ .../** @type {any} */ (r), year: NEXT }));
+  const on = Object.values(/** @type {any} */ (R24)[kind] || {}).filter((r) => typeof r === 'object').map((r) => modern({ .../** @type {any} */ (r), year: NEXT }));
   return [kind, { on, off: on.map((r) => ({ ...r, off: 'new' })) }];
 }));
 const freshIds = new Set(Object.entries(FRESH).flatMap(([kind, { on }]) => on.map((r) => `${kind}:${r.id}`)));
@@ -45,8 +84,6 @@ const freshIds = new Set(Object.entries(FRESH).flatMap(([kind, { on }]) => on.ma
 const LATE = ['phb24', 'dmg24', 'mm24', 'frhof', 'efa', 'rhw', 'au'];
 /** Книги, в которых всё новое: пока стол молчит, в основе 2014 их не берут. */
 const freshBooks = new Set(Object.values(FRESH).flatMap(({ on }) => on.map((r) => NEWS[r.book] || r.book)));
-/** Призываемые существа, которых в 2014 году не было: есть в наборе всегда, зовёт их только своё заклинание или умение. */
-const BORN = Object.values(creatures).filter((r) => !r.by).map((r) => ({ ...r, year: NEXT }));
 /** Виды черт, для которых у героя 2014 года нет своего места (dict.FEAT_CATS), и слова об этом на карточке. */
 const FIRST = new Set(['origin', 'mark', 'gift']);
 const PLACE = 'Саму черту берут на обычном месте: там, где растут характеристики.';
@@ -244,7 +281,7 @@ export function tableRules(hero = {}) {
   const mix = mixOf(hero), base = hero.edition || BASE;
   const plain = base === BASE && !Object.keys(mix).length;
   for (const [kind, list] of Object.entries(KINDS)) if (FRESH[kind].on.length) b[list] = [...b[list], ...FRESH[kind][plain ? 'off' : 'on']];
-  b.creatures = [...b.creatures, ...BORN];
+  b.creatures = [...b.creatures.flatMap((/** @type {any} */ c) => (twins.has(c.id) ? [c, twins.get(c.id)] : [c])), ...BORN];
   if (plain) return b;
   for (const [kind, list] of Object.entries(KINDS)) {
     b[list] = each(b[list], (/** @type {any} */ r) => {
@@ -257,10 +294,18 @@ export function tableRules(hero = {}) {
   b.forms = { ...b.forms, needs: Object.fromEntries(Object.entries(b.forms.needs).map(([k, l]) => [k, [...l, ...(needs24[k] || [])]])) };
   // черту, которую в 2024 году даёт предыстория, стол 2014 года берёт обычным местом черты: карточка говорит об этом сама
   if (base === BASE) b.feats = each(b.feats, (/** @type {any} */ f) => (f.year === NEXT && FIRST.has(f.cat) ? { ...f, text: { ...f.text, f: `${f.text.f}\n${PLACE}` } } : f));
+  // Существа того же года, что и призвавший. У чего одна версия (заклинания и вещи прочих книг) — года основы, у подкласса — года класса
+  for (const [kind, list] of Object.entries(KINDS)) {
+    const late = (/** @type {any} */ r) => !!r.year || (!versions(kind, r.id) && !['cls', 'sub'].includes(kind) && base === NEXT);
+    b[list] = each(b[list], (/** @type {any} */ r) => (late(r) ? modern(r) : r));
+  }
   const classes = new Map(b.classes.map((/** @type {any} */ c) => [c.id, c]));
-  b.subclasses = each(b.subclasses, (/** @type {any} */ s) => (s.year || classes.get(s.cls)?.year ? atClass(s, classes.get(s.cls)) : s));
+  b.subclasses = each(b.subclasses, (/** @type {any} */ s) => {
+    const at = classes.get(s.cls);
+    return s.year || at?.year ? atClass(at?.year ? modern(s) : s, at) : s;
+  });
   b.spells = each(b.spells, (/** @type {any} */ s) => lists(mix, lists24(mix, base, s), classes));
-  // существо того же года, что и призвавшее его
+  // дух, которого зовёт ровно одно заклинание: того же года, что и оно
   b.creatures = each(b.creatures, (/** @type {any} */ c) => {
     const x = creatures[c.id];
     if (!x?.by) return c;

@@ -216,7 +216,8 @@ test('«Дар текучих обликов» (с. 42): облик до 10, в�
   assert.ok(no(h, { t: 'form.enter', via: 'fluid-form', creature: 'skeleton' }));
   const r = run(h, [{ t: 'form.enter', via: 'fluid-form', creature: 'giant-ape' }]);
   const s = sheet(r.hero);
-  const ape = T.of(h).creatures.get('giant-ape');
+  const ape = T.of(h).creatures.get('giant-ape-v2');
+  assert.equal(r.hero.state.form.id, 'giant-ape-v2', 'черта 2024 года зовёт зверя из «Бестиария» 2024 года');
   assert.deepEqual([s.form.hp.cur, s.form.hp.temp, s.form.hp.own], [40, ape.hpAvg + 20, true], 'хиты свои, хиты облика пришли временными');
   assert.equal(s.mod.int, 2, 'ум свой: Интеллект 15');
   assert.equal(s.mod.str, Math.floor((ape.scores?.str ?? 23) / 2) - 5, 'сила обезьяны');
