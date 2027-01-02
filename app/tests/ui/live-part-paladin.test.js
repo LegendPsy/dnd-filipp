@@ -56,9 +56,9 @@ async function open(hero, o) {
   await x.page.evaluate(() => { let k = 0; const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = (/** @type {any} */ a) => { if (!(a instanceof Uint32Array) || a.length !== 1) return real(a); a[0] = 10 + (k++ % 7); return a; }; });
   return x;
 }
-/** Сцена нажатого дела началась и кончилась сама. @param {Page} page @param {string} say */
-async function plays(page, say) {
-  await page.waitForSelector('[data-live-panel], [data-live]:not([data-live^="over."])', { state: 'attached', timeout: 9000 }).catch(() => assert.fail(`${say}: своей сцены нет`));
+/** Сцена нажатого дела началась и кончилась сама. @param {Page} page @param {string} say @param {string} [by] */
+async function plays(page, say, by = '[data-live-panel], [data-live]:not([data-live^="over."])') {
+  await page.waitForSelector(by, { state: 'attached', timeout: 9000 }).catch(() => assert.fail(`${say}: своей сцены нет`));
   await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 7000 }).catch(() => assert.fail(`${say}: нажали, а эффект молчит`));
   await page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 9000 });
 }
@@ -74,7 +74,8 @@ for (const [say, o] of /** @type {[string, any][]} */ ([['телефоне', PHO
     await page.waitForTimeout(400);
     await tile.click();
     for (const k of keys) await tap(page, k);
-    await plays(page, id);
+    // принял чужой урон: играет своя сцена в нажатой плитке, а не общая рана на листе (на компьютере он стоит рядом)
+    await plays(page, id, keys === TOOK ? '[data-live-panel]' : undefined);
     assert.deepEqual(errors, [], id);
     await ctx.close();
   }
