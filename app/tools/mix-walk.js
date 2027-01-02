@@ -485,14 +485,23 @@ function swap(h, to, d, bad, log, fresh) {
 
 /** Есть ли у героя вещь темы: выбрал сам или, если это заклинание, подготовил либо получил от класса. @param {Any} h @param {string} topic @param {Set<string>} spells */
 const holds = (h, topic, spells) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`) || (topic.startsWith('spell:') && spells.has(topic.slice(6)));
-/** @param {Any} h герой за столом 2014 @param {(s: string) => void} bad */
+/**
+ * Чужие темы кладём на стол все сразу и сравниваем лист один раз: на каждую свой стол собирать долго (их уже сотни, и с каждой
+ * частью 2024 года больше). Лист разошёлся — делим пополам, пока не найдётся тема, которая его меняет.
+ * @param {Any} h герой за столом 2014 @param {(s: string) => void} bad
+ */
 function strangers(h, bad) {
   const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id));
-  for (const k of TOPICS) {
-    if (holds(h, k, spells)) continue;
-    const diff = apart(h, { ...h, house: T.set(h, { k, v: '2024' }) });
-    if (diff.length) bad(`${k} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`);
-  }
+  /** @param {string[]} list @returns {boolean} нашлось ли */
+  const look = (list) => {
+    const diff = list.length ? apart(h, list.reduce((x, k) => ({ ...x, house: T.set(x, { k, v: '2024' }) }), h)) : [];
+    if (!diff.length) return false;
+    const mid = list.length >> 1;
+    // по половинам порознь чисто — дело в том, что темы встретились
+    if (!mid || ![look(list.slice(0, mid)), look(list.slice(mid))].includes(true)) bad(`${short(list.join(' + '))} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`);
+    return true;
+  };
+  look(TOPICS.filter((k) => !holds(h, k, spells)));
 }
 
 // ————— обход —————
