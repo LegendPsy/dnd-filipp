@@ -9,7 +9,8 @@
 // Новое событие: имя в kindOf, сцена в live/mates.js (SCENES). Без сцены карточка просто становится новой.
 
 import { el, say } from './tabs/parts.js';
-import { riskBtn } from './kit.js';
+import { riskBtn, deedBtn } from './kit.js';
+import { thingSheet } from './hand-over.js';
 import { num } from './words.js';
 import { descNames } from './desc.js';
 import { tagEl, factBox } from './nums.js';
@@ -258,7 +259,8 @@ export function mountMates(o) {
           meIn(box, c);
           if (!c.hp && !c.money && !c.langs) say(box, 'Это всё, что герой показывает партии.');
           if (o.readonly || !m.seat) return;
-          const { seat } = m;
+          const { seat } = m, hand = ctx.partyHand?.();
+          if (hand?.mates.length) actsOf(box).append(deedBtn('Передать вещь', () => thingSheet(ctx, m, hand), 'hand-pick'));
           const out = riskBtn('Убрать из партии', () => sureAsk(out, {
             title: 'Убрать из партии?', sub: c.n, yes: 'Убрать',
             text: `Для тех, кто больше не играет. Герой пропадёт из списка у всех, но сам останется цел. Вернуться он сможет по коду ${showCode(o.party()?.code || '')}. Чтобы не смог, нажмите потом «Код» и «Новый код партии».`,

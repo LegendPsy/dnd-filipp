@@ -16,6 +16,7 @@ import { bindDesc, descSheet } from './desc.js';
 import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
+import { moveCmd } from './hand-over.js';
 import { seeSet } from '../core/see.js';
 import { resultMoved } from '../core/after.js';
 import { mountSwipe } from './swipe.js';
@@ -110,7 +111,7 @@ import { covered } from './covers.js';
  * @property {import('./settings.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
  * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
- * @property {() => ((it: any, n: number, then: () => void) => Promise<string>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
+ * @property {() => any} [partyHand]  отдать вещь другу или в запасы партии (hand-over.js); null — партии нет
  * @property {() => boolean} [partyWhole]  запасы партии хранят вещь целиком, с описанием и зарядами
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
@@ -757,8 +758,9 @@ export function mountSheet(root, opts) {
     // бросок идёт (кубик в руке, окно применения), палец на экране или игрок печатает: герой и лист сейчас не меняются
     busy: () => !!roll2?.isOpen || finger || typing() || borning(),
     touched,
+    play: (e) => live.play(e),
     waits: () => owed,
-    adopt(j2, cmds) {
+    adopt(j2, cmds, deal) {
       const before = { hero: j.hero, sheet };
       j = j2;
       sheet = know();
@@ -767,6 +769,8 @@ export function mountSheet(root, opts) {
         live.did(cmd);
         panelLive.take(before, { hero: j.hero, sheet }, cmd, false);
       }
+      const way = deal && moveCmd(ctx, deal);
+      if (way) live.did(way);
       party.touch();
       magic?.refresh();
       draw();
@@ -788,7 +792,7 @@ export function mountSheet(root, opts) {
     for (const x of /** @type {any[]} */ ([useRun, pending, sess])) if (x) for (const k of ['base', 'after']) if (x[k]) x[k] = seeSet(x[k], ch);
     keep();
   };
-  ctx.partyGive = () => party.give();
+  ctx.partyHand = () => party.hand();
   ctx.partyWhole = () => !!party.party?.whole;
   ctx.partyMates = () => party.mates();
   ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);

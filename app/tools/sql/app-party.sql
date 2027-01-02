@@ -13,7 +13,7 @@
 -- История: 2026-12-12 партия, казна, запасы; 2026-12-26 номер действия (одно действие выполняется один раз),
 --          2026-12-26 звонок «в партии новое» (app_ring в app-heroes.sql); 2026-12-26 место в партии (seat), маленькие портреты,
 --          «убрать из партии»; время, когда соратник что-то делал, больше не отдаётся; 2026-12-27 пределы; 2026-12-27 новый код партии,
---          удалённый герой не занимает места; 2027-01-02 вещь в запасах лежит целиком (stock[].it).
+--          удалённый герой не занимает места; 2027-01-02 вещь в запасах лежит целиком (stock[].it); 2027-01-02 вещь от друга другу (app_party_mail).
 begin;
 
 create table if not exists public.app_parties (
@@ -75,10 +75,30 @@ create table if not exists public.app_party_ops (
 create index if not exists app_party_ops_at on public.app_party_ops(at);
 create index if not exists app_party_ops_hero on public.app_party_ops(hero_id, at);
 
+-- Вещь от друга другу (2027-01-02). Ушла из сумки одного и лежит здесь, пока её не заберёт другой или не вернёт себе хозяин: вещь
+-- всегда ровно в одном месте. id — номер действия, которым её отдали. Держится за героев, а не за места и не за партию: вышли,
+-- вернулись, сменили код — вещь цела. Видят её только эти двое, в «Что менялось» её нет.
+create table if not exists public.app_party_mail (
+  id      text primary key check (id ~ '^[0-9a-z]{16,40}$'),
+  code    text references public.app_parties(code) on delete set null on update cascade,
+  by_hero text references public.app_heroes(id) on delete set null,
+  to_hero text references public.app_heroes(id) on delete set null,
+  by_n    text not null,
+  to_n    text not null,
+  it      jsonb not null,
+  n       int not null check (n between 1 and 1000000),
+  at      timestamptz not null default now(),
+  got_at  timestamptz
+);
+create index if not exists app_party_mail_by on public.app_party_mail(by_hero);
+create index if not exists app_party_mail_to on public.app_party_mail(to_hero);
+create index if not exists app_party_mail_code on public.app_party_mail(code);
+
+alter table public.app_party_mail enable row level security;
 alter table public.app_parties enable row level security;
 alter table public.app_party_members enable row level security;
 alter table public.app_party_ops enable row level security;
-revoke all on public.app_parties, public.app_party_members, public.app_party_ops from public, anon, authenticated;
+revoke all on public.app_parties, public.app_party_members, public.app_party_ops, public.app_party_mail from public, anon, authenticated;
 
 -- ── внутренние помощники (снаружи не вызываются) ──
 
@@ -137,13 +157,35 @@ returns timestamptz language sql stable set search_path = '' as $$
   select case when p_seen < now() - interval '10 minutes' then date_trunc('minute', p_seen) end
 $$;
 
+-- В партии ли ещё этот герой (удалённый — нет).
+create or replace function public.app_party_has(p_code text, p_hero text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.app_party_members m join public.app_heroes h on h.id = m.hero_id where m.code = p_code and m.hero_id = p_hero and h.deleted_at is null)
+$$;
+
+-- Вещи от друга другу глазами героя p_hero: что едет к нему (пока он в той же партии) и что отдал он сам. to, by — места в партии p_code.
+-- got — уже у друга; lost — друг из той партии вышел, сам он вещь не заберёт: хозяин может вернуть.
+create or replace function public.app_party_mails(p_code text, p_hero text)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', x.id,
+      'to', coalesce((select seat from public.app_party_members where hero_id = x.to_hero and code = p_code), ''), 'toN', x.to_n,
+      'by', coalesce((select seat from public.app_party_members where hero_id = x.by_hero and code = p_code), ''), 'byN', x.by_n,
+      'n', x.n, 'at', x.at, 'got', case when x.got_at is not null then true end,
+      'lost', case when x.got_at is null and not (x.code is not null and x.to_hero is not null and public.app_party_has(x.code, x.to_hero)) then true end))
+      || jsonb_build_object('it', x.it) order by x.at, x.id), '[]'::jsonb)
+  from public.app_party_mail x
+  where (x.by_hero = p_hero and (x.got_at is null or x.got_at > now() - interval '1 day'))
+     or (x.to_hero = p_hero and x.code = p_code and x.got_at is null)
+$$;
+
 -- Состояние партии глазами героя p_hero: соратники без кодов героев, свой отмечен me (и только у него ver).
+-- mail — вещи от друга другу, которые касаются его самого; есть это поле — сервер умеет их передавать.
 -- whole — сервер умеет хранить вещь целиком (телефон до этого свиток и начатую палочку в запасы не отдаёт).
 -- seat — место в партии, off — с каких пор нет связи (только если нет), pic — отпечаток маленького портрета.
 create or replace function public.app_party_state(p_code text, p_hero text)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'code', p.code, 'name', p.name, 'money', p.money, 'stock', p.stock, 'log', p.log, 'rev', p.rev, 'ch', p.ch, 'whole', true,
+    'code', p.code, 'name', p.name, 'money', p.money, 'stock', p.stock, 'log', p.log, 'rev', p.rev, 'ch', p.ch, 'whole', true, 'mail', public.app_party_mails(p.code, p_hero),
     'members', coalesce((
       select jsonb_agg(jsonb_build_object('me', m.hero_id = p_hero, 'seat', m.seat, 'card', m.card)
           || jsonb_strip_nulls(jsonb_build_object('off', case when m.hero_id <> p_hero then public.app_party_off(m.seen_at) end, 'pic', m.pic_mark))
@@ -385,12 +427,15 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Само изменение общего (снаружи не вызывается): p_ch = {money?: {gp: -3, ...}, stock?: {k, id?, name, d, it?},
+-- hand?: {to: место друга, it: вещь целиком, n} — отдать другу; fetch?: номер вещи — забрать её (тот, кому отдали, или передумавший хозяин),
 -- name?: 'Новое имя', note?: 'взял 1 зелье', party?: 'K7M4PX' — в какой партии это сделано (годится и её прежний код)}.
 -- Всё изменение целиком или ничего. Монет и вещей не бывает меньше нуля: тогда ответ {no:'money'|'stock', state}.
--- {no:'many', state} — больше не помещается. {no:'party'} — герой не в партии (или уже в другой).
-create or replace function public.app_party_apply(p_hero text, p_ch jsonb)
+-- {no:'many', state} — больше не помещается. {no:'mate'} — друга в партии уже нет, {no:'mail'} — вещь уже забрали,
+-- {no:'way'} — в пути слишком много вещей, {no:'big'} — вещь слишком большая. {no:'party'} — герой не в партии (или уже в другой).
+drop function if exists public.app_party_apply(text, jsonb);
+create or replace function public.app_party_apply(p_hero text, p_ch jsonb, p_op text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_code text; v_was text[]; v_money jsonb; v_stock jsonb; v_k text; v_d bigint; v_have bigint; v_s jsonb; v_name text; v_found boolean := false;
+declare v_code text; v_was text[]; v_money jsonb; v_stock jsonb; v_k text; v_d bigint; v_have bigint; v_s jsonb; v_name text; v_found boolean := false; v_to text; v_seat text;
 begin
   if not public.app_party_hero_ok(p_hero) then return jsonb_build_object('no', 'party'); end if;
   v_code := public.app_party_lock(p_hero);
@@ -438,10 +483,36 @@ begin
     if jsonb_array_length(v_stock) > 80 or (v_d > 0 and pg_column_size(v_stock) > 64000) then return jsonb_build_object('no', 'many', 'state', public.app_party_state(v_code, p_hero)); end if;
   end if;
 
+  -- вещь другу: ложится в пути под номером действия
+  if jsonb_typeof(p_ch->'hand') = 'object' then
+    if p_op is null or jsonb_typeof(p_ch->'hand'->'it') is distinct from 'object' then raise exception 'bad hand'; end if;
+    v_seat := p_ch->'hand'->>'to';
+    select hero_id into v_to from public.app_party_members where code = v_code and seat = v_seat and hero_id <> p_hero;
+    if v_to is null or not public.app_party_has(v_code, v_to) then return jsonb_build_object('no', 'mate', 'state', public.app_party_state(v_code, p_hero)); end if;
+    if pg_column_size(p_ch->'hand'->'it') > 8000 then return jsonb_build_object('no', 'big', 'state', public.app_party_state(v_code, p_hero)); end if;
+    if (select count(*) from public.app_party_mail where by_hero = p_hero and got_at is null) >= 40
+       or (select count(*) from public.app_party_mail where to_hero = v_to and got_at is null) >= 80 then
+      return jsonb_build_object('no', 'way', 'state', public.app_party_state(v_code, p_hero));
+    end if;
+    insert into public.app_party_mail(id, code, by_hero, to_hero, by_n, to_n, it, n)
+      select p_op, v_code, p_hero, v_to, (select left(coalesce(nullif(card->>'n', ''), 'Герой'), 40) from public.app_party_members where hero_id = p_hero),
+        (select left(coalesce(nullif(card->>'n', ''), 'Герой'), 40) from public.app_party_members where hero_id = v_to), p_ch->'hand'->'it', coalesce((p_ch->'hand'->>'n')::int, 1);
+    delete from public.app_party_mail where got_at < now() - interval '1 day' or (by_hero is null and to_hero is null);
+  end if;
+
+  -- забрать: друг — себе (хозяин сутки видит «получено»), хозяин — назад. Кто первый, у того вещь: второй строки уже не найдёт
+  if p_ch ? 'fetch' then
+    update public.app_party_mail set got_at = now() where id = p_ch->>'fetch' and to_hero = p_hero and code = v_code and got_at is null;
+    if not found then delete from public.app_party_mail where id = p_ch->>'fetch' and by_hero = p_hero and got_at is null; end if;
+    if not found then return jsonb_build_object('no', 'mail', 'state', public.app_party_state(v_code, p_hero)); end if;
+  end if;
+
   v_name := case when p_ch ? 'name' then left(btrim(coalesce(p_ch->>'name', '')), 40) end;
+  perform set_config('app.to', coalesce(v_seat, ''), true);
   update public.app_parties
      set money = v_money, stock = v_stock, name = coalesce(v_name, name), rev = rev + 1, updated_at = now()
    where code = v_code;
+  perform set_config('app.to', '', true);
   update public.app_party_members set seen_at = now() where hero_id = p_hero;
   perform public.app_party_note(v_code, p_hero, p_ch->>'note');
   return jsonb_build_object('state', public.app_party_state(v_code, p_hero));
@@ -459,7 +530,7 @@ declare v_r jsonb; v_no text; v_code text;
 begin
   if p_ch is null or jsonb_typeof(p_ch) <> 'object' or pg_column_size(p_ch) > 12000 then raise exception 'bad change'; end if;
   if not public.app_take('put', public.app_who(), pg_column_size(p_ch)) then perform public.app_refuse('many'); end if;
-  if p_op is null then return public.app_party_apply(p_hero, p_ch); end if;
+  if p_op is null then return public.app_party_apply(p_hero, p_ch, null); end if;
   if p_op !~ '^[0-9a-z]{16,40}$' then raise exception 'bad op'; end if;
   if not exists (select 1 from public.app_heroes where id = p_hero) then return jsonb_build_object('no', 'party'); end if;
 
@@ -471,7 +542,7 @@ begin
       || case when v_no is null then '{}'::jsonb else jsonb_build_object('no', v_no) end;
   end if;
 
-  v_r := public.app_party_apply(p_hero, p_ch);
+  v_r := public.app_party_apply(p_hero, p_ch, p_op);
   if v_r ? 'no' then update public.app_party_ops set refused = v_r->>'no' where hero_id = p_hero and op = p_op; end if;
   delete from public.app_party_ops where at < now() - interval '30 days';
   delete from public.app_party_ops where hero_id = p_hero and op in (select op from public.app_party_ops where hero_id = p_hero order by at desc offset 3000);
@@ -498,7 +569,9 @@ revoke all on function public.app_party_drop(text, text) from public;
 revoke all on function public.app_party_recode(text, text) from public;
 revoke all on function public.app_party_pic(text, text, text) from public;
 revoke all on function public.app_party_pics(text, text[]) from public;
-revoke all on function public.app_party_apply(text, jsonb) from public, anon, authenticated;
+revoke all on function public.app_party_has(text, text) from public, anon, authenticated;
+revoke all on function public.app_party_mails(text, text) from public, anon, authenticated;
+revoke all on function public.app_party_apply(text, jsonb, text) from public, anon, authenticated;
 revoke all on function public.app_party_change(text, jsonb, text) from public;
 grant execute on function public.app_party_mine(text, jsonb, text, bigint, bigint) to anon, authenticated;
 grant execute on function public.app_party_make(text, jsonb, text) to anon, authenticated;
