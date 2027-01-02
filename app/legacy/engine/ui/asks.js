@@ -9,6 +9,7 @@ import { pickList, optionPicker, setPicked, tray, settle } from './picks.js';
 import { num, roman } from './words.js';
 import { stepRow } from './fields.js';
 import { slotRow } from './res.js';
+import { textsOf } from './texts.js';
 const FOUND = 'компонент нашёлся, заклинание ещё впереди';
 export function compAsk(ctx, out, need, go) {
     var _a;
@@ -84,13 +85,14 @@ export function compAsk(ctx, out, need, go) {
 const NUMS = 12;
 export const isLongNum = (need) => (need.from || []).length > NUMS && need.from.every((v, i) => v === need.from[0] + i);
 export const isLongWords = (need) => ((need === null || need === void 0 ? void 0 : need.from) || []).length > NUMS && !!need.words && !isLongNum(need);
+export const pickSay = (ctx, need, id) => { var _a; return ((need === null || need === void 0 ? void 0 : need.pick) && !need.spells ? (_a = textsOf(ctx.rules).pick(need.pick, { id })) === null || _a === void 0 ? void 0 : _a.s : undefined); };
 export function wordsAsk(ctx, out, no, go) {
     let card = null;
     const take = (v) => { if (card)
         card.run(() => go(v));
     else
         go(v); };
-    const body = no.need.dmg || allDmg(no.need.from) ? settle(tray('ask.words', no.need.from.map((v) => { const t = dmgTile(v, () => take(v)); t.dataset.id = v; return t; }))) : optionPicker(ctx, 'ask.words', no.need.from.map((v) => { var _a, _b, _c; return ({ id: v, n: (_a = no.need.words[v]) !== null && _a !== void 0 ? _a : v, ...(no.need.spells ? { lvl: (_c = (_b = ctx.rules.spells.get(v)) === null || _b === void 0 ? void 0 : _b.lvl) !== null && _c !== void 0 ? _c : 0 } : {}) }); }), [], take);
+    const body = no.need.dmg || allDmg(no.need.from) ? settle(tray('ask.words', no.need.from.map((v) => { const t = dmgTile(v, () => take(v)); t.dataset.id = v; return t; }))) : optionPicker(ctx, 'ask.words', no.need.from.map((v) => { var _a, _b, _c; return ({ id: v, n: (_a = no.need.words[v]) !== null && _a !== void 0 ? _a : v, s: pickSay(ctx, no.need, v), ...(no.need.spells ? { lvl: (_c = (_b = ctx.rules.spells.get(v)) === null || _b === void 0 ? void 0 : _b.lvl) !== null && _c !== void 0 ? _c : 0 } : {}) }); }), [], take);
     out.replaceChildren();
     if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice'))
         card = notice(out, { title: no.n, body });
@@ -138,12 +140,12 @@ export function numAsk(ctx, out, no, go) {
         out.append(el('b', '', no.n), body);
 }
 export function slotsAsk(ctx, out, no, go) {
-    var _a, _b;
-    const used = ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.slots) === null || _b === void 0 ? void 0 : _b.used) || {}, cap = no.need.sum;
+    var _a, _b, _c;
+    const used = ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.slots) === null || _b === void 0 ? void 0 : _b.used) || {}, few = no.need.max !== undefined, cap = (_c = no.need.sum) !== null && _c !== void 0 ? _c : no.need.max;
     const from = no.need.from;
     const pick = {};
     const body = el('div', 'cq');
-    const sum = () => from.reduce((x, l) => x + l * (pick[l] || 0), 0);
+    const sum = () => from.reduce((x, l) => x + (few ? 1 : l) * (pick[l] || 0), 0);
     const main = deedBtn('', () => { const list = from.flatMap((l) => Array(pick[l] || 0).fill(l)); if (card)
         card.run(() => go(list));
     else
@@ -161,10 +163,10 @@ export function slotsAsk(ctx, out, no, go) {
             const n = pick[x.l] || 0;
             x.mid.replaceChildren(slotRow(x.l, x, n));
             x.less.disabled = !n;
-            x.more.disabled = n >= used[x.l] || s + x.l > cap;
+            x.more.disabled = n >= used[x.l] || s + (few ? 1 : x.l) > cap;
         }
         main.disabled = !s;
-        main.textContent = s ? `Вернуть, сумма ${s} из ${cap}` : 'Сначала выберите ячейки';
+        main.textContent = s && few ? `Вернуть ${s} из ${cap}` : s ? `Вернуть, сумма ${s} из ${cap}` : 'Сначала выберите ячейки';
     };
     let card = null;
     body.append(main);

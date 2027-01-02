@@ -6,7 +6,7 @@ import { fxStage } from '../../roll-fx/stage.js';
 import { spring } from './fighter-draw.js';
 import { at, BONE, bony, hand, over, poly } from './monk-draw.js';
 const ACT = 'mastery-of-death';
-const hp = (s) => { var _a, _b, _c; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) ? 0 : ((_c = (_b = s.hero.state) === null || _b === void 0 ? void 0 : _b.hp) === null || _c === void 0 ? void 0 : _c.cur) || 0); };
+const hp = (s) => { var _a, _b, _c, _d; return (((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.hp) ? 0 : ((_d = (_c = s.hero.state) === null || _c === void 0 ? void 0 : _c.hp) === null || _d === void 0 ? void 0 : _d.cur) || 0); };
 const ki = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.res) === null || _b === void 0 ? void 0 : _b.ki) || 0; };
 const HIT = 130, RISE = [260, 470], GRIP = [450, 540], PULL = [540, 800], CATCH = 850, TWIST = [930, 1060], CRUMB = [1130, 1420], END = 1640;
 export const mastery = {

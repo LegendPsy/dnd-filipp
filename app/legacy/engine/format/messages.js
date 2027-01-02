@@ -5,6 +5,7 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 function fits(type, v) {
     switch (type) {
         case 'id': return typeof v === 'string' && ID.test(v);
+        case 'res': return typeof v === 'string' && v.split('@').length < 3 && v.split('@').every((x) => ID.test(x));
         case 'ids': return Array.isArray(v) && v.every((x) => typeof x === 'string' && ID.test(x));
         case 'int': return Number.isInteger(v);
         case 'num': return typeof v === 'number' && Number.isFinite(v);

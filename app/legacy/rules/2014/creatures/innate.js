@@ -7,7 +7,7 @@ const PER_DAY = ['', 'раз в день', 'дважды в день', 'триж
 const dice = (f, lvl, mod, tier) => f
     .replace(/\((?:(\d+)\*)?(slot|tier)([+-]\d+)?\)/g, (_, k, w, add) => String(Number(k !== null && k !== void 0 ? k : 1) * (w === 'slot' ? lvl : tier) + Number(add !== null && add !== void 0 ? add : 0)))
     .replace(/spell\.mod/g, String(mod));
-function plate(who, s, how, o) {
+export function plate(who, s, how, o) {
     var _a, _b, _c, _d;
     const time = o.quick ? 'action' : s.time;
     if (!['action', 'bonus', 'reaction'].includes(time))

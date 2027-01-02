@@ -6,13 +6,14 @@ import { walkHero } from '../format/hero.js';
 import { derive } from './derive.js';
 import { fitLevel } from './level-fit.js';
 export const GM_SRC = { kind: 'over', id: 'gm', n: 'Мастер разрешил' };
-const OWN_MOD = /^(?:prof\.(armor|weapon|tool)|(skill|save)\.prof|(skill)\.exp|(lang))\.(.+)$/;
+const OWN_MOD = /^(?:prof\.(armor|weapon|tool)|(skill|save)\.prof|(skill)\.exp|(lang)|(skill)\.up)\.(.+)$/;
 function levelOf(k, by, g) {
-    var _a;
+    var _a, _b, _c;
     const prof = ((_a = g === null || g === void 0 ? void 0 : g.v) !== null && _a !== void 0 ? _a : 0) > 0 || !!(by === null || by === void 0 ? void 0 : by.prof.some((s) => !gmTook(g, s)));
     if (!prof)
         return 0;
-    return k === 'skill' && ((g === null || g === void 0 ? void 0 : g.v) === 2 || (by === null || by === void 0 ? void 0 : by.exp.some((s) => !gmTook(g, s, true)))) ? 2 : 1;
+    const more = ((_b = by === null || by === void 0 ? void 0 : by.up) === null || _b === void 0 ? void 0 : _b.some((s) => !gmTook(g, s, true))) && (((_c = g === null || g === void 0 ? void 0 : g.v) !== null && _c !== void 0 ? _c : 0) > 0 || by.prof.filter((s) => !gmTook(g, s)).length > 1);
+    return k === 'skill' && ((g === null || g === void 0 ? void 0 : g.v) === 2 || more || (by === null || by === void 0 ? void 0 : by.exp.some((s) => !gmTook(g, s, true)))) ? 2 : 1;
 }
 export function gmLens(rows, ask = false) {
     if (!ask && !(Array.isArray(rows) && rows.length))
@@ -34,7 +35,14 @@ export function gmLens(rows, ask = false) {
         took,
         tookMod: (mod, src) => {
             const m = OWN_MOD.exec(mod);
-            return !!m && took(`${m[1] || m[2] || m[3] || m[4]}.${m[5]}`, src, !!m[3]);
+            if (!m)
+                return false;
+            const key = `${m[1] || m[2] || m[3] || m[4] || m[5]}.${m[6]}`, gone = took(key, src, !!m[3]);
+            if (m[5]) {
+                const s = (by.get(key));
+                (s.up || (s.up = [])).push(src);
+            }
+            return gone;
         },
         given: (k) => [...now.values()].filter((g) => g.k === k && g.v > 0).map((g) => g.id),
         expert: (id) => { var _a; return ((_a = now.get(`skill.${id}`)) === null || _a === void 0 ? void 0 : _a.v) === 2; },
@@ -116,7 +124,7 @@ function settle(c, k, id, v) {
         var _a;
         if (gmIsNum(k))
             return { k, id, v: k === 'num' ? v : ((_a = last === null || last === void 0 ? void 0 : last.v) !== null && _a !== void 0 ? _a : 0) + v - view.state(k, id).now, at };
-        const from = v === 0 ? [...new Set([...by.prof, ...by.exp])] : v === 1 ? by.exp : [];
+        const from = v === 0 ? [...new Set([...by.prof, ...by.exp])] : v === 1 ? [...by.exp, ...(by.up || [])] : [];
         return { k, id, v, at, ...(from.length ? { from: [...from] } : {}) };
     };
     const tries = [rest];

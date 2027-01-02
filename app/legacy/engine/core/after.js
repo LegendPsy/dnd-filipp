@@ -3,6 +3,7 @@
 import { foesOf, hurtSum, foeShift } from './foes.js';
 import { healBy } from './life.js';
 import { shiftAlly } from './allies.js';
+import { hpIn } from './forms.js';
 export function retotal(e) {
     e.total = Math.max(0, e.dice.reduce((s, x) => s + (e.min && x.v < e.min ? e.min : x.v), 0) + (e.mod || 0));
     return e.total;
@@ -20,7 +21,7 @@ function healGain(gain, old, now) {
 function selfDown(c, n) {
     const st = c.st;
     const sh = c.sheet();
-    const hp = st.form && sh.form && !sh.form.missing ? st.form.hp : st.hp;
+    const hp = sh.form && !sh.form.missing ? hpIn(st) : st.hp;
     const before = hp.cur;
     hp.cur = Math.max(1, before - n);
     c.emit('hp.heal', { n: hp.cur - before });

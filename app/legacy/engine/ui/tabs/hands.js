@@ -28,7 +28,7 @@ function draw(ctx, box, st) {
     const pool = ctx.sheet.res[POOL];
     const step = 5;
     const form = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.form) && ctx.sheet.form && !ctx.sheet.form.missing;
-    const cur = form ? ctx.hero.state.form.hp.cur : (_d = (_c = (_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.hp) === null || _c === void 0 ? void 0 : _c.cur) !== null && _d !== void 0 ? _d : ctx.sheet.hp.max;
+    const cur = form ? ctx.sheet.form.hp.cur : (_d = (_c = (_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.hp) === null || _c === void 0 ? void 0 : _c.cur) !== null && _d !== void 0 ? _d : ctx.sheet.hp.max;
     const max = form ? ctx.sheet.form.hp.max : ctx.sheet.hp.max;
     const lack = Math.max(0, max - cur);
     const list = (((_f = (_e = ctx.rules.acts.get(CURE)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.cure) || []);

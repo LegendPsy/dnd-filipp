@@ -38,7 +38,7 @@ export const SAID = {
 export const CORE_READS = ['dmg.reroll', 'atk.reroll', 'dmg.type', 'cost.down', 'heal.reroll', 'dmg.max'];
 export const twoWords = (n) => `${n}: можно взять и вторую цель не дальше 5 футов от первой.`;
 export function tellOf(ctx, r, cmd = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0;
     const lines = [];
     let hold = false;
     const put = (t, h = false) => { if (t && !lines.includes(t)) {
@@ -62,36 +62,38 @@ export function tellOf(ctx, r, cmd = {}) {
     }
     if ((_e = r.out) === null || _e === void 0 ? void 0 : _e.healBack)
         put(`Вы лечили другого и вылечились сами: ${r.out.healBack} ${hits(r.out.healBack, false)} (${(((_f = ctx.sheet.changes) === null || _f === void 0 ? void 0 : _f.get('heal.back', undefined, ctx.sheet.hpOk)) || []).map((m) => { var _a; return (_a = m.src) === null || _a === void 0 ? void 0 : _a.n; }).filter(Boolean).join(', ') || 'ваше умение'}).`, true);
-    const full = (_g = r.out) === null || _g === void 0 ? void 0 : _g.healFull;
+    if ((_g = r.out) === null || _g === void 0 ? void 0 : _g.healMore)
+        put(`Сверху ещё ${r.out.healMore.n} ${hits(r.out.healMore.n, false)}: «${r.out.healMore.by}».`);
+    const full = (_h = r.out) === null || _h === void 0 ? void 0 : _h.healFull;
     if (full)
         put(`Если лечите того, ${full.who.join(' или ')}, он получает сразу ${full.n} ${hits(full.n, false)}: кубики для него не считаются.`, true);
-    for (const x of ((_h = r.out) === null || _h === void 0 ? void 0 : _h.say) || [])
-        put(`${x.n}: ${x.v || `сопротивление этот урон не уменьшает (${String(DAMAGE[(x.res)]).toLowerCase()})`}.`, !((_j = cast === null || cast === void 0 ? void 0 : cast.rolls) === null || _j === void 0 ? void 0 : _j.length) && !((_k = r.out) === null || _k === void 0 ? void 0 : _k.dmg));
-    for (const x of ((_l = r.out) === null || _l === void 0 ? void 0 : _l.kin) || [])
+    for (const x of ((_j = r.out) === null || _j === void 0 ? void 0 : _j.say) || [])
+        put(`${x.n}: ${x.v || `сопротивление этот урон не уменьшает (${String(DAMAGE[(x.res)]).toLowerCase()})`}.`, !((_k = cast === null || cast === void 0 ? void 0 : cast.rolls) === null || _k === void 0 ? void 0 : _k.length) && !((_l = r.out) === null || _l === void 0 ? void 0 : _l.dmg));
+    for (const x of ((_m = r.out) === null || _m === void 0 ? void 0 : _m.kin) || [])
         put(`${x.name}: +${x.n} ${hits(x.n, false)}.`, true);
-    const share = (_m = r.out) === null || _m === void 0 ? void 0 : _m.share;
+    const share = (_o = r.out) === null || _o === void 0 ? void 0 : _o.share;
     if (share) {
         const w = (n) => `${n} ${hits(n, share.thp)}`;
         put(`${share.mine ? `Вам ${w(share.mine)}. ` : ''}${share.left ? `Осталось раздать другим: ${w(share.left)}. Скажите мастеру, кому сколько.` : 'Весь запас роздан.'}`, share.left > 0);
     }
-    const def = rec || ((_q = ctx.rules.acts.get((_p = (_o = r.out) === null || _o === void 0 ? void 0 : _o.use) === null || _p === void 0 ? void 0 : _p.act)) === null || _q === void 0 ? void 0 : _q.a);
-    if (def && !share && ((_r = cmd.opts) === null || _r === void 0 ? void 0 : _r.self) === false && (def.heal !== undefined || def.thp !== undefined)) {
-        const rolls = [...((cast === null || cast === void 0 ? void 0 : cast.rolls) || []), ...(((_t = (_s = r.out) === null || _s === void 0 ? void 0 : _s.use) === null || _t === void 0 ? void 0 : _t.rolls) || [])].map((id) => (ctx.hero.log || []).find((e) => e.id === id)).filter((e) => e && (e.kind === 'heal' || e.kind === 'thp'));
+    const def = rec || ((_r = ctx.rules.acts.get((_q = (_p = r.out) === null || _p === void 0 ? void 0 : _p.use) === null || _q === void 0 ? void 0 : _q.act)) === null || _r === void 0 ? void 0 : _r.a);
+    if (def && !share && ((_s = cmd.opts) === null || _s === void 0 ? void 0 : _s.self) === false && (def.heal !== undefined || def.thp !== undefined)) {
+        const rolls = [...((cast === null || cast === void 0 ? void 0 : cast.rolls) || []), ...(((_u = (_t = r.out) === null || _t === void 0 ? void 0 : _t.use) === null || _u === void 0 ? void 0 : _u.rolls) || [])].map((id) => (ctx.hero.log || []).find((e) => e.id === id)).filter((e) => e && (e.kind === 'heal' || e.kind === 'thp'));
         if (def.healAll)
             put('Цель получает все свои хиты, скажите мастеру.', true);
         else if (rolls.length)
             put(r.out.healBack ? 'Число на кубиках назовите мастеру: это хиты того, кого вы лечили.' : 'Себе вы ничего не взяли: назовите мастеру, кому эти хиты.', rolls.every((e) => { var _a; return !((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); }));
     }
-    const flat = [...((cast === null || cast === void 0 ? void 0 : cast.rolls) || []), ...(((_v = (_u = r.out) === null || _u === void 0 ? void 0 : _u.use) === null || _v === void 0 ? void 0 : _v.rolls) || [])].map((id) => (ctx.hero.log || []).find((e) => e.id === id)).filter((e) => { var _a; return (e === null || e === void 0 ? void 0 : e.kind) === 'dmg' && !e.me && !((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) && e.total > 0; });
+    const flat = [...((cast === null || cast === void 0 ? void 0 : cast.rolls) || []), ...(((_w = (_v = r.out) === null || _v === void 0 ? void 0 : _v.use) === null || _w === void 0 ? void 0 : _w.rolls) || [])].map((id) => (ctx.hero.log || []).find((e) => e.id === id)).filter((e) => { var _a; return (e === null || e === void 0 ? void 0 : e.kind) === 'dmg' && !e.me && !((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length) && e.total > 0; });
     for (const e of flat.filter((x) => cast && x.of !== cast.spell)) {
-        const a = (_w = ctx.rules.acts.get(e.of)) === null || _w === void 0 ? void 0 : _w.a, t = ((a === null || a === void 0 ? void 0 : a.dmg) || []).flatMap((d) => (Array.isArray(d.t) ? d.t : []));
+        const a = (_x = ctx.rules.acts.get(e.of)) === null || _x === void 0 ? void 0 : _x.a, t = ((a === null || a === void 0 ? void 0 : a.dmg) || []).flatMap((d) => (Array.isArray(d.t) ? d.t : []));
         if (!a)
             continue;
         const kinds = (t.length ? t : e.tags || []).map((k) => String(DAMAGE[(k)] || '').toLowerCase()).filter(Boolean);
-        put(`${a.n || ((_x = ctx.sheet.acts.find((x) => x.id === e.of)) === null || _x === void 0 ? void 0 : _x.n)}: ${e.total} урона (${kinds.join(' или ')}${kinds.length > 1 ? ', на выбор' : ''})${((_y = a.area) === null || _y === void 0 ? void 0 : _y.size) ? ` в ${a.area.size} футах от вас` : ''}${a.note ? `, ${a.note}` : ''}. Скажите мастеру.`, true);
+        put(`${a.n || ((_y = ctx.sheet.acts.find((x) => x.id === e.of)) === null || _y === void 0 ? void 0 : _y.n)}: ${e.total} урона (${kinds.join(' или ')}${kinds.length > 1 ? ', на выбор' : ''})${((_z = a.area) === null || _z === void 0 ? void 0 : _z.size) ? ` в ${a.area.size} футах от вас` : ''}${a.note ? `, ${a.note}` : ''}. Скажите мастеру.`, true);
         flat.splice(flat.indexOf(e), 1);
     }
-    if (flat.length && !((_z = r.out) === null || _z === void 0 ? void 0 : _z.foes))
+    if (flat.length && !((_0 = r.out) === null || _0 === void 0 ? void 0 : _0.foes))
         put(`Назовите урон мастеру: ${flat.map((e) => { var _a; return `${e.total}${((_a = e.tags) === null || _a === void 0 ? void 0 : _a[0]) in DAMAGE ? ` (${DAMAGE[(e.tags[0])].toLowerCase()})` : ''}`; }).join(', ')}.`, true);
     return { lines, hold };
 }

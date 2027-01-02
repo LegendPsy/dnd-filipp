@@ -1,20 +1,21 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/table.js
 import { BOOKS, optOn } from '../format/dict.js';
-import { tableLeveler } from '../create/levelup.js';
+import { lateAnswer, tableAsks } from '../create/levelup.js';
 import { TABLE_WORDS } from '../../texts/ru/table.js';
 import { el, sayMarked } from './tabs/parts.js';
 import { deedBtn, riskBtn, linkBtn, infoEl } from './kit.js';
+import { setWords } from './buttons.js';
 import { actsOf } from './drawer.js';
 import { doorBtn } from './door.js';
 import { lineIcon } from './icons.js';
 import { pickRow, rowList } from './rows.js';
-import { pickList, optionPicker, setHint, setPicked, lvlTitle } from './picks.js';
+import { pickList, optionPicker, plusRow, setHint, setPicked, lvlTitle } from './picks.js';
 import { tileEl, tileOf } from './tile.js';
 import { partHead } from './heads.js';
 import { modeSwitch, modeShow } from './modes.js';
 import { sureAsk } from './ask-box.js';
-import { descOf } from './desc.js';
+import { descOf, descSheet } from './desc.js';
 import { textsOf } from './texts.js';
 import { plural } from './words.js';
 const T = (ctx) => ctx.rules.table;
@@ -66,28 +67,91 @@ function answerLine() {
     p.hidden = true;
     return { el: p, tell: (words, act) => { p.replaceChildren(...(words ? [act ? el('span', '', words) : words, ...(act ? [act] : [])] : [])); p.hidden = !words; } };
 }
+export function joinAsks(late) {
+    const out = [];
+    for (const { lvl, qs } of late)
+        for (const q of qs) {
+            const key = `${q.kind === 'plus' ? lvl : ''}${q.id}|${q.options.filter((o) => o.ok).map((o) => o.id)}`, same = out.find((x) => x.key === key);
+            if (same) {
+                same.parts.push({ lvl, n: q.n });
+                same.n += q.n;
+            }
+            else
+                out.push({ id: q.id, q, n: q.n, parts: [{ lvl, n: q.n }], key });
+        }
+    return out;
+}
+export function splitAsks(asks, got, was = {}) {
+    const picks = { ...was };
+    asks.forEach((a, i) => {
+        let k = 0;
+        for (const { lvl, n } of a.parts) {
+            const [id, v] = lateAnswer({ ...a.q, n }, got[i].slice(k, (k += n)));
+            picks[lvl] = { ...picks[lvl], [id]: v };
+        }
+    });
+    return picks;
+}
+function atSay(parts) {
+    const lv = parts.map((p) => p.lvl || 'создание героя');
+    return lv.length > 1 ? `${lv.slice(0, -1).join(', ')} и ${lv.at(-1)} уровни` : parts[0].lvl ? `${lv[0]} уровень` : String(lv[0]);
+}
 function askPage(ctx, cmd, tell) {
-    const late = tableLeveler(ctx.rules).late({ ...ctx.hero, house: T(ctx).set(ctx.hero, cmd) });
-    const got = {};
-    const asks = late.flatMap(({ lvl, qs }) => qs.map((q) => ({ lvl, q })));
+    const house = T(ctx).set(ctx.hero, cmd);
+    const due = (picks) => tableAsks(ctx.rules, ctx.hero, house, picks);
+    let now = due(cmd.picks);
+    if (!now.late.length) {
+        if (cmd.picks !== now.picks)
+            send(ctx, { ...cmd, picks: now.picks }, tell);
+        return;
+    }
     ctx.drawer.push({
         title: 'Выберите вместе с правилом', sub: 'его дают умения, которые у героя уже есть', self: true,
         body: (box) => {
+            const list = el('div', 'tb-asks');
+            let next = null;
             const go = deedBtn('Взять', () => {
-                const picks = Object.fromEntries(Object.entries(got).map(([l, m]) => [l, Object.fromEntries(Object.entries(m).map(([id, v]) => { var _a; return [id, ((_a = asks.find((a) => a.q.id === id)) === null || _a === void 0 ? void 0 : _a.q.n) === 1 ? v[0] : v]; }))]));
-                if (send(ctx, { ...cmd, picks }, tell))
+                var _a;
+                if (!next)
+                    return;
+                if (next.late.length) {
+                    now = next;
+                    draw();
+                    (_a = list.scrollIntoView) === null || _a === void 0 ? void 0 : _a.call(list, { block: 'start' });
+                }
+                else if (send(ctx, { ...cmd, picks: next.picks }, tell))
                     ctx.drawer.back();
             });
-            const ready = () => { (go).disabled = asks.some(({ lvl, q }) => { var _a; return (((_a = got[lvl]) === null || _a === void 0 ? void 0 : _a[q.id]) || []).length < q.n; }); };
-            for (const { lvl, q } of asks) {
-                box.append(partHead(q.title, { note: `${lvl} уровень${q.n > 1 ? `, выберите ${q.n}` : ''}` }), optionPicker(ctx, 'table.ask', q.options, [], (id) => {
-                    const have = (got[lvl] || (got[lvl] = {}))[q.id] || [];
-                    got[lvl][q.id] = have.includes(id) ? have.filter((x) => x !== id) : q.n === 1 ? [id] : [...have, id].slice(-q.n);
-                    ready();
-                    return got[lvl][q.id];
-                }));
-            }
-            ready();
+            const draw = () => {
+                const W = textsOf(T(ctx).of(now.then)), asks = joinAsks(now.late);
+                const got = asks.map(() => []);
+                const ready = () => {
+                    next = asks.every((a, i) => got[i].length === a.n) ? due(splitAsks(asks, got, now.picks)) : null;
+                    (go).disabled = !next;
+                    setWords(go, (next === null || next === void 0 ? void 0 : next.late.length) ? 'Дальше' : 'Взять');
+                };
+                list.replaceChildren();
+                asks.forEach((a, i) => {
+                    list.append(partHead(a.q.title, { note: `${atSay(a.parts)}${a.n > 1 ? `, выберите ${a.n}` : ''}` }));
+                    if (a.q.kind === 'plus') {
+                        const row = el('div');
+                        const put = (v) => { got[i] = v; row.replaceChildren(plusRow(a.q, v, put)); ready(); };
+                        list.append(row);
+                        put([]);
+                        return;
+                    }
+                    const opts = a.q.options.map((o) => { var _a, _b, _c, _d; return ({ ...o, s: ((_b = (_a = a.q.data) === null || _a === void 0 ? void 0 : _a.from) === null || _b === void 0 ? void 0 : _b.spells) ? undefined : (_d = W.pick(a.id, { id: o.id }, (_c = a.q.data) === null || _c === void 0 ? void 0 : _c.from)) === null || _d === void 0 ? void 0 : _d.s }); });
+                    list.append(optionPicker(ctx, 'table.ask', opts, [], (id) => {
+                        const have = got[i];
+                        got[i] = have.includes(id) ? have.filter((x) => x !== id) : a.n === 1 ? [id] : [...have, id].slice(-a.n);
+                        ready();
+                        return got[i];
+                    }));
+                });
+                ready();
+            };
+            box.append(list);
+            draw();
             actsOf(box).append(go);
         },
     });
@@ -99,11 +163,12 @@ function textOf(ctx, k) {
     for (const ref of refs) {
         const d = descOf(ctx, ref);
         if (d)
-            return { ref, text: d.text };
+            return { ref, text: d.text, n: d.title };
     }
     const t = (i === null || i === void 0 ? void 0 : i.ch) ? textsOf(ctx.rules).pick(i.ch, { id }) : undefined;
     return t ? { ref: k, text: t.f || t.s || '' } : undefined;
 }
+const alsoOf = (ctx, k, first) => (k.startsWith('rule:') ? T(ctx).refs(k) : []).filter((ref) => ref !== first).map((ref) => { var _a; return ({ ref, n: ((_a = descOf(ctx, ref)) === null || _a === void 0 ? void 0 : _a.title) || '' }); }).filter((x) => x.n);
 const baseSay = (ctx) => `правила ${T(ctx).base(ctx.hero)} года`;
 const diffSay = (ctx, k) => { const w = TABLE_WORDS[k]; return w ? `В правилах ${T(ctx).years(k).at(-1)} года: ${w.diff}.` : ''; };
 function mineSay(ctx, k) {
@@ -119,13 +184,13 @@ function mineSay(ctx, k) {
     if (k === 'feat:lucky')
         return `У вашего героя сейчас очков удачи: ${(_b = (_a = s.res['luck-points']) === null || _a === void 0 ? void 0 : _a.max) !== null && _b !== void 0 ? _b : 0}.`;
     if (T(ctx).years(k).length && k.endsWith('-armored'))
-        return s.prof.armor.includes('shield') ? 'Ваш герой владеет щитом.' : 'Ваш герой щитом не владеет: пока щит в руке, колдовать нельзя.';
+        return s.prof.armor.includes('shield') ? 'Ваш герой владеет щитом.' : `Ваш герой щитом не владеет: пока щит в руке, ${ctx.rules.play.shieldNoProf === 'no-ac' ? 'класс доспеха от него не растёт' : 'колдовать нельзя'}.`;
     const t = (_d = ctx.rules.features.get((_c = s.hooks) === null || _c === void 0 ? void 0 : _c['wild-surge'])) === null || _d === void 0 ? void 0 : _d.f.table;
     if (k === 'sub:wild-magic' && t)
         return `У вашего героя волна случается, когда на к20 выпало ${(_e = t.at) !== null && _e !== void 0 ? _e : 1}.`;
     return '';
 }
-export function tableBlock(ctx, k, text) {
+function tableBlock(ctx, k) {
     const wrap = el('div', 'set-way tb-way'), years = T(ctx).years(k), line = answerLine();
     const NO = { v: 'no', n: 'Не берём' };
     const parts = years.length ? [...years.map((y) => ({ v: y, n: y })), ...(T(ctx).can(k, 'no') ? [NO] : [])] : [{ v: 'yes', n: 'Берём' }, NO];
@@ -133,7 +198,6 @@ export function tableBlock(ctx, k, text) {
     const say = el('p', 'set-say'), mine = el('p', 'set-say tb-mine');
     mine.setAttribute('role', 'status');
     wrap.append(partHead('На вашем столе', { s: true }), sw, line.el, say, mine);
-    let was;
     return keep(wrap, () => {
         const v = now(ctx, k);
         modeShow(sw, v);
@@ -142,9 +206,6 @@ export function tableBlock(ctx, k, text) {
             : years.length ? diffSay(ctx, k) : inside ? 'Есть у всех, кому его даёт книга.' : 'Есть в выборах.';
         mine.textContent = mineSay(ctx, k);
         mine.hidden = !mine.textContent;
-        if (was !== undefined && was !== v)
-            text === null || text === void 0 ? void 0 : text();
-        was = v;
     });
 }
 export function thingPage(ctx, k) {
@@ -155,48 +216,20 @@ export function thingPage(ctx, k) {
         body: (box) => {
             const text = el('div', 'tb-text');
             box.append(tableBlock(ctx, k), keep(text, () => {
-                const d = textOf(ctx, k);
-                if (text.dataset.was === (d === null || d === void 0 ? void 0 : d.text))
+                const d = textOf(ctx, k), more = alsoOf(ctx, k, d === null || d === void 0 ? void 0 : d.ref), was = [d === null || d === void 0 ? void 0 : d.text, ...more.map((x) => x.ref)].join();
+                if (text.dataset.was === was)
                     return;
-                text.dataset.was = (d === null || d === void 0 ? void 0 : d.text) || '';
+                text.dataset.was = was;
                 text.replaceChildren();
+                if (more.length && (d === null || d === void 0 ? void 0 : d.n) && d.n !== nameOf(ctx, k))
+                    text.append(partHead(d.n, { s: true }));
                 if (d)
                     sayMarked(text, d.text, { self: d.ref });
+                if (more.length)
+                    text.append(partHead('О чём ещё это правило', { s: true }), rowList(more.map((x) => pickRow(x.n, '', () => descSheet(ctx, x.ref), { go: true }))));
             }));
         },
     });
-}
-function keyOfRef(ctx, ref) {
-    const [kind, a = '', b = ''] = ref.split(':'), t = T(ctx);
-    if (kind === 'rule' || kind === 'cond') {
-        const k = t.list().years.find((x) => x.startsWith('rule:') && t.refs(x).includes(ref));
-        return k ? { k, self: true } : null;
-    }
-    if (kind === 'own')
-        return a === 'feat' ? { k: `feat:${b}`, self: true } : null;
-    if (kind === 'cf') {
-        const own = ['sub', 'cls'].map((x) => `${x}:${a}`).find((x) => t.years(x).length);
-        return t.item(ref) ? { k: ref, self: true } : own ? { k: own, self: false } : null;
-    }
-    return t.item(ref) ? { k: ref, self: true } : null;
-}
-export function tableFoot(ctx, ref, row, text) {
-    const x = ref && hasTable(ctx) ? keyOfRef(ctx, ref) : null;
-    if (!x || !(T(ctx).years(x.k).length || Object.hasOwn(said(ctx), x.k)))
-        return null;
-    if (x.self && !row)
-        return tableBlock(ctx, x.k, text);
-    const r = pickRow('', '', () => thingPage(ctx, x.k), { go: true, cls: 'tb-row' });
-    return keep(r, () => { var _a; return (_a = r.querySelector('.pk-row-t')) === null || _a === void 0 ? void 0 : _a.replaceChildren(el('b', '', 'На вашем столе'), el('span', '', `${nameOf(ctx, x.k)}: ${valueSay(ctx, x.k)}`)); });
-}
-export function ownFoot(ctx, src) {
-    var _a;
-    if (!(src === null || src === void 0 ? void 0 : src.id) || !hasTable(ctx))
-        return null;
-    if (src.kind === 'feat')
-        return tableFoot(ctx, `feat:${src.id}`, true);
-    const f = (((_a = ctx.sheet) === null || _a === void 0 ? void 0 : _a.feats) || []).find((x) => x.id === src.id);
-    return (f === null || f === void 0 ? void 0 : f.from) ? tableFoot(ctx, `cf:${f.from}:${f.id}`, true) : null;
 }
 const valueSay = (ctx, k) => { const v = now(ctx, k); return v === 'no' ? 'не берём' : v === 'yes' ? 'берём' : v === 'part' ? 'по частям' : v; };
 const BY_BOOK = new WeakMap();
@@ -230,7 +263,8 @@ function bookSay(ctx, b) {
         return 'берём всю';
     if (off.length === list.length)
         return 'не берём';
-    return off.length <= 3 ? `берём, кроме: ${names(off)}` : 'берём по частям';
+    const on = list.filter((i) => !off.includes(i));
+    return off.length <= 3 ? `берём, кроме: ${names(off)}` : on.length <= 3 ? `берём только: ${names(on)}` : 'берём по частям';
 }
 const bookSaid = (ctx, b) => Object.keys(said(ctx)).some((k) => { var _a; return (k.startsWith('book:') ? k.slice(5).split('/')[0] : (_a = T(ctx).item(k)) === null || _a === void 0 ? void 0 : _a.book) === b; });
 function bookPage(ctx, b) {
@@ -315,17 +349,18 @@ function flagTile(ctx, i, tell) {
     return keep(t, () => { setHint(t, valueSay(ctx, i.k)); setPicked(t, taken(ctx, i.k)); });
 }
 function booksPage(ctx) {
+    const late = T(ctx).list().next;
     const row = (b) => {
         var _a, _b;
         const r = pickRow(((_a = BOOKS[b]) === null || _a === void 0 ? void 0 : _a.n) || b, ' ', () => bookPage(ctx, b), { go: true }), s = r.querySelector('.pk-row-t > span');
         r.dataset.book = b;
         return { el: keep(r, () => { if (s)
-                s.textContent = bookSay(ctx, b); r.classList.toggle('is-on', bookSaid(ctx, b)); }), n: ((_b = BOOKS[b]) === null || _b === void 0 ? void 0 : _b.n) || b, g: MAIN.includes(b) ? '' : 'more' };
+                s.textContent = bookSay(ctx, b); r.classList.toggle('is-on', bookSaid(ctx, b)); }), n: ((_b = BOOKS[b]) === null || _b === void 0 ? void 0 : _b.n) || b, g: MAIN.includes(b) ? '' : late.books.includes(b) ? 'late' : 'more' };
     };
-    const rest = Object.keys(T(ctx).list().books).filter((b) => !MAIN.includes(b) && !CORE.has(b)).sort((a, b) => { var _a, _b; return (((_a = BOOKS[a]) === null || _a === void 0 ? void 0 : _a.n) || a).localeCompare(((_b = BOOKS[b]) === null || _b === void 0 ? void 0 : _b.n) || b, 'ru'); });
+    const rest = Object.keys(T(ctx).list().books).filter((b) => !MAIN.includes(b) && !late.books.includes(b) && !CORE.has(b)).sort((a, b) => { var _a, _b; return (((_a = BOOKS[a]) === null || _a === void 0 ? void 0 : _a.n) || a).localeCompare(((_b = BOOKS[b]) === null || _b === void 0 ? void 0 : _b.n) || b, 'ru'); });
     ctx.drawer.push({
         title: 'Книги', sub: 'что берёт ваш стол', self: true,
-        body: (box) => box.append(el('p', 'drawer-text', 'Книгу можно взять всю, по частям или не брать. «Книга игрока» у всех: из неё не берут только отдельные вещи.'), pickList('table.books', [...MAIN.filter((b) => inBook(ctx, b).length), ...rest].map(row), { rows: true, find: 'Найти книгу', groups: [{ key: '' }, { key: 'more', title: 'Приключения и другие книги', fold: true }] })),
+        body: (box) => box.append(el('p', 'drawer-text', 'Книгу можно взять всю, по частям или не брать. «Книга игрока» у всех: из неё не берут только отдельные вещи.'), pickList('table.books', [...[...MAIN, ...late.books].filter((b) => inBook(ctx, b).length), ...rest].map(row), { rows: true, find: 'Найти книгу', groups: [{ key: '' }, { key: 'late', title: `Книги ${late.n} года`, bare: true }, { key: 'more', title: 'Приключения и другие книги', fold: true }] })),
     });
 }
 const SECTS = [
@@ -358,7 +393,8 @@ function rulesPage(ctx) {
 }
 function sectPage(ctx, id, title, kinds) {
     const list = T(ctx).items().filter((i) => kinds.includes(i.kind)).sort(byName), own = said(ctx);
-    const head = (i) => (Object.hasOwn(own, i.k) ? 'own' : T(ctx).years(i.k).length ? 'two' : '');
+    const { fresh: late, next } = T(ctx).list(), fresh = new Set(late);
+    const head = (i) => (Object.hasOwn(own, i.k) ? 'own' : T(ctx).years(i.k).length ? 'two' : fresh.has(i.k) ? 'fresh' : '');
     const HEADS = ({ cls: 'Классы', feat: 'Остальные черты', race: 'Расы', bg: 'Предыстории' });
     const g = (i) => head(i) || HEADS[i.kind] || groupOf(ctx, i)[0];
     const rest = list.filter((i) => !head(i));
@@ -370,7 +406,7 @@ function sectPage(ctx, id, title, kinds) {
             const t = tileEl(tileOf(ctx, { kind: 'opt', id: i.k, n: i.n, gist: valueSay(ctx, i.k) }), () => thingPage(ctx, i.k));
             t.dataset.key = i.k;
             return { el: keep(t, () => { setHint(t, valueSay(ctx, i.k)); setPicked(t, Object.hasOwn(said(ctx), i.k)); }), n: i.n, g: g(i) };
-        }), { seek: true, groups: [{ key: 'own', title: 'Решено за вашим столом', bare: true }, { key: 'two', title: 'Есть в двух версиях', bare: true }, ...folds.map((k) => ({ key: k, title: word.get(k) || k, fold: true }))] })),
+        }), { seek: true, groups: [{ key: 'own', title: 'Решено за вашим столом', bare: true }, { key: 'two', title: 'Есть в двух версиях', bare: true }, { key: 'fresh', title: `Появилось в ${next.n} году`, fold: true }, ...folds.map((k) => ({ key: k, title: word.get(k) || k, fold: true }))] })),
     });
 }
 const HOUSE = [
@@ -447,7 +483,7 @@ export function tableSheet(ctx) {
                 own.replaceChildren(...(list.length ? [partHead('Не как в основе', { count: list.length }), rowList(list.map((x) => { const r = pickRow(x.n, x.s, x.open, { go: true }); r.classList.add('is-on'); return r; }))] : []));
             }), partHead('Выбрать своё'), rowList([
                 sectRow(ctx, 'books', 'Книги', () => { const n = Object.keys(T(ctx).list().books).filter((b) => !CORE.has(b) && bookSaid(ctx, b)); return n.length ? n.slice(0, 2).map((b) => { var _a; return `${((_a = BOOKS[b]) === null || _a === void 0 ? void 0 : _a.n) || b}: ${bookSay(ctx, b)}`; }).join(', ') : 'Взять всю, по частям или не брать'; }, () => booksPage(ctx)),
-                sectRow(ctx, 'rule', 'Общие правила', () => sectSay(ctx, ['rule'], 'Отдых, истощение, вдохновение'), () => rulesPage(ctx)),
+                sectRow(ctx, 'rule', 'Общие правила', () => sectSay(ctx, ['rule'], 'Бой, оружие, отдых, состояния'), () => rulesPage(ctx)),
                 ...SECTS.map(([id, n, kinds]) => sectRow(ctx, id, n, () => sectSay(ctx, kinds, 'Всё как в основе'), () => sectPage(ctx, id, n, kinds))),
                 sectRow(ctx, 'house', 'Домашние правила', () => { const on = houseOn(ctx); return on ? `Включено: ${on}` : 'Черты, второй класс, хиты'; }, () => housePage(ctx)),
             ]), keep(foot, () => {

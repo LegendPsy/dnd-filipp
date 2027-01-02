@@ -3,6 +3,7 @@
 import { grantOk } from './actions.js';
 export { grantOk };
 import { bodyBasic, wornAct } from './forms.js';
+import { quickOff } from './when.js';
 import { fightSpell, itemCast, turnCost } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
 import { STORED } from './artificer.js';
@@ -55,7 +56,7 @@ export function attackCost(hero, rules, a) {
         return (again === null || again === void 0 ? void 0 : again.with) === a.with && again.n > 0 ? 'free' : a.cost || 'action';
     }
     if (a.kind === 'weapon' && a.hand === 'off')
-        return 'bonus';
+        return (used === null || used === void 0 ? void 0 : used.twf) && quickOff(used, a) ? 'free' : 'bonus';
     if (a.kind === 'creature')
         return a.cost || 'action';
     if (a.kind !== 'spell')

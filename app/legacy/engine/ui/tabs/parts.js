@@ -3,7 +3,7 @@
 import { el, btn } from '../dom.js';
 import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
-import { offers, AFTER_ROLL } from '../../core/offers.js';
+import { offers, fixOf, AFTER_ROLL } from '../../core/offers.js';
 import { tipRow } from '../tips.js';
 import { descLink, descSheet, actRef, nameTag } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
@@ -154,7 +154,7 @@ export function rollSheet(ctx, spec) {
     });
 }
 export function rerollOffer(ctx, box, roll, t = 'fail-save') {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d;
     box.replaceChildren();
     if ((_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, roll, t))
         return;
@@ -184,15 +184,15 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
             row.append(b);
             continue;
         }
-        if (o.kind !== 'act' || !o.can)
+        const fix = fixOf(ctx.rules, o);
+        if (!fix || !o.can)
             continue;
-        const hook = (_c = (_b = ctx.rules.acts.get(o.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.hook;
-        const to = (_e = (_d = ctx.rules.acts.get(o.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.to;
+        const { hook, to } = fix;
         const re = hook === 'reroll-fail';
-        if (!re && !(AFTER_ROLL.has(hook) && ((_g = (_f = o.cmd) === null || _f === void 0 ? void 0 : _f.opts) === null || _g === void 0 ? void 0 : _g.roll) === roll))
+        if (!re && !(AFTER_ROLL.has(hook) && ((_c = (_b = o.cmd) === null || _b === void 0 ? void 0 : _b.opts) === null || _c === void 0 ? void 0 : _c.roll) === roll))
             continue;
         const act = (ctx.sheet.acts || []).find((a) => a.id === o.id);
-        for (const v of hook === 'add-to-roll' && ((_h = o.need) === null || _h === void 0 ? void 0 : _h.field) === 'n' ? (o.need.from) : [undefined]) {
+        for (const v of hook === 'add-to-roll' && ((_d = o.need) === null || _d === void 0 ? void 0 : _d.field) === 'n' ? (o.need.from) : [undefined]) {
             const what = re ? 'провалили? перебросить'
                 : hook === 'lucky' ? 'ещё к20, берётся больший'
                     : hook === 'roll-pass' ? 'провалили? считать успехом'
@@ -200,7 +200,7 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
                             : `прибавить ${v !== null && v !== void 0 ? v : rollWord(o.roll)}`;
             const go = () => {
                 var _a;
-                const r = ctx.play(re ? { t: 'reroll', roll, via: o.id } : v === undefined ? o.cmd : { ...o.cmd, opts: { ...(_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts, n: v } });
+                const r = ctx.play(re ? (o.kind === 'spell' ? o.cmd : { t: 'reroll', roll, via: o.id }) : v === undefined ? o.cmd : { ...o.cmd, opts: { ...(_a = o.cmd) === null || _a === void 0 ? void 0 : _a.opts, n: v } });
                 if (r.no) {
                     b.replaceWith(el('p', 'roll-no', r.no.n));
                     return;
@@ -210,7 +210,9 @@ export function rerollOffer(ctx, box, roll, t = 'fail-save') {
                 const now = e ? `${e.total}${e.pass ? ', успех' : ''} (${diceText(e)})` : '';
                 b.replaceWith(el('p', 'gr-note', re ? `${o.n}: новый бросок ${now}. Берётся он, даже если хуже.` : `${o.n}: теперь ${now}.`));
             };
-            const b = act ? tile(ctx, { kind: 'act', act }, go, { cls: 'rr-go', state: what }) : wayTile(o.n, what, go, 'rr-go');
+            const b = act ? tile(ctx, { kind: 'act', act }, go, { cls: 'rr-go', state: what })
+                : o.kind === 'spell' ? tile(ctx, { kind: 'spell', rec: fix, sp: (ctx.sheet.spells || []).find((x) => x.id === o.id) }, go, { cls: 'rr-go', state: what })
+                    : wayTile(o.n, what, go, 'rr-go');
             row.append(b);
         }
     }

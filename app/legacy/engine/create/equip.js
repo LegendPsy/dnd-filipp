@@ -131,7 +131,7 @@ export function handsFor(items, rules, cls, prof = cls === null || cls === void 
     const can = (w) => profs.includes(w.weapon.cat) || profs.includes(w.id);
     const weapons = items.map((it) => ({ it, rec: recOf(it) })).filter((x) => { var _a; return ((_a = x.rec) === null || _a === void 0 ? void 0 : _a.cat) === 'weapon' && x.rec.weapon && x.it.eq === undefined; });
     const score = (x) => (can(x.rec) ? 1000 : 0) + (x.rec.weapon.range === 'melee' ? 100 : 0) + avgDice(x.rec.weapon.d);
-    const two = (x) => (x.rec.weapon.props || []).includes('two-handed');
+    const two = (x) => (x.rec.weapon.props || []).includes('two-handed') && !(shield && x.rec.weapon.mount);
     const pool = weapons.filter((x) => !(shield && two(x))).sort((a, b) => score(b) - score(a));
     const main = pool[0];
     if (!main)
