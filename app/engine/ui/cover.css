@@ -319,6 +319,8 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on .mode-sw-k.is-dis::before { border-image: var(--p-half-dis); }
 /* нижний ряд, «Держу», «Начать бой», минус и плюс */
 .skin-on .foot-b { --pf: var(--p-foot); --fx: var(--safe-x-foot); --fy: var(--safe-y-foot); }
+/* та же кнопка не в нижнем ряду («Общие действия»): скин может дать ей свою раму `--p-foot-mid`, без неё рама та же */
+.skin-on .foot-b:where(:not(.is-hero *)) { --pf: var(--p-foot-mid); --fx: var(--safe-x-foot-mid); --fy: var(--safe-y-foot-mid); }
 .skin-on .foot-b:is(.is-on, .has-on, .is-open, [aria-expanded='true'], [aria-pressed='true']) { --pf: var(--p-foot-on); --fx: var(--safe-x-foot-on); --fy: var(--safe-y-foot-on); }
 .skin-on .foot-b:disabled { --pf: var(--p-foot-off); --fx: var(--safe-x-foot-off); --fy: var(--safe-y-foot-off); }
 .skin-on .ft-now { --pf: var(--p-now); --fx: var(--safe-x-now); --fy: var(--safe-y-now); }
