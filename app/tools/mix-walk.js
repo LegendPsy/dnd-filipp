@@ -7,6 +7,7 @@
 //   node tools/mix-walk.js --random 50 --seed 7     сколько случайных столов и от какого числа их считать
 //   node tools/mix-walk.js --only feat:lucky=2024,book:tce=no [--sub wild-magic]   один стол, все подклассы (или один): разобрать находку
 //        «всё из 2024» — --only all; прежнее согласие на Ташу — --opt tce
+//   node tools/mix-walk.js --feats [id,id]           каждую черту 2024 года берёт герой, которому она подходит: игра, смена правил
 //   node tools/mix-walk.js --part 2/4      четверть работы (без этого ключа работа сама делится по ядрам процессора)
 //
 // Что проверяется на каждом столе:
@@ -27,8 +28,9 @@ import { fileURLToPath } from 'node:url';
 import { rules2014 } from '../rules/2014/index.js';
 import { quick as advice } from '../rules/2014/create/quick.js';
 import { KINDS, makeTables, tableRules } from '../rules/table.js';
+import { rule as RULE24 } from '../rules/2024/rule.js';
 import { creator } from '../engine/create/create.js';
-import { tableLeveler } from '../engine/create/levelup.js';
+import { lateAnswer, tableAsks, tableLeveler } from '../engine/create/levelup.js';
 import { checkHero } from '../engine/format/hero.js';
 import { apply } from '../engine/core/apply.js';
 import { derive } from '../engine/core/derive.js';
@@ -60,7 +62,7 @@ const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0))
 
 // ————— столы —————
 
-const LIST = T.list(), TOPICS = LIST.years, BOOKS = Object.keys(LIST.books);
+const LIST = T.list(), TOPICS = [...LIST.years, ...LIST.fresh], FRESH = new Set(LIST.fresh), BOOKS = Object.keys(LIST.books);
 /** Стол из решений. Решения принимают по одному, как игрок. @param {Table} t @returns {Any} house */
 function houseOf(t) {
   /** @type {Any} */
@@ -69,16 +71,29 @@ function houseOf(t) {
   return house;
 }
 const all24 = TOPICS.map((k) => ({ k, v: '2024' }));
+/**
+ * Заклинаний, черт и вещей 2024 года сотни, и каждая живёт сама по себе: за один стол их садится по дюжине. Остальное — по одному.
+ * @returns {Table[]}
+ */
+const alone = () => {
+  const crowd = /** @type {const} */ ([['spell:', 'заклинания'], ['feat:', 'черты'], ['item:', 'вещи']]);
+  const one = TOPICS.filter((k) => !crowd.some(([p]) => k.startsWith(p)));
+  return [...one.map((k) => ({ n: `${k} из 2024`, list: [{ k, v: '2024' }] })),
+    ...crowd.flatMap(([p, n]) => {
+      const many = TOPICS.filter((k) => k.startsWith(p)), packs = Math.ceil(many.length / 12);
+      return Array.from({ length: packs }, (_, i) => ({ n: `${n} из 2024, ${i + 1}`, list: many.filter((__, j) => j % packs === i).map((k) => ({ k, v: '2024' })) }));
+    })];
+};
 /** Столы полного обхода, кроме случайных. @returns {Table[]} */
 const named = () => [
   { n: 'всё 2014', list: [] },
   { n: 'всё 2014 и согласие на Ташу', list: [], opt: { tce: true, swaps: true } },
   { n: 'всё из 2024', list: all24 },
-  ...TOPICS.map((k) => ({ n: `${k} из 2024`, list: [{ k, v: '2024' }] })),
+  ...alone(),
   { n: 'Таша целиком', list: [{ k: 'book:tce', v: 'yes' }] },
   ...Object.keys(LIST.books.tce).flatMap((p) => [{ n: `book:tce/${p} берём`, list: [{ k: `book:tce/${p}`, v: 'yes' }] }, { n: `book:tce/${p} не берём`, list: [{ k: `book:tce/${p}`, v: 'no' }] }]),
   // без Книги игрока не собрать героя (в ней сами классы): её берут разделами, среди случайных
-  ...BOOKS.filter((b) => b !== 'phb').map((b) => ({ n: `книга ${b} не берём`, list: [{ k: `book:${b}`, v: 'no' }] })),
+  ...BOOKS.filter((b) => b !== 'phb').map((b) => (T.now({}, `book:${b}`) === 'no' ? { n: `книга ${b} берём`, list: [{ k: `book:${b}`, v: 'yes' }] } : { n: `книга ${b} не берём`, list: [{ k: `book:${b}`, v: 'no' }] })),
 ];
 
 /** Все вещи, о которых можно решать, по видам. */
@@ -106,7 +121,7 @@ export function randomTable(seed) {
   }
   return { n: `случайный ${seed}`, list: list.filter((x) => T.can(x.k, x.v || '')), opt: d.next() < 0.3 ? { tce: true, swaps: d.next() < 0.5 } : undefined };
 }
-const words = (/** @type {Table} */ t) => `${t.n}${t.list.length && /^случайный/.test(t.n) ? ` [${t.list.map((x) => `${x.k}=${x.v}`).join(',')}]` : ''}${t.opt?.tce ? ` --opt tce${t.opt.swaps ? ',swaps' : ''}` : ''}`;
+const words = (/** @type {Table} */ t) => `${t.n}${t.list.length && /^(случайный|заклинания)/.test(t.n) ? ` [${t.list.map((x) => `${x.k}=${x.v}`).join(',')}]` : ''}${t.opt?.tce ? ` --opt tce${t.opt.swaps ? ',swaps' : ''}` : ''}`;
 
 // ————— находки —————
 
@@ -169,24 +184,54 @@ function deadEnds(kind, r, set, house, bad) {
   }
 }
 
+/**
+ * Класс без того, что положило в него мастерство оружия. Остаток обязан быть прежним. Вещи сверяет `wide` ниже.
+ * Для записи, которой раньше не было (fresh), — от взятого ли она правила.
+ * @param {Any} mix @param {string} kind @param {Any} r @param {boolean} [fresh]
+ */
+function ruled(mix, kind, r, fresh) {
+  const on = (/** @type {string} */ k) => mix[`rule:${k}`] === '2024';
+  if (fresh) return kind === 'opt' && on('mastery') && /mastery$/.test(r.grp);
+  let x = r;
+  if (on('mastery') && kind === 'cls') {
+    const no = (/** @type {Any} */ f) => (f.id ?? f) !== `${r.id}-weapon-mastery`;
+    x = { ...x, levels: { ...x.levels, 1: x.levels[1].filter(no) }, feats: x.feats.filter(no) };
+  }
+  return x;
+}
+
 /** Набор этого стола против решений. @param {Any} house @param {Table} t @param {Log} log */
 function checkSet(house, t, log) {
   const mix = house.mix || {}, set = tableRules({ edition: '2014', house }), at = words(t);
   const said = Object.keys(mix);
+  // общее правило задаёт год всем вещам разом (rule:items); своё решение о вещи сильнее
+  const yearOf = (/** @type {string} */ kind, /** @type {string} */ key) => mix[key] ?? (kind === 'item' && T.years(key).length ? mix['rule:items'] : undefined);
   const bookSaid = new Set(said.filter((k) => k.startsWith('book:')).map((k) => k.slice(5).split('/')[0]));
   const innerSaid = said.some((k) => k.startsWith('cf:')) || [...bookSaid].some((b) => LIST.books[b]?.cf);
+  // общее правило, взятое из 2024, само меняет много вещей сразу (зелья бонусным действием): их прежняя запись — уже с этой правкой
+  const wide = Object.entries(RULE24).filter(([id]) => mix[`rule:${id}`] === '2024').map(([, x]) => /** @type {Any} */ (x).items).filter(Boolean);
   for (const [kind, list] of Object.entries(KINDS)) {
     for (const r of set[list]) {
-      const key = `${kind}:${r.id}`, was = JSON.parse(BASE_JSON.get(key)), year = mix[key] === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, OWN.has(key) ? undefined : was.book);
+      const key = `${kind}:${r.id}`;
+      // новое из 2024: в основе 2014 его нет, пока не взяли его само или его книгу
+      if (FRESH.has(key)) {
+        const yes = ruleOf(mix, kind, r.id, T.item(key)?.book) === 'yes';
+        if (r.year !== '2024' || (yes ? r.off : r.off !== 'new') || (T.now({ edition: '2014', house }, key) !== 'no') !== yes) log.add(`${key}: новое ${yes ? 'взято' : 'не взято'}, а метка ${r.off}`, at);
+        continue;
+      }
+      if (!BASE_JSON.has(key)) { if (!ruled(mix, kind, r, true)) log.add(`${key}: новая запись, а её правило не взято`, at); continue; }
+      const was = JSON.parse(BASE_JSON.get(key)), year = yearOf(kind, key) === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, OWN.has(key) ? undefined : was.book);
       if (r.year !== year) log.add(`${key}: год ${r.year || '2014'}, а решено ${year || '2014'}`, at);
       if (say === 'no' ? r.off !== 'new' : r.off) log.add(`${key}: решено «${say || 'как в основе'}», а метка ${r.off}`, at);
       if (say === 'yes' && r.opt) log.add(`${key}: стол берёт, а умение всё ещё ждёт согласия`, at);
       if (T.now({ edition: '2014', house }, key) === 'no' !== (r.off === 'new' || (!!r.opt && !house.opt?.[r.opt]))) log.add(`${key}: справочник и набор расходятся в «Не берём»`, at);
       // о вещи не сказано ничего — она слово в слово прежняя
-      if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(r) !== BASE_JSON.get(key)) log.add(`${key}: о ней не решали, а запись другая`, at);
+      if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(ruled(mix, kind, r)) !== (kind === 'item' && wide.length ? J(wide.reduce((/** @type {Any} */ x, f) => f(x), mapOf(BUNDLE.items).get(r.id))) : BASE_JSON.get(key))) log.add(`${key}: о ней не решали, а запись другая`, at);
     }
     if (kind === 'bg' || kind === 'race') for (const r of set[list]) if (!r.off && !r.archive) deadEnds(kind, r, set, house, (w) => log.add(`${kind}:${r.id}: ${w}`, at));
-    if (set[list].length !== BUNDLE[list].length) log.add(`${list}: записей ${set[list].length} вместо ${BUNDLE[list].length}`, at);
+    const old = set[list].filter((/** @type {Any} */ r) => BASE_JSON.has(`${kind}:${r.id}`));
+    if (old.length !== BUNDLE[list].length) log.add(`${list}: записей ${old.length} вместо ${BUNDLE[list].length}`, at);
+    for (const k of LIST.fresh.filter((x) => x.startsWith(`${kind}:`))) if (!set[list].some((/** @type {Any} */ r) => `${kind}:${r.id}` === k)) log.add(`${k}: новой записи нет в наборе`, at);
   }
 }
 
@@ -216,7 +261,7 @@ function answer(q, d, want, ctx) {
   if (q.kind === 'asi') {
     const feats = (q.feats || []).filter((/** @type {Any} */ o) => o.ok), mine = feats.find((/** @type {Any} */ o) => want.has(o.id) && !ctx.got.has(o.id));
     const f = mine || (d.next() < 0.4 && d.one(feats));
-    if (f) { ctx.got.add(f.id); return f.id; }
+    if (f) { ctx.got.add(f.id); return { feat: f.id }; }
     const two = ok.find((/** @type {Any} */ o) => o.v + 2 <= (q.cap?.[o.id] || 20));
     return ok.length ? { ab: two ? { [two.id]: 2 } : TWO(ok, 2) } : undefined;
   }
@@ -224,7 +269,9 @@ function answer(q, d, want, ctx) {
   if (q.step && !wish.length && q.rec !== null && q.rec !== undefined && q.kind !== 'race' && q.kind !== 'bg') return q.rec;
   // заклинания: сначала по два каждого круга, которого ещё мало: «Мастерству заклинателя» и «Фирменному заклинанию» нужно из чего взять
   const few = (/** @type {Any} */ o) => Number(o.lvl === undefined || (ctx.lvls?.[o.lvl] || 0) >= 2);
-  const got = [...wish, ...list.filter((o) => !wish.includes(o)).sort((a, b) => few(a) - few(b))].slice(0, q.n);
+  // желанное идёт первым, но волшебнику эти два нужны обязательно: стол, собранный ради сотни заклинаний, иначе займёт ими всю книгу
+  const lack = (/** @type {Any} */ o) => (ctx.cls === 'wizard' ? few(o) : 0), rank = (/** @type {Any} */ o) => (wish.includes(o) ? lack(o) * 2 : 1 + few(o) * 2);
+  const got = [...list].sort((a, b) => rank(a) - rank(b)).slice(0, q.n);
   if (got.length < q.n) return undefined;
   if (ctx.lvls) for (const o of got) if (o.lvl !== undefined) ctx.lvls[o.lvl] = (ctx.lvls[o.lvl] || 0) + 1;
   return q.n > 1 ? got.map((o) => o.id) : got[0].id;
@@ -237,7 +284,7 @@ function answer(q, d, want, ctx) {
  */
 export function grow(house, sub, at, log, each, top = 20, salt = '') {
   const R = T.of({ edition: '2014', house }), L = tableLeveler(R), K = creator(R, { quick: advice });
-  const d = dice(hash(`${sub.id}|${J(house.mix)}|${salt}`)), want = new Set(Object.keys(house.mix || {}).filter((k) => YEARS.includes(house.mix[k])).map((k) => k.slice(k.indexOf(':') + 1)));
+  const d = dice(hash(`${sub.id}|${J(house.mix)}|${salt}`)), want = new Set(Object.keys(house.mix || {}).filter((k) => YEARS.includes(house.mix[k]) || (FRESH.has(k) && house.mix[k] === 'yes')).map((k) => k.slice(k.indexOf(':') + 1)));
   const ctx = { ...sub, sub: sub.id, got: new Set(), lvls: {} }, tag = `${sub.cls}/${sub.id}`;
   const bad = (/** @type {number} */ l) => (/** @type {string} */ s) => log.add(s, at, `${tag}@${l}`);
   let dr = K.start({ house });
@@ -418,13 +465,15 @@ function decide(h, list, d) {
   const r = /** @type {Any} */ (apply(h, cmd, PLAIN));
   if (r.no?.code !== 'ask') return { r, cmd };
   const house = T.set(h, { list });
-  for (let i = 0; i < 4; i++) {
-    const picks = cmd.picks || {};
-    const now = { ...h, house, build: { ...h.build, lv: h.build.lv.map((/** @type {Any} */ e, /** @type {number} */ k) => (picks[k + 1] ? { ...e, picks: { ...e.picks, ...picks[k + 1] } } : e)) } };
-    const due = tableLeveler(PLAIN).late(now);
-    if (!due.length) break;
-    cmd.picks = { ...picks };
-    for (const { lvl, qs } of due) for (const q of qs) { const v = answer(q, d, new Set(), {}); if (v !== undefined) cmd.picks[lvl] = { ...cmd.picks[lvl], [q.id]: v }; }
+  for (let i = 0; i < 40; i++) {
+    const due = tableAsks(PLAIN, h, house, cmd.picks);
+    cmd.picks = due.picks;
+    if (!due.late.length) break;
+    // по одному: ответ на первый вопрос меняет остальные (второй уровень того же выбора уже взятого не предложит)
+    const { lvl, qs: [q] } = due.late[0], v = answer(q, d, new Set(), {});
+    if (v === undefined) break;
+    const [id, val] = lateAnswer(q, q.kind === 'plus' ? Object.keys(v) : [v].flat());
+    cmd.picks = { ...cmd.picks, [lvl]: { ...cmd.picks[lvl], [id]: val } };
   }
   return { r: /** @type {Any} */ (apply(h, cmd, PLAIN)), cmd };
 }
@@ -451,14 +500,26 @@ function swap(h, to, d, bad, log, fresh) {
   // запас ушёл вместе с правилом — ушло и потраченное из него
   const had = derive(h, PLAIN).res, has = derive(g, PLAIN).res;
   for (const id of Object.keys(g.state.res || {})) if (had[id] && !has[id]) bad(`после смены правил запаса ${id} нет, а потраченное из него осталось в записи`);
-  // взятое не пропало: ответы на прежние вопросы те же
-  for (const [i, e] of h.build.lv.entries()) for (const [id, v] of Object.entries(e.picks || {})) if (J(g.build.lv[i].picks[id]) !== J(v)) bad(`смена правил изменила взятое: ${id}`);
+  // взятое не пропало: ответы на прежние вопросы те же. Заново отвечают только там, где прежний ответ в этих правилах не годится
+  let redone = false;
+  for (const [i, e] of h.build.lv.entries()) for (const [id, v] of Object.entries(e.picks || {})) {
+    if (J(g.build.lv[i].picks[id]) === J(v)) continue;
+    const mine = cmd.picks?.[i + 1]?.[id];
+    if (mine === undefined) bad(`смена правил изменила взятое: ${id}`);
+    // прибавка черты была другой (в 2014 «Знаток тяжёлых доспехов» поднимает только Силу) — назад вернётся новая
+    else if (mine?.feat !== (v?.feat ?? v) || v?.ab) redone = true;
+  }
   const u = /** @type {Any} */ (step(/** @type {Any} */ (step(journal(h), cmd, PLAIN)).journal, { t: 'undo' }, PLAIN));
   if (J(u.journal?.hero) !== J(h)) bad('«Отменить» после смены правил вернуло другого героя');
   const back = decide(g, way(g.house, h.house), d).r;
-  if (back.no) { bad(`назад к прежним правилам: отказ — ${back.no.n}`); return; }
+  if (back.no) {
+    // чем именно держит: у каждой причины своя строка находки
+    const { house: _was, ...rest } = g, old = h.house ? { ...rest, house: h.house } : rest;
+    bad(short(`назад к прежним правилам: отказ — ${back.no.n.split('.')[0]} (${checkHero(old, T.of(old)).join('; ')})`));
+    return;
+  }
   for (const e of sound(back.hero)) bad(short(`после дороги назад: ${e}`));
-  if (fresh) { const diff = apart(h, back.hero); if (diff.length) bad(`дорога туда и обратно изменила лист: ${diff.join(', ')}`); }
+  if (fresh && !redone) { const diff = apart(h, back.hero); if (diff.length) bad(`дорога туда и обратно изменила лист: ${diff.join(', ')}`); }
   else {
     // игра за новым столом продолжается
     let y = act(g, { t: 'turn.end' }, d, bad);
@@ -469,15 +530,25 @@ function swap(h, to, d, bad, log, fresh) {
 
 // ————— 5. чужих не задевает —————
 
-/** Есть ли у героя вещь темы. @param {Any} h @param {string} topic */
-const holds = (h, topic) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`);
-/** @param {Any} h герой за столом 2014 @param {(s: string) => void} bad */
+/** Есть ли у героя вещь темы: выбрал сам или, если это заклинание, подготовил либо получил от класса. @param {Any} h @param {string} topic @param {Set<string>} spells */
+const holds = (h, topic, spells) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`) || (topic.startsWith('spell:') && spells.has(topic.slice(6)));
+/**
+ * Сначала все чужие темы разом: лист прежний — значит, ни одна его не трогает. По одной они идут, только если что-то изменилось: тем уже
+ * сотни, и по листу на каждую полный обход длился бы часами. @param {Any} h герой за столом 2014 @param {(s: string) => void} bad
+ */
 function strangers(h, bad) {
-  for (const k of TOPICS) {
-    if (holds(h, k)) continue;
-    const diff = apart(h, { ...h, house: T.set(h, { k, v: '2024' }) });
-    if (diff.length) bad(`${k} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`);
+  const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id));
+  // вместе с вещью могло прийти общее правило («Мастер оружия» и мастерство): оно касается всех, такую тему здесь не спрашиваем
+  const wide = (/** @type {string} */ k) => Object.keys(T.set(h, { k, v: '2024' }).mix).some((x) => x !== k && x.startsWith('rule:'));
+  const alien = TOPICS.filter((k) => !holds(h, k, spells) && !wide(k));
+  const taken = (/** @type {string[]} */ list) => list.reduce((x, k) => ({ ...x, house: T.set(x, { k, v: '2024' }) }), h), all = taken(alien);
+  if (face(h) === face(all)) return;
+  let found = false;
+  for (const k of alien) {
+    const diff = apart(h, taken([k]));
+    if (diff.length) { found = true; bad(`${k} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`); }
   }
+  if (!found) bad(`чужие темы 2024 по одной лист не меняют, а все вместе меняют: ${apart(h, all).join(', ')}`);
 }
 
 // ————— обход —————
@@ -541,6 +612,46 @@ export function mixWalk(o = {}) {
   return log;
 }
 
+/** Кому дают черту: первый, кто смог её взять. */
+const TAKERS = ['champion', 'school-of-evocation', 'war-domain', 'lore', 'fiend'].map((id) => SUBS.find((s) => s.id === id)).filter((s) => s !== undefined);
+/**
+ * Каждую черту 2024 года берёт герой, которому она подходит: играет ею, тратит запасы и меняет правила туда и обратно.
+ * Простой обход черт не называет: их сотни, и случайный герой почти любую пропустит.
+ * @param {{ids?: string[], part?: [number, number], tell?: (s: string) => void}} [o] @returns {Log}
+ */
+export function featWalk(o = {}) {
+  const log = new Log(), [nth, of] = o.part || [1, 1];
+  const all = TOPICS.filter((k) => k.startsWith('feat:') && (!o.ids?.length || o.ids.includes(k.slice(5))));
+  all.forEach((k, i) => {
+    if (i % of !== nth - 1) return;
+    const id = k.slice(5), rec = T.of({ edition: '2024' }).feats.get(id), pre = rec?.pre || {};
+    const need = (pre.has || []).filter((/** @type {string} */ x) => x !== id).slice(0, 1).map((/** @type {string} */ x) => `feat:${x}`).filter((/** @type {string} */ x) => TOPICS.includes(x));
+    const t = { n: `${rec?.n || id} из 2024`, list: [...need, k].map((x) => ({ k: x, v: '2024' })) }, house = houseOf(t), tops = (pre.lvl || 1) > 11 ? [20] : need.length ? [11] : [5, 11];
+    log.n.tables++;
+    // за первую возможность могли взять связанную черту («Знаток лёгких доспехов»): тогда эту берут на следующем уровне роста
+    for (const [s, lvl] of tops.flatMap((l) => TAKERS.map((x) => /** @type {const} */ ([x, l])))) {
+      /** @type {Any} */
+      let h;
+      const own = new Log();
+      try { grow(house, s, t.n, own, (x, l) => { if (l === lvl) h = x; }, lvl); } catch (e) { log.add(`робот остановился: ${/** @type {Error} */ (e).stack?.split('\n').slice(0, 2).join(' ')}`, t.n, s.id); }
+      if (!h || !J(h.build).includes(`"${id}"`)) continue;
+      const say = (/** @type {string} */ w) => log.add(w, t.n, `${s.cls}/${s.id}@${lvl}`);
+      for (const f of own.found.values()) say(f.what);
+      log.n.heroes++;
+      const d = dice(hash(id)), old = { opt: house.opt }, next = houseOf({ n: '', list: all24 });
+      for (const e of sound(h)) say(short(`новый герой: ${e}`));
+      for (const to of [old, next]) swap(h, to, d, say, log, true);
+      const tired = drained(fight(h, d, say, log, { each: true, chain: 8 }), d, say);
+      for (const to of [old, next]) swap(tired, to, d, say, log, false);
+      rest(tired, d, say);
+      o.tell?.(`${k}: ${s.id}@${lvl}, находок ${log.found.size}`);
+      return;
+    }
+    log.add('черту никто не смог взять', t.n, k);
+  });
+  return log;
+}
+
 /** Итог словами. @param {Log} log */
 export const report = (log) => [
   `Столов ${log.n.tables}, героев ${log.n.heroes}, дел ${log.n.acts}, смен правил ${log.n.swaps} (отказов ${log.n.refused}).`,
@@ -579,12 +690,14 @@ if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).
   const only = val('--only'), part = val('--part')?.split('/').map(Number), json = args.includes('--json');
   /** @type {Log} */
   let log;
-  if (part || only !== undefined) {
+  const say = args.includes('--say') ? (/** @type {string} */ s) => console.error(s) : undefined, feats = args.includes('--feats'), ids = val('--feats')?.replace(/^--.*/, '').split(',').filter(Boolean);
+  if (feats && (part || ids?.length)) log = featWalk({ ids, tell: say, ...(part ? { part: /** @type {[number, number]} */ ([part[0], part[1]]) } : {}) });
+  else if (part || only !== undefined) {
     log = mixWalk({
       quick: args.includes('--quick'), random: val('--random') === undefined ? undefined : Number(val('--random')), seed: Number(val('--seed') || 1), sub: val('--sub'),
       ...(part ? { part: /** @type {[number, number]} */ ([part[0], part[1]]) } : {}),
       ...(only !== undefined ? { only: { n: `стол ${only}`, opt: val('--opt') ? Object.fromEntries(String(val('--opt')).split(',').map((x) => [x, true])) : undefined, list: only === 'all' ? all24 : only.split(',').filter(Boolean).map((x) => { const i = x.lastIndexOf('='); return { k: x.slice(0, i), v: x.slice(i + 1) }; }) } } : {}),
-      tell: args.includes('--say') ? (s) => console.error(s) : undefined,
+      tell: say,
     });
   } else log = await spread(args);
   process.exitCode = log.found.size ? 1 : 0;

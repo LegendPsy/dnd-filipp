@@ -41,6 +41,15 @@ export function textField(o = {}) {
   return f;
 }
 
+/** Поле числа: крупное, цифровая клавиатура. @param {string} label */
+export function numField(label) {
+  const lab = el('label', 'ft-num');
+  lab.append(el('span', 'tk-field-n', label));
+  const inp = textField({ num: { max: 999 } });
+  lab.append(inp);
+  return { lab, inp };
+}
+
 /** Поле для нескольких строк. @param {FieldOpts & {rows?: number}} [o] */
 export function textArea(o = {}) {
   const f = dress(/** @type {HTMLTextAreaElement} */ (el('textarea', 'fld fld-area' + (o.cls ? ' ' + o.cls : ''))), o);

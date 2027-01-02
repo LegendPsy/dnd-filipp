@@ -3,6 +3,7 @@
 // кто это, — волк, сова, дух огня. Нет знака по имени — знак вида существа.
 // Содержимое <svg viewBox="0 0 512 512">, цвет из CSS (currentColor).
 import { artAttr, markSvg } from './sign-art.js';
+import { kinId } from '../format/kin.js';
 
 /** @type {Record<string, string>} */
 const GLYPH = {
@@ -83,7 +84,7 @@ const BY_ID = [
   ['spider-alt', /spider/],
   ['frog', /frog|toad/],
   ['gecko', /lizard|crocodile|drake|salamander/],
-  ['octopus', /octopus/],
+  ['octopus', /octopus|squid/],
   ['crab', /(^|-)crab$/],
   ['shark-jaws', /shark|quipper|whale|plesiosaur/],
   ['seahorse', /sea-horse/],
@@ -122,7 +123,7 @@ const BY_TYPE = {
 };
 
 /** Имя знака существа. @param {string} id @param {string} [type] */
-export const beingSign = (id, type) => BY_ID.find(([, re]) => re.test(id))?.[0] || BY_TYPE[type || ''] || 'paw-print';
+export const beingSign = (id, type) => BY_ID.find(([, re]) => re.test(kinId(id)))?.[0] || BY_TYPE[type || ''] || 'paw-print';
 
 /** Знак вида врага на месте запаса («Враги и земли» следопыта). @param {string} type */
 export const enemyGlyph = (type) => markSvg(`enemy-${beingSign('', type)}`);

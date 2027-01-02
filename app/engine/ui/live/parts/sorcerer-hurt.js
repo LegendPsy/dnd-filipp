@@ -14,7 +14,7 @@ import { at } from './druid-draw.js';
 /** @typedef {import('../live.js').Shot} Shot */
 const ACT = 'strength-of-the-grave';
 /** @param {Shot} s */
-const hp = (s) => (s.hero.state?.form ? 0 : s.hero.state?.hp?.cur || 0);
+const hp = (s) => (s.hero.state?.form?.hp ? 0 : s.hero.state?.hp?.cur || 0);
 /** @param {Shot} s */
 const spent = (s) => s.hero.state?.res?.[ACT] || 0;
 const HIT = 130, SINK = [330, 640], GRAB = [560, 760], PUSH = [1010, 1190], CLOSE = [1230, 1480];

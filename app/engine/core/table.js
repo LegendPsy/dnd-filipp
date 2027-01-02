@@ -19,12 +19,28 @@ function wrong(hero, rules) {
   return r.errs;
 }
 
-/** «Первобытное знание» (3 уровень): о чём спрашивает умение и на каком оно уровне. @param {any} rules @param {string} err */
+/**
+ * «Первобытное знание» (3 уровень): о чём спрашивает умение и на каком оно уровне. Спросить можно о том, чего не хватает: ответа,
+ * прибавки черты («+1 к чему») или годного варианта вместо того, которого в этих правилах нет. Саму черту заново не спрашивают.
+ * @param {any} rules @param {string} err
+ */
 function askWords(rules, err) {
-  const m = /^build\.(?:lv\[(\d+)\]\.)?picks\.([\w-]+): не выбрано/.exec(err);
+  const m = /^build\.(?:lv\[(\d+)\]\.)?picks\.([\w-]+): (.*)/.exec(err);
   if (!m) return null;
+  const at = m[1] ? `${Number(m[1]) + 1} уровень` : 'создание героя', plus = /^черта «?([\w-]+)»?: (?:ещё нужно выбрать )?\+1 к/.exec(m[3]);
+  if (plus) return `«${rules.feats.get(plus[1])?.n || plus[1]}»: какая характеристика вырастет (${at})`;
   const c = rules.choices.get(m[2]), f = c && [...rules.features.values()].find((/** @type {any} */ x) => x.f.choose?.includes(c.c));
-  return `«${f?.f.n || c?.c.n || m[2]}» (${m[1] ? Number(m[1]) + 1 : 1} уровень)`;
+  if (!/^не выбрано/.test(m[3]) && (!c || c.c.from?.feats || c.c.from?.asi)) return null;
+  return `«${f?.f.n || c?.c.n || m[2]}» (${at})`;
+}
+
+/**
+ * Герой с ответами, которые дают вместе с решением. @param {any} hero @param {Record<string, any>} [picks] {уровень: {выбор: ответ}},
+ * уровень 0 — создание
+ */
+export function withPicks(hero, picks = {}) {
+  const b = hero.build;
+  return { ...hero, build: { ...b, ...(picks[0] ? { picks: { ...b.picks, ...picks[0] } } : {}), lv: b.lv.map((/** @type {any} */ e, /** @type {number} */ i) => (picks[i + 1] ? { ...e, picks: { ...e.picks, ...picks[i + 1] } } : e)) } };
 }
 
 /** Что из взятого держится на прежнем решении, именами. @param {any} rules @param {string[]} errs */
@@ -37,7 +53,7 @@ function usedWords(rules, errs) {
 
 /**
  * table.set {k, v?} или {list: [{k, v?}…]}: решение стола. v — год, 'yes', 'no'; без v — как в основе; k '*' — снять все решения.
- * picks {уровень: {выбор: ответ}} — ответы на вопросы, которые появляются вместе с правилом (L.late в create/levelup.js).
+ * picks {уровень: {выбор: ответ}} — ответы на вопросы, которые появляются вместе с правилом (L.late в create/levelup.js); 0 — создание.
  * @param {Ctx} c @param {any} cmd
  */
 export function tableSet(c, cmd) {
@@ -51,12 +67,8 @@ export function tableSet(c, cmd) {
   const was = c.h, house = T.set(was, { list });
   if (['mix', 'opt', 'rules'].every((p) => JSON.stringify(house?.[p] ?? null) === JSON.stringify(was.house?.[p] ?? null))) c.no('same', 'У вашего стола уже так');
   const { house: _h, ...rest } = was;
-  const next = /** @type {any} */ ({ ...rest, ...(house ? { house } : {}) });
-  for (const [lvl, picks] of Object.entries(cmd.picks || {})) {
-    const e = next.build.lv[Number(lvl) - 1];
-    if (!e) c.no('bad', 'Такого уровня у героя нет');
-    next.build = { ...next.build, lv: next.build.lv.map((/** @type {any} */ x) => (x === e ? { ...x, picks: { ...x.picks, .../** @type {any} */ (picks) } } : x)) };
-  }
+  if (Object.keys(cmd.picks || {}).some((lvl) => Number(lvl) !== 0 && !was.build.lv[Number(lvl) - 1])) c.no('bad', 'Такого уровня у героя нет');
+  const next = withPicks({ ...rest, ...(house ? { house } : {}) }, cmd.picks);
   const rules = tableOf(c.rules, next), before = new Set(wrong(was, c.rules));
   const errs = wrong(next, rules).filter((e) => !before.has(e));
   if (errs.length) {

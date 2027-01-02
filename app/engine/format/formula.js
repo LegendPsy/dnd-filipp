@@ -1,5 +1,5 @@
 // Формулы в правилах: '1d10 + clvl', 'max(1, mod.cha)', '(slot+5)d6', 'step(lvl, 1:2, 6:3, 11:4, 16:5)'.
-// Без eval: свой маленький разбор. Деление всегда вниз (как в правилах D&D), вверх — ceil().
+// Без eval: свой маленький разбор. Деление всегда вниз (как в правилах D&D), вверх — прибавить заранее: (lvl + 1) / 2.
 // Кубик формула не бросает сама: бросок передаётся снаружи (ядро бросает честно, завет 14).
 
 import { VARS, FUNCS, ABILITIES, MOD_SLOTS } from './dict.js';
@@ -205,7 +205,7 @@ export function hasDice(n) {
 }
 
 const VAR_RULES = [
-  /^lvl$/, /^clvl$/, /^pb$/, /^slot$/, /^tier$/, /^pact$/, /^n$/, /^die$/, /^dmg$/, /^used$/, /^charges$/, /^attuned$/, /^shield$/, /^hp\.max$/,
+  /^lvl$/, /^clvl$/, /^pb$/, /^slot$/, /^tier$/, /^pact$/, /^n$/, /^die$/, /^hit\.mod$/, /^dmg$/, /^used$/, /^charges$/, /^attuned$/, /^shield$/, /^hp\.max$/,
   /^spell\.(dc|atk|mod)$/,
   new RegExp(`^(mod|score|save)\\.(${ABILITIES.join('|')})$`),
   new RegExp(`^speed\\.(${(MOD_SLOTS.move || []).join('|')})$`),

@@ -24,7 +24,7 @@ import { optOn } from './dict.js';
  * @property {(k: string, v: string) => boolean} can  есть ли такое решение: вещь или книга известна, год у неё есть
  * @property {(hero: any, cmd: {k?: any, v?: any, list?: Array<{k: string, v?: string}>}) => any} set  house после решения; сам герой не меняется
  * @property {(hero: any, k: string) => string} now  что действует: год, 'yes', 'no', у книги ещё 'part'
- * @property {() => {years: string[], books: Record<string, Record<string, number>>}} list  у чего две версии; книги и сколько в них чего
+ * @property {() => {years: string[], fresh: string[], next: {n: string, books: string[]}, books: Record<string, Record<string, number>>}} list  у чего две версии; что появилось только во второй; вторая: её год и новые книги; все книги и сколько в них чего
  * @property {(hero: any) => string} base  основа стола: её год
  * @property {string[]} ready  годы, внесённые целиком: по ним создают героя
  * @property {(k: string) => string[]} years  годы, между которыми выбирают; версия одна — пусто
@@ -32,7 +32,8 @@ import { optOn } from './dict.js';
  * @property {(o?: {book?: string, kind?: string}) => TableItem[]} items  вещи, о которых решают: для списков экрана
  * @property {(k: string) => TableItem | undefined} item  одна вещь по ключу
  * @property {(k: string) => string[]} refs  где о вещи читают: ссылки справки (engine/ui/desc.js), у общего правила свои
- * @property {(id: string) => boolean} asked  есть ли такой вопрос (выбор) хоть в одной версии правил
+ * @property {(id: string) => boolean} asked  есть ли такой вопрос (выбор) хоть в одной версии правил; `plus:<черта>` — «+1 к чему»
+ * @property {(id: string) => any[]} pres  требования черты (Pre) во всех её версиях; версия одна — пусто
  */
 
 /**
