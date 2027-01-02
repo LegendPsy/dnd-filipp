@@ -88,6 +88,11 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 /* невысокое окно: закладки сжимаются до 44 точек, а не уходят под край (ШЭ-9) */
 .sheet[data-wide] .b2.has-tabs .side-tabs { align-self: stretch; min-height: 0; }
 .sheet[data-wide] .hero-top { grid-template-columns: 112px minmax(0, 1fr); }
+/* окно здесь бывает уже телефона: узкие правила телефона (@media max-width: N) включаются и на компьютере, когда окно не шире N,
+   то есть при экране до 4N + 118 точек. Имя в шапке занимает ровно то, что нажимается: дальше сердце */
+.sheet[data-wide='desk'] .hero-top { --heart: clamp(56px, 4.4vw, 68px); }
+.sheet[data-wide='desk'] .hero-top .ch-who { padding-right: 0; margin-right: calc(var(--heart) + 4px); }
+.sheet[data-wide='desk'] .hero-top.has-ward .ch-who { margin-right: calc(var(--heart) + 54px); }
 .sheet[data-wide='desk'] > .sheet-pane[data-tab='char']:not(.w-p2) { overflow: hidden auto; scrollbar-width: none; gap: 14px; }
 
 /* ── нажатая плитка горит, пока её описание на соседней странице ── */

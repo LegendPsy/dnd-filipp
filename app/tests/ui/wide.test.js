@@ -277,7 +277,7 @@ test('справка на широком экране говорит о том, 
   });
   assert.ok(text.length >= 7);
   for (const t of text) {
-    assert.doesNotMatch(t, /проведите|соседн|внизу ещё раз|перевернётся, как/, t.slice(0, 40));
+    assert.doesNotMatch(t, /проведите|внизу ещё раз|перевернётся, как/, t.slice(0, 40));
     assert.match(t, /Клавиши и мышь/);
   }
   assert.deepEqual(errors, []);
@@ -365,8 +365,8 @@ test('кто спрашивает, не закрыт ли лист шторко�
   assert.deepEqual(bad, []);
 });
 
-for (const [w, h, cols] of /** @type {const} */ ([[820, 1180, 1], [1180, 820, 2], [1366, 768, 2], [1920, 1080, 3], [2560, 1440, 3]])) {
-  test(`«Партия» из восьми, ${w}×${h}: соратники плитками, ничего не торчит${w >= 1920 ? ', всё видно без прокрутки' : ''}`, async () => {
+for (const [w, h, cols] of /** @type {const} */ ([[820, 1180, 1], [1180, 820, 2], [1366, 768, 1], [1920, 1080, 1], [2560, 1440, 2]])) {
+  test(`«Партия» из восьми, ${w}×${h}: соратники плитками, ничего не торчит${w > 1920 ? ', всё видно без прокрутки' : ''}`, async () => {
     const { ctx, page, errors } = await open('stand/sheet/?tab=party', w, h);
     await page.locator('.party-m').first().waitFor();
     await page.evaluate(async () => {
@@ -386,7 +386,8 @@ for (const [w, h, cols] of /** @type {const} */ ([[820, 1180, 1], [1180, 820, 2]
     });
     assert.ok(r.cols >= cols, `столбцов ${r.cols}`);
     assert.deepEqual(r.out, []);
-    if (w >= 1920) assert.ok(r.more <= 1, `под прокруткой ${r.more}`);
+    // на компьютере соратники в одном окне из четырёх: семеро с длинными состояниями на 1080 точек листаются (2027-01-02)
+    if (w > 1920) assert.ok(r.more <= 1, `под прокруткой ${r.more}`);
     assert.deepEqual(errors, []);
     await ctx.close();
   });

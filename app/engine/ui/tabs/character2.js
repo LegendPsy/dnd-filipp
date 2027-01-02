@@ -24,7 +24,7 @@ import { signed, ABILITY_OF } from '../words.js';
 import { heroRow } from '../foot.js';
 import { foeStock } from './foes.js';
 import { ownStocks, surgeStock, stockOpen } from './own.js';
-import { el, btn, say } from './parts.js';
+import { el, btn, say, soft } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resPipsEl, leftOf } from '../res.js';
 import { nameNode, fromLine } from '../desc.js';
@@ -379,7 +379,7 @@ function stockCell(r, onTap) {
   const b = btn('p2-st', onTap);
   b.dataset.res = r.id;
   b.setAttribute('aria-label', r.say || `${r.n}: ${leftOf(r.left, r.max)}`);
-  const l = el('span', 'p2-l', r.n);
+  const l = el('span', 'p2-l', soft(r.n));
   l.dataset.full = r.n;
   b.append(l);
   if (r.signs) {
@@ -401,7 +401,7 @@ function fitStockNames(box) {
     for (const l of /** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll('.p2-st > .p2-l'))) {
       const full = l.dataset.full;
       if (!full) continue;
-      if (l.textContent !== full) l.textContent = full;
+      if (l.textContent !== soft(full)) l.textContent = soft(full);
       const lh = parseFloat(getComputedStyle(l).lineHeight) || 12;
       if (l.scrollWidth <= l.clientWidth + 1 && l.offsetHeight <= lh * 2 + 2) continue;
       const short = shortStock(full);

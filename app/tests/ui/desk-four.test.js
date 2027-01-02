@@ -107,3 +107,18 @@ test('существо: итог броска появляется, только
   assert.equal(await page.locator('.sm2-side .sm-note').count(), 0, 'до броска числа нет');
   await ctx.close();
 });
+
+test('самый узкий экран: окно уже телефона, и узкие правила телефона работают: обмен единиц на ячейки входит целиком, имя нажимается', async () => {
+  const { ctx, page, errors } = await open('tab=fight', 1280, 800);
+  await page.locator('.ft-cls .ft-card', { hasText: 'Чародейство' }).click();
+  await page.waitForSelector('.drawer.is-in .sb-rows');
+  await page.waitForTimeout(500);
+  const out = await page.evaluate(() => { const r = /** @type {Element} */ (document.querySelector('.drawer.is-in')).getBoundingClientRect(); return [...document.querySelectorAll('.drawer.is-in .sb :is(.sb-field, .sb-row, .sb-nest)')].filter((n) => n.getBoundingClientRect().right > r.right || !n.getBoundingClientRect().width).length; });
+  assert.equal(out, 0, 'лунки внутри окна');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  const hit = await page.evaluate(() => { const n = /** @type {Element} */ (document.querySelector('.ch-who')), r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+  assert.ok(hit, 'середина имени нажимает имя, а не сердце');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
