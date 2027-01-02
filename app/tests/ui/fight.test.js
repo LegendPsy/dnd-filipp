@@ -72,10 +72,10 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     // ничего не действует — отдельной строки «Действует» нет, её место отдано карточкам (выбор Алексея 2026-12-13);
     // в верхнем ряду справа от квадрата «Начать бой» тихая кнопка «Ничего не действует» (2026-12-20), своего ряда у неё нет
     assert.equal(await page.locator('.ft-now:not(.is-empty)').count(), 0, 'строки «Действует» нет');
-    assert.equal(new Set(await page.$$eval('.ft-top3 > *', (cs) => cs.map((c) => Math.round(c.getBoundingClientRect().top)))).size, 1, 'верхний ряд — один ряд');
+    assert.equal(new Set(await page.$$eval('.ft-top3 > :not([hidden])', (cs) => cs.map((c) => Math.round(c.getBoundingClientRect().top)))).size, 1, 'верхний ряд — один ряд');
     // вне боя вместо монеты хода — явная кнопка «Начать бой» (шаг 2 доделки, 2026-12-18)
     assert.equal(await page.locator('.ft-turn-coin').count(), 0, 'вне боя монеты хода нет');
-    for (const sel of ['.ft-start', '.ft-help', '.ft-undo', '.vit-hp', '.vit-ac', '.ft-field[data-field="action"] .ft-card', '.ft-field[data-field="bonus"] .ft-card', '.ft-field[data-field="reaction"] .ft-card', '.ft-cls .ft-card', '.ft-basic']) {
+    for (const sel of ['.ft-start', '.ft-help', '.ft-undo', '.vit-hp', '.vit-ac', '.ft-field[data-field="action"] .ft-card', '.ft-field[data-field="bonus"] .ft-card', '.ft-field[data-field="reaction"] .ft-card', '.ft-cls .ft-card', phone.file === 'wide' ? '.op-b[data-open="basics"]' : '.ft-basic']) { // на компьютере общие действия открыты рядом
       assert.ok(await page.isVisible(sel), `видно: ${sel}`);
     }
     // новый «Бой» (Алексей 2026-12-14): у каждой цены своё поле, монета в левом верхнем углу своего поля
