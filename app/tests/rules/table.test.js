@@ -110,6 +110,7 @@ test('прежнее согласие «Дополнительные умени�
   assert.deepEqual(h, { opt: { swaps: true }, mix: { 'book:tce/cf': 'yes', 'book:tce/opt': 'yes', 'book:tce/spell': 'no' } });
   assert.equal(T.now({ house: h }, 'cf:monk:focused-aim'), 'yes');
   assert.deepEqual(T.set(old, { k: 'book:tce/cf', v: 'no' }), { mix: { 'book:tce/opt': 'yes', 'book:tce/cf': 'no' } }, 'не берём умения — не берём и замены');
+  assert.deepEqual(T.set(at({ 'book:tce': 'yes', 'book:tce/cf': 'no' }), { k: 'book:tce/cf' }), { opt: { swaps: true }, mix: { 'book:tce': 'yes' } }, 'раздел снова как вся книга, и замены с ним');
 });
 
 test('вещь, пришедшая вместе с хозяином из той же книги, уходит только с ним: вливания, руны, разновидность расы (СМ-6)', () => {

@@ -263,8 +263,8 @@ export function makeTables() {
       for (const x of Object.keys(mix)) {
         if (part ? x.startsWith(`${part}:`) && bookOf(x) === book : x.startsWith(`${k}/`) || bookOf(x) === book) if (!YEARS.includes(mix[x])) delete mix[x];
       }
-      // замены при росте — часть тех же умений «Котла Таши»
-      if (book === 'tce' && (!part || part === 'cf')) { if (v === 'yes') opt.swaps = true; else delete opt.swaps; }
+      // замены при росте — часть тех же умений «Котла Таши»; раздел «как в книге» — как решено о книге
+      if (book === 'tce' && (!part || part === 'cf')) { if ((v ?? (part && mix['book:tce'])) === 'yes') opt.swaps = true; else delete opt.swaps; }
     }
     delete mix[k];
     if (v === undefined) return;
