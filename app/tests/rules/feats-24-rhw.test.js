@@ -2,6 +2,7 @@
 // Черты «Ravenloft: The Horrors Within» (с. 32–35) в игре: тёмные дары и их плата. Числа выписаны руками из английского издания.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { rollMeaning } from '../../engine/ui/roll-meaning.js';
 import { castWays } from '../../engine/core/gather.js';
 import { T, hero, run, no, sheet, act, row, FIGHT, offered, advOf } from './feats24-hero.js';
 
@@ -104,6 +105,7 @@ test('«Ходок туманов» (с. 34): телепорт мастерст�
   hurt.state.res = { 'second-wind': 1 };
   const lost = run(hurt, [{ t: 'rest.short', hd: 1 }], [9, 10]);
   assert.equal(lost.out.restSave.ok, false);
+  assert.match(rollMeaning(lost.events.find((/** @type {any} */ e) => e.t === 'roll'), lost.events), /провал, отдых ничего не дал/);
   assert.deepEqual([lost.hero.state.hp.cur, lost.hero.state.hd?.[10] ?? 0, res(lost.hero, 'second-wind')], [5, 0, 0], 'ни хитов, ни запасов, кость цела');
   const good = run(hurt, [{ t: 'rest.short', hd: 1 }], [10, 10]);
   assert.deepEqual([good.hero.state.hp.cur, res(good.hero, 'second-wind')], [5 + 13, 1]);

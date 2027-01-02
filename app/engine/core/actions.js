@@ -1150,6 +1150,9 @@ export const HOOK_RUN = {
     run(c, a, opts) {
       const was = c.st.turn.init;
       c.st.turn = { ...c.st.turn, init: opts.n };
+      // бросок помнит обмен: слова под числом в окне броска
+      const e = (c.h.log || []).findLast((/** @type {any} */ x) => x.kind === 'init');
+      if (e) { e.swap = opts.n; c.emitRoll(e, true); c.h.log = [...c.h.log]; c.out.roll = e.id; }
       c.out.say = [...(c.out.say || []), { n: a.n || a.id, v: `ваша инициатива теперь ${opts.n}, у союзника ${was}. Скажите мастеру` }];
       c.dirty();
     },
@@ -1172,6 +1175,17 @@ export const HOOK_RUN = {
       if (opts.roll === undefined) return;
       const log = c.h.log || [];
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
+      // промах атакой просто становится попаданием: кубик остаётся каким выпал, мастера не спрашивают. Критом это не бывает
+      if (e.kind === 'attack' && _a.nat === undefined && _a.to === undefined) {
+        e.sure = true;
+        delete e.fumble;
+        e.re = (e.re || 0) + 1;
+        c.out.hit = true;
+        c.emitRoll(e, true);
+        c.h.log = [...log];
+        c.out.roll = e.id;
+        return;
+      }
       e.dice = [{ d: 20, v: _a.to ?? 20, was: e.nat }];
       delete e.take;
       e.adv = 0;
@@ -1180,7 +1194,6 @@ export const HOOK_RUN = {
       const crit = e.crit20;
       if (e.kind !== 'attack') delete e.crit20;
       d20Total(e);
-      if (e.kind === 'attack' && !_a.nat && !_a.to) e.sure = true; // «Удача»: промах уже стал попаданием, мастера не спрашивают
       if (e.kind === 'attack') { if (!_a.nat) e.crit = undefined; if (!_a.to) c.out.hit = true; }
       if (crit !== undefined && !_a.to) e.crit20 = crit;
       c.emitRoll(e, true);

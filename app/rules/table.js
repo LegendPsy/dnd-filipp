@@ -49,7 +49,7 @@ const freshBooks = new Set(Object.values(FRESH).flatMap(({ on }) => on.map((r) =
 const BORN = Object.values(creatures).filter((r) => !r.by).map((r) => ({ ...r, year: NEXT }));
 /** Виды черт, для которых у героя 2014 года нет своего места (dict.FEAT_CATS), и слова об этом на карточке. */
 const FIRST = new Set(['origin', 'mark', 'gift']);
-const PLACE = 'Её берут на обычном месте черты: там, где растут характеристики.';
+const PLACE = 'Саму черту берут на обычном месте: там, где растут характеристики.';
 /** Появилась ли вещь или книга только в 2024 году. @param {string} k ключ решения */
 const isFresh = (k) => (k.startsWith('book:') ? freshBooks.has(k.slice(5).split('/')[0]) : freshIds.has(k));
 

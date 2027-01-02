@@ -1033,6 +1033,10 @@ function bodyV2(box, P, care) {
     const charged = chargePart(box, P);
     useBlock(ctx, box, it, rec, show, out, charged);
   }
+  // своя поделка (Ремесленник) живёт до следующего ночлега: вещь говорит об этом сама
+  if (it.via && ctx.rules.acts.get(it.via)?.a?.eff?.end === 'rest-long' && (ctx.hero.state?.act || []).some((/** @type {any} */ x) => x.id === it.via)) {
+    box.append(el('p', 'drawer-foot', 'Ваша поделка: развалится, когда закончите следующий долгий отдых.'));
+  }
   if (!it.hid) { storeOnItem(ctx, box, it); infuseOnItem(ctx, box, it); }
   if (!it.hid && rec?.id === 'spellbook') bookOnItem(ctx, box);
   else if (!it.hid) scrollToBook(ctx, box, it, out);

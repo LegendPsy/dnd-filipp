@@ -259,8 +259,8 @@ test('черту, которую в 2024 году даёт предыстори�
   const say = (/** @type {any} */ h, /** @type {string} */ id) => T.of(h).feats.get(id).text?.f || '';
   const mix = { 'feat:lucky': '2024', 'feat:tough': '2024', 'book:efa': 'yes', 'book:phb24': 'yes' };
   for (const id of ['lucky', 'crafter', 'dragonmark-shadow']) {
-    assert.match(say(at(mix), id), /на обычном месте черты/, id);
-    assert.doesNotMatch(say({ edition: '2024', house: { mix: { 'book:efa': 'yes' } } }, id), /на обычном месте черты/, id);
+    assert.match(say(at(mix), id), /черту берут на обычном месте/, id);
+    assert.doesNotMatch(say({ edition: '2024', house: { mix: { 'book:efa': 'yes' } } }, id), /черту берут на обычном месте/, id);
   }
   assert.doesNotMatch(say(at(mix), 'martial-weapon-training'), /на обычном месте/, 'общая черта и так на своём месте');
 });

@@ -211,7 +211,7 @@ function restPane(ctx, r, no0, again) {
   const guard = r.kind === 'short' ? ctx.sheet.restSave : null;
   let far = false;
   if (guard) {
-    pane.append(modeSwitch([{ v: false, n: 'Рядом' }, { v: true, n: 'Дальше 10 миль' }], far, (v) => { far = v; tell(); }, { label: 'От последнего ночлега', key: 'far' }));
+    pane.append(modeSwitch([{ v: false, n: 'Рядом' }, { v: true, n: 'Дальше 10\u00a0миль' }], far, (v) => { far = v; tell(); }, { label: 'От последнего ночлега', key: 'far' }));
     const why = el('p', 'rs-line');
     const tell = () => { why.textContent = far ? `«${guard.n}»: земля здесь не тянет сил, отдых обычный.` : `«${guard.n}»: сначала спасбросок Телосложения, Сл ${guard.dc}. Провал: час прошёл, а отдых ничего не дал.`; };
     tell();

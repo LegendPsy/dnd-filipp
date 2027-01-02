@@ -8,6 +8,7 @@ import { checkHero } from '../../engine/format/hero.js';
 import { offers } from '../../engine/core/offers.js';
 import { castWays } from '../../engine/core/gather.js';
 import { basicAct, basicRoll } from '../../engine/format/basic.js';
+import { rollMeaning } from '../../engine/ui/roll-meaning.js';
 import { T, MIX, hero, run, no, sheet, act, row, FIGHT, offered, said, advOf } from './feats24-hero.js';
 
 test('каждая черта 2024 года встаёт герою без ошибок и не ломает лист', () => {
@@ -37,6 +38,9 @@ test('«Бдительный» (с. 200): бонус мастерства к и�
   const b = run(a, [{ t: 'use', act: 'alert-swap', opts: { n: 19 } }]);
   assert.equal(b.hero.state.turn.init, 19);
   assert.match(b.out.say[0].v, /19.*12/);
+  // число под кубиком тоже знает про обмен
+  const rolled = b.events.find((/** @type {any} */ e) => e.t === 'roll' && e.re);
+  assert.match(rollMeaning(rolled, b.events), /ваша инициатива 19, у союзника 12/);
   assert.deepEqual(offered(b.hero, { t: 'init' }), [], 'меняются один раз за бой');
 });
 
@@ -268,6 +272,9 @@ test('«Дар боевого мастерства» (с. 210): промах с�
   assert.ok(offered(a, { t: 'miss', with: 'w0', roll }).includes('boon-of-combat-prowess'));
   const b = run(a, [{ t: 'use', act: 'boon-of-combat-prowess', opts: { roll } }]);
   assert.equal(b.out.hit, true);
+  // кубик остаётся каким выпал: это попадание, а не «20 на к20», и мастера не спрашивают
+  const said20 = b.events.find((/** @type {any} */ e) => e.t === 'roll' && e.id === roll);
+  assert.deepEqual([said20.dice.map((/** @type {any} */ d) => d.v), rollMeaning(said20, b.events)], [[2], 'Промах стал попаданием']);
   assert.equal(sheet(b.hero).res['boon-of-combat-prowess'].left, 0);
   assert.equal(sheet(run(b.hero, [{ t: 'turn.end' }]).hero).res['boon-of-combat-prowess'].left, 0, 'на чужом ходу ещё нет');
   assert.equal(sheet(run(b.hero, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero).res['boon-of-combat-prowess'].left, 1);

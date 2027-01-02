@@ -67,8 +67,8 @@ export const phbNew = Object.fromEntries([
     choose: [{ id: 'boon-of-energy-resistance-type', n: 'Два вида урона', from: { dmg: NINE }, count: 2, swap: 'long' }],
     mods: [{ k: 'res.$boon-of-energy-resistance-type' }],
     acts: [{
-      id: 'boon-of-energy-resistance-turn', n: 'Дар стойкости: отразить', cost: 'reaction', when: 'damage', if: 'type:$boon-of-energy-resistance-type', range: 60, tgt: { n: 1, self: false },
-      save: { ab: 'dex', dc: '8 + pb + mod.con' }, dmg: [{ d: '2d12 + mod.con', t: '$boon-of-energy-resistance-type' }], note: 'вы получили урон этого вида: другое существо в 60 футах, которое вы видите и которое не за укрытием; успех — без урона',
+      id: 'boon-of-energy-resistance-turn', n: 'Отразить стихию', cost: 'reaction', when: 'damage', if: 'type:$boon-of-energy-resistance-type', range: 60, tgt: { n: 1, self: false },
+      save: { ab: 'dex', dc: '8 + pb + mod.con' }, dmg: [{ d: '2d12 + mod.con', t: '$boon-of-energy-resistance-type' }], note: 'урон того же вида, что получили вы, достаётся другому существу в 60 футах: вы его видите, и оно не за укрытием; успех — без урона',
     }],
     note: 'виды урона можно сменить после каждого продолжительного отдыха',
     s: 'Сопротивление двум видам урона, а полученный урон бьёт и другого врага.',

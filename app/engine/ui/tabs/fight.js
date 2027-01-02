@@ -95,7 +95,8 @@ import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '
 import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, castLvl, actN, ofCls, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg, resWords, usesPact } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
-import { findBox, textField } from '../fields.js';
+import { findBox, numField, textField } from '../fields.js';
+export { numField } from '../fields.js';
 import { pickRow, rowList, workRow } from '../rows.js';
 import { deathPips, zeroState } from './top.js';
 import { askRage, furySay, rageOpen } from './rage.js';
@@ -1718,15 +1719,6 @@ function fixHeight(box, stack) {
   if (layer && hidden) layer.hidden = true;
   if (h > 0) stack.style.flexBasis = `${Math.ceil(h)}px`;
   for (const p of [...stack.children]) if (p.classList.contains('hp-ghost')) p.remove();
-}
-
-/** Поле числа: крупное, цифровая клавиатура. @param {string} label */
-export function numField(label) {
-  const lab = el('label', 'ft-num');
-  lab.append(el('span', 'tk-field-n', label));
-  const inp = textField({ num: { max: 999 } });
-  lab.append(inp);
-  return { lab, inp };
 }
 
 /** Меня ранили: сначала «по вам попали — можно ответить» (Щит), потом урон и вид. */

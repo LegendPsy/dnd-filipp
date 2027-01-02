@@ -20,6 +20,7 @@ import { onOne } from '../core/ctx.js';
 import { AFTER_ROLL, foeSaid, offers, slotTo } from '../core/offers.js';
 import { sayLines } from '../../texts/ru/describe.js';
 import { textsOf } from './texts.js';
+import { numField } from './fields.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
 import { plural, roman, ABILITY_OF } from './words.js';
@@ -1154,6 +1155,7 @@ function rollW(f) {
  * @property {any} cmd команда ядру @property {boolean} throw бросает новый кубик (переброс, ещё к20, кость умения)
  * @property {import('./tile.js').Tile} [tile] общая плитка умения (tile.js) @property {string} [way] вариант (число знамения)
  * @property {string} [same] имя без номера луча: пункт к одному из нескольких лучей
+ * @property {{n: string, min: number, max: number}} [num] число, которое называет игрок (инициатива союзника): уходит в команду как opts.n
  * @property {() => void} [then] что сделать после применения (ещё одна атака: лоток закрывается, шторка открывает новый бросок)
  */
 
@@ -1199,7 +1201,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       : re ? (def?.advReroll ? 'перебросить к20 с преимуществом, берётся лучший' : 'если провал: перебросить к20, берётся новый')
       : hook === 'lucky' ? 'ещё к20, берётся больший'
         : hook === 'roll-pass' ? 'если провал: считать успехом'
-          : hook === 'roll-twenty' ? (def?.to ? `на к20 считать ${def.to}` : 'если провал: на к20 считать 20')
+          : hook === 'roll-twenty' ? (def?.to ? `на к20 считать ${def.to}` : t === 'miss' ? 'промах станет попаданием' : 'если провал: на к20 считать 20')
             : `прибавить ${rollW(o.roll)}`;
     for (const v of nums) out.push({
       key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
@@ -1211,7 +1213,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),
     });
   }
-  return oneItems(ctx, roll).concat(out, t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
+  return oneItems(ctx, roll).concat(out, initItems(ctx, roll), t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
 }
 
 /**
@@ -1289,6 +1291,26 @@ function inspDmg(sh, spec, r0) {
   const rolls = (r0.events || []).filter((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg');
   if (!rolls.some((/** @type {any} */ e) => e.dice?.length) || rolls.some((/** @type {any} */ e) => e.sum)) return [];
   return [{ key: 'insp-die', n: 'Вдохновение', what: 'перебросить один кубик', cost: ['вдохновение'], text: INSP_TEXT, pick: { max: 1 } }];
+}
+
+/**
+ * Инициатива брошена, и сразу после неё можно: поменяться местом в очереди с союзником (Бдительный; число союзника называет
+ * игрок здесь же), вдохновить своих (Новобранец Пурпурных Драконов). Окно хода после броска закрывается, поэтому предлагаем тут.
+ * @param {any} ctx @param {string} roll @returns {AfterItem[]}
+ */
+function initItems(ctx, roll) {
+  const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
+  if (e?.kind !== 'init') return [];
+  return offers(ctx.hero, { t: 'init' }, ctx.rules).list.filter((/** @type {any} */ o) => o.kind === 'act' && o.can).map((/** @type {any} */ o) => {
+    const swap = ctx.rules.acts.get(o.id)?.a?.hook === 'init-swap';
+    const view = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === o.id);
+    const tx = view ? textsOf(ctx.rules).act(view) : undefined;
+    return {
+      key: o.id, n: o.n, what: swap ? 'поменяться местом с союзником' : 'сразу после инициативы', cost: [], src: view?.src, throw: false,
+      text: tx?.f || tx?.s || '', cmd: { t: 'use', act: o.id }, ...(swap ? { num: { n: 'Инициатива союзника', min: 1, max: 40 } } : {}),
+      tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
+    };
+  });
 }
 
 /**
@@ -1374,7 +1396,13 @@ export function drawAfter(zone, list, apply, pick = /** @type {any} */ (null)) {
       zone.replaceChildren(...prev);
       zone.className = cls;
     });
+    const num = it.num ? numField(it.num.n) : null;
     const go = deedBtn('Применить', () => {
+      if (num && it.num) {
+        const v = Number(num.inp.value);
+        if (!num.inp.value || v < it.num.min || v > it.num.max) { no.textContent = `Впишите число: ${it.num.n.toLowerCase()}`; num.inp.focus(); return; }
+        it = { ...it, cmd: { ...it.cmd, opts: { ...it.cmd.opts, n: v } } };
+      }
       const r = apply(it);
       if (r) no.textContent = r;
     }, 'tb-apply');
@@ -1389,7 +1417,8 @@ export function drawAfter(zone, list, apply, pick = /** @type {any} */ (null)) {
       return;
     }
     row.append(go);
-    zone.append(back, head, body, no, row);
+    // число называют сразу под названием: на низком экране клавиатура закрыла бы его под описанием
+    zone.append(back, head, ...(num ? [num.lab] : []), body, no, row);
     zone.scrollTop = 0;
   }
 }
