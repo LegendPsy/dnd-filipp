@@ -97,6 +97,8 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     await page.screenshot({ path: join(OUT_DIR, `fight-${phone.file}.png`) });
     // в бою (второе нажатие на «Бой»): вкладка «В бою» влезает, экран не прокручивается
     await page.click('.tab[data-tab="fight"]');
+    // начало боя толкает плитки (engine/ui/live/fight.js): раскладку меряем, когда толчок доиграл (2027-01-02)
+    await still(page);
     await settle(page);
     assert.deepEqual(await overflow(page), []);
     assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'В бою');

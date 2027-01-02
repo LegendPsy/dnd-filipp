@@ -188,22 +188,25 @@ function stairSheet(ctx, x) {
                 box.append(b);
             }
             box.append(partHead('Хиты'), el('p', 'lv-note', `${hpText(ctx, x)}.`));
-            if (x.lvl === ctx.sheet.lvl && x.lvl > 1) {
-                const b = softBtn('Отдать другому классу', () => sureAsk(b, {
-                    title: `Отдать ${x.lvl} уровень другому классу?`, text: 'Вы сразу выберете класс, его умения и заклинания. Прежние выборы этого уровня сохранятся: вернёте класс, и они на месте.', yes: 'Выбрать класс',
-                    run: () => {
-                        var _a;
-                        if (!optOn(ctx.hero.house, 'multi') && ctx.play({ t: 'house.set', opt: 'multi', on: true }).no)
-                            return;
-                        if (ctx.play({ t: 'level.down' }).no)
-                            return;
-                        (_a = ctx.levelUndone) === null || _a === void 0 ? void 0 : _a.call(ctx);
-                        ctx.redraw();
-                        ctx.level(null, 0, '');
-                    },
-                }), 'pt-swap');
+            const top = ctx.sheet.lvl;
+            if (x.lvl === top && top > 1) {
+                const b = softBtn('Отдать другому классу', () => {
+                    if (!optOn(ctx.hero.house, 'multi') && ctx.play({ t: 'house.set', opt: 'multi', on: true }).no)
+                        return;
+                    ctx.level(b, 0, '', true);
+                }, 'pt-swap');
                 b.dataset.recls = String(x.lvl);
                 box.append(b, el('p', 'lv-note', 'Ошиблись с выбором? Отмените этот уровень и возьмите снова: прежние выборы уже будут стоять, поправите нужный.'));
+            }
+            else {
+                box.append(el('p', 'lv-note', x.lvl > 1 || top > 1
+                    ? `${x.lvl > 1 ? 'Нужен другой класс?' : 'Первый класс у героя навсегда. Нужен ещё один?'} Отдайте ему последний уровень, ${top}-й. Порядок уровней силу героя не меняет.`
+                    : 'Первый класс у героя навсегда. Второй можно взять на следующем уровне.'));
+                if (top > 1) {
+                    const b = softBtn(`Открыть ${top} уровень`, () => stairSheet(ctx, stairs(ctx)[top - 1]), 'pt-swap');
+                    b.dataset.toTop = String(top);
+                    box.append(b);
+                }
             }
         },
     });

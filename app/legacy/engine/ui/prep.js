@@ -13,6 +13,7 @@ export function prepSheet(ctx, { rest = false, cls, done, gone }) {
     ctx.drawer.show({
         title: 'Подготовка заклинаний', sub: under(), gone,
         body: (box) => {
+            var _a;
             let was;
             const tell = (more) => {
                 var _a;
@@ -27,7 +28,7 @@ export function prepSheet(ctx, { rest = false, cls, done, gone }) {
                     sub.textContent = more || under();
             };
             if (!many)
-                say(box, 'Выберите, какие заклинания готовы на день. Отмечены прежние.');
+                say(box, `Выберите, какие заклинания готовы на день. ${((_a = plan[0]) === null || _a === void 0 ? void 0 : _a.have.length) ? 'Отмечены прежние.' : 'Сменить их можно после долгого отдыха.'}`);
             let now = plan.find((p) => p.cls === cls) || plan[0];
             const pages = new Map();
             const next = () => plan.find((p) => !pages.has(p.cls) && pick[p.cls].length < Math.min(p.max, p.options.length));
