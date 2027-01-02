@@ -64,7 +64,7 @@ test('время года эладрина: без отдыха строка г�
   await a.page.close();
   const { page, errors } = await open(run(h, [{ t: 'rest.long' }]));
   await page.locator('.rest-pick[data-pick="eladrin-season"] .nw-b').click();
-  await page.locator('.app-notice button', { hasText: /^Лето$/ }).click();
+  await page.locator('.app-notice button', { hasText: /^Лето/ }).click();
   await page.waitForTimeout(500);
   assert.match(await page.locator('.rest-pick[data-pick="eladrin-season"]').innerText(), /Лето/);
   assert.deepEqual(errors, []);
