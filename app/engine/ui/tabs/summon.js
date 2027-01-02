@@ -440,7 +440,7 @@ export function rollPart(ctx, box, x, st) {
   // спасброски
   box.append(partHead('Спасброски', { s: true, cls: 'sm-rh' }));
   if (s.props?.magicRes) {
-    const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
+    const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => again('', { magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
     box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
   }
   // владеет: число больше голой характеристики (щиток у спасброска, кружок у навыка — как в левой шторке)
@@ -557,7 +557,7 @@ function condPart(ctx, box, x) {
 }
 
 /** Часть «Сведения»: вид, скорость, характеристики, чувства, особенности. @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x */
-function infoPart(ctx, box, x) {
+export function infoPart(ctx, box, x) {
   const s = x.s;
   const facts = factBox();
   /** @param {string} k @param {string} v */
@@ -618,7 +618,7 @@ const SAVE_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосло
  * «О существе»: призванный, который может выйти из-под контроля (элементаль, планарный союзник): приказ
  * против его желаний и чем кончилась проверка. @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x
  */
-function loosePart(ctx, box, x) {
+export function loosePart(ctx, box, x) {
   const s = x.s;
   const loose = ctx.rules.spells.get(s.via)?.summon?.loose ?? ctx.rules.acts.get(s.via)?.a?.summon?.loose;
   if (s.loose) return;
