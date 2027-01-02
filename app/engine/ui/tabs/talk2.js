@@ -248,7 +248,7 @@ function helpTiles(ctx) {
   const box = el('section', 'rl-help ft-new');
   const grid = markPlace(el('div', 'm2-grid'), 'talk.help');
   grid.append(...tiles);
-  box.append(partHead('Пригодится вне боя', { s: true }), grid);
+  box.append(partHead('Пригодится вне боя'), grid);
   return box;
 }
 

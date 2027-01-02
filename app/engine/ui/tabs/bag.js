@@ -1124,7 +1124,8 @@ export function facts(ctx, it, rec) {
       add('Урон', `${dice(wp.d)} ${(DAMAGE[wp.t] || '').toLowerCase()}${wp.vers ? `, двумя руками ${dice(wp.vers)}` : ''}`);
       if (wp.rng) add('Дальность', `${wp.rng[0]} / ${wp.rng[1]} футов`);
     }
-    if (!it.hid) add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : (it.n ?? 1) > 1 ? ' за штуку' : ''));
+    // цены в правилах нет (свитки, волшебное): плашки тоже нет, а не «Цена: за штуку» (ВП-20)
+    if (!it.hid && costWords(rec.cost)) add('Цена', costWords(rec.cost) + (rec.qty > 1 ? ` за ${rec.qty} ${plural(rec.qty, 'штуку', 'штуки', 'штук')}` : (it.n ?? 1) > 1 ? ' за штуку' : ''));
     const w = weightOf(ctx, it);
     add('Вес', w ? pounds(w) + ((it.n ?? 1) > 1 ? ` за ${num(it.n)} ${plural(it.n, 'штуку', 'штуки', 'штук')}` : '') : '');
     if (wp) {

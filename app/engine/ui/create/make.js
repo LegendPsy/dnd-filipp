@@ -31,6 +31,7 @@ import { pickRow } from '../rows.js';
 import { stepRow, textField } from '../fields.js';
 import { sureAsk } from '../ask-box.js';
 import { deedBtn } from '../buttons.js';
+import { raceOf } from '../origin.js';
 import { wide, wideOf, setWide } from '../wide-mode.js';
 import { closeTop } from '../win-back.js';
 import { enterIsTabbed } from '../tabbed.js';
@@ -637,15 +638,13 @@ export function mountCreate(root, opts) {
   function heroCard(st, qs = null) {
     // готовый герой с вещами: класс доспеха и хиты те же, что откроются в листе
     const sheet = c.preview(d, { full: st.ready });
-    const race = rules.races.get(d.race);
-    const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === d.rsub);
     const cls = rules.classes.get(d.cls);
     const sub = rules.subclasses.get(d.sub);
     const bg = rules.backgrounds.get(d.bg);
     // пока числа не расставлены, в карточке только слова
     const ready = d.cls && (!qs || qs.some((/** @type {any} */ x) => x.kind === 'scores' && x.done));
     return cardOf({ name: d.name, sheet: ready ? sheet : null,
-      sub: [cls && `${cls.n}, ${aim() > 1 ? 'пока ' : ''}1 уровень`, sub?.n, rsub ? `${race.n}, ${rsub.n}` : race?.n, bg?.n].filter(Boolean).join(' · ') });
+      sub: [cls && `${cls.n}, ${aim() > 1 ? 'пока ' : ''}1 уровень`, sub?.n, raceOf(rules, { race: d.race, sub: d.rsub })?.n, bg?.n].filter(Boolean).join(' · ') });
   }
 
   /** Итог: герой и что осталось ответить. @param {any} st */
