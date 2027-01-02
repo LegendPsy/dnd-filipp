@@ -40,6 +40,9 @@ function factWords(rec) {
     ...(w.props || []).filter((/** @type {string} */ p) => p !== 'versatile').map((/** @type {string} */ p) => PROPS[p] || '')].filter(Boolean).join(', ');
 }
 
+/** Умение и с какого уровня оно приходит. @param {string} n @param {number} [lvl] */
+const atLvl = (n, lvl) => (lvl && lvl > 1 ? `${n} (${lvl} уровень)` : n);
+
 /** Особенности расы или разновидности. @param {any} W тексты набора @param {any} r @param {string} top */
 function raceParts(W, r, top) {
   return (r?.feats || []).map((/** @type {any} */ f) => ({ n: f.n, ...(W.raceFeat(top, f.id) || {}) }));
@@ -54,19 +57,20 @@ export function aboutOf(rules, d, q, o) {
   const W = textsOf(rules);
   if (q.kind === 'class') {
     const cls = rules.classes.get(o.id);
-    const feats = (cls.levels?.[1] || []).map((/** @type {string} */ id) => cls.feats.find((/** @type {any} */ f) => f.id === id)).filter(Boolean);
+    // герой сразу нужного уровня: умения всех уровней до него
+    const feats = Array.from({ length: q.lvl ?? d.lvl ?? 1 }, (_, i) => (cls.levels?.[i + 1] || []).map((/** @type {string} */ id) => ({ f: cls.feats.find((/** @type {any} */ f) => f.id === id), lvl: i + 1 }))).flat().filter((x) => x.f);
     const saves = cls.saves.map((/** @type {string} */ a) => D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)]).join(' и ');
     const t = W.cls(o.id);
     return {
       s: t?.s || `Кость хитов к${cls.hd}, спасброски ${saves}.`, f: t?.f, book: cls.book, page: cls.page,
-      parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(W.feature({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
+      parts: feats.map(({ f, lvl }) => ({ n: atLvl(f.n, lvl), ...(W.feature({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
     };
   }
   if (q.kind === 'sub') {
     const s = rules.subclasses.get(o.id);
     const t = W.sub(o.id, s?.cls) || {};
-    const feats = (s?.feats || []).filter((/** @type {any} */ f) => !f.lvl || f.lvl === 1);
-    return { ...t, book: s?.book, page: s?.page, parts: feats.map((/** @type {any} */ f) => ({ n: f.n, ...(W.subFeat(o.id, f.id) || {}) })) };
+    const feats = (s?.feats || []).filter((/** @type {any} */ f) => (f.lvl || 1) <= (q.lvl ?? d.lvl ?? 1));
+    return { ...t, book: s?.book, page: s?.page, parts: feats.map((/** @type {any} */ f) => ({ n: atLvl(f.n, f.lvl), ...(W.subFeat(o.id, f.id) || {}) })) };
   }
   if (q.kind === 'race') {
     const r = rules.races.get(o.id);
@@ -92,6 +96,7 @@ export function aboutOf(rules, d, q, o) {
     if (feat) parts.push({ n: 'Черта', s: [`${feat.replace(/^черта /, '').replace(/^на/, 'На')}.`, Array.isArray(one) && one.length === 1 ? W.feat(one[0])?.s : 'Её вы выберете следующим шагом.'].filter(Boolean).join(' ') });
     return { ...t, book: g?.book, page: g?.page, parts };
   }
+  if (q.inc && o.id === 'inc') return { s: q.inc === 'in' ? 'Прибавка этого уровня уже есть в числах, которые вы вписали.' : 'Плюс 2 к одной характеристике или плюс 1 к двум. К каким, спросим дальше.' };
   if (q.kind === 'pick') {
     const sp = rules.spells.get(o.id);
     if (sp && /** @type {any} */ (q).options.some((/** @type {any} */ x) => x.lvl !== undefined)) {

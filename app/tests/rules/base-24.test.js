@@ -144,6 +144,26 @@ test('черта предыстории одна: экран говорит, ч�
   assert.equal(ab('fighter', { cha: 2, int: 1 }), 'cha');
 });
 
+test('создание предлагает новым только заклинания из списка класса за этим столом', () => {
+  // взятое раньше остаётся, даже если ушло из списка (wasOnList), но новому герою такого не предлагают
+  let gone = 0;
+  for (const desk of [{}, LATE]) {
+    const rules = T.of(desk), C = creator(rules, { quick });
+    for (const cls of ['bard', 'sorcerer', 'warlock', 'wizard']) {
+      let d = C.answer(C.start(desk), 'class', cls);
+      if (rules.classes.get(cls).sub.at === 1) d = C.answer(d, 'sub', { sorcerer: 'wild-magic', warlock: 'great-old-one' }[cls]);
+      const q = C.questions(d).filter((/** @type {any} */ x) => x.from?.spells?.lists?.includes(cls));
+      assert.ok(q.length, cls);
+      for (const o of q.flatMap((/** @type {any} */ x) => x.options)) {
+        const s = rules.spells.get(o.id);
+        assert.ok(s.lists?.includes(cls) || cls === 'warlock', `${JSON.stringify(desk)} ${cls}: ${o.id}`);
+      }
+      gone += [...rules.spells.values()].filter((s) => s.lvl < 2 && [...(s.listsWas || []), ...(s.listsOpt || [])].includes(cls)).length;
+    }
+  }
+  assert.ok(gone > 5, 'есть что не предлагать');
+});
+
 test('начать не с 1 уровня: по таблице книги мастер даёт деньги и волшебные вещи, в 2014 году слов о числах нет', () => {
   assert.equal(T.of({}).play.riches, null);
   assert.deepEqual(R.play.riches.map((/** @type {any} */ [l, t]) => [l, t.split(',')[0]]), [

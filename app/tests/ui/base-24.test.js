@@ -79,7 +79,7 @@ for (const [name, options] of /** @type {const} */ ([['маленький тел
       said[head.replace(/^Шаг \d+ из \d+ · /, '')] ??= text;
       assert.deepEqual(await cut(page), [], head);
     });
-    assert.ok(kinds.indexOf('bg') < kinds.indexOf('race') && kinds.indexOf('race') < kinds.indexOf('scores'), kinds.join(' '));
+    assert.ok(kinds.indexOf('bg') < kinds.indexOf('race') && kinds.indexOf('race') < kinds.indexOf('scores') && kinds.indexOf('scores') < kinds.indexOf('plus'), kinds.join(' '));
     assert.equal(kinds.includes('sub'), false, 'подкласс берут на 3 уровне');
     assert.match(said['Предыстория'], /Интеллект, Мудрость, Харизма|Интеллекту, Мудрости или Харизме/);
     assert.match(said['Предыстория'], /«Посвящённый в магию» \(жрец\)/);
@@ -88,8 +88,7 @@ for (const [name, options] of /** @type {const} */ ([['маленький тел
     assert.doesNotMatch(said['Черта'], /советуем|Самые известные/);
     assert.match(said['Характеристика заклинаний'], /Мудрость\s+советуем/);
     assert.match(said['Раса'], /даёт (не раса, а )?предыстория/);
-    assert.match(said['Стандартный набор'], /\+2 от\s+предыстории/);
-    assert.doesNotMatch(said['Стандартный набор'], /от расы/);
+    assert.match(said['Всё готово'] || said.done, /Мудрость\s+17/, 'стандартные 15 и +2 предыстории');
     const d = await page.evaluate(() => JSON.parse(localStorage.getItem('app-create-draft') || '{}').d);
     assert.equal(d.edition, '2024');
     assert.deepEqual(d.picks0['bg-asi'], { wis: 2, cha: 1 });
