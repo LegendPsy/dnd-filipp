@@ -457,7 +457,7 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
 .ft-new .ft-fields { --fpl: 8px; --fpr: 7px; --fg: 7px; gap: 8px; padding: 5px 0 0 9px; } /* промежутки взвешены против поля листа внизу: на айфоне 402×874 ни один ряд плиток не пропадает */
 /* плитки всех полей одной ширины и ровно друг под другом: промежуток между колонками = отступы двух полей, их рамки и щель между ними */
 .ft-new .ft-fields :is(.ft-grid, .k-acts) { column-gap: calc(var(--fpl) + var(--fpr) + var(--fg) + 2px); row-gap: 4px; }
-.ft-field { --fc: var(--cost-act); position: relative; flex: none; display: flex; flex-direction: column; min-width: 0; padding: 11px var(--fpr) 5px var(--fpl); border: 1px solid color-mix(in srgb, var(--fc) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fc) 6%, var(--m-field)); }
+.ft-field { --fc: var(--cost-act); position: relative; flex: none; display: flex; flex-direction: column; min-width: 0; padding: 11px var(--fpr) 5px var(--fpl); border: 1px solid color-mix(in srgb, var(--fc) 42%, transparent); border-radius: 14px; background: var(--under, color-mix(in srgb, var(--fc) 6%, var(--m-field))); }
 .ft-field.is-bonus { --fc: var(--cost-bon); }
 .ft-field.is-reaction { --fc: var(--cost-rea); }
 .fight .ft-gem.ft-fcoin { position: absolute; left: -10px; top: -10px; width: 26px; z-index: 1; }

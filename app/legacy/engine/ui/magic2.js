@@ -5,7 +5,7 @@ import { magicOf, pips, featSheet, bookSheet } from './magic.js';
 import { bookWords, booksOf, spellBook } from './tabs/spell-book.js';
 import { openPinned, actLabel } from './tabs/fight.js';
 import { tileOf, tileEl, costSign, COST_WORDS } from './tile.js';
-import { markPlace, wholeWords, shortHint } from './place.js';
+import { markPlace, wholeWords, shortHint, fitTall } from './place.js';
 import { resClass, resLook } from './res.js';
 import { roman, signed } from './words.js';
 import { itemSheet } from './tabs/bag.js';
@@ -179,6 +179,7 @@ export function fitCells(body) {
     }
     for (const b of tight)
         wholeWords(b);
+    fitTall(([...body.querySelectorAll('.ft-card[data-tile]')]).filter((b) => !tight.includes(b)));
     for (const b of tight) {
         const h = (b.querySelector('.ft-card-h.is-gone'));
         if (!h || !b.dataset.alt)

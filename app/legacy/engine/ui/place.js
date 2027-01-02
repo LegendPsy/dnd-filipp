@@ -180,6 +180,31 @@ export function itemNames(n) {
     const at = [...n.matchAll(/[,:(]|\s(?:с|со|из|в|во|на|без|для|под|к|от|о|и|или|как|размером|весом|изображающ[а-яё]*)(?=\s)/g)].map((m) => (m.index));
     return at.reverse().map((i) => n.slice(0, i).trim()).filter((x) => x.length > 3);
 }
+export function fitTall(cards) {
+    const say = cards.flatMap((b) => {
+        const nm = (b.querySelector('.ft-card-nm')), h = (b.querySelector('.ft-card-h:not(.is-gone)'));
+        const fy = nm && h ? parseFloat(getComputedStyle(b).getPropertyValue('--fy')) || 0 : 0;
+        return nm && h && fy && b.clientHeight ? [{ b, nm, h, room: b.clientHeight - 2 * fy + 2 }] : [];
+    });
+    const over = (x) => x.h.offsetHeight > 0 && x.h.getBoundingClientRect().bottom - x.nm.getBoundingClientRect().top > x.room + 0.5;
+    for (const x of say.filter(over)) {
+        const shrink = () => { for (let px = parseFloat(getComputedStyle(x.nm).fontSize) || 13; over(x) && px - 0.5 >= 11;) {
+            px -= 0.5;
+            x.nm.style.fontSize = `${px}px`;
+        } return !over(x); };
+        if (shrink())
+            continue;
+        const short = x.b.closest('.ft-new') && shortName(x.nm.textContent || '');
+        if (short) {
+            x.nm.title = x.nm.textContent || '';
+            x.nm.style.removeProperty('font-size');
+            x.nm.textContent = short;
+            if (shrink())
+                continue;
+        }
+        x.h.classList.add('is-gone');
+    }
+}
 export function wholeWords(grid) {
     var _a, _b, _c, _d, _e;
     for (const nm of (grid.querySelectorAll('.ft-card-nm'))) {
@@ -235,6 +260,8 @@ export function wholeWords(grid) {
         (_e = nm.closest('.ft-card')) === null || _e === void 0 ? void 0 : _e.classList.add('is-break');
     }
     fitHints(grid);
+    const all = (grid.querySelectorAll('.ft-card[data-tile]'));
+    fitTall(all.length || !grid.matches('.ft-card[data-tile]') ? [...all] : [grid]);
 }
 export function fillPlace(b, rows, later = false) {
     var _a;
