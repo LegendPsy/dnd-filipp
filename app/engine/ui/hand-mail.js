@@ -7,6 +7,7 @@ import { softBtn } from './buttons.js';
 import { partHead } from './heads.js';
 import { notice } from './ask-box.js';
 import { tileOf, tileEl } from './tile.js';
+import { markPlace, wholeWords } from './place.js';
 import { num } from './words.js';
 import { loadOf } from '../core/load.js';
 import { itemSheet } from './tabs/bag.js';
@@ -20,8 +21,8 @@ import { awaits, handIn } from './live/hand.js';
  */
 export function gotNotice(app, ctx, list, seen, o) {
   const by = [...new Set(list.map((x) => x.by))];
-  const body = el('div', 'hand-got');
-  const grid = el('div', 'm2-grid');
+  const body = el('div', 'party.got');
+  const grid = markPlace(el('div', 'm2-grid'), 'party.got');
   /** @type {{uid: string, it: any, n: number, seat: string, el: HTMLElement}[]} */
   const things = [];
   for (const x of list) {
@@ -37,6 +38,7 @@ export function gotNotice(app, ctx, list, seen, o) {
   /** @type {any} */
   const card = notice(app, { title: by.length === 1 ? `Вам передали: ${by[0]}` : 'Вам передали вещи', sub: by.length === 1 ? undefined : by.join(', '), body, no: '', yes: 'Понятно', onYes: () => { way.leave(); seen(); } });
   card.parentElement.classList.add('is-mid');
+  wholeWords(grid);
   const way = handIn(app, ctx.rules, things, card);
   o.play(way.effect);
   return card;
