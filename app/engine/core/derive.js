@@ -1288,6 +1288,8 @@ export function derive(hero, rulesIn, opt = {}) {
   // снимает требование «лёгкое» (одноручное рукопашное). Ничего в основной руке — оружие второй руки бьёт как обычное.
   const off = rules.play.offhand;
   const twfHeavy = flag('twf.heavy');
+  // черта даёт второй удар и сверх «Быстрого»: один без цены, другой бонусным действием (when.js, quickOff)
+  const twfMore = flag('twf.off');
   /** Годится для боя двумя оружиями (main — в основной руке). @param {any} x @param {boolean} [main] */
   const twfFits = (x, main = false) => {
     const pr = x.weapon.props || [];
@@ -1469,7 +1471,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // брошено и лежит (откуда: main, off, both или bag): поднять кнопкой
       ...(x.it.away ? { away: x.it.away } : {}),
       // годится для удара второй рукой бонусным действием (лёгкое рукопашное или с чертой «Использование двух оружий»)
-      ...(xeq !== 'main' && xeq !== 'both' && twfFits(x) ? { twfOff: true } : {}),
+      ...(xeq !== 'main' && xeq !== 'both' && twfFits(x) ? { twfOff: true, ...(twfMore ? { twfMore: true } : {}) } : {}),
       ...(thr ? { throw: thr } : {}),
       // основная рука: атакой им действием «Атака» открывается второй удар; вторая рука: почему не бонусным действием
       ...(xeq === 'main' && twfFits(x, true) ? { twfMain: true } : {}),
@@ -1980,7 +1982,6 @@ export function derive(hero, rulesIn, opt = {}) {
       critTakenNear: flag('crit.taken.near'),
       handFree: flag('hand.free'),
       handLight: flag('hand.light'),
-      twfOff: flag('twf.off'),
       autoStable: flag('death.stable.auto'),
       zeroAwake: flag('zero.awake'),
       zeroHold: flag('zero.hold'),

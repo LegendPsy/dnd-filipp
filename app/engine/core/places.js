@@ -7,6 +7,7 @@ import { grantOk } from './actions.js';
 
 export { grantOk };
 import { bodyBasic, wornAct } from './forms.js';
+import { quickOff } from './when.js';
 import { fightSpell, itemCast, turnCost } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
 import { STORED } from './artificer.js';
@@ -91,8 +92,8 @@ export function attackCost(hero, rules, a) {
     const again = used?.again;
     return again?.with === a.with && again.n > 0 ? 'free' : a.cost || 'action';
   }
-  // вторая рука в бою двумя оружиями — бонусное действие
-  if (a.kind === 'weapon' && a.hand === 'off') return 'bonus';
+  // вторая рука в бою двумя оружиями — бонусное действие, а «Быстрое» входит в саму атаку
+  if (a.kind === 'weapon' && a.hand === 'off') return used?.twf && quickOff(used, a) ? 'free' : 'bonus';
   // удар чужого тела бонусным действием (укус после «Прыжка на добычу»)
   if (a.kind === 'creature') return a.cost || 'action';
   if (a.kind !== 'spell') return 'action';

@@ -109,6 +109,17 @@ export function throwRow(row) {
 export const dryRow = (row) => (row.dry === undefined ? row : { ...row, dmg: row.dry, dry: undefined, offNoMod: true });
 
 /**
+ * «Быстрое»: второй удар двумя оружиями входит в само действие «Атака» и бонусного действия не берёт. Хватает, что свойство есть
+ * у одного из двух: книга не уточняет, у какого, а порядок ударов игрок всё равно выбирает сам. Черта даёт второй удар ещё и бонусным
+ * действием (row.twfMore): без цены тогда остаётся один, и только лёгким оружием.
+ * @param {any} used потраченное в этот ход @param {any} row строка оружия второго удара
+ */
+export const quickOff = (used, row) => (row.mastery === 'nick' || !!used?.quick) && !(row.twfMore && (used?.off || !(row.props || []).includes('light')));
+
+/** Открыт ли сейчас второй удар этим оружием: первый уже был, и есть чем платить. @param {any} used @param {any} row */
+export const offOpen = (used, row) => !!used?.twf && (row.twfMore || !used.off) && (!used.bonus || quickOff(used, row));
+
+/**
  * Что известно о броске атаки из строки листа (attacks[] или облик): для слов условия «бросок».
  * Знаем всё: full = true. Для чужой атаки (по герою попали) знаем только то, что сказал игрок (atk).
  * @param {any} row строка атаки листа

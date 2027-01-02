@@ -25,7 +25,7 @@ import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
 import { typeBy } from './item-off.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, dryRow, kindFits, asHitOf, dieGiven, hitNat, faceWords } from './when.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, dryRow, quickOff, offOpen, kindFits, asHitOf, dieGiven, hitNat, faceWords } from './when.js';
 import { OTHER, foesOf, markOn, markedBy, pickFoe, pickOther, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
@@ -2942,9 +2942,8 @@ function handFor(c, row, cmd) {
   const props = row.props || [];
   const t = c.fight ? c.st.turn : null;
   const shield = items.some((/** @type {any} */ x) => x.eq === 'shield');
-  const more = c.sheet().flags.twfOff;
-  const quick = quickOff(t, row, more);
-  const twfOpen = !!t?.me && !!t.used?.twf && (more || !t.used.off) && !(t.used?.atk > 0) && (!t.used?.bonus || quick);
+  const quick = quickOff(t?.used, row);
+  const twfOpen = !!t?.me && offOpen(t.used, row) && !(t.used?.atk > 0);
   if (cmd.off || (!row.eq && twfOpen && row.twfOff && !cmd.opp && !cmd.ready)) {
     if (row.hand === 'off' && row.eq) return undefined;
     if (t?.me && !t.used?.twf) {
@@ -2972,14 +2971,6 @@ function handFor(c, row, cmd) {
   if (props.includes('versatile') && !shield && !items.some((/** @type {any} */ x) => x !== it && x.eq === 'off') && !cmd.throw) return 'both';
   return 'main';
 }
-
-/**
- * «Быстрое»: второй удар двумя оружиями входит в само действие «Атака» и бонусного действия не берёт. Хватает, что свойство есть
- * у одного из двух: книга не уточняет, у какого, а порядок ударов игрок всё равно выбирает сам.
- * more — черта даёт второй удар ещё и бонусным действием (флаг twf.off): без цены остаётся один удар, и только лёгким оружием.
- * @param {any} t ход @param {any} row строка оружия второго удара @param {boolean} [more]
- */
-const quickOff = (t, row, more) => (row.mastery === 'nick' || !!t?.used?.quick) && !(more && (t?.used?.off || !(row.props || []).includes('light')));
 
 /**
  * Умение-атака перед броском (строка листа kind 'act'): «только после первого клинка», условие умения, его запас и цена
@@ -3153,12 +3144,11 @@ export function attack(c, cmd) {
           c.no('twf-first', `Второй рукой бьют бонусным действием после атаки основной рукой. Сначала атакуйте${m ? ` «${m.n}»` : ' оружием основной руки'}`, { go: 'attack' });
         }
         // второй удар за ход один, чем бы его ни оплатили: «Быстрое» меняет цену, а не добавляет ещё один
-        const more = sh.flags.twfOff;
-        const quick = t.me && quickOff(t, row, more);
-        if (t.used?.off && !more) c.no('once', 'Второй удар двумя оружиями — один за ход, и он уже был', { go: 'attack' });
+        const quick = t.me && quickOff(t.used, row);
+        if (t.used?.off && !row.twfMore) c.no('once', 'Второй удар двумя оружиями — один за ход, и он уже был', { go: 'attack' });
         if (quick) c.out.quick = true;
         else c.spend('bonus');
-        if (t.me && (quick || (!more && sh.attacks.some((/** @type {any} */ a) => a.mastery === 'nick')))) st.turn.used = { ...(st.turn.used || {}), off: true };
+        if (t.me && (quick || (!row.twfMore && sh.attacks.some((/** @type {any} */ a) => a.mastery === 'nick')))) st.turn.used = { ...(st.turn.used || {}), off: true };
         if (swapOff && row.dry !== undefined) st.turn.used = { ...(st.turn.used || {}), dry: row.uid };
       } else if (!t.me) c.spend('reaction');
       else {
