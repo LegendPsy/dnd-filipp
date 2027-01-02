@@ -113,7 +113,7 @@ export const other = [
     note: '«Необнаружимость» — только на себя и без материального компонента' },
 
   // ——— Книга многих вещей ———
-  { id: 'cartomancer', n: 'Картомант', en: 'Cartomancer', book: 'bmt', page: 49, pre: { lvl: 4, cast: true },
+  { id: 'cartomancer', n: 'Картомант', en: 'Cartomancer', book: 'bmt', page: 49, pre: { lvl: 4, cast: 'class' }, // умение класса, заговора от расы мало: карта берёт список своего класса
     spells: [cantrip('prestidigitation')],
     // «Туз в рукаве»: заклинание из списка своего класса, на который есть ячейки; список — по классам героя
     choose: [{

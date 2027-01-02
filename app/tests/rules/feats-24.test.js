@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { R24 } from '../../rules/2024/index.js';
 import { checkHero } from '../../engine/format/hero.js';
+import { creator } from '../../engine/create/create.js';
 import { offers } from '../../engine/core/offers.js';
 import { castWays } from '../../engine/core/gather.js';
 import { basicAct, basicRoll } from '../../engine/format/basic.js';
@@ -423,4 +424,16 @@ test('«Мастер оружия» (с. 209): свойство мастерст
   const w = hero('weapon-master', { cls: 'wizard', ab: 'str', n: 4, items: [['longsword', 'main']], picks: { 'weapon-master-kind': ['mastery-longsword'] } });
   w.house.mix = { ...w.house.mix, 'rule:mastery': '2024' };
   assert.ok(checkHero(w, T.of(w)).some((/** @type {string} */ e) => e.includes('weapon-master-kind')));
+});
+
+test('«Мастер оружия» у человека с 1 уровня: оружие выбирают из того, которым владеет класс, хотя черта идёт раньше класса', () => {
+  const house = { opt: { feats: true }, mix: { 'rule:mastery': '2024', 'feat:weapon-master': '2024' } }, R = T.of({ edition: '2014', house }), K = creator(R, { quick: () => null });
+  const kinds = (/** @type {string} */ cls) => {
+    let dr = K.start(/** @type {any} */ ({ house }));
+    for (const [q, v] of /** @type {Array<[string, any]>} */ ([['camp', 'any'], ['class', cls], ['race', 'human-variant'], ['variant-human-feat', { feat: 'weapon-master', ab: { str: 1 } }]])) dr = K.answer(dr, q, v);
+    return (K.questions(dr).find((/** @type {any} */ q) => q.id === 'weapon-master-kind')?.options || []).map((/** @type {any} */ o) => o.id.replace('mastery-', '')).sort();
+  };
+  assert.deepEqual(kinds('wizard'), ['dagger', 'dart', 'light-crossbow', 'quarterstaff', 'sling']);
+  assert.ok(kinds('monk').includes('shortsword') && !kinds('monk').includes('longsword'));
+  assert.ok(kinds('fighter').includes('longsword'));
 });

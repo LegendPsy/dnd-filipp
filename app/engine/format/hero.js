@@ -624,8 +624,9 @@ function walkRaw(hero, rules, r) {
   };
   /**
    * Черта расы или предыстории берётся при создании, вместе с классом 1 уровня: её требование
-   * («умеет колдовать», владение доспехом) проверяется после 1 уровня, а не до него.
-   * @type {Array<[string, any]> | null}
+   * («умеет колдовать», владение доспехом) проверяется после 1 уровня, а не до него. Так же и требование варианта, который
+   * выбирают в такой черте («Мастер оружия»: оружие, которым владеете): у него третьим идёт отказ своими словами.
+   * @type {Array<[string, any, (() => void)?]> | null}
    */
   let preLater = null;
   /** @param {string} path @param {any} f */
@@ -642,7 +643,10 @@ function walkRaw(hero, rules, r) {
   const flushPre = () => {
     const list = preLater || [];
     preLater = null;
-    for (const [path, f] of list) checkPre(path, f);
+    for (const [path, f, no] of list) {
+      if (!no) checkPre(path, f);
+      else if (!meets(f.pre)) no();
+    }
   };
   /** Знает ли герой заклинание: выбрано на уровнях или дано умением (не «в список»). @param {string} id */
   const knowsSpell = (id) => [...picked.values()].some((l) => l.includes(id)) ||
@@ -713,10 +717,18 @@ function walkRaw(hero, rules, r) {
       r.add(path, `«${d.id}»: «${x}» ${why}`);
       return null;
     };
+    /** Не по силам сейчас. Взятое при создании спросим после 1 уровня (preLater). @param {any} o */
+    const notMet = (o) => {
+      if (meets(o.pre)) return false;
+      const no = () => bad('— не выполнено требование');
+      if (!preLater) return !no();
+      preLater.push([path, o, no]);
+      return false;
+    };
     if (f.opts) {
       const o = f.opts.find((/** @type {any} */ o) => o.id === x);
       if (!o) return bad('— нет такого варианта');
-      if (!meets(o.pre)) return bad('— не выполнено требование');
+      if (notMet(o)) return null;
       useRec(path, o, d.cls && rules.classes.get(d.cls)?.book);
       return o;
     }
@@ -725,7 +737,7 @@ function walkRaw(hero, rules, r) {
       if (!o || o.grp !== f.grp) return bad(`— нет такого варианта в группе «${f.grp}»`);
       if (!grpFits(f, x, levels, o)) return bad('— этому классу этот вариант не положен');
       if (o.lvl && (f.onlyNot ? levels[f.onlyNot] || 0 : d.k) < o.lvl) return bad(`— доступен с ${o.lvl} уровня`);
-      if (!meets(o.pre)) return bad('— не выполнено требование');
+      if (notMet(o)) return null;
       useRec(path, o);
       return o;
     }
