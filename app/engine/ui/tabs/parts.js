@@ -7,6 +7,8 @@ import { tipRow } from '../tips.js';
 import { descLink, descSheet, actRef, nameTag } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 import { inspReroll } from '../../core/derive.js';
+import { rollInfo } from '../../core/rolls.js';
+import { sayLine } from '../remind.js';
 import { explainTap } from '../roll-explain.js';
 import { advSwitch } from '../kit.js';
 import { deedBtn, linkBtn } from '../buttons.js';
@@ -89,6 +91,35 @@ export function sayMarked(box, text, o) {
   markInto(box, text, o);
 }
 
+const MODE_HOW = { '-1': 'помеха. Летят два кубика, считается меньший', 1: 'преимущество. Летят два кубика, считается больший' };
+/** О каком броске спросить ядро. @param {any} cmd */
+const askOf = (cmd) => ({ kind: cmd.t === 'roll.init' ? 'init' : cmd.t === 'roll.save' ? 'save' : cmd.skill ? 'skill' : 'check', ab: cmd.ab, skill: cmd.skill, tool: cmd.tool });
+
+/**
+ * Почему кубиков будет два: «Отравленный: помеха. Летят два кубика, считается меньший». Имя нажимается. Раньше окно
+ * писало только «с помехой» под названием, и было непонятно, что это и откуда (Алексей 2027-01-02).
+ * @param {any} ctx @param {HTMLElement} box @param {any[]} rows броски окна
+ */
+function modeWhy(ctx, box, rows) {
+  box.replaceChildren();
+  /** @type {Map<string, {src: any, v: string, rows: string[]}>} */
+  const by = new Map();
+  const put = (/** @type {any} */ src, /** @type {string} */ n, /** @type {string} */ v, /** @type {string} */ row) => {
+    const k = n + v, e = by.get(k) || { src, v, rows: [] };
+    if (!e.rows.includes(row)) e.rows.push(row);
+    by.set(k, e);
+  };
+  for (const r of rows) {
+    const i = rollInfo(ctx.sheet, /** @type {any} */ (askOf(r.cmd)));
+    const both = i.why.adv.length && i.why.dis.length;
+    for (const [list, v] of /** @type {[any[], 1 | -1][]} */ ([[i.why.dis, -1], [i.why.adv, 1]])) {
+      for (const x of list) put(x.src, x.src?.n || '', both ? (v < 0 ? 'помеха' : 'преимущество, вместе с помехой они гасят друг друга. Летит один кубик') : MODE_HOW[v], r.n);
+    }
+  }
+  if (ctx.adv) put(null, 'Вы выбрали', MODE_HOW[/** @type {1 | -1} */ (ctx.adv)], '');
+  for (const e of by.values()) box.append(sayLine(ctx, 'mode', e.src, (e.src && e.rows.length < rows.length ? e.rows.join(', ') + ': ' : '') + e.v, e.src ? '' : 'Вы выбрали'));
+}
+
 /**
  * Шторка с бросками: нажал строку — ядро бросает к20 в текущем режиме, итог виден в самой строке.
  * @param {import('../sheet.js').SheetCtx} ctx
@@ -97,14 +128,16 @@ export function sayMarked(box, text, o) {
  */
 export function rollSheet(ctx, spec) {
   const subOf = () => {
-    const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
+    const mode = [ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
     return [spec.sub, mode].filter(Boolean).join(' · ');
   };
   ctx.drawer.show({
     title: spec.title, sub: subOf(),
     body: (box) => {
       // режим, выбранный рукой, действует на один бросок: бросок прошёл (или отменён) — слова в шапке окна те, что сейчас
+      const why = el('div', '');
       const subFix = () => {
+        modeWhy(ctx, why, spec.rows);
         const head = /** @type {HTMLElement|null} */ (box.closest('.drawer')?.querySelector('.drawer-sub'));
         if (!head) return;
         head.textContent = subOf();
@@ -113,6 +146,8 @@ export function rollSheet(ctx, spec) {
       if (spec.mode) box.append(modeRow(ctx, () => rollSheet(ctx, spec)));
       if (spec.tile) box.append(numTop(spec.tile, spec.from || ''));
       if (spec.text) say(box, spec.text);
+      modeWhy(ctx, why, spec.rows);
+      box.append(why);
       const list = el('div', 'rolls');
       for (const r of spec.rows) {
         const { b, out } = rollRow(r.n, signed(r.v), () => {
