@@ -116,6 +116,9 @@ export const dryRow = (row) => (row.dry === undefined ? row : { ...row, dmg: row
  */
 export const quickOff = (used, row) => (row.mastery === 'nick' || !!used?.quick) && !(row.twfMore && (used?.off || !(row.props || []).includes('light')));
 
+/** Умение даёт ещё один удар тем же оружием («Рассекающее»): к урону первого оно ничего не прибавляет. @param {any} rules @param {string} id */
+export const nextBlow = (rules, id) => rules.acts.get(id)?.a?.grant?.only === 'same';
+
 /** Открыт ли сейчас второй удар этим оружием: первый уже был, и есть чем платить. @param {any} used @param {any} row */
 export const offOpen = (used, row) => !!used?.twf && (row.twfMore || !used.off) && (!used.bonus || quickOff(used, row));
 

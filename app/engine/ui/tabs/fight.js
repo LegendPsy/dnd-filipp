@@ -38,7 +38,7 @@ import { remind, sayLine, ofAttack, ofSpell } from '../remind.js';
 import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
-import { condsText } from '../../core/when.js';
+import { condsText, quickOff, offOpen, nextBlow } from '../../core/when.js';
 import { itemCast } from '../../core/ready.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
@@ -2626,9 +2626,9 @@ function twfWait(ctx, a) {
  */
 function twfReady(ctx) {
   const t = ctx.hero.state?.turn;
-  if (!t?.me || !t.used?.twf || t.used?.bonus) return [];
+  if (!t?.me || !t.used?.twf) return [];
   const seen = new Set();
-  return (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'weapon' && !a.away
+  return (ctx.sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'weapon' && !a.away && offOpen(t.used, a)
     && ((a.hand === 'off' && a.eq) || (a.twfOff && a.ready && !a.eq))).sort((x, y) => (y.eq ? 1 : 0) - (x.eq ? 1 : 0))
     .filter((/** @type {any} */ a) => !seen.has(a.n) && seen.add(a.n));
 }
@@ -2640,12 +2640,41 @@ function twfNext(ctx, flow, a) {
   if (!now?.twfMain) return;
   const list = twfReady(ctx);
   if (!list.length) return;
-  flow.append(el('p', 'drawer-foot', 'Бонусным действием можно ударить лёгким оружием во второй руке: вблизи или метнуть.'));
+  const quick = list.some((x) => quickOff(ctx.hero.state?.turn?.used, x));
+  flow.append(el('p', 'drawer-foot', quick ? 'Быстрое: второй удар входит в эту же атаку. Бонусное действие остаётся.' : 'Бонусным действием можно ударить лёгким оружием во второй руке: вблизи или метнуть.'));
   for (const off of list) {
     const b = softBtn('', () => atkSheet(ctx, off, { off: true }));
     b.dataset.twf = off.uid;
     b.textContent = `Второй рукой: ${off.n}`;
     flow.append(b);
+  }
+}
+
+/** Свойство мастерства словом: нажатие открывает, что оно делает. @param {any} ctx @param {string} id 'topple' */
+export const masteryWord = (ctx, id) => wordLink((ctx.rules.options.get(`mastery-${id}`)?.n || id).toLowerCase(), `opt:mastery-${id}`, '', true);
+
+/**
+ * Удар попал и открыл ещё один этим же оружием («Рассекающее»): кнопка после урона, когда о первом враге уже всё сказано.
+ * В бою ядро помнит, чем попали, и само считает раз в ход; без боя удар просто идёт без модификатора.
+ * @param {any} ctx @param {HTMLElement} flow @param {any} a чем били @param {any} base
+ */
+function sameNext(ctx, flow, a, base) {
+  const list = offers(ctx.hero, { t: 'my-hit', with: base.with }, ctx.rules).list.filter((/** @type {any} */ x) => x.can && nextBlow(ctx.rules, x.id));
+  for (const x of list) {
+    const def = ctx.rules.acts.get(x.id).a, row = { ...a, dmg: def.grant.noMod ? a.dry ?? a.dmg : a.dmg };
+    flow.append(el('p', 'drawer-foot', `${def.n}: ${def.note}. Урон ${dd(row.dmg)}${def.grant.noMod && a.dry !== undefined ? ', без модификатора' : ''}.`));
+    const out = el('div', 'ft-note');
+    const b = softBtn(`Ударить второго: ${a.n}`, () => {
+      const fight = !!ctx.hero.state?.turn;
+      if (fight) {
+        const r = ctx.play({ t: 'use', act: x.id });
+        if (r.no) { noLine(ctx, out, r.no, () => {}); return; }
+        ctx.redraw();
+      }
+      atkSheet(ctx, row, { melee: true, free: true, from: def.n, ...(fight || !def.grant.noMod ? {} : { dry: true }) });
+    });
+    b.dataset.blow = x.id;
+    flow.append(b, out);
   }
 }
 
@@ -2690,7 +2719,7 @@ export function atkSheet(ctx, a, mode = {}) {
   const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
   let sp = rec ? entryOf(ctx.sheet, rec.id, a.cls) : null;
   // провоцированная, подготовленная атака и выпуск подготовленного заклинания — реакцией; вторая рука — бонусным
-  const cost = mode.bead ? 'action' : mode.opp || mode.ready || mode.held ? 'reaction' : mode.off ? 'bonus' : atkCost(ctx, a);
+  const cost = mode.bead ? 'action' : mode.opp || mode.ready || mode.held ? 'reaction' : mode.free ? 'free' : mode.off ? (quickOff(ctx.hero.state?.turn?.used, a) ? 'free' : 'bonus') : atkCost(ctx, a);
   const name = atkName(ctx, a);
   // оружие можно и метнуть (метательное — по своей дистанции, остальное рукопашное — как подручный предмет);
   // провоцированная атака бывает только рукопашной
@@ -2734,6 +2763,8 @@ export function atkSheet(ctx, a, mode = {}) {
         for (const n of [...top.children]) if (n !== who) n.remove();
         if (a.kind === 'weapon' && a.away) return awayPart(ctx, info, a, mode);
         const thr = how === 'throw';
+        // «Быстрое» у любого из двух оружий: второй удар входит в саму атаку
+        const quick = quickOff(ctx.hero.state?.turn?.used, a) || (ctx.sheet.attacks || []).some((/** @type {any} */ y) => y.twfMain && y.mastery === 'nick');
         const x = thr ? { ...a, ...a.throw, range: 'ranged', extra: a.throw.extra } : a;
         const facts = factBox();
         /** @param {string} k @param {string} v */
@@ -2750,8 +2781,9 @@ export function atkSheet(ctx, a, mode = {}) {
         if (a.kind === 'weapon') {
           fact('Дальность', thr || (a.range === 'ranged' && a.rng) ? rngWords(ctx, x, thr) : `${a.reach || 5} футов`);
           fact('Свойства', propWords(ctx, a));
+          if (a.mastery) addFact(facts, 'Мастерство', masteryWord(ctx, a.mastery));
           if (a.ammo && !thr) fact(a.ammo.n, `${a.ammo.left}${a.ammo.nock ? ` и на тетиве «${ctx.rules.items.get(a.ammo.nock)?.n}»` : ''}`);
-          if (a.hand === 'off' || mode.off) fact('Вторая рука', `бонусным действием, после атаки лёгким оружием основной рукой${a.offNoMod || mode.off ? '; к урону без прибавки характеристики' : ''}`);
+          if (a.hand === 'off' || mode.off) fact('Вторая рука', `${quick ? 'в том же действии «Атака», бонусное действие остаётся; после удара' : 'бонусным действием, после атаки'} лёгким оружием основной рукой${a.offNoMod || mode.off ? '; к урону без прибавки характеристики' : ''}`);
         }
         if (a.kind === 'unarmed') fact('Дальность', `${a.reach || 5} футов`);
         if (thr || x.range === 'ranged') farFacts(ctx, x, thr, fact);
@@ -2801,7 +2833,7 @@ export function atkSheet(ctx, a, mode = {}) {
         // что сделать — сразу под шапкой, не под длинным описанием
         if (lack) { const out = el('p', 'ft-note ft-lack'); noLine(ctx, out, lack, () => {}); top.prepend(out); return; }
         if (a.kind !== 'spell') {
-          return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}), ...(mode.opts ? { opts: mode.opts } : {}) });
+          return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(mode.dry ? { dry: true } : {}), ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}), ...(mode.opts ? { opts: mode.opts } : {}) });
         }
         spellStep(ctx, flow, a, rec, sp, mode);
       };
@@ -3061,6 +3093,19 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
       ctx.redraw();
       if (!r.no && r.out.back) note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
       if (!r.no && r.out.sum?.total) note = `Мимо, но урон всё равно есть: ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
+      // весь урон промаха дало одно свойство («Задевающее»): одна строка, а число для мастера встаёт на стекло
+      const own = !r.no && r.out.sum?.total && !r.out.apart && (r.out.adds || []).find((/** @type {any} */ x) => ctx.rules.acts.get(x.act)?.a?.fixed);
+      if (own && r.out.adds.length === 1) {
+        ctx.redraw();
+        flow.replaceChildren(el('p', 'ft-note', `${ctx.rules.acts.get(own.act).a.n}: вы промахнулись, но цель всё равно получает ${r.out.sum.total} (${kindsOf(r.out.sum.by).slice(2)}).`));
+        remind(ctx, flow, 'miss', ofAttack(a));
+        useMark(flow, false, 1);
+        const e = (r.events || []).find((/** @type {any} */ v) => v.t === 'roll');
+        ctx.trayFlat?.(r.out.sum.total, `Мимо, но урон есть: назовите мастеру${kindsOf(r.out.sum.by)}`, e);
+        if (!base.opp && !base.ready) twfNext(ctx, flow, a);
+        useTail(ctx, flow, false);
+        return;
+      }
       // урон, который случился и при промахе: на стекле итог ядра (половина), а не сумма всех кубиков; о тех, кто рядом, — строкой
       if (!r.no && (r.out.sum?.total || r.out.apart)) {
         ctx.trayTotal?.({ total: r.out.sum?.total || 0, apart: r.out.apart?.rolls });
@@ -3154,7 +3199,7 @@ function byWords(by) {
 /**
  * После попадания: что можно добавить (кары, Скрытая атака, приёмы) и урон одним броском.
  * quick — после «Попал»: если выбирать нечего (ни кар, ни приёмов, ни Дикого атакующего), урон бросается сразу.
- * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean, opp?: boolean, ready?: boolean, leap?: boolean, blow?: (hits: boolean[]) => void}} base0 @param {boolean} crit
+ * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {{with: string, slot?: number, power?: boolean, opp?: boolean, ready?: boolean, leap?: boolean, dry?: boolean, blow?: (hits: boolean[]) => void}} base0 @param {boolean} crit
  * @param {boolean} [quick]
  */
 function dmgStep(ctx, flow, a, base0, crit, quick) {
@@ -3174,6 +3219,8 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
   const { leap, ...base } = base0;
   const foe = leap ? undefined : pickedFoe(ctx);
   const o = offers(ctx.hero, { t: 'my-hit', with: base.with, crit, ...(foe ? { foe } : {}) }, ctx.rules);
+  // ещё один удар этим же оружием к урону ничего не добавляет: его кнопка ждёт после урона (sameNext)
+  o.list = o.list.filter((x) => !nextBlow(ctx.rules, x.id));
   const chosen = addPicker(flow, o);
   // Дикий атакующий: раз в ход кости урона оружия дважды, берётся лучшее
   let savage = false;
@@ -3187,6 +3234,7 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
       if (r.out.chaos?.leap) flow.append(leapAsk(ctx, flow, a, base));
       afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
       edgeTiles(ctx, flow);
+      if (!base.dry) sameNext(ctx, flow, a, base);
       if (!base.opp && !base.ready) twfNext(ctx, flow, a);
       useTail(ctx, flow, false);
     };

@@ -17,7 +17,7 @@ import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '
 import { itemName } from '../../core/item-name.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
-import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
+import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps, masteryWord } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { coinBoard, minus } from '../coin-board.js';
 import { tipRow } from '../tips.js';
@@ -1133,6 +1133,7 @@ export function facts(ctx, it, rec) {
     if (wp) {
       add('Оружие', `${wp.cat === 'martial' ? 'воинское' : 'простое'}, ${wp.range === 'melee' ? 'рукопашное' : 'дальнобойное'}`);
       if (wp.props?.length) add('Свойства', wp.props.map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
+      if (wp.mastery) addFact(dl, 'Мастерство', masteryFact(ctx, it, wp.mastery));
     }
     const ar = rec.armor;
     if (ar && rec.cat === 'armor') {
@@ -1166,6 +1167,14 @@ function actPrice(a) {
     return `${times} ${on.includes('never') ? 'всего' : on.includes('days') ? 'за срок из описания' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
   }
   return 'сколько угодно';
+}
+
+/** Свойство мастерства вещи: у своего оружия сказано и то, освоил ли его герой. @param {any} ctx @param {any} it @param {string} id */
+function masteryFact(ctx, it, id) {
+  const row = (ctx.sheet.attacks || []).find((/** @type {any} */ a) => a.kind === 'weapon' && a.uid === it.uid);
+  const n = document.createElement('span');
+  n.append(masteryWord(ctx, id), ...(row && !row.mastery ? [', не освоено'] : []));
+  return n;
 }
 
 /** Цифры волшебной вещи с основой: урон и Класс Доспеха — от основы. */
