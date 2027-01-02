@@ -645,7 +645,7 @@ export {};
  *   base: Record<string, number>,
  *   race: Id, sub?: Id, bg: Id,
  *   picks: Record<string, any>,
- *   lv: LevelEntry[],
+ *   lv: LevelEntry[], now?: number, sum?: true,
  *   gain?: Array<{kind:'feat'|'ab'|'spell'|'lang'|'skill'|'tool', id:Id, n?:number, by?:string, cls?:Id, picks?:Record<string,any>}>
  * }} build
  * @property {HeroState} state

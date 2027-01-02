@@ -668,10 +668,12 @@ export function derive(hero, rulesIn, opt = {}) {
   // в чужом теле Сила, Ловкость и Телосложение — существа (у Превращения все шесть): свои прибавки класса, расы и черт
   // остались в своём теле, действуют только наложенное и надетое
   const taken = new Set(body0 ? (body0.mind ? ['str', 'dex', 'con'] : D.ABILITIES) : []);
+  // числа вписаны готовыми на нынешнем уровне (build.sum): +4 «Дикого чемпиона» в них уже есть
+  const counted = hero.build.sum === true && (hero.build.now ?? 1) >= hero.build.lv.length;
   for (const a of D.ABILITIES) {
     const base = taken.has(a) ? body0?.c.ab?.[a] ?? w.scores[a] : w.scores[a];
     const from = (/** @type {string} */ k) => bag.get(k, undefined, hpOk).filter((e) => !taken.has(a) || BODY_SRC.has(e.src.kind)).map(val);
-    const add = from(`ab.${a}`).reduce((s, v) => s + v, 0);
+    const add = bag.get(`ab.${a}`, undefined, hpOk).filter((e) => !(counted && e.src.kind === 'class') && (!taken.has(a) || BODY_SRC.has(e.src.kind))).map(val).reduce((s, v) => s + v, 0);
     const caps = from(`ab.${a}.cap`);
     let s = base + add;
     if (add > 0) s = Math.min(s, Math.max(base, caps.length ? Math.max(...caps) : 20));

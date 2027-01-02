@@ -2,7 +2,7 @@
 // Порядок и вопросы — из плана движка, раздел «Этап E по частям».
 
 /**
- * @typedef {'world'|'class'|'source'|'race'|'abilities'|'past'|'skills'|'magic'|'gear'|'name'} StepId
+ * @typedef {'world'|'class'|'source'|'race'|'abilities'|'past'|'skills'|'grow'|'magic'|'gear'|'name'} StepId
  */
 
 /** @type {Array<{id: StepId, q: string, n: string}>} */
@@ -14,6 +14,8 @@ export const STEPS = [
   { id: 'abilities', n: 'Характеристики', q: 'В чём вы сильны?' },
   { id: 'past', n: 'Прошлое', q: 'Кем вы были раньше?' },
   { id: 'skills', n: 'Умения', q: 'Что вы умеете?' },
+  // только у героя, который начинает не с 1 уровня (now.js): хиты, черты и умения следующих уровней
+  { id: 'grow', n: 'Рост', q: 'Чему вы научились?' },
   { id: 'magic', n: 'Магия', q: 'Какая магия у вас в руках?' },
   { id: 'gear', n: 'Снаряжение', q: 'Что берёте с собой?' },
   { id: 'name', n: 'Имя', q: 'Как вас зовут?' },

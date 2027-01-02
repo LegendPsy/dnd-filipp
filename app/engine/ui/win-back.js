@@ -25,9 +25,7 @@ const WINDOWS = [
   // с запасом: «назад» посреди применения открывает вопрос, следующее закрывает его, а новых записей между ними не добавить
   { sel: '.r2-layer:not([hidden]):not(.is-leaving)', off: ['.tray-zone .up-line', '.r2-x', '.r2-done'], n: () => 5 },
   { sel: '.drawer-layer:not([hidden]) > .drawer:not(.is-out)', off: ['.drawer-up', '.drawer-close'], n: (w) => 1 + (w.parentElement?.querySelectorAll(':scope > .is-behind').length ?? 0) },
-  // герой ещё создаётся (create/raise.js): крестика нет, «назад» — та же кнопка «Назад», шаг за шагом до вопросов создания;
-  // записи с запасом, потому что окно при этом остаётся, а новых без нажатия не добавить
-  { sel: '.lv-layer.is-open', off: ['.lv-x', '.lv-back'], n: (w) => (w.querySelector('.lv-x') ? 1 : 5) },
+  { sel: '.lv-layer.is-open', off: ['.lv-x'] },
   { sel: '.side-layer.is-open:not(.is-docked)', off: ['.side-dim'] },
   { sel: '.mg-layer.is-open:not(.is-docked)', off: ['.mg-dim'] },
   { sel: '.party-layer.is-open', off: ['.party-dim'] },

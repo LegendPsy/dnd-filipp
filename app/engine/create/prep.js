@@ -53,3 +53,6 @@ export function prepPlan(hero, rulesIn) {
   }
   return out;
 }
+
+/** Чего не хватает на первый день: новый уровень разрешил готовить больше. @param {any} hero @param {any} rules */
+export const needsPrep = (hero, rules) => prepPlan(hero, rules).some((p) => p.have.length < Math.min(p.max, p.options.length));
