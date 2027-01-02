@@ -270,10 +270,10 @@ export function tableRules(hero = {}) {
   for (const [id, x] of Object.entries(R24.rule)) {
     if (yearOf(hero, 'rule', id) !== NEXT) continue;
     b.conditions = each(b.conditions, (/** @type {any} */ c) => (x.cond?.[c.id] ? { ...x.cond[c.id](c), year: NEXT } : c));
+    if (x.items) b.items = each(b.items, x.items);
     if (x.basic) b.basic = basics(b.basic || BASIC_ACTS, x.basic);
     if (x.play) b.play = { ...b.play, ...x.play };
-    const { item, cls } = x;
-    if (item) b.items = each(b.items, item);
+    const { cls } = x;
     if (cls) b.classes = each(b.classes, (/** @type {any} */ c) => (cls[c.id] ? cls[c.id](c) : c));
     if (x.options) b.options = [...b.options, ...x.options(b.items).map((o) => ({ ...o, year: NEXT }))];
     if (x.text) b.words = wordsPlus(b.words, x.text);

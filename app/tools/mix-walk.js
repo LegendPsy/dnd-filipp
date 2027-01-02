@@ -185,7 +185,7 @@ function deadEnds(kind, r, set, house, bad) {
 }
 
 /**
- * Запись без того, что в неё положили общие правила: мастерство оружия и слова тяжёлого оружия. Остаток обязан быть прежним.
+ * Класс без того, что положило в него мастерство оружия. Остаток обязан быть прежним. Вещи сверяет `wide` ниже.
  * Для записи, которой раньше не было (fresh), — от взятого ли она правила.
  * @param {Any} mix @param {string} kind @param {Any} r @param {boolean} [fresh]
  */
@@ -193,12 +193,10 @@ function ruled(mix, kind, r, fresh) {
   const on = (/** @type {string} */ k) => mix[`rule:${k}`] === '2024';
   if (fresh) return kind === 'opt' && on('mastery') && /mastery$/.test(r.grp);
   let x = r;
-  if (on('mastery') && kind === 'item' && x.weapon) { const { mastery, like, ...weapon } = x.weapon; x = { ...x, weapon }; }
   if (on('mastery') && kind === 'cls') {
     const no = (/** @type {Any} */ f) => (f.id ?? f) !== `${r.id}-weapon-mastery`;
     x = { ...x, levels: { ...x.levels, 1: x.levels[1].filter(no) }, feats: x.feats.filter(no) };
   }
-  if (on('heavy') && kind === 'item' && x.text && x.weapon?.props?.includes('heavy')) { const { text, ...rest } = x; x = rest; }
   return x;
 }
 
@@ -212,7 +210,7 @@ function checkSet(house, t, log) {
   const innerSaid = said.some((k) => k.startsWith('cf:')) || [...bookSaid].some((b) => LIST.books[b]?.cf);
   // общее правило, взятое из 2024, само меняет много вещей сразу (зелья бонусным действием): их прежняя запись — уже с этой правкой
   // (мастерство и слова тяжёлого оружия снимает с записи ruled)
-  const wide = said.filter((k) => k.startsWith('rule:') && mix[k] === '2024' && !['rule:mastery', 'rule:heavy'].includes(k)).map((k) => /** @type {Any} */ (RULE24)[k.slice(5)]?.item).filter(Boolean);
+  const wide = said.filter((k) => k.startsWith('rule:') && mix[k] === '2024' && !['rule:mastery', 'rule:heavy'].includes(k)).map((k) => /** @type {Any} */ (RULE24)[k.slice(5)]?.items).filter(Boolean);
   for (const [kind, list] of Object.entries(KINDS)) {
     for (const r of set[list]) {
       const key = `${kind}:${r.id}`;
