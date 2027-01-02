@@ -211,6 +211,29 @@ export function itemNames(n) {
   return at.reverse().map((i) => n.slice(0, i).trim()).filter((x) => x.length > 3);
 }
 
+/**
+ * По высоте место словам тоже даёт рама скина (--fy, cover.css): имя в две строки и подпись под ним не ложатся на нарисованную
+ * кромку (Алексей 2027-01-02 про «Провоцированную атаку»: «текст в плитке должен умещаться»). Не вошло: имя мельче, до 11; потом
+ * короткое имя; потом уходит подпись, она целиком в описании. Без нарисованной рамы ничего не мерит.
+ * @param {HTMLElement[]} cards плитки на экране
+ */
+export function fitTall(cards) {
+  const say = cards.flatMap((b) => {
+    const nm = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-nm')), h = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-h:not(.is-gone)'));
+    const fy = nm && h ? parseFloat(getComputedStyle(b).getPropertyValue('--fy')) || 0 : 0;
+    // две точки: буквы не заполняют свою строку до краёв
+    return nm && h && fy && b.clientHeight ? [{ b, nm, h, room: b.clientHeight - 2 * fy + 2 }] : [];
+  });
+  const over = (/** @type {typeof say[0]} */ x) => x.h.offsetHeight > 0 && x.h.getBoundingClientRect().bottom - x.nm.getBoundingClientRect().top > x.room + 0.5;
+  for (const x of say.filter(over)) {
+    const shrink = () => { for (let px = parseFloat(getComputedStyle(x.nm).fontSize) || 13; over(x) && px - 0.5 >= 11;) { px -= 0.5; x.nm.style.fontSize = `${px}px`; } return !over(x); };
+    if (shrink()) continue;
+    const short = x.b.closest('.ft-new') && shortName(x.nm.textContent || '');
+    if (short) { x.nm.title = x.nm.textContent || ''; x.nm.style.removeProperty('font-size'); x.nm.textContent = short; if (shrink()) continue; }
+    x.h.classList.add('is-gone');
+  }
+}
+
 export function wholeWords(grid) {
   for (const nm of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-nm'))) {
     nm.style.removeProperty('font-size');
@@ -255,6 +278,8 @@ export function wholeWords(grid) {
     nm.closest('.ft-card')?.classList.add('is-break');
   }
   fitHints(grid);
+  const all = /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card[data-tile]'));
+  fitTall(all.length || !grid.matches('.ft-card[data-tile]') ? [...all] : [grid]);
 }
 
 /**
