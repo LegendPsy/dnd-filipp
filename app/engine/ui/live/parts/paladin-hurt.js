@@ -14,7 +14,7 @@ import { hill, hump, line, over } from './paladin-draw.js';
 /** @typedef {import('../live.js').Shot} Shot */
 const ACT = 'undying-sentinel';
 /** @param {Shot} s */
-const hp = (s) => (s.hero.state?.form ? 0 : s.hero.state?.hp?.cur || 0);
+const hp = (s) => (s.hero.state?.form?.hp ? 0 : s.hero.state?.hp?.cur || 0);
 /** @param {Shot} s */
 const spent = (s) => s.hero.state?.res?.[ACT] || 0;
 const HIT = 130, FALL = [300, 660], ROOT = [480, 800], UP = [850, 1080], BUD = [1060, 1270], END = 1560;

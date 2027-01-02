@@ -17,12 +17,13 @@ import { PART_GUARDS } from './parts/index.js';
 import { holdsLife } from './panel.js';
 import { shot, cover, place } from './shot.js';
 import { fallChips, wound, woundType } from './wounds.js';
+import { hpIn } from '../../core/forms.js';
 
 /** @typedef {import('./live.js').Effect} Effect */
 /** @typedef {import('./live.js').Shot} Shot */
 /** @typedef {import('./kit.js').Stage} Stage */
 /** Хиты того тела, что сейчас на листе. @param {Shot} s */
-export const hpOf = (s) => (s.hero.state?.form ? s.hero.state.form.hp : s.hero.state?.hp) || { cur: 0, temp: 0 };
+export const hpOf = (s) => hpIn(s.hero.state) || { cur: 0, temp: 0 };
 const same = (/** @type {Shot} */ a, /** @type {Shot} */ b) => (a.hero.state?.form?.id || '') === (b.hero.state?.form?.id || '');
 const paneOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement} */ (app.querySelector('.sheet-pane'));
 

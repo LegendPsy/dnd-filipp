@@ -204,7 +204,11 @@ export {};
  * @property {Formula} [fly]     1 — можно с полётом
  * @property {Formula} [swim]
  * @property {Formula} [hours]
- * @property {true} [thp]  хиты облика — временные хиты: лечение идёт своим хитам, чужие временные их не заменяют (Множественное превращение)
+ * @property {true|'own'|'out'} [thp]  true — хиты облика временные: лечение идёт своим хитам, чужие временные их не заменяют (Множественное превращение 2014);
+ *   own — хиты остаются свои, а хиты облика приходят обычными временными и только при первом превращении (Изменение формы 2024);
+ *   out — то же, но когда временные кончились, кончается и заклинание (Превращение 2024)
+ * @property {{self?:boolean, mind?:boolean, voice?:'yes'|'no'|'creature', cast?:'yes'|'no'}} [body]  чем это тело отличается от своего вида (rules.forms.kinds)
+ * @property {'action'|'bonus'} [leave]  заклинание без концентрации: какой ценой хода снимают облик
  */
 
 /**
@@ -646,7 +650,7 @@ export {};
  *   left — сколько ещё: '7 round', '9 min', '8 h'; 'disp' — пока не развеют; 'roll' — до следующего броска к20
  * @property {{ok:number, fail:number, stable?:boolean, dead?:boolean}} [death]
  * @property {number} [insp]
- * @property {{id:Id, via:Id, hp:{cur:number, temp:number}, left?:string}|null} [form]
+ * @property {{id:Id, via:Id, hp?:{cur:number, temp:number}, left?:string}|null} [form]  hp нет — тратятся хиты героя (Form.thp: 'own' | 'out')
  * @property {Array<{uid:string, id:Id, via:Id, hp:{cur:number, temp:number}, opts?:Record<string,any>}>} [sum]
  * @property {{round:number, init?:number, me?:boolean, used?:Record<string, any>}|null} [turn]
  *   бой: round — сколько своих ходов начато (0 — свой ход ещё не пришёл), me — сейчас свой ход, used — что потрачено в ходу

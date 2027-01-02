@@ -79,6 +79,7 @@ import { concSign, linkDesc } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
 import { inspReroll } from '../../core/derive.js';
+import { hpIn } from '../../core/forms.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { mainClass } from '../hero-words.js';
@@ -190,11 +191,11 @@ export function turnKey(ctx) {
 
 /**
  * 0 хитов (Алексей 2026-12-18, шаг 2 доделки): «Бой» прямо говорит, что сейчас можно — только спасбросок от смерти;
- * плитки ниже гаснут. Нажатие — окно спасбросков. В облике зверя хиты свои у зверя — строки нет.
+ * плитки ниже гаснут. Нажатие — окно спасбросков. В облике со своими хитами строки нет.
  * @param {any} ctx @returns {HTMLElement | null}
  */
 function downRow(ctx) {
-  if (formNow(ctx) || (ctx.sheet.hp?.cur ?? 1) > 0) return null;
+  if (ctx.hero.state?.form?.hp || (ctx.sheet.hp?.cur ?? 1) > 0) return null;
   const d = ctx.sheet.death || { ok: 0, fail: 0 };
   const z = zeroState(ctx.sheet);
   const [t, sub] = z === 'dead'
@@ -4404,7 +4405,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     // лечение бросается прямо с карточки, поэтому «кого лечите» отвечают здесь же. Раненому герою сначала предлагаем его самого
     const whom = rec.heal && !mode.self ? ctx.peek([list[0].cmd]).no : null;
     const asks = whom?.need?.field === 'self' ? whom.need : null;
-    const hurt = (ctx.hero.state?.form?.hp?.cur ?? ctx.hero.state?.hp?.cur ?? 0) < (ctx.hero.state?.form ? sh.form?.hp?.max ?? 0 : sh.hp.max);
+    const hurt = (hpIn(ctx.hero.state)?.cur ?? 0) < (ctx.hero.state?.form ? sh.form?.hp?.max ?? 0 : sh.hp.max);
     /** @type {boolean | 'full'} */
     let me = hurt;
     const own = (/** @type {any} */ c) => (asks || (mode.self && c.opts?.self === undefined) ? { ...c, opts: { ...(c.opts || {}), self: asks ? me : true } } : c);

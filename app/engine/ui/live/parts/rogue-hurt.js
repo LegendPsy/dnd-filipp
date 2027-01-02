@@ -13,13 +13,14 @@ import { fallChips, woundType } from '../wounds.js';
 import { fxStage } from '../../roll-fx/stage.js';
 import { sword } from './cantrips-draw.js';
 import { at } from './bard-draw.js';
+import { hpIn } from '../../../core/forms.js';
 
 /** @typedef {import('../live.js').Shot} Shot */
 /** Чьё уклонение: у плута, охотника и у зверей оно одно и то же. */
 export const DODGE = /(^|-)uncanny-dodge$/;
 const STEEL = /^(|slash|pierce|blunt)$/;
 /** Хиты того тела, что сейчас на листе. @param {Shot} s */
-const hp = (s) => (s.hero.state?.form ? s.hero.state.form.hp : s.hero.state?.hp)?.cur || 0;
+const hp = (s) => hpIn(s.hero.state)?.cur || 0;
 const HIT = 330, REST = 760, END = 1180;
 
 /** @type {import('../live.js').Effect} */

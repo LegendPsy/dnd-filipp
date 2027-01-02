@@ -1678,7 +1678,7 @@ function state(r, hero, rules, w) {
       r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
     }
   }
-  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by', 'gear', 'rc', 'kind', 'hardy'])) {
+  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via'], ['hp', 'left', 'by', 'gear', 'rc', 'kind', 'hardy'])) {
     if (s.form.hardy !== undefined && s.form.hardy !== true) r.add('state.form.hardy', 'только true');
     if (s.form.kind !== undefined && !rules.forms.kinds[s.form.kind]) r.add('state.form.kind', `вида облика «${s.form.kind}» нет`);
     if (!rules.creatures.has(s.form.id)) r.add('state.form', `существа «${s.form.id}» нет`);
@@ -1686,7 +1686,8 @@ function state(r, hero, rules, w) {
     if (s.form.rc !== undefined && !(Array.isArray(s.form.rc) && s.form.rc.every((/** @type {any} */ x) => rules.acts.has(x)))) r.add('state.form.rc', 'список действий существа, что перезаряжаются');
     // вещь уже отдали или продали, а облик от неё ещё держится (Плащ адского пса)
     if (!acts.has(s.form.via) && !rules.spells.has(s.form.via) && rules.acts?.get(s.form.via)?.owner?.kind !== 'item') r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
-    hpOk('state.form.hp', s.form.hp);
+    // своих хитов у облика может не быть: тратятся хиты героя (form.thp: 'own' | 'out')
+    if (s.form.hp !== undefined) hpOk('state.form.hp', s.form.hp);
   }
   /** @type {Set<string>} */
   const uids = new Set();
