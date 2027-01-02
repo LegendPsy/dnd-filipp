@@ -252,7 +252,7 @@ function defRow(ctx, calm) {
 /**
  * Защита одного рода: метки видов урона и состояний тем же цветом и значком, что везде. Нажатие — что это и откуда каждое.
  * Вид, которого в покое нет (ярость, заклинание), помечен точкой «сейчас».
- * @param {any} ctx @param {any} calm @param {{n: string, what: string, text: string, xs: Array<{d?: string, c?: string, key: string}>}} g
+ * @param {any} ctx @param {any} calm @param {{n: string, what: string, text: string, xs: Array<import('./character.js').DefX>}} g
  */
 function defPlate(ctx, calm, g) {
   const fresh = g.xs.filter((x) => changeOf(ctx, calm, x.key));

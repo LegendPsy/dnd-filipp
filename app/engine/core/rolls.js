@@ -17,6 +17,7 @@ import { fitsRoll } from './mods.js';
  * @property {'save'|'check'|'skill'|'attack'|'init'|'conc'|'death'|'attacked'} kind
  * @property {string} [ab]       характеристика (спасбросок, проверка, атака)
  * @property {string} [skill]
+ * @property {string} [tool]     проверка инструментом (id вещи): владеете — бонус мастерства
  * @property {'melee'|'ranged'} [range]  для атаки
  * @property {any} [attack]      строка листа sheet.attacks (для атаки: бонус и условия оружия)
  * @property {import('./mods.js').RollCtx} [ctx]  что ещё известно о броске
@@ -55,7 +56,7 @@ export function rollKeys(q) {
  * @param {RollQuery} q @param {any} [sheet]
  * @returns {import('./mods.js').RollCtx}
  */
-function ctxOf(q, sheet) {
+export function rollCtx(q, sheet) {
   if (q.kind === 'attack' && q.attack) {
     const a = q.attack;
     // умение-атака заклинанием (Звёздная стрела) — атака заклинанием, но не заклинание
@@ -71,6 +72,9 @@ function ctxOf(q, sheet) {
   return { ab: q.ab, ...(q.ctx || {}) };
 }
 
+/** Помеха оттого, что герой ослеплён. @param {{src: any}} x */
+const byBlind = (x) => x.src?.kind === 'cond' && x.src.id === 'blinded';
+
 /**
  * Всё о броске к20 до броска.
  * @param {any} sheet лист из derive
@@ -79,7 +83,7 @@ function ctxOf(q, sheet) {
 export function rollInfo(sheet, q) {
   const bag = sheet.changes;
   const keys = rollKeys(q);
-  const ctx = ctxOf(q, sheet);
+  const ctx = rollCtx(q, sheet);
   /** @param {string} kind */
   const found = (kind) => keys.flatMap((k) => bag.get(`${kind}.${k}`, ctx, sheet.hpOk).map((/** @type {any} */ e) => ({ roll: k, src: e.src })));
   const adv = found('adv');
@@ -96,10 +100,15 @@ export function rollInfo(sheet, q) {
     if (m[1] === 'roll.min') return keys.includes(m[2]);
     if (q.kind === 'save' || q.kind === 'conc' || q.kind === 'death') return m[1] === 'save' && (m[2] === 'all' || m[2] === (q.kind === 'conc' ? 'con' : q.ab));
     // check.fail с условием (проверка, что полагается на зрение, — у ослеплённого) — подсказка к любой проверке
-    if (q.kind === 'skill') return (m[1] === 'skill' && m[2] === q.skill) || (m[1] === 'check' && (m[2] === 'all' || m[2] === 'fail' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
+    if (q.kind === 'skill') return (m[1] === 'skill' && (m[2] === q.skill || m[2] === `exp.${q.skill}`)) || (m[1] === 'check' && (m[2] === 'all' || m[2] === 'fail' || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`));
     if (q.kind === 'check' || q.kind === 'init') return m[1] === 'check' && (m[2] === 'all' || (m[2] === 'fail' && q.kind === 'check') || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
     return false;
   });
+  // «Слепой бой»: ослеплённый видит всё, что не дальше слепого зрения. Вблизи помехи от слепоты нет, издали
+  // знает только игрок: «В 10 футах?» (ОЩ-120)
+  const feel = q.kind === 'attack' && dis.some(byBlind) ? sheet.senses?.blindsight || 0 : 0;
+  if (feel && ctx.atk?.has('melee')) dis.splice(0, dis.length, ...dis.filter((x) => !byBlind(x)));
+  else if (feel) hints.push({ k: 'nodis.blind', if: `near:${feel}`, ask: [`near:${feel}`], src: dis.find(byBlind)?.src });
   // условия, которые игрок подтвердил в лотке («Против яда? — Да»): такие подсказки работают в этом броске как обычные
   // изменения (Алексей 2026-12-15: «задать вопрос… чтобы уже бросок прошёл с преимуществом или без»)
   const yes = new Set((q.yes || []).map((x) => x.trim()));
@@ -109,6 +118,7 @@ export function rollInfo(sheet, q) {
     if (k === 'adv') adv.push({ roll: h.k.slice(4), src: h.src, yes: true });
     else if (k === 'dis') dis.push({ roll: h.k.slice(4), src: h.src, yes: true });
     else if (k === 'noadv') noadv.push({ roll: h.k.slice(6), src: h.src, yes: true });
+    else if (h.k === 'nodis.blind') dis.splice(0, dis.length, ...dis.filter((x) => !byBlind(x)));
   }
   if (nodis) dis.length = 0;
   const advOn = adv.length > 0 && noadv.length === 0;
@@ -121,7 +131,7 @@ export function rollInfo(sheet, q) {
     case 'save': mod = sheet.saves[q.ab || '']?.v ?? 0; fail = !!sheet.saves[q.ab || '']?.fail; break;
     case 'conc': mod = sheet.saves.con.v + concPlus(sheet, ctx); fail = !!sheet.saves.con.fail; break;
     case 'death': mod = sumKey(sheet, 'save.all', ctx) + sumKey(sheet, 'save.death', ctx); break;
-    case 'check': mod = sheet.checks[q.ab || ''] ?? 0; fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0; break;
+    case 'check': mod = (sheet.checks[q.ab || ''] ?? 0) + (toolPb(sheet, q) ? toolPb(sheet, q) - halfPb(sheet, ctx) : 0); fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0; break;
     case 'skill': mod = sheet.skills[q.skill || '']?.v ?? 0; fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0; break;
     case 'init': mod = sheet.init; break;
     case 'attack': mod = q.attack?.hit ?? 0; break;
@@ -130,8 +140,9 @@ export function rollInfo(sheet, q) {
   /** @type {any[]} */
   const yesDice = [];
   for (const h of on) {
-    if (/^(adv|dis|noadv|roll\.min)\./.test(h.k)) continue;
+    if (/^(adv|dis|noadv|nodis|roll\.min)\./.test(h.k)) continue;
     if (h.k === 'check.fail') { fail = true; continue; }
+    if (h.k.startsWith('skill.exp.')) { mod += expPlus(sheet, q, ctx); continue; }
     if (h.k.startsWith('check.exp.')) {
       // экспертиза: владение удваивается — прибавляется ещё один бонус мастерства, если навыком владеют (и не уже вдвойне)
       if (q.kind === 'skill' && sheet.skills[q.skill || '']?.prof === 1) mod += sheet.pb;
@@ -173,7 +184,8 @@ export function rollInfo(sheet, q) {
     fail,
     min,
     low,
-    reroll1: !!sheet.flags?.reroll1,
+    // чьё умение перебрасывает единицу: лист говорит об этом под броском («Везучий: 1 переброшена»)
+    reroll1: sheet.flags?.reroll1 ? bag?.get('d20.reroll1', {})[0]?.src?.n || 'Везучий' : '',
     crit: q.kind === 'attack' ? q.attack?.crit ?? sheet.crit : 20,
   };
 }
@@ -191,18 +203,19 @@ const AB_OF = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Л
  */
 export function modParts(sheet, q, info) {
   const bag = sheet.changes;
-  const ctx = ctxOf(q, sheet);
+  const ctx = rollCtx(q, sheet);
   /** @type {Array<{n: string, v: number, k?: string}>} */
   const out = [];
   /** @param {string} n @param {number} v @param {string} [k] */
   const put = (n, v, k) => { if (v) out.push(k ? { n, v, k } : { n, v }); };
   // атака заклинанием: характеристика заклинателя этого класса (у строки атаки её нет)
   const actSpell = q.kind === 'attack' && q.attack?.kind === 'act' && !!q.attack?.spell;
+  const beast = q.kind === 'attack' && q.attack?.kind === 'creature'; // удар облика: бонус целиком из описания зверя
   const spellAtk = (q.kind === 'attack' && q.attack?.kind === 'spell') || actSpell;
   const spell = spellAtk ? (sheet.spells || []).find((/** @type {any} */ x) => x.id === q.attack.with && (!q.attack.cls || x.cls === q.attack.cls)) : undefined;
-  const ab = q.kind === 'attack' ? q.attack?.ab ?? spell?.ab : ctx.ab;
+  const ab = q.kind === 'attack' ? q.attack?.abBy ?? q.attack?.ab ?? spell?.ab : ctx.ab;
   const abv = ab && sheet.mod?.[ab] !== undefined ? sheet.mod[ab] : undefined;
-  if (q.kind !== 'death' && abv !== undefined) out.push({ n: `модификатор ${AB_OF[ab] || ab}${spellAtk ? ' (заклинательная характеристика)' : ''}`, v: abv, k: 'ab' });
+  if (q.kind !== 'death' && !beast && abv !== undefined) out.push({ n: `модификатор ${AB_OF[ab] || ab}${spellAtk ? ' (заклинательная характеристика)' : ''}`, v: abv, k: 'ab' });
   // бонус мастерства
   const pb = sheet.pb || 0;
   // «Мастер разрешил» (core/gm.js): в книге этого владения нет, и бросок говорит, откуда оно
@@ -217,10 +230,12 @@ export function modParts(sheet, q, info) {
   } else if (spellAtk) {
     if (spell?.ab || actSpell) put('бонус мастерства', pb, 'pb');
   } else if (q.kind === 'attack') {
-    if (q.attack?.prof) put(q.attack?.kind === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
+    if (q.attack?.prof && !beast) put(q.attack?.kind === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
   }
   // половина мастерства к проверкам без владения: «Мастер на все руки» (вниз), «Замечательный атлет» и подобные (вверх)
-  const halfOk = q.kind === 'check' || q.kind === 'init' || (q.kind === 'skill' && (sheet.skills[q.skill || '']?.prof ?? 0) < 1);
+  const tool = toolPb(sheet, q);
+  if (tool) put(tool > pb ? `бонус мастерства ×2 (компетентность с инструментом: ${pb} + ${pb})` : 'бонус мастерства (владение инструментом)', tool, 'pb');
+  const halfOk = (q.kind === 'check' && !tool) || q.kind === 'init' || (q.kind === 'skill' && (sheet.skills[q.skill || '']?.prof ?? 0) < 1);
   if (halfOk && ctx.ab) {
     const up = bag.get(`check.half.up.${ctx.ab}`, ctx, sheet.hpOk);
     const down = bag.get('check.half', ctx, sheet.hpOk);
@@ -240,7 +255,8 @@ export function modParts(sheet, q, info) {
   }
   // подтверждённые в лотке («Против яда? — Да»): +2 и экспертиза к проверке
   for (const h of info.yes || []) {
-    if (/^(adv|dis|noadv|roll\.min)\./.test(h.k) || h.k === 'check.fail' || isDiceF(h.v)) continue;
+    if (/^(adv|dis|noadv|nodis|roll\.min)\./.test(h.k) || h.k === 'check.fail' || isDiceF(h.v)) continue;
+    if (h.k.startsWith('skill.exp.')) { put(`ещё бонус мастерства (${h.src?.n || 'умение'})`, expPlus(sheet, q, ctx), 'pb'); continue; }
     if (h.k.startsWith('check.exp.')) {
       if (q.kind === 'skill' && sheet.skills[q.skill || '']?.prof === 1) put(`ещё бонус мастерства (компетентность: ${h.src?.n || 'умение'})`, pb, 'pb');
       continue;
@@ -251,7 +267,7 @@ export function modParts(sheet, q, info) {
   const rest = info.mod - out.reduce((s, x) => s + x.v, 0);
   if (rest) {
     const n = q.kind === 'attack' && q.attack?.kind === 'weapon' && q.attack?.n ? `бонус самого оружия «${q.attack.n}»`
-      : q.kind === 'attack' && (q.attack?.kind === 'item' || q.attack?.fixed) ? 'бонус атаки самой вещи' : 'другие прибавки листа';
+      : q.kind === 'attack' && (q.attack?.kind === 'item' || q.attack?.fixed) ? 'бонус атаки самой вещи' : beast ? 'бонус атаки этого облика' : 'другие прибавки листа';
     out.push({ n, v: rest });
   }
   return out;
@@ -287,10 +303,33 @@ export function plusKeys(q) {
 
 /** Есть ли владение в этом броске (для условий prof). @param {any} sheet @param {RollQuery} q */
 function profOf(sheet, q) {
+  // «Надёжный талант»: любая проверка, к которой прибавляется бонус мастерства, — и инструментом
   if (q.kind === 'skill') return (sheet.skills[q.skill || '']?.prof ?? 0) >= 1;
+  if (q.kind === 'check') return toolPb(sheet, q) > 0;
   if (q.kind === 'save') return !!sheet.saves[q.ab || '']?.prof;
   if (q.kind === 'attack') return !!q.attack?.prof;
   return false;
+}
+
+/** Бонус мастерства к проверке инструментом: владеете — раз, компетентность — вдвое, нет — 0. @param {any} sheet @param {RollQuery} q */
+function toolPb(sheet, q) {
+  if (q.kind !== 'check' || !q.tool || !sheet.prof?.tools?.includes(q.tool)) return 0;
+  return sheet.pb * (sheet.prof.toolsExp?.includes(q.tool) ? 2 : 1);
+}
+
+/** Половина бонуса мастерства, которая уже в проверке без владения («Мастер на все руки»). @param {any} sheet @param {any} ctx */
+function halfPb(sheet, ctx) {
+  const on = (/** @type {string} */ k) => sheet.changes.get(k, ctx, sheet.hpOk).length > 0;
+  return on(`check.half.up.${ctx.ab}`) ? Math.ceil(sheet.pb / 2) : on('check.half') ? Math.floor(sheet.pb / 2) : 0;
+}
+
+/**
+ * Сколько прибавит условная компетентность навыка (skill.exp: «Знание камня», «Ремесленные знания»): двойной бонус мастерства
+ * вместо того, что уже в проверке, и навыком при этом считаетесь владеющим. @param {any} sheet @param {RollQuery} q @param {any} ctx
+ */
+function expPlus(sheet, q, ctx) {
+  const prof = sheet.skills[q.skill || '']?.prof ?? 0;
+  return Math.max(0, 2 * sheet.pb - (prof >= 1 ? prof * sheet.pb : halfPb(sheet, ctx)));
 }
 
 /**

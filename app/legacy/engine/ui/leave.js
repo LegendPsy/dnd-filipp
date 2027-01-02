@@ -12,7 +12,12 @@ export const AFTER = {
     cast: LEAVE, use: LEAVE, ready: LEAVE, 'ready.go': LEAVE, 'zone.hit': LEAVE, 'mark.move': LEAVE,
     attack: (_c, _r, dice) => dice || 'шаги атаки ведёт карточка',
     surge: LEAVE, 'surge.pick': LEAVE, 'row.pick': LEAVE,
-    'hp.damage': (_c, r) => { var _a; return ((_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.concDue) === undefined || 'за этот урон ещё бросают спасбросок концентрации'; }, 'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
+    'hp.damage': (_c, r) => {
+        var _a, _b, _d;
+        return (((_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.concDue) !== undefined ? 'за этот урон ещё бросают спасбросок концентрации'
+            : ((_b = r === null || r === void 0 ? void 0 : r.out) === null || _b === void 0 ? void 0 : _b.crumb) || typeof ((_d = r === null || r === void 0 ? void 0 : r.out) === null || _d === void 0 ? void 0 : _d.kept) === 'string' ? 'урон приняла вещь или умение: игрок читает, почему хиты такие' : LEAVE);
+    },
+    'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
     'conc.drop': LEAVE, 'act.end': LEAVE, 'act.leave': LEAVE, 'eff.add': LEAVE,
     'cond.on': LEAVE, 'cond.off': LEAVE, 'ill.on': LEAVE, 'ill.off': LEAVE, stand: LEAVE, 'exh.set': LEAVE,
     'insp.set': LEAVE, 'form.enter': LEAVE, 'form.leave': LEAVE, 'form.gear': LEAVE,
@@ -20,11 +25,12 @@ export const AFTER = {
     'rest.short': LEAVE, 'rest.long': LEAVE, 'prep.set': LEAVE, 'mode.set': LEAVE, 'pick.set': LEAVE,
     'res.set': STEPPER, 'slot.set': STEPPER, 'hd.set': STEPPER, 'item.n': STEPPER, 'item.charges': STEPPER, 'money.add': STEPPER,
     'item.add': LEAVE, 'item.write': LEAVE, 'item.sell': LEAVE, 'item.unpack': LEAVE, 'item.drop': LEAVE,
-    'item.wear': LEAVE, 'item.off': LEAVE, 'item.ready': LEAVE, 'item.pick': 'подняли оружие, и его карточка снова готова к удару', 'item.attune': LEAVE, 'item.put': LEAVE,
+    'item.wear': LEAVE, 'item.off': LEAVE, 'item.ready': LEAVE, 'ammo.pick': 'стрелы снова в сумке, окно оружия показывает новый счёт', 'item.pick': 'подняли оружие, и его карточка снова готова к удару', 'item.attune': LEAVE, 'item.put': LEAVE,
     'item.study': FOUND, 'item.curse': FOUND, 'item.uncurse': LEAVE, 'elixir.give': LEAVE, 'store.set': LEAVE, 'rune.set': LEAVE, 'book.copy': LEAVE,
     'item.price': 'цену записывают, чтобы тут же продать',
     pin: LIST, 'onme.pin': LIST, 'fight.pick': LIST, 'loved.set': LIST,
-    'summon.add': LEAVE, 'summon.end': LEAVE, 'summon.hurt': LEAVE, 'summon.heal': LEAVE, 'summon.save': LEAVE, 'summon.check': LEAVE,
+    'summon.add': LEAVE, 'summon.end': LEAVE, 'summon.hurt': (_c, r) => ((r === null || r === void 0 ? void 0 : r.out) && ['burst', 'fort', 'hardy', 'absorb', 'frail'].some((k) => r.out[k] !== undefined) ? 'с существом случилось то, что надо прочесть: взрыв, стойкость, поглощение' : LEAVE),
+    'summon.heal': LEAVE, 'summon.save': LEAVE, 'summon.check': LEAVE,
     'summon.cond': LEAVE, 'summon.use': LEAVE, 'summon.ride': LEAVE, 'summon.away': LEAVE, 'summon.loose': LEAVE,
     'summon.order': LEAVE, 'summon.turn': LEAVE, 'summon.attack': (_c, _r, dice) => dice || 'шаги атаки ведёт карточка',
     'foe.add': LEAVE, 'foe.hurt': LEAVE, 'foe.heal': LEAVE, 'foe.name': LEAVE, 'foe.off': LEAVE,
@@ -36,7 +42,7 @@ export const AFTER = {
     'who.set': LEAVE, 'who.about': LEAVE, 'note.set': LEAVE, 'note.del': LEAVE, 'drake.name': LEAVE, 'shade.drop': LEAVE, 'soul.lose': LEAVE,
     'soul.name': 'поле записывается само, когда из него ушли', 'shade.note': 'поле записывается само, когда из него ушли',
     'vessel.look': 'облик сосуда виден здесь же, в его окне',
-    'level.up': LEAVE, 'level.down': 'здесь же сказано, что вернётся вместе с уровнем, и отсюда его берут снова', 'level.roll': LEVEL,
+    'level.up': LEAVE, 'level.down': 'здесь же сказано, что вернётся вместе с уровнем, и отсюда его берут снова', 'level.roll': LEVEL, 'level.swap': LEAVE,
     'house.set': 'правила стола настраивают списком',
     'gm.set': LIST, 'gm.reset': 'список решений виден здесь же, уже пустой',
     undo: 'отменяют и дальше делают заново',

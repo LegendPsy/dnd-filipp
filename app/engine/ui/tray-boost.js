@@ -17,7 +17,7 @@ import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
 import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
-import { actText } from '../../texts/ru/describe.js';
+import { actText, sayLines } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
@@ -29,10 +29,12 @@ import { markPlace, wholeWords } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
-import { condsText } from '../core/when.js';
+import { condsText, kindFits } from '../core/when.js';
+import { attackCls, spellRow } from '../core/whose.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
 import { modeSwitch } from './modes.js';
+import { liftText } from './lifts.js';
 import { workRow } from './rows.js';
 
 /**
@@ -46,14 +48,15 @@ const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 
  * Какой это бросок для ядра (rollInfo), или null — к нему до броска ничего не применяется (кости хитов…).
  * Заклинание (cast) само ничего не говорит о броске: что выпало, решают его броски (rolled — виды бросков из событий):
  * атака заклинанием (Огненный снаряд, Палящий луч «все сразу») — как атака, урон без атаки (Огненный шар) — урон заклинания.
- * @param {any} cmd @param {any} [sheet] @param {string[]} [rolled] @param {any} [rules] @returns {any}
+ * @param {any} cmd @param {any} [sheet] @param {string[]} [rolled] @param {any} [rules]
+ * @param {any} [hero] герой до броска: чьим классом идёт луч или урон, помнит он @returns {any}
  */
-export function rollQuery(cmd, sheet, rolled, rules) {
+export function rollQuery(cmd, sheet, rolled, rules, hero) {
   if (cmd?.t === 'cast') {
     // выпустить подготовленное — ячейка и выбор уже сделаны при подготовке
     if (cmd.held || !Array.isArray(rolled)) return null;
     if (rolled.includes('attack')) {
-      const a = sheet?.attacks?.find((/** @type {any} */ x) => x.kind === 'spell' && x.with === cmd.spell) || { kind: 'spell', with: cmd.spell, range: 'ranged', hit: 0 };
+      const a = spellRow(sheet, cmd.spell, cmd.cls) || { kind: 'spell', with: cmd.spell, range: 'ranged', hit: 0 };
       return { kind: 'attack', attack: a, cast: true };
     }
     if (rolled.includes('dmg')) return { kind: 'sdmg', spell: cmd.spell };
@@ -77,13 +80,14 @@ export function rollQuery(cmd, sheet, rolled, rules) {
   }
   const k = KIND_OF[cmd?.t];
   if (!k) return null;
-  if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
+  if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab, ...(cmd.tool ? { tool: cmd.tool } : {}) };
   if (k === 'save') return { kind: 'save', ab: cmd.ab };
   // «против концентрации» (Песнь клинка) ядро считает подтверждённым само: лоток об этом не спрашивает
   if (k === 'conc') return { kind: 'conc', yes: ['vs:concentration'] };
   if (k === 'attack') {
     // луч заклинания (Палящий луч «по одному») — та же атака заклинанием; урон попавших лучей (rays) — урон
-    const a = sheet?.shot?.with === cmd.with ? sheet.shot : sheet?.attacks?.find((/** @type {any} */ x) => x.uid === cmd.with) || sheet?.attacks?.find((/** @type {any} */ x) => x.with === cmd.with);
+    // заклинание двух классов: строка того, чьим оно брошено (attackCls — то же место, что у ядра)
+    const a = sheet?.shot?.with === cmd.with ? sheet.shot : sheet?.attacks?.find((/** @type {any} */ x) => x.uid === cmd.with) || spellRow(sheet, cmd.with, attackCls(hero, cmd)) || sheet?.attacks?.find((/** @type {any} */ x) => x.with === cmd.with);
     // урон после «Попал» (Алексей 2026-12-19): готовится в том же лотке — что кидается и почему, что можно добавить
     if (cmd.mode === 'dmg' || cmd.mode === 'crit') return { kind: 'dmg', attack: a };
     if (cmd.mode && cmd.mode !== 'hit') return null;
@@ -102,6 +106,7 @@ export function rollQuery(cmd, sheet, rolled, rules) {
  * @property {string} [back]   когда вернётся: «Продолжительный отдых»
  * @property {string[]} [cost] что потратится: «бонусное действие», «1 единица чародейства» (то, что реально списала проба)
  * @property {string} text     описание
+ * @property {boolean} [card]  уже стоит переключателем на карточке заклинания: окно броска его не рисует
  * @property {any[]} [pre]     команды до броска (умение тратится)
  * @property {Record<string, any>} [patch]  что меняется в самом броске (вдохновение)
  * @property {number} [dir]    1 — даёт преимущество, −1 — помеху (переключатель «Мастер сказал» горит по нему)
@@ -159,7 +164,7 @@ const NO_RAY = { ray: false, twin: false, twice: '', both: false, kept: false };
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
-  const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules);
+  const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules, spec.base.hero);
   if (!q0) return null;
   if (q0.kind === 'dmg') return { ...NO_RAY, ...dmgModel(rules, spec, q0, sh0) };
   if (q0.kind === 'sdmg') return { ...NO_RAY, ...spellDmgModel(rules, spec, q0, sh0) };
@@ -187,7 +192,7 @@ export function boostModel(rules, spec) {
     const down = !i.nodis && (i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0));
     return up === down ? 0 : up ? 1 : -1;
   };
-  const sig = (/** @type {any} */ i) => `${effOf(i)}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
+  const sig = (/** @type {any} */ i) => `${effOf(i)}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}|${i.fail ? 1 : 0}`;
   const s0 = sig(info);
   const onKeys = new Set(spec.on.map((x) => x.key));
   // «Применить» — это умение, а потом сам бросок заново: если после умения бросок уже не сделать (в свой ход действие ушло
@@ -231,7 +236,7 @@ export function boostModel(rules, spec) {
         res: res ? { id: a.res || a.id, r: res } : undefined,
         cost,
         back: res?.on ? [res.on].flat().map((/** @type {string} */ w) => /** @type {any} */ (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
-        text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
+        text: t ? [liftText({ sheet: sh, rules }, a), ...sayLines(t)].filter(Boolean).join('\n') : (def.note || ''),
         pre: [v.cmd],
         dir: Math.sign(i1.adv - info.adv),
         osrc: a.src,
@@ -316,7 +321,12 @@ export function boostModel(rules, spec) {
   /** @type {Map<string, any[]>} */
   const groups = new Map();
   for (const h of info.hints) {
-    if (!h.ask?.length || h.k === 'check.fail') continue;
+    if (!h.ask?.length) continue;
+    // ослеплён или оглох: проваливается само только то, что требует зрения или слуха. Спрашиваем там, где это
+    // обычно и решается, — у Восприятия и Анализа; остальным проверкам лишний вопрос ни к чему (ОЩ-103)
+    if (h.k === 'check.fail' && !(q.kind === 'skill' && /^(perception|investigation)$/.test(q.skill || ''))) continue;
+    // спасбросок концентрации вызван уроном: ни яд, ни очарование тут ни при чём (ПМ-5)
+    if (q.kind === 'conc' && h.ask.some((/** @type {string} */ a) => a.startsWith('vs:') && a !== 'vs:concentration')) continue;
     // спасбросок от смерти ни против чего не бросают: «Против: очарование?» к нему не относится (проверка 2026-12-18)
     if (q.kind === 'death') continue;
     const g = `yes:${h.src?.kind || ''}:${h.src?.id || h.src?.n || ''}:${h.k}`;
@@ -339,7 +349,7 @@ export function boostModel(rules, spec) {
     asks.push({
       key,
       n: from,
-      ask: askWords(sh, words) || phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
+      ask: askWords(sh, words) || (words.length === 1 && /^near:\d+$/.test(words[0]) ? `Цель не дальше ${words[0].slice(5)} футов?` : '') || phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
       from,
       src: hs[0].src,
       what,
@@ -371,7 +381,7 @@ export function boostModel(rules, spec) {
     const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === o.id);
     const t = view ? actText(view) : undefined;
     const n = (view?.src?.kind === 'item' ? view.src.n : def?.n) || o.n;
-    afterInfo.push({ n, cost: c.join(', '), src: view?.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (def?.note || '') });
+    afterInfo.push({ n, cost: c.join(', '), src: view?.src, text: t ? [liftText({ sheet: sh, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : (def?.note || '') });
     after.push(c.length ? `${n} (${c.join(', ')})` : n);
   }
   // кость «потрачу сам» можно прибавить и после броска, пока мастер не объявил итог (Вдохновение барда, Указание)
@@ -492,7 +502,9 @@ export function afterWill(rules, hero, sh, q) {
   for (const ev of evs) {
     for (const o of offers(hero, /** @type {any} */ (ev), rules).list) {
       if (o.kind !== 'act' || o.auto || out.some((x) => x.id === o.id)) continue;
-      const hook = rules.acts?.get?.(o.id)?.a?.hook;
+      const { hook, kinds } = rules.acts?.get?.(o.id)?.a || {};
+      // «только Запугивание или Убеждение»: перед другой проверкой об умении не напоминаем
+      if (kinds && q.kind !== 'attack' && !kindFits(kinds, { kind: q.kind, of: q.skill ?? q.ab })) continue;
       const fits = q.kind === 'attack' ? true : hook === 'reroll-fail' || AFTER_ROLL.has(hook);
       if (!fits) continue;
       // броска ещё нет: «к какому броску?» и «без сознания» (спасбросок от смерти) отказом не считаются
@@ -550,6 +562,9 @@ const diceLine = (e) => {
   return parts.join(e.mod < 0 && parts.length > 1 ? ' − ' : ' + ') || '0';
 };
 
+/** Заметка умения предложением. @param {string|undefined} n */
+const noteLine = (n) => (n ? `${n[0].toUpperCase()}${n.slice(1)}${/[.!?]$/.test(n) ? '' : '.'}` : '');
+
 /**
  * Урон после попадания в лотке (Алексей 2026-12-19: «после того, как я нажимаю, что попал, тут же в этом же лотке всё
  * подготавливается под бросок урона: что кидается, почему, могу ли я что-то использовать»). Что кидается — из пробы ядра
@@ -604,9 +619,9 @@ function dmgModel(rules, spec, q, sh0) {
     items.push({
       key: 'add:' + x.id,
       n: x.n,
-      what: cry?.what || what || 'добавка к урону',
+      what: cry?.what || what || addWord(def, x),
       cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
-      text: cry?.text || [x.note ? `Когда можно: ${x.note}.` : '', x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
+      text: cry?.text || [x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? sayLines(t).join('\n') : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
       // к кубикам ничего не прибавило — в окне броска ему сыграть нечем, своя сцена ждёт плитку (live/deed.js)
       ...(dice.length || cry ? {} : { mute: true }),
@@ -678,7 +693,7 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
     key: (patch.meta ? 'meta:' : 'with:') + (patch.meta?.[0] || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
     what: alter?.k === 'dmg.max' ? 'урон по максимуму' : alter?.k === 'dmg.type' ? `вид урона станет: ${toW}` : left ? `уже оплачено, осталось костей: ${left}` : 'перебросить кубики урона',
     cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
-    text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
+    text: t ? sayLines(t).join('\n') : def.note || '',
     osrc: view.src,
     patch,
     ...(to ? { tile: { kind: 'basic', id: id + ':' + to, n: `${n}: ${toW}`, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: to } } : {}),
@@ -726,19 +741,21 @@ function spellDmgModel(rules, spec, q, sh0) {
     const key = meta ? v.id.slice(3) : v.id;
     const k0 = (meta ? 'meta:' : 'with:') + key;
     if ([...onKeys].some((k) => k === k0 || k.startsWith(k0 + ':')) || (meta ? cur.meta || [] : cur.opts?.with || []).includes(key)) continue;
-    items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope));
+    // «по максимуму» (Перегрузка) решают, накладывая: переключатель уже стоит на карточке заклинания, и окно второго не рисует (ОЩ-92)
+    const card = !meta && def.alter.some((/** @type {any} */ x) => x.k === 'dmg.max');
+    items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope).map((x) => (card ? { ...x, card } : x)));
   }
   // после броска: умения, которые меняют уже брошенный урон заклинания — только назвать, кнопка будет под итогом
   /** @type {Array<{n: string, cost: string, text: string, src?: any}>} */
   const afterInfo = [];
   if (!r0.no && rolls.length && !q.act) {
     const sh1 = derive(r0.journal.hero, rules);
-    for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((/** @type {any} */ e) => e.id), spell: q.spell, ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
+    for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((/** @type {any} */ e) => e.id), spell: q.spell, ...(c0.cls ? { cls: c0.cls } : {}), ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
       if (o.auto || (!o.can && !o.need && o.no?.code !== 'need') || afterInfo.some((x) => x.n === o.n)) continue;
       const def = rules.acts?.get?.(o.id)?.a;
       const view = (sh1.acts || []).find((/** @type {any} */ a) => a.id === o.id);
       const t = view ? actText(view) : undefined;
-      afterInfo.push({ n: o.n, cost: payWords(def, sh1, view?.res || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src });
+      afterInfo.push({ n: o.n, cost: payWords(def, sh1, view?.res || o.id).join(', '), text: t ? [liftText({ sheet: sh1, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src });
     }
   }
   items.push(...inspDmg(sh0, spec, r0));
@@ -819,7 +836,8 @@ export function payWords(def, sh, own) {
 /** Что умение меняет в броске, коротко. @param {any} a было @param {any} b стало */
 function whatOf(a, b) {
   const out = [];
-  if (b.adv > a.adv) out.push('преимущество');
+  if (b.fail && !a.fail) return 'провал без броска';
+  if (b.adv > a.adv) out.push(a.adv < 0 && b.why.dis.length < a.why.dis.length ? 'без помехи' : 'преимущество');
   if (b.adv < a.adv) out.push('помеха');
   const was = a.dice.map((/** @type {any} */ d) => d.f);
   for (const d of b.dice) {
@@ -1141,7 +1159,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
             : `прибавить ${rollW(o.roll)}`;
     for (const v of nums) out.push({
       key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-      text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
+      text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
       cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...o.cmd?.opts, n: v } }) },
       ...(v === undefined ? {} : { way: String(v) }),
       ...(next ? { then } : {}),
@@ -1174,6 +1192,9 @@ export function takeItems(ctx, roll) {
   });
   return out;
 }
+
+/** Добавка, которая к кубикам ничего не прибавляет: что она даёт на самом деле. @param {any} def @param {any} x */
+const addWord = (def, x) => (def.grant ? 'ещё одна атака' : def.thp !== undefined ? 'временные хиты вам' : def.heal !== undefined || def.drain ? 'хиты вам' : def.hook === 'contest' ? 'попытка захвата' : x.save ? 'цель делает спасбросок' : 'добавка к попаданию');
 
 /** Что сделать на шаге выбора кубиков. @param {number} max */
 const pickWords = (max) => (max === 1 ? 'Нажмите на кубик, который перебросить' : `Нажмите на кубики, которые перебросить: до ${max}`);
@@ -1219,7 +1240,7 @@ function spendItem(ctx, o) {
   const tx = view ? actText(view) : undefined;
   return {
     key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
-    text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
+    text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
     cmd: o.cmd, throw: /d/.test(String(o.roll ?? '')),
     tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
   };
@@ -1242,9 +1263,9 @@ export function attackItems(ctx, ev) {
     const lucky = def?.hook === 'lucky';
     const what = lucky ? 'ещё к20, берётся больший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
     return {
-      key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
+      key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : x.cmd.via === 'pact' ? ', ячейкой договора' : ''), what,
       res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-      text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
+      text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
       cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),
       tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
     };

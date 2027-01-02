@@ -35,6 +35,8 @@ export const toolDie = (id, n, tool) => ({
     note: `проверка ${tool}: бросьте характеристику, потом прибавьте к4; к навыкам этого умения лист бросает к4 сам`,
 });
 export const noMat = (g) => ({ ...g, alter: [{ k: 'comp', v: 'ME' }] });
+export const noComp = (g) => ({ ...g, alter: [{ k: 'comp', v: 'VSM' }] });
+export const saying = (g, say) => ({ ...g, say });
 export const plus = (id, n, from = AB6) => ({ id, n: 'Увеличение характеристик на выбор', en: 'Ability Score Increase', asi: { from, n } });
 export const anyLang = (id, count = 1) => ({ id, n: count > 1 ? 'Языки на выбор' : 'Язык на выбор', from: { langs: ('any') }, count });
 export const MARKS = {
@@ -72,12 +74,12 @@ const MASTER = [
     ...ALL_TOOLS.filter((t) => t.book === 'phb').map((t) => ({ id: t.id, n: t.n, mods: [{ k: `prof.tool.${t.id}` }] })),
 ];
 export const dreamTool = (id, n, times = 1) => ({
-    id, n, cost: 'free', use: { n: times, on: 'long' }, tgt: { self: 'only' },
+    id, n, cost: 'free', when: 'rest-long', use: { n: times, on: 'long' }, tgt: { self: 'only' },
     eff: { id, dur: 'special', end: 'rest-long', ...(times > 1 ? { many: true } : {}), ask: 'каким оружием или инструментом?', pick: MASTER },
     note: `после продолжительного отдыха, до конца следующего: владение ${times > 1 ? 'двумя видами оружия или инструментов, которых у вас нет, по одному за нажатие' : 'одним видом оружия или инструментом'}`,
 });
 export const dreamSkill = (id, n) => ({
-    id, n, cost: 'free', use: { n: 1, on: 'long' }, tgt: { self: 'only' },
+    id, n, cost: 'free', when: 'rest-long', use: { n: 1, on: 'long' }, tgt: { self: 'only' },
     eff: { id, dur: 'special', end: 'rest-long', ask: 'каким навыком?', pick: Object.entries(SKILLS).map(([s, k]) => ({ id: s, n: k.n, mods: [{ k: `skill.prof.${s}` }] })) },
     note: 'после продолжительного отдыха, до конца следующего: владение одним навыком на выбор',
 });

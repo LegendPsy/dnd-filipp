@@ -4,7 +4,11 @@
 // Экран ничего не считает сам: тратит и бросает ядро (use, item.charges), здесь только слова и кнопки.
 
 import { evaluate } from '../../format/formula.js';
-import { plural, roman } from '../words.js';
+import { shownBy } from '../../core/says.js';
+import { triggerText } from '../../core/offers.js';
+import { plural, roman, span, spellFacts } from '../words.js';
+import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { tellOf } from '../tell.js';
 import { el, btn, useBtn } from './parts.js';
 import { costPips, resPipsEl, leftOf } from '../res.js';
 import { tileRes, tilePay, payMarks, tileOf } from '../tile.js';
@@ -19,12 +23,44 @@ const BACK = { dawn: 'на рассвете', dusk: 'на закате', short: 
 /** Время хода, словами. @type {Record<string, string>} */
 const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 
+/** Когда это делают, словами: «Когда: враг убит». @param {any} raw умение с поводом (when) */
+export const whenLine = (raw) => `Когда: ${[...new Set(/** @type {string[]} */ ([]).concat(raw.when).map((w) => triggerText(w).replace(/\s*\(.*\)$/, '')))].join(' или ')}.`;
+
 /** @param {number} n */
 export const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
 
 /** Заклинания вещи, которые герой может наложить сейчас. @param {any} ctx @param {string} uid */
 export function itemSpells(ctx, uid) {
   return (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === uid && a.spell && a.ok !== false);
+}
+
+/** Слова о концентрации в «Когда кончается»: у вещи, которая держит заклинание сама, им не место. */
+const CONC_END = /(?:; нужна концентрация|(?:,| или)(?: при потере(?: вашей)? концентрации| когда вы (?:теряете|потеряете) концентрацию)| по истечении минуты или при потере вашей концентрации)/g;
+
+/**
+ * Условия заклинания ИЗ ВЕЩИ (ОЩ-144): вещь меняет срок, концентрацию, цель и время, и окно говорит её словами, а не
+ * общими словами заклинания. Один расчёт на карточку вещи и на окно заклинания в «Бою».
+ * @param {any} ctx @param {any} a умение вещи с заклинанием (лист)
+ * @returns {{time: string, range: string, dur: string, dc: string, text: string, notes: string[]}} dc — «Сл 15», пусто, если спасброска нет
+ */
+export function itemSpellFacts(ctx, a) {
+  const rec = ctx.rules.spells.get(a.spell), raw = ctx.rules.acts.get(a.id)?.a || a, t = spellTexts[rec.id];
+  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ x) => x.with === rec.id)?.far, ctx.sheet);
+  const me = raw.tgt?.self === 'only';
+  let text = String(t?.f || t?.s || '');
+  if (raw.spellDur) text = text.replace(/\{e\|Когда кончается:([^};]*)(;[^}]*)?\}/, (_, __, tail) => `{e|Когда кончается: ${raw.noConc || !rec.conc ? '' : 'при потере концентрации или '}когда выйдет срок, ${span(raw.spellDur)}${tail && !/концентрац/.test(tail) ? tail : '.'}}`);
+  else if (raw.noConc) text = text.replace(/\{e\|[^}]*\}/g, (x) => x.replace(CONC_END, ''));
+  if (raw.noConc) {
+    const till = (/** @type {string} */ was) => (raw.spellDur ? ` (${span(`upto ${raw.spellDur}`)})` : was || '');
+    text = text.replace(/(П|п)ока(?: вы)? держите концентрацию( \([^)]*\))?/g, (_, c, was) => `${c}ока заклинание действует${till(was)}`).replace(/, концентрация\)/g, ')');
+  }
+  const note = raw.note ? raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.') : '';
+  return {
+    time: COST_WORDS[raw.cost] || (/^\d+ /.test(raw.cost || '') ? span(raw.cost) : f.time),
+    range: me ? 'на себя' : f.range, dur: raw.spellDur ? span(raw.spellDur) : f.dur,
+    dc: a.dc !== undefined && (rec.save || /спасброс/i.test(text)) ? `Сл ${a.dc}` : '',
+    text, notes: [note, rec.conc && raw.noConc ? 'Вещь держит заклинание сама: концентрация не нужна.' : ''].filter(Boolean),
+  };
 }
 
 /** Цена заклинания из вещи: заряды «n» — от и до. @param {any} a */
@@ -38,13 +74,30 @@ export function spellCost(ctx, a) {
   const p = (a.pay || [])[0];
   if (p?.charges === 'n') return `${p.min}–${p.max} ${plural(p.max, 'заряд', 'заряда', 'зарядов')}, круг растёт`;
   if (p?.charges !== undefined) return chargesWord(Number(p.charges));
+  if (p?.item !== undefined && a.res === undefined) return 'одна штука, вещь уходит';
   const r = ctx.sheet.res?.[a.res ?? p?.res];
   if (r) {
     const on = [].concat(r.on || []);
-    const when = on.includes('never') ? 'всего' : on.includes('dawn') ? 'до рассвета' : on.includes('short') ? 'до отдыха' : '';
+    const when = on.includes('never') ? 'всего' : on.includes('days') ? 'за срок из описания' : on.includes('dawn') ? 'до рассвета' : on.includes('short') ? 'до отдыха' : '';
     return `${r.max === 1 ? 'раз' : `${r.max} ${plural(r.max, 'раз', 'раза', 'раз')}`} ${when}${p?.res ? ' на всё вместе' : ''} · ${leftOf(r.left)}`;
   }
   return 'сколько угодно';
+}
+
+/**
+ * «Снова через 7 дней» (ОЩ-172): дни за столом считает мастер, а не лист, поэтому потраченное возвращает сам игрок.
+ * @param {any} ctx @param {any} a @param {() => void} again @returns {HTMLElement|null}
+ */
+export function daysBack(ctx, a, again) {
+  const r = ctx.sheet.res?.[a.res];
+  if (!r || r.left >= r.max || ![].concat(r.on || []).includes(/** @type {never} */ ('days'))) return null;
+  const b = softBtn('Срок прошёл: снова готово', () => {
+    if (ctx.play({ t: 'res.set', res: a.res, used: 0 }).no) return;
+    ctx.redraw();
+    again();
+  });
+  b.dataset.days = a.id;
+  return b;
 }
 
 /**
@@ -218,6 +271,8 @@ export function chargeBlock(ctx, it, again) {
     const on = ch.on ? `Возвращаются ${BACK[ch.on] || ''}${ch.back ? `: ${String(ch.back).replace(/d/g, 'к')}` : ', все'}.` : 'Сами не возвращаются.';
     const lastRule = lastRule0(ctx, rec?.magic?.charges?.last);
     box.append(el('p', 'drawer-text', on + lastRule));
+    // предел за всё время (Жезл поглощения: 50 кругов): заряды ещё есть, а новых жезл уже не примет (ОЩ-167)
+    if (ch.ever) box.append(el('p', 'drawer-text', ch.sum >= ch.ever ? `За всё время накоплено ${ch.sum} из ${ch.ever}: новых зарядов больше не будет, остались только эти.` : `За всё время накоплено ${ch.sum || 0} из ${ch.ever}.`));
     const row = el('div', 'gr-acts');
     const spend = softBtn('Потратить заряд', () => {
       const r = ctx.play({ t: 'item.charges', uid: it.uid, n: 1 });
@@ -247,8 +302,10 @@ export function chargeBlock(ctx, it, again) {
       if (sp?.lvl) nm.append(el('i', 'tk-lvl', roman(typeof a.slot === 'number' ? a.slot : sp.lvl)));
       nm.append(` ${a.n}`);
       h.append(nm);
-      const facts = [spellCost(ctx, a), a.dc !== undefined ? `Сл ${a.dc}` : sp?.save ? 'Сл ваша' : '', a.hit !== undefined ? `атака +${a.hit}` : ''].filter(Boolean).join(' · ');
+      const known = itemSpellFacts(ctx, a);
+      const facts = [spellCost(ctx, a), known.time, known.dc || (sp?.save ? 'Сл ваша' : ''), a.hit !== undefined ? `атака +${a.hit}` : ''].filter(Boolean).join(' · ');
       card.append(h, el('p', 'drawer-text ch-spell-f', facts));
+      for (const n of known.notes) card.append(el('p', 'drawer-text', n));
       const flow = el('div', 'ch-flow');
       const blow = /** @type {any} */ ({ end: () => {} });
       castFlow(ctx, a, flow, (r) => {
@@ -267,11 +324,13 @@ export function chargeBlock(ctx, it, again) {
         ctx.useFlow?.(flow, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), 'spell:' + a.spell), steps: blowSteps(ctx, a), undone: again });
       });
       card.append(flow);
+      const due = daysBack(ctx, a, again);
+      if (due) card.append(due);
       box.append(card);
     }
   }
-  // свойства на зарядах без заклинания (И9): кнопка тратит заряд и время хода; что делает — пометкой
-  const props = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell && !(ctx.rules.acts.get(a.id)?.a || a).when && (ctx.rules.acts.get(a.id)?.a || a).cost !== 'auto' && (a.pay || []).some((/** @type {any} */ p) => p.charges !== undefined));
+  // все свойства вещи без заклинания, и на зарядах, и бесплатные (ОЩ-143): второй раз карточка их не показывает
+  const props = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell && !shownBy(ctx.rules.acts.get(a.id)?.a || a));
   if (props.length) {
     box.append(el('h3', 'gr-ptitle', 'Свойства вещи'));
     for (const a of props) {
@@ -282,18 +341,18 @@ export function chargeBlock(ctx, it, again) {
       card.dataset.act = a.id;
       card.append(el('div', 'ch-spell-h', a.n));
       card.append(el('p', 'drawer-text ch-spell-f', [spellCost(ctx, a), COST_WORDS[raw.cost] || ''].filter(Boolean).join(' · ')));
+      if (raw.when) card.append(el('p', 'drawer-text', whenLine(raw)));
       if (raw.note) card.append(el('p', 'drawer-text', raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.')));
       const sv = saveWords(ctx, a);
       if (sv) card.append(el('p', 'drawer-foot act-save', sv));
       let swapOk = false;
-      const act = () => {
+      const act = (/** @type {any} */ cmd = { t: 'use', act: a.id }) => {
         // проверка героя или атаки за цену вещи — в шторке умения, там кнопки бросков
         if (raw.check || raw.grant) { actSheet(ctx, a); return; }
-        const cmd = { t: 'use', act: a.id };
-        if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; act(); })) return;
+        if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; act(cmd); })) return;
         const last = { w: '' };
         /** @param {any} r */
-        const words = (r) => [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', last.w].filter(Boolean).join(' ');
+        const words = (r) => [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', ...tellOf(ctx, r, cmd).lines, last.w].filter(Boolean).join(' ');
         const blow = /** @type {any} */ ({ end: (/** @type {any} */ r) => { useOneDone(flow, words(r)); } });
         /** итог встал в окне применения; удар вещью сперва спросит «попал или мимо» @param {any} r */
         const shown = (r) => {
@@ -309,13 +368,20 @@ export function chargeBlock(ctx, it, again) {
         /** @type {HTMLElement|null} */
         const flow = useOne(ctx, card, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a), undone: again });
         const r = ctx.play(blowCmd(ctx, a, cmd), redone);
-        if (r.no) { useOneDone(flow); noLine(ctx, out, r.no, again); return; }
+        if (r.no) {
+          useOneDone(flow);
+          // «кого лечите», «какой вид урона»: вопрос ядра кнопками, а не отказом
+          if (r.no.need) askNeed(ctx, out, r.no, cmd, act); else noLine(ctx, out, r.no, again);
+          return;
+        }
         if (shown(r)) { ctx.redraw(); return; }
         after(r, words(r));
       };
       const o = { label: goLabel(ctx, a, raw), spent: !spellReady(ctx, a), say: spellCost(ctx, a) };
       // свойство одно — бросок начинается прямо с карточки; в списке из нескольких слово мастера стояло бы у каждого
-      card.append(...(props.length > 1 || raw.check || raw.grant ? [useBtn(act, { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, { t: 'use', act: a.id }), act, { ...o, mark: () => spendMarkOf(ctx, a) })));
+      card.append(...(props.length > 1 || raw.check || raw.grant ? [useBtn(() => act(), { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, { t: 'use', act: a.id }), () => act(), { ...o, mark: () => spendMarkOf(ctx, a) })));
+      const due = daysBack(ctx, a, again);
+      if (due) card.append(due);
       box.append(card);
     }
   }
@@ -323,6 +389,7 @@ export function chargeBlock(ctx, it, again) {
     // заклинания есть, но вещь сейчас не работает: что сделать
     box.append(el('p', 'drawer-text', rec.magic?.attune && !it.att ? 'Заклинания и свойства вещи работают, когда вы настроены на неё: нажмите «Настроиться».' : rec.when === 'held' ? 'Заклинания и свойства вещи работают, когда она в руке: возьмите её в руку.' : 'Заклинания и свойства вещи работают, когда она надета: наденьте её.'));
   }
+  else if (rec?.magic?.attune && !it.att && rec.magic.free) box.append(el('p', 'drawer-text', 'Это работает и без настройки. Остальное откроется, когда вы настроитесь.'));
   box.append(out);
   return box;
 }

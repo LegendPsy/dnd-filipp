@@ -55,7 +55,7 @@ for (const phone of [PHONES[0], PHONES[1]]) {
     const box = await page.textContent('.ch-box') || '';
     assert.match(box, /Возвращаются на рассвете: 1к6 \+ 1/);
     assert.match(box, /Огненный шар/);
-    assert.match(box, /1–7 зарядов, круг растёт · Сл 15/);
+    assert.match(box, /1–7 зарядов, круг растёт · действие · Сл 15/);
     assert.equal(await page.locator('.ch-spell .go').count(), 7);
     await page.screenshot({ path: join(OUT_DIR, `charges-gear-${phone.file}.png`) });
     // 3 заряда — V круг

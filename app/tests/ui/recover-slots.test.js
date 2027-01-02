@@ -21,7 +21,9 @@ test('волшебник выбирает, какие ячейки вернут�
   await waitReady(page);
   // умение доступно после короткого отдыха
   await page.evaluate(() => { const A = /** @type {any} */ (window).APP_SHEET; A.ctx.play({ t: 'rest.short' }); A.redraw(); });
-  await page.locator('.ft-card[data-act="arcane-recovery"]').click();
+  // умение ждёт короткого отдыха: место ему в «Отдыхе», в «После отдыха можно»
+  await page.locator('.rest-moon').click();
+  await page.locator('[data-deeds="after"] [data-act="arcane-recovery"]').click();
   await page.locator('.drawer .use-btn').click();
   const ask = page.locator('.app-notice-card'), more = (/** @type {string} */ n) => ask.locator('.fx-row').filter({ has: page.getByText(n, { exact: true }) }).locator('.k-step').last(), go = ask.locator('.cq-main');
   await ask.waitFor();

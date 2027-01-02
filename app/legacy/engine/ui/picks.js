@@ -214,6 +214,8 @@ export function pickList(id, picks, o = {}) {
         else {
             if (g.title)
                 sec.append(partHead(g.title, g.bare ? {} : { count: mine.length }));
+            if (g.say)
+                sec.append(el('p', 'pk-lead', g.say));
             sec.append(list);
         }
         secs.push(s);

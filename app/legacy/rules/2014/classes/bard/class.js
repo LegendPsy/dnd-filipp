@@ -69,7 +69,7 @@ export const bard = {
         { id: 'jack-of-all-trades', n: 'Мастер на все руки', en: 'Jack of All Trades', mods: [{ k: 'check.half' }] },
         {
             id: 'song-of-rest', n: 'Песнь отдыха', en: 'Song of Rest',
-            acts: [{ id: 'song-of-rest', n: 'Песнь отдыха', cost: 'free', when: 'rest-short', tgt: { n: 1, self: true }, heal: '1d(col.song)', note: 'вам и каждому, кто в конце короткого отдыха восстановил хиты костями хитов и слышал вас' }],
+            acts: [{ id: 'song-of-rest', n: 'Песнь отдыха', cost: 'free', when: 'rest-short', restHd: true, auto: true, tgt: { n: 1, self: true }, heal: '1d(col.song)', note: 'вам и каждому, кто в конце короткого отдыха восстановил хиты костями хитов и слышал вас' }],
         },
         {
             id: 'magical-inspiration', n: 'Магическое вдохновение', en: 'Magical Inspiration', book: 'tce', opt: 'tce',
@@ -82,10 +82,10 @@ export const bard = {
             note: 'только навыки, которыми владеете',
         },
         {
-            id: 'bardic-versatility', n: 'Многогранность барда', en: 'Bardic Versatility', book: 'tce', opt: 'tce',
+            id: 'bardic-versatility', n: 'Многогранность барда', en: 'Bardic Versatility', book: 'tce', opt: 'swaps',
             note: 'замены записаны у выборов: swap asi-tce у заговоров и Компетентности',
         },
-        { id: 'font-of-inspiration', n: 'Источник вдохновения', en: 'Font of Inspiration', mods: [{ k: 'back.bardic-inspiration.short', v: 'max(1, mod.cha)' }], note: 'возвращаются все: столько же, сколько всего использований' },
+        { id: 'font-of-inspiration', n: 'Источник вдохновения', en: 'Font of Inspiration', lifts: ['bardic-inspiration'], mods: [{ k: 'back.bardic-inspiration.short', v: 'max(1, mod.cha)' }], note: 'возвращаются все: столько же, сколько всего использований' },
         {
             id: 'countercharm', n: 'Контрочарование', en: 'Countercharm',
             acts: [{
@@ -96,9 +96,9 @@ export const bard = {
         },
         {
             id: 'magical-secrets', n: 'Тайны магии', en: 'Magical Secrets',
-            choose: [{ id: 'magical-secrets', n: 'Тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 10: 2, 14: 2, 18: 2 } }],
+            choose: [{ id: 'magical-secrets', n: 'Тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 10: 2, 14: 2, 18: 2 }, swap: 'level', swapWith: 'bard-spells', swapFrom: { spells: { lists: [BARD], lvl: 'slot' } } }],
         },
-        { id: 'superior-inspiration', n: 'Превосходное вдохновение', en: 'Superior Inspiration', mods: [{ k: 'back.bardic-inspiration.init-empty', v: 1 }] },
+        { id: 'superior-inspiration', n: 'Превосходное вдохновение', en: 'Superior Inspiration', lifts: ['bardic-inspiration'], mods: [{ k: 'back.bardic-inspiration.init-empty', v: 1 }] },
     ],
     sub: { n: 'Коллегия бардов', at: 3 },
 };

@@ -3,7 +3,8 @@
 // эффект того, что ты сделал… это очень замедляет процесс»). Одно правило на все окна приложения, и оно только здесь.
 //
 // Вопрос один: ОСТАЛОСЬ ЛИ ИГРОКУ ЧТО ДЕЛАТЬ В ЭТОМ ОКНЕ?
-//   нет — окно уходит вместе со всеми, через которые к нему пришли; результат виден на листе (LEAVE);
+//   нет — окно уходит вместе со всеми, через которые к нему пришли; результат виден под ним (LEAVE);
+//   Шторки слева и справа — не окна: их закрывает игрок (Алексей 2026-12-29: «шторку самим не надо закрывать»);
 //   да  — окно стоит. Причина всегда словами: шаг не последний, такое делают подряд, правят счётчик…
 // Нажали случайно — вернёт стрелка «↶». Просто чтение ничего не играет, поэтому такие окна стоят и так.
 //
@@ -39,7 +40,10 @@ export const AFTER = {
   attack: (_c, _r, dice) => dice || 'шаги атаки ведёт карточка',
   surge: LEAVE, 'surge.pick': LEAVE, 'row.pick': LEAVE,
   // хиты, состояния, эффекты
-  'hp.damage': (_c, r) => r?.out?.concDue === undefined || 'за этот урон ещё бросают спасбросок концентрации', 'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
+  'hp.damage': (_c, r) => (r?.out?.concDue !== undefined ? 'за этот урон ещё бросают спасбросок концентрации'
+    // хиты не те, что ждали: окно объясняет почему («Разноцветная роза» рассыпалась, умение оставило 1 хит)
+    : r?.out?.crumb || typeof r?.out?.kept === 'string' ? 'урон приняла вещь или умение: игрок читает, почему хиты такие' : LEAVE),
+  'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
   'conc.drop': LEAVE, 'act.end': LEAVE, 'act.leave': LEAVE, 'eff.add': LEAVE,
   'cond.on': LEAVE, 'cond.off': LEAVE, 'ill.on': LEAVE, 'ill.off': LEAVE, stand: LEAVE, 'exh.set': LEAVE,
   'insp.set': LEAVE, 'form.enter': LEAVE, 'form.leave': LEAVE, 'form.gear': LEAVE,
@@ -50,13 +54,14 @@ export const AFTER = {
   'res.set': STEPPER, 'slot.set': STEPPER, 'hd.set': STEPPER, 'item.n': STEPPER, 'item.charges': STEPPER, 'money.add': STEPPER,
   // вещи
   'item.add': LEAVE, 'item.write': LEAVE, 'item.sell': LEAVE, 'item.unpack': LEAVE, 'item.drop': LEAVE,
-  'item.wear': LEAVE, 'item.off': LEAVE, 'item.ready': LEAVE, 'item.pick': 'подняли оружие, и его карточка снова готова к удару', 'item.attune': LEAVE, 'item.put': LEAVE,
+  'item.wear': LEAVE, 'item.off': LEAVE, 'item.ready': LEAVE, 'ammo.pick': 'стрелы снова в сумке, окно оружия показывает новый счёт', 'item.pick': 'подняли оружие, и его карточка снова готова к удару', 'item.attune': LEAVE, 'item.put': LEAVE,
   'item.study': FOUND, 'item.curse': FOUND, 'item.uncurse': LEAVE, 'elixir.give': LEAVE, 'store.set': LEAVE, 'rune.set': LEAVE, 'book.copy': LEAVE,
   'item.price': 'цену записывают, чтобы тут же продать',
   // что лежит под рукой
   pin: LIST, 'onme.pin': LIST, 'fight.pick': LIST, 'loved.set': LIST,
   // призванные
-  'summon.add': LEAVE, 'summon.end': LEAVE, 'summon.hurt': LEAVE, 'summon.heal': LEAVE, 'summon.save': LEAVE, 'summon.check': LEAVE,
+  'summon.add': LEAVE, 'summon.end': LEAVE, 'summon.hurt': (_c, r) => (r?.out && ['burst', 'fort', 'hardy', 'absorb', 'frail'].some((k) => r.out[k] !== undefined) ? 'с существом случилось то, что надо прочесть: взрыв, стойкость, поглощение' : LEAVE),
+  'summon.heal': LEAVE, 'summon.save': LEAVE, 'summon.check': LEAVE,
   'summon.cond': LEAVE, 'summon.use': LEAVE, 'summon.ride': LEAVE, 'summon.away': LEAVE, 'summon.loose': LEAVE,
   'summon.order': LEAVE, 'summon.turn': LEAVE, 'summon.attack': (_c, _r, dice) => dice || 'шаги атаки ведёт карточка',
   // враги и союзники на поле боя
@@ -70,7 +75,7 @@ export const AFTER = {
   'who.set': LEAVE, 'who.about': LEAVE, 'note.set': LEAVE, 'note.del': LEAVE, 'drake.name': LEAVE, 'shade.drop': LEAVE, 'soul.lose': LEAVE,
   'soul.name': 'поле записывается само, когда из него ушли', 'shade.note': 'поле записывается само, когда из него ушли',
   'vessel.look': 'облик сосуда виден здесь же, в его окне',
-  'level.up': LEAVE, 'level.down': 'здесь же сказано, что вернётся вместе с уровнем, и отсюда его берут снова', 'level.roll': LEVEL,
+  'level.up': LEAVE, 'level.down': 'здесь же сказано, что вернётся вместе с уровнем, и отсюда его берут снова', 'level.roll': LEVEL, 'level.swap': LEAVE,
   'house.set': 'правила стола настраивают списком',
   'gm.set': LIST, 'gm.reset': 'список решений виден здесь же, уже пустой',
   undo: 'отменяют и дальше делают заново',

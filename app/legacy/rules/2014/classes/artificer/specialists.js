@@ -27,7 +27,7 @@ export const alchemist = {
             id: 'experimental-elixir', n: 'Экспериментальный эликсир', en: 'Experimental Elixir',
             acts: [
                 {
-                    id: 'experimental-elixir', n: 'Экспериментальный эликсир', spot: 'bar', cost: 'free', roll: '1d6', use: { n: 'step(clvl, 3:1, 6:2, 15:3)', on: 'long' },
+                    id: 'experimental-elixir', n: 'Экспериментальный эликсир', spot: 'bar', cost: 'free', when: 'rest-long', roll: '1d6', use: { n: 'step(clvl, 3:1, 6:2, 15:3)', on: 'long' },
                     table: ELIXIRS.map((x, k) => [k + 1, k + 1, x.n, x.id]),
                     eff: { id: 'experimental-elixir', dur: 'special', end: 'rest-long', rows: 'stock', acts: ELIXIRS },
                     note: 'после продолжительного отдыха: каждый эликсир бросается отдельно; нужны инструменты алхимика и пустая фляга',
@@ -47,7 +47,7 @@ export const alchemist = {
             note: 'только к одному броску заклинания: лечению или урону',
         },
         {
-            id: 'restorative-reagents', n: 'Восстанавливающие реагенты', en: 'Restorative Reagents',
+            id: 'restorative-reagents', n: 'Восстанавливающие реагенты', en: 'Restorative Reagents', lifts: ['experimental-elixir'],
             spells: [{ id: 'lesser-restoration', how: 'innate', cls: ARTIFICER, use: { n: INT1, on: 'long' } }],
             note: 'каждый ваш эликсир ещё даёт выпившему временные хиты: они бросаются сами вместе с ним; «Малое восстановление» этим умением — только через инструменты алхимика',
         },
@@ -82,6 +82,7 @@ export const armorer = {
             mods: [
                 { k: 'speed.walk.add', v: 5, if: INFILTRATOR },
                 { k: 'adv.skill-stealth', if: INFILTRATOR },
+                { k: 'say.dmg', v: 'до начала вашего следующего хода эта цель атакует с помехой всех, кроме вас', if: 'with:thunder-gauntlets' },
             ],
             acts: [
                 { id: 'thunder-gauntlets', n: 'Громовые перчатки', part: 'weapon', cost: 'action', if: GUARDIAN, atk: 'melee-weapon', reach: 5, hit: 'pb + mod.int', dmg: [{ d: '1d8 + mod.int', t: 'snd' }], note: 'рука ничего не держит; попавший до начала вашего следующего хода атакует с помехой всех, кроме вас; можно и как атака действия Атака' },
@@ -121,7 +122,7 @@ export const artillerist = {
                 { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', joins: ['eldritch-cannon'], joinsAt: 15, use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, summon: { creature: 'eldritch-cannon', turn: 'my-turn', hold: true, max: 'step(clvl, 3:1, 15:2)' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
                 { id: 'cannon-flamethrower', n: 'Пушка: огнемёт', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'cone', size: 15 }, save: { ab: 'dex', half: true }, dmg: [{ d: CANNON_DIE, t: 'fire' }], note: 'конус от пушки; горючие бесхозные предметы загораются; вы в 60 футах от пушки' },
                 { id: 'cannon-force-ballista', n: 'Пушка: силовая баллиста', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, atk: 'ranged-spell', range: 120, tgt: { n: 1 }, dmg: [{ d: CANNON_DIE, t: 'force' }], note: 'дальность — от пушки; попавшее существо отлетает от пушки на 5 футов' },
-                { id: 'cannon-protector', n: 'Пушка: защитник', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '1d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё' },
+                { id: 'cannon-protector', n: 'Пушка: защитник', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'emanation', size: 10 }, tgt: { self: true, many: true }, thp: '1d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё' },
             ],
         },
         {
@@ -130,10 +131,10 @@ export const artillerist = {
             note: 'знаки вырезают после продолжительного отдыха на палочке, посохе или жезле; новые знаки на другой вещи стирают прежние',
         },
         {
-            id: 'explosive-cannon', n: 'Взрывоопасная пушка', en: 'Explosive Cannon',
+            id: 'explosive-cannon', n: 'Взрывоопасная пушка', en: 'Explosive Cannon', lifts: ['eldritch-cannon'],
             acts: [{ id: 'cannon-detonate', n: 'Взорвать пушку', spot: 'window', cost: 'action', if: CANNON, area: { shape: 'sphere', size: 20 }, save: { ab: 'dex', half: true }, dmg: [{ d: '3d8', t: 'force' }], note: 'пушка уничтожается; вы в 60 футах от неё' }],
         },
-        { id: 'fortified-position', n: 'Укреплённая позиция', en: 'Fortified Position', note: 'в 10 футах от вашей пушки вы и союзники в укрытии наполовину: включите его в «Общих действиях»; пушек может быть две, создаются одним действием, стреляют одним бонусным действием' },
+        { id: 'fortified-position', n: 'Укреплённая позиция', en: 'Fortified Position', lifts: ['eldritch-cannon'], note: 'в 10 футах от вашей пушки вы и союзники в укрытии наполовину: включите его в «Общих действиях»; пушек может быть две, создаются одним действием, стреляют одним бонусным действием' },
     ],
 };
 const JOLT = '(step(clvl, 9:2, 15:4))d6';
@@ -166,7 +167,7 @@ export const battleSmith = {
             ],
         },
         {
-            id: 'improved-defender', n: 'Улучшенный защитник', en: 'Improved Defender',
+            id: 'improved-defender', n: 'Улучшенный защитник', en: 'Improved Defender', lifts: ['arcane-jolt', 'steel-defender'],
             acts: [{ id: 'improved-defender-deflect', n: 'Отражение атаки: ответный урон', cost: 'free', when: 'ally-attacked', if: 'sum:steel-defender', dmg: [{ d: '1d4 + mod.int', t: 'force' }], note: 'защитник сделал «Отражение атаки»: атакующий получает урон силовым полем' }],
             note: 'стальной защитник +2 к КД; его «Отражение атаки» наносит атакующему 1к4 + ваш Интеллект силовым полем; 4к6 Магической встряски уже посчитаны',
         },

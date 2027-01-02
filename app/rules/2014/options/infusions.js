@@ -126,7 +126,7 @@ const base = [
     ],
   }),
   inf('repeating-shot', 'Многозарядное оружие', 'Repeating Shot', {
-    acts: [infuseWeapon('repeating-shot', 'Многозарядное оружие', [{ k: 'atk.weapon', v: 1, if: 'atk:ranged' }, { k: 'dmg.weapon', v: 1, if: 'atk:ranged' }, { k: 'loading.none' }], 'простое или воинское оружие со свойством «боеприпас», с настройкой; +1 только к дальнобойным атакам им', 'ammunition')],
+    acts: [infuseWeapon('repeating-shot', 'Многозарядное оружие', [{ k: 'atk.weapon', v: 1, if: 'atk:ranged' }, { k: 'dmg.weapon', v: 1, if: 'atk:ranged' }, { k: 'loading.none' }, { k: 'ammo.none' }], 'простое или воинское оружие со свойством «боеприпас», с настройкой; +1 только к дальнобойным атакам им', 'ammunition')],
     note: 'не нужно перезаряжать; без боеприпасов само создаёт их, и они исчезают после попадания или промаха',
   }),
   inf('repulsion-shield', 'Отталкивающий щит', 'Repulsion Shield', {
@@ -158,44 +158,44 @@ const base = [
 ];
 
 /**
- * «Копия волшебной вещи»: таблицы вещей по уровню изобретателя (2, 6, 10, 14). [id, имя, английское, настройка].
+ * «Копия волшебной вещи»: таблицы вещей по уровню изобретателя (2, 6, 10, 14). [id, английское, настройка]; русское имя даёт сама вещь (nameOf).
  * Можно выбрать и любую обычную (common) волшебную вещь, кроме зелий и свитков: COMMON ниже.
- * @type {Array<[number, Array<[string, string, string, boolean]>]>}
+ * @type {Array<[number, Array<[string, string, boolean]>]>}
  */
 const REPLICA = [
   [2, [
-    ['alchemy-jug', 'Алхимический кувшин', 'Alchemy Jug', false], ['bag-of-holding', 'Сумка хранения', 'Bag of Holding', false],
-    ['cap-of-water-breathing', 'Шапка подводного дыхания', 'Cap of Water Breathing', false], ['goggles-of-night', 'Ночные очки', 'Goggles of Night', false],
-    ['rope-of-climbing', 'Верёвка лазания', 'Rope of Climbing', false], ['sending-stones', 'Камни послания', 'Sending Stones', false],
-    ['wand-of-magic-detection', 'Волшебная палочка обнаружения магии', 'Wand of Magic Detection', false], ['wand-of-secrets', 'Волшебная палочка секретов', 'Wand of Secrets', false],
+    ['alchemy-jug', 'Alchemy Jug', false], ['bag-of-holding', 'Bag of Holding', false],
+    ['cap-of-water-breathing', 'Cap of Water Breathing', false], ['goggles-of-night', 'Goggles of Night', false],
+    ['rope-of-climbing', 'Rope of Climbing', false], ['sending-stones', 'Sending Stones', false],
+    ['wand-of-magic-detection', 'Wand of Magic Detection', false], ['wand-of-secrets', 'Wand of Secrets', false],
   ]],
   [6, [
-    ['boots-of-elvenkind', 'Эльфийские сапоги', 'Boots of Elvenkind', false], ['cloak-of-elvenkind', 'Эльфийский плащ', 'Cloak of Elvenkind', true],
-    ['cloak-of-the-manta-ray', 'Плащ ската', 'Cloak of the Manta Ray', false], ['eyes-of-charming', 'Очаровывающие линзы', 'Eyes of Charming', true],
-    ['gloves-of-thievery', 'Воровские перчатки', 'Gloves of Thievery', false], ['lantern-of-revealing', 'Фонарь обнаружения', 'Lantern of Revealing', false],
-    ['pipes-of-haunting', 'Свирель призраков', 'Pipes of Haunting', false], ['ring-of-water-walking', 'Кольцо хождения по воде', 'Ring of Water Walking', false],
+    ['boots-of-elvenkind', 'Boots of Elvenkind', false], ['cloak-of-elvenkind', 'Cloak of Elvenkind', true],
+    ['cloak-of-the-manta-ray', 'Cloak of the Manta Ray', false], ['eyes-of-charming', 'Eyes of Charming', true],
+    ['gloves-of-thievery', 'Gloves of Thievery', false], ['lantern-of-revealing', 'Lantern of Revealing', false],
+    ['pipes-of-haunting', 'Pipes of Haunting', false], ['ring-of-water-walking', 'Ring of Water Walking', false],
   ]],
   [10, [
-    ['boots-of-striding-and-springing', 'Сапоги ходьбы и прыжков', 'Boots of Striding and Springing', true], ['boots-of-the-winterlands', 'Сапоги зимних земель', 'Boots of the Winterlands', true],
-    ['bracers-of-archery', 'Наручи стрельбы', 'Bracers of Archery', true], ['brooch-of-shielding', 'Брошь защиты', 'Brooch of Shielding', true],
-    ['cloak-of-protection', 'Плащ защиты', 'Cloak of Protection', true], ['eyes-of-the-eagle', 'Линзы орлиного зрения', 'Eyes of the Eagle', true],
-    ['gauntlets-of-ogre-power', 'Перчатки силы огра', 'Gauntlets of Ogre Power', true], ['gloves-of-missile-snaring', 'Перчатки ловли снарядов', 'Gloves of Missile Snaring', true],
-    ['gloves-of-swimming-and-climbing', 'Перчатки плавания и лазания', 'Gloves of Swimming and Climbing', true], ['hat-of-disguise', 'Шляпа маскировки', 'Hat of Disguise', true],
-    ['headband-of-intellect', 'Обруч интеллекта', 'Headband of Intellect', true], ['helm-of-telepathy', 'Шлем телепатии', 'Helm of Telepathy', true],
-    ['medallion-of-thoughts', 'Медальон мыслей', 'Medallion of Thoughts', true], ['necklace-of-adaptation', 'Ожерелье адаптации', 'Necklace of Adaptation', true],
-    ['periapt-of-wound-closure', 'Амулет закрытия ран', 'Periapt of Wound Closure', true], ['pipes-of-the-sewers', 'Свирель канализации', 'Pipes of the Sewers', true],
-    ['quiver-of-ehlonna', 'Колчан Элонны', 'Quiver of Ehlonna', false], ['ring-of-jumping', 'Кольцо прыжков', 'Ring of Jumping', true],
-    ['ring-of-mind-shielding', 'Кольцо защиты разума', 'Ring of Mind Shielding', true], ['slippers-of-spider-climbing', 'Туфли паучьего лазания', 'Slippers of Spider Climbing', true],
-    ['ventilating-lungs', 'Вентилирующие лёгкие', 'Ventilating Lungs', true], ['winged-boots', 'Крылатые сапоги', 'Winged Boots', true],
+    ['boots-of-striding-and-springing', 'Boots of Striding and Springing', true], ['boots-of-the-winterlands', 'Boots of the Winterlands', true],
+    ['bracers-of-archery', 'Bracers of Archery', true], ['brooch-of-shielding', 'Brooch of Shielding', true],
+    ['cloak-of-protection', 'Cloak of Protection', true], ['eyes-of-the-eagle', 'Eyes of the Eagle', true],
+    ['gauntlets-of-ogre-power', 'Gauntlets of Ogre Power', true], ['gloves-of-missile-snaring', 'Gloves of Missile Snaring', true],
+    ['gloves-of-swimming-and-climbing', 'Gloves of Swimming and Climbing', true], ['hat-of-disguise', 'Hat of Disguise', true],
+    ['headband-of-intellect', 'Headband of Intellect', true], ['helm-of-telepathy', 'Helm of Telepathy', true],
+    ['medallion-of-thoughts', 'Medallion of Thoughts', true], ['necklace-of-adaptation', 'Necklace of Adaptation', true],
+    ['periapt-of-wound-closure', 'Periapt of Wound Closure', true], ['pipes-of-the-sewers', 'Pipes of the Sewers', true],
+    ['quiver-of-ehlonna', 'Quiver of Ehlonna', false], ['ring-of-jumping', 'Ring of Jumping', true],
+    ['ring-of-mind-shielding', 'Ring of Mind Shielding', true], ['slippers-of-spider-climbing', 'Slippers of Spider Climbing', true],
+    ['ventilating-lungs', 'Ventilating Lungs', true], ['winged-boots', 'Winged Boots', true],
   ]],
   [14, [
-    ['amulet-of-health', 'Амулет здоровья', 'Amulet of Health', true], ['arcane-propulsion-arm', 'Магический протез руки', 'Arcane Propulsion Arm', true],
-    ['belt-of-hill-giant-strength', 'Пояс силы холмового великана', 'Belt of Hill Giant Strength', true], ['boots-of-levitation', 'Сапоги левитации', 'Boots of Levitation', true],
-    ['boots-of-speed', 'Сапоги скорости', 'Boots of Speed', true], ['bracers-of-defense', 'Наручи защиты', 'Bracers of Defense', true],
-    ['cloak-of-the-bat', 'Плащ летучей мыши', 'Cloak of the Bat', true], ['dimensional-shackles', 'Межпространственные кандалы', 'Dimensional Shackles', false],
-    ['gem-of-seeing', 'Самоцвет зрения', 'Gem of Seeing', true], ['horn-of-blasting', 'Рог взрыва', 'Horn of Blasting', false],
-    ['ring-of-free-action', 'Кольцо свободы действий', 'Ring of Free Action', true], ['ring-of-protection', 'Кольцо защиты', 'Ring of Protection', true],
-    ['ring-of-the-ram', 'Кольцо тарана', 'Ring of the Ram', true],
+    ['amulet-of-health', 'Amulet of Health', true], ['arcane-propulsion-arm', 'Arcane Propulsion Arm', true],
+    ['belt-of-hill-giant-strength', 'Belt of Hill Giant Strength', true], ['boots-of-levitation', 'Boots of Levitation', true],
+    ['boots-of-speed', 'Boots of Speed', true], ['bracers-of-defense', 'Bracers of Defense', true],
+    ['cloak-of-the-bat', 'Cloak of the Bat', true], ['dimensional-shackles', 'Dimensional Shackles', false],
+    ['gem-of-seeing', 'Gem of Seeing', true], ['horn-of-blasting', 'Horn of Blasting', false],
+    ['ring-of-free-action', 'Ring of Free Action', true], ['ring-of-protection', 'Ring of Protection', true],
+    ['ring-of-the-ram', 'Ring of the Ram', true],
   ]],
 ];
 
@@ -213,12 +213,15 @@ const replica = (id, n, att) => ({
   note: `вещь появится в «Предметах»: ${att ? 'вы сразу на неё настроены, если есть свободное место; ' : ''}наденьте или возьмите её на «Экипировке»; исчезает вместе с вливанием`,
 });
 
+/** Имя копии — имя самой вещи: игрок ищет в сумке то, что создал. @param {string} id @returns {string} */
+const nameOf = (id) => items.find((x) => x.id === id)?.n || id;
+
 /** Вливание «Копия волшебной вещи» — вариант на каждую вещь таблиц. */
-const replicas = REPLICA.flatMap(([lvl, list]) => list.map(([id, n, en, att]) => inf(`replicate-${id}`, `Копия: ${n}`, `Replicate Magic Item: ${en}`, {
+const replicas = REPLICA.flatMap(([lvl, list]) => list.map(([id, en, att]) => { const n = nameOf(id); return inf(`replicate-${id}`, `Копия: ${n}`, `Replicate Magic Item: ${en}`, {
   ...(lvl > 2 ? { lvl } : {}),
   acts: [replica(id, n, att)],
   note: `вещь «${n}» (${en}) — появляется в «Предметах», её свойства в карточке вещи${att ? '; нужна настройка' : ''}${['ventilating-lungs', 'arcane-propulsion-arm'].includes(id) ? '; описание — «Эберрон: Восстание после Последней войны», глава 5' : ''}`,
-})));
+}); }));
 
 /**
  * «Копия волшебной вещи»: любая обычная волшебная вещь, кроме зелий и свитков. Их больше сотни, поэтому это не вариант на

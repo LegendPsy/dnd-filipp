@@ -19,7 +19,7 @@ export const lore = {
     {
       // Два заклинания любых классов (круг, который вы можете накладывать, или заговор); заклинания барда, но не в счёт известных.
       id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', en: 'Additional Magical Secrets',
-      choose: [{ id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 6: 2 } }],
+      choose: [{ id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 6: 2 }, swap: 'level', swapWith: 'bard-spells', swapFrom: { spells: { lists: [BARD], lvl: 'slot' } } }],
     },
     {
       // Своя проверка характеристики: потратить вдохновение и прибавить кость (после броска, до объявления итога).

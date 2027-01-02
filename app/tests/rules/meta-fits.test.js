@@ -35,7 +35,7 @@ const BOOK = {
   heightened: (s) => !!(s.save || s.saveLater || s.later?.save),
   distant: (s) => s.range === 'touch' || (typeof s.range === 'number' && s.range >= 5) || /^\d+ mi$/.test(String(s.range)),
   empowered: (s) => !!s.dmg,
-  extended: (s) => { const secs = durSecs(s.dur); return typeof secs === 'number' && secs >= 60 && secs < 86400; },
+  extended: (s) => { const secs = durSecs(s.dur === 'special' && s.eff?.many ? s.eff.dur : s.dur); return typeof secs === 'number' && secs >= 60 && secs < 86400; },
   quickened: (s) => s.time === 'action',
   subtle: (s) => /[VS]/.test(s.comp),
   seeking: () => false,
@@ -48,7 +48,7 @@ function fits(id, meta, slot) {
   const s = spell(id);
   const sl = slot ?? (s.lvl || undefined);
   // вариант самого заклинания («держать пламя» или «бросить сразу»): годится, если метамагия подходит хотя бы к одному
-  const ways = (s.eff?.pick || []).filter((/** @type {any} */ w) => w.off).length ? s.eff.pick.map((/** @type {any} */ w) => w.id) : [undefined];
+  const ways = (s.eff?.pick || []).filter((/** @type {any} */ w) => w.off || w.dur === 'inst').length ? s.eff.pick.map((/** @type {any} */ w) => w.id) : [undefined];
   return ways.some((/** @type {any} */ way) => {
     const r = tryCast(rules, hero, { t: 'cast', spell: id, ...(sl ? { slot: sl } : {}), ...(way ? { opts: { way } } : {}), meta: [meta] });
     return !NOT_FIT.has(r.no || '');

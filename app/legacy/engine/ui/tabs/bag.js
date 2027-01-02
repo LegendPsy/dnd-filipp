@@ -9,11 +9,13 @@ import { castOf, offered, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
 import { storeOnItem } from './store-item.js';
 import { infuseOnItem } from './infuse.js';
-import { coins, costWords, itemName, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
+import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
+import { itemName } from '../../core/item-name.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
+import { coinBoard, minus } from '../coin-board.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { actRef, descSheet } from '../desc.js';
@@ -22,7 +24,7 @@ import { markPlace, wholeWords } from '../place.js';
 import { pickList, setPicked, tray, settle, chooseOne, doneBtn, pickActs } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
-import { chargeBlock, itemSpells } from './charges.js';
+import { chargeBlock, itemSpells, whenLine, daysBack } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
 import { partHead } from '../heads.js';
 import { findBox, stepRow, textField, textArea, stepLine } from '../fields.js';
@@ -30,6 +32,7 @@ import { keepDraft } from '../draft.js';
 import { pickRow, rowList } from '../rows.js';
 import { hideRow } from '../party-mates.js';
 import { itemKey } from '../../core/see.js';
+import { shownBy } from '../../core/says.js';
 import { modeSwitch } from '../modes.js';
 import { sureAsk } from '../ask-box.js';
 import { throwOrUse } from '../throw-card.js';
@@ -204,22 +207,31 @@ export function moneySheet(ctx) {
             title: 'Деньги',
             sub: `всего на ${num(inCopper((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) / 100)} в золоте`,
             body: (box) => {
-                var _a, _b;
-                say(box, 'Монеты меняются кнопками. Обмен по правилам: 1 платиновая = 10 золотых, 1 золотая = 2 электрумовые = 10 серебряных, 1 серебряная = 10 медных. Пятьдесят любых монет весят фунт, это входит в груз.');
-                const rows = el('div', 'bg-coins');
-                for (const k of ['pp', 'gp', 'ep', 'sp', 'cp']) {
-                    const have = ((_b = (_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) === null || _b === void 0 ? void 0 : _b[k]) || 0;
-                    const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => {
-                        const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -have) || d });
-                        if (r.no)
-                            return;
+                let made = null;
+                box.append(coinBoard({
+                    money: () => { var _a; return ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) || {}; },
+                    hint: '«+» и «−» записывают найденное и потраченное. Пятьдесят любых монет весят фунт, это входит в груз.',
+                    steps: (k) => [-10, -1, 1, 10].map((d) => {
+                        var _a, _b;
+                        return stepBtn(d, () => {
+                            var _a, _b;
+                            const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -(((_b = (_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) === null || _b === void 0 ? void 0 : _b[k]) || 0)) || d });
+                            if (r.no)
+                                return;
+                            ctx.redraw();
+                            show();
+                        }, { num: true, off: d < 0 && !((_b = (_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.money) === null || _b === void 0 ? void 0 : _b[k]) });
+                    }),
+                    swap: (now, was) => ctx.stay('обмены делают подряд', () => {
+                        const back = !!was && made === ctx.hero;
+                        if (back)
+                            ctx.play({ t: 'undo', here: true });
+                        const d = back ? now : minus(now, was), r = d ? ctx.play({ t: 'money.add', ...d }) : {};
+                        made = ctx.hero;
                         ctx.redraw();
-                        show();
-                    }, { num: true, off: d < 0 && have === 0 })), num(have), { w: COIN_WORDS[k][2], cls: 'bg-coin' });
-                    row.dataset.coin = k;
-                    rows.append(row);
-                }
-                box.append(rows);
+                        return r.no ? 'Не получилось обменять, монеты на месте.' : undefined;
+                    }),
+                }).el);
             },
         });
     };
@@ -406,8 +418,8 @@ function tagOf(ctx, it, rec) {
 }
 export const dice = (d) => String(d).replace(/d/g, 'к');
 let USED = null;
-function usedWords(ctx, a, r) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0;
+function usedWords(ctx, a, r, cmd = {}) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1;
     const log = (id) => (ctx.hero.log || []).find((x) => x.id === id);
     const rolls = (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.use) === null || _b === void 0 ? void 0 : _b.rolls) || []).map(log).filter(Boolean);
     const raw = ((_c = ctx.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) || a;
@@ -423,14 +435,17 @@ function usedWords(ctx, a, r) {
             bits.push('Заклинание выше ваших ячеек: проверка удалась.');
     }
     const heal = rolls.find((x) => x.kind === 'heal');
-    if (heal)
-        bits.push(`Вы восстановили ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}. Хитов теперь ${(_m = (_l = (_k = (_j = r.hero) === null || _j === void 0 ? void 0 : _j.state) === null || _k === void 0 ? void 0 : _k.hp) === null || _l === void 0 ? void 0 : _l.cur) !== null && _m !== void 0 ? _m : ctx.hero.state.hp.cur}.`);
+    const other = ((_j = cmd.opts) === null || _j === void 0 ? void 0 : _j.self) === false;
+    if (heal && other)
+        bits.push(`Другому: ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}, назовите мастеру.`);
+    else if (heal)
+        bits.push(`Вы восстановили ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}. Хитов теперь ${(_o = (_m = (_l = (_k = r.hero) === null || _k === void 0 ? void 0 : _k.state) === null || _l === void 0 ? void 0 : _l.hp) === null || _m === void 0 ? void 0 : _m.cur) !== null && _o !== void 0 ? _o : ctx.hero.state.hp.cur}.`);
     const thp = rolls.find((x) => x.kind === 'thp');
     if (thp)
-        bits.push(`Временных хитов: ${thp.total}.`);
-    const atk = (_o = r.out) === null || _o === void 0 ? void 0 : _o.attack;
+        bits.push(other ? `Другому: ${thp.total} ${plural(thp.total, 'временный хит', 'временных хита', 'временных хитов')}, назовите мастеру.` : `Временных хитов: ${thp.total}.`);
+    const atk = (_p = r.out) === null || _p === void 0 ? void 0 : _p.attack;
     const dmg = rolls.filter((x) => x.kind === 'dmg');
-    if (((_q = (_p = r.out) === null || _p === void 0 ? void 0 : _p.attacks) === null || _q === void 0 ? void 0 : _q.length) > 1 || ((_w = (_v = (_s = (_r = ctx.rules.acts) === null || _r === void 0 ? void 0 : _r.get) === null || _s === void 0 ? void 0 : _s.call(_r, (_u = (_t = r.out) === null || _t === void 0 ? void 0 : _t.use) === null || _u === void 0 ? void 0 : _u.act)) === null || _v === void 0 ? void 0 : _v.a) === null || _w === void 0 ? void 0 : _w.table))
+    if (((_r = (_q = r.out) === null || _q === void 0 ? void 0 : _q.attacks) === null || _r === void 0 ? void 0 : _r.length) > 1 || ((_x = (_w = (_t = (_s = ctx.rules.acts) === null || _s === void 0 ? void 0 : _s.get) === null || _t === void 0 ? void 0 : _t.call(_s, (_v = (_u = r.out) === null || _u === void 0 ? void 0 : _u.use) === null || _v === void 0 ? void 0 : _v.act)) === null || _w === void 0 ? void 0 : _w.a) === null || _x === void 0 ? void 0 : _x.table))
         bits.push(actRollWords(ctx, r).trim());
     else {
         if (atk)
@@ -440,11 +455,11 @@ function usedWords(ctx, a, r) {
     }
     if (a.save)
         bits.push(saveWords(ctx, a, r));
-    if ((_y = (_x = r.out) === null || _x === void 0 ? void 0 : _x.cured) === null || _y === void 0 ? void 0 : _y.length)
+    if ((_z = (_y = r.out) === null || _y === void 0 ? void 0 : _y.cured) === null || _z === void 0 ? void 0 : _z.length)
         bits.push(`Снято: ${r.out.cured.map((id) => CONDITIONS[id] || id).join(', ')}.`);
-    if ((_z = r.out) === null || _z === void 0 ? void 0 : _z.durRoll)
+    if ((_0 = r.out) === null || _0 === void 0 ? void 0 : _0.durRoll)
         bits.push(`Длится ${r.out.durRoll.total} ${{ h: plural(r.out.durRoll.total, 'час', 'часа', 'часов'), min: plural(r.out.durRoll.total, 'минуту', 'минуты', 'минут'), d: plural(r.out.durRoll.total, 'день', 'дня', 'дней') }[(r.out.durRoll.unit)] || r.out.durRoll.unit}.`);
-    else if (((_0 = raw.eff) === null || _0 === void 0 ? void 0 : _0.dur) && raw.eff.dur !== 'disp')
+    else if (((_1 = raw.eff) === null || _1 === void 0 ? void 0 : _1.dur) && raw.eff.dur !== 'disp')
         bits.push(`Действует: ${span(raw.eff.dur)}.`);
     if (raw.note && !sc)
         bits.push(raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
@@ -453,11 +468,12 @@ function usedWords(ctx, a, r) {
 function useBlock(ctx, box, it, rec, show, out, shown = false) {
     var _a, _b, _c;
     const all = (ctx.sheet.acts || []).filter((a) => a.item === it.uid && !a.spell);
-    const auto = all.filter((a) => { var _a; const r = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a; return r.when || r.cost === 'auto'; });
-    const acts = all.filter((a) => !auto.includes(a));
-    if (auto.length) {
-        const names = [...new Set(auto.map((a) => { var _a; return (((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).n.replace(/: \d.*$/, ''); }))];
-        say(box, `${names.map((n) => `«${n}»`).join(', ')}: экран «Бой» предложит ${names.length > 1 ? 'их' : 'это'} сам, когда придёт время (после попадания или в ответ на событие).`);
+    const by = (who) => all.filter((a) => { var _a; return shownBy(((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a) === who; });
+    const acts = by('');
+    for (const [who, where] of [['fight', 'экран «Бой»'], ['rest', 'окно «Отдых»']]) {
+        const names = [...new Set(by(who).map((a) => { var _a; return (((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a).n.replace(/: \d.*$/, ''); }))];
+        if (names.length)
+            say(box, `${names.map((n) => `«${n}»`).join(', ')}: ${where} предложит ${names.length > 1 ? 'их' : 'это'} сам${who === 'rest' ? 'о' : ''}, когда придёт время${who === 'rest' ? '' : ' (после попадания или в ответ на событие)'}.`);
     }
     if (!acts.length || shown)
         return;
@@ -465,6 +481,8 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
     const top = actsOf(box);
     for (const a of acts) {
         const raw = ((_a = ctx.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) || a;
+        if (raw.when)
+            wrap.append(el('p', 'drawer-text', whenLine(raw)));
         if (raw.scroll !== undefined && !it.sp) {
             scrollPicker(ctx, wrap, it, raw, show, out);
             continue;
@@ -494,8 +512,8 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
                     name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a, cmd),
                     undone: show,
                 });
-                const blow = ({ end: (r1) => useOneDone(flow, usedWords(ctx, a, r1)) });
-                const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1));
+                const blow = ({ end: (r1) => useOneDone(flow, usedWords(ctx, a, r1, cmd)) });
+                const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1, cmd));
                 const r = ctx.play(blowCmd(ctx, a, cmd), (r2) => {
                     var _a;
                     if (r2.cancelled) {
@@ -520,7 +538,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
                     ctx.redraw();
                     return;
                 }
-                USED = { uid: it.uid, name, text: usedWords(ctx, a, r) };
+                USED = { uid: it.uid, name, text: usedWords(ctx, a, r, cmd) };
                 ctx.redraw();
                 show();
             };
@@ -533,6 +551,9 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
         if (a.n && acts.length > 1)
             top.append(el('p', 'drawer-foot bg-use-n', a.n));
         top.append(...go);
+        const due = daysBack(ctx, a, show);
+        if (due)
+            top.append(due);
     }
     if (wrap.childNodes.length)
         box.append(wrap);
@@ -839,16 +860,16 @@ function givePart(box, { ctx, it, show, out }) {
         return;
     const n = (_b = it.n) !== null && _b !== void 0 ? _b : 1;
     const row = pickRow('Отдать в запасы партии', '', () => {
-        var _a;
+        var _a, _b;
         const send = (k) => give(it, k, () => { if (k < n)
             show();
         else
             ctx.drawer.hide(); })
             .then((why) => { if (why)
             out.textContent = why; });
-        const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: `Взять оттуда сможет любой из партии.${it.note ? ' ' + NOTE_STAYS : ''}`, yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
+        const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: `Взять оттуда сможет любой из партии.${it.note && !((_a = ctx.partyWhole) === null || _a === void 0 ? void 0 : _a.call(ctx)) ? ' ' + NOTE_STAYS : ''}`, yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
         if (n > 1)
-            (_a = card.querySelector('.ask-yes')) === null || _a === void 0 ? void 0 : _a.before(softBtn('Одну', () => card.run(() => send(1))));
+            (_b = card.querySelector('.ask-yes')) === null || _b === void 0 ? void 0 : _b.before(softBtn('Одну', () => card.run(() => send(1))));
     }, { go: true, cls: 'it-give' });
     box.append(row);
 }
@@ -928,6 +949,8 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
     const grip = gripOf(ctx, it);
     if (grip)
         put(grip.n, { t: 'item.wear', uid, slot: grip.slot }, true);
+    if (tune && rec.magic.risk)
+        box.append(el('p', 'drawer-text it-risk', rec.magic.risk));
     if (tune)
         put('Настроиться', { t: 'item.attune', uid, on: true }, soft || !worn && ways.length > 0);
 }
@@ -1118,7 +1141,7 @@ function actPrice(a) {
     if (a.use) {
         const on = [].concat(a.use.on);
         const times = a.use.n === 1 ? 'раз' : `${a.use.n} ${plural(a.use.n, 'раз', 'раза', 'раз')}`;
-        return `${times} ${on.includes('never') ? 'всего' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
+        return `${times} ${on.includes('never') ? 'всего' : on.includes('days') ? 'за срок из описания' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
     }
     return 'сколько угодно';
 }

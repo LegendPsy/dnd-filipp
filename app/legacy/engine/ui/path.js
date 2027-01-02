@@ -1,13 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/path.js
-import { ABILITY_NAMES } from '../format/dict.js';
+import { ABILITY_NAMES, optOn } from '../format/dict.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { el, btn } from './tabs/parts.js';
 import { setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
 import { descSheet, hasDesc } from './desc.js';
 import { raceOf } from './origin.js';
-import { deedBtn, riskBtn } from './kit.js';
+import { deedBtn, riskBtn, softBtn } from './kit.js';
 import { medal, takeWords } from './level-sign.js';
 import { featRef, stepWords, optionRef } from './level-words.js';
 import { levelerOf } from './level.js';
@@ -18,7 +18,8 @@ const RULES = ([
     { kind: 'opt', k: 'feats', n: 'Черты', s: 'Там, где растут характеристики, вместо +2 можно взять черту.' },
     { kind: 'opt', k: 'multi', n: 'Второй класс', s: 'Новый уровень можно взять в другом классе, если хватает характеристик.' },
     { kind: 'rule', k: 'hp_avg', n: 'Хиты только средние', s: 'Кость хитов не бросают: каждый уровень даёт среднее.' },
-    { kind: 'opt', k: 'tce', n: 'Дополнительные умения классов', s: 'Умения, которые добавили к классам более поздние книги.' },
+    { kind: 'opt', k: 'swaps', n: 'Замены при росте', s: 'На уровнях, где растут характеристики, можно сменить метамагию, заговор, боевой стиль, приём или дар договора. Волшебник меняет заговор после отдыха.' },
+    { kind: 'opt', k: 'tce', n: 'Дополнительные умения классов', s: 'Умения, которые добавили к классам более поздние книги. Замены при росте входят сюда же.' },
     { kind: 'opt', k: 'firearms', n: 'Огнестрельное оружие', s: 'Кто владеет воинским оружием, владеет и огнестрельным: пистолями, мушкетами, ружьями.' },
     { kind: 'rule', k: 'insp_any', n: 'Вдохновение перебрасывает', s: 'Потратив вдохновение, вы перебрасываете один любой свой кубик, а не бросаете с преимуществом.' },
 ]);
@@ -131,6 +132,12 @@ function asideWords(ctx, lvl) {
     const what = [((_b = x === null || x === void 0 ? void 0 : x.parts) === null || _b === void 0 ? void 0 : _b.prep) && 'подготовленные заклинания', (x === null || x === void 0 ? void 0 : x.book) && 'переписанное в книгу', (x === null || x === void 0 ? void 0 : x.att) && 'настройка на вещи'].filter(Boolean);
     return what.length ? ` С ним вернётся и то, на что сейчас не хватает уровня: ${what.join(', ')}.` : '';
 }
+function canSwap(ctx, lvl) {
+    if (lvl < 2)
+        return false;
+    const L = levelerOf(ctx.rules), p = L.past(ctx.hero, lvl), dr = p.start();
+    return p.questions(dr).some((q) => q.kind === 'swap') || L.offer(p.hero, dr).length > 0;
+}
 function stairRow(ctx, x) {
     var _a;
     const b = btn('pt-row', () => stairSheet(ctx, x));
@@ -184,13 +191,18 @@ function stairSheet(ctx, x) {
                     rows.append(el('p', 'lv-tag', `${v.from} → ${v.to}`));
                 box.append(partHead('Заменено'), rows);
             }
+            if (canSwap(ctx, x.lvl)) {
+                const b = softBtn(x.swaps.length ? 'Изменить замену' : 'Заменить выбранное раньше', () => ctx.level(b, x.lvl), 'pt-swap');
+                b.dataset.swapat = String(x.lvl);
+                box.append(b);
+            }
             box.append(partHead('Хиты'), el('p', 'lv-note', `${hpText(ctx, x)}.`));
             if (x.lvl === ctx.sheet.lvl && x.lvl > 1)
                 box.append(el('p', 'lv-note', 'Ошиблись с выбором? Отмените этот уровень и возьмите снова: прежние выборы уже будут стоять, поправите нужный.'));
         },
     });
 }
-const isOn = (ctx, r) => { var _a, _b, _c, _d; return (r.kind === 'opt' ? (_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b[r.k] : (_d = (_c = ctx.hero.house) === null || _c === void 0 ? void 0 : _c.rules) === null || _d === void 0 ? void 0 : _d[r.k]) === true; };
+const isOn = (ctx, r) => { var _a, _b; return (r.kind === 'opt' ? optOn(ctx.hero.house, r.k) : ((_b = (_a = ctx.hero.house) === null || _a === void 0 ? void 0 : _a.rules) === null || _b === void 0 ? void 0 : _b[r.k]) === true); };
 const rulesText = (ctx) => {
     const on = RULES.filter((r) => isOn(ctx, r)).map((r) => r.n.charAt(0).toLowerCase() + r.n.slice(1));
     return on.length ? `Включено: ${on.join(', ')}.` : 'Черты, второй класс, хиты.';
@@ -209,6 +221,10 @@ function rulesSheet(ctx, note) {
                 const on = isOn(ctx, r);
                 const b = pickRow(r.n, r.s, () => {
                     var _a;
+                    if (r.k === 'swaps' && on && isOn(ctx, { ...r, k: 'tce' })) {
+                        rulesSheet(ctx, '«Замены при росте» входят в «Дополнительные умения классов»: выключите их, если мастер против.');
+                        return;
+                    }
                     const res = ctx.play({ t: 'house.set', [r.kind]: r.k, on: !on });
                     if (!res.no)
                         ctx.redraw();

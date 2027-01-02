@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/nums.js
+import { keepFit } from './fit-words.js';
 function node(tag, cls, text) {
     const e = document.createElement(tag);
     e.className = cls;
@@ -32,7 +33,7 @@ export function numTile(o, onTap, cls) {
     b.append(l, v);
     if (o.note)
         b.append(typeof o.note === 'string' ? node('small', 'num-s', o.note) : o.note);
-    return b;
+    return /side-r/.test(cls || '') ? b : keepFit(b);
 }
 export function addFact(dl, k, v) {
     if (!v)

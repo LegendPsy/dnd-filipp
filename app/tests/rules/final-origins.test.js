@@ -149,6 +149,7 @@ test('Шеф-повар: угощений по бонусу мастерства
   assert.equal(r.state.hp.temp, 3);
   r = run(r, [use('chef-treat', { self: true }), use('chef-treat', { self: true })]);
   assert.ok(!on(r, 'chef-treats'), 'кончились');
+  h.state.rest = { k: 'short', hd: 1 };
   assert.equal(run(h, [use('chef-meal', { self: true })], [7]).state.hp.cur, 12);
 });
 
@@ -181,7 +182,7 @@ test('Бездонная удача: до конца следующего ход
 });
 
 test('Искажённая метка: чётное на кости хитов — временные хиты, нечётное — нет, кость потрачена', () => {
-  const h = feat('aberrant-dragonmark', { ab: 'con' });
+  const h = feat('aberrant-dragonmark', { ab: 'con', p: { 'aberrant-dragonmark-spell': ['magic-missile'] } });
   assert.equal(run(h, [use('aberrant-surge')], [4]).state.hp.temp, 4);
   const odd = run(h, [use('aberrant-surge')], [5]);
   assert.equal(odd.state.hp.temp, 0);

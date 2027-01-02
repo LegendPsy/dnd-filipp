@@ -1,7 +1,7 @@
 // Запуск браузера для проверок. Здесь и в CI один и тот же Chromium от Playwright.
-import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { launchClosed } from '../../tools/closed-browser.js';
 
 /** Папка для снимков проверок (в git не попадает). */
 export const OUT_DIR = fileURLToPath(new URL('../out/', import.meta.url));
@@ -22,12 +22,14 @@ const OPEN_MS = 30_000;
  * как только кнопка появилась; что до нажатия кубика нет, смотрит tests/ui/roll-idle.test.js — launch({ tray: true, hold: true }).
  * Самое первое открытие приложения ждёт, пока оно целиком ляжет на телефон (engine/shell/whole.js); проверкам экранов это лишние секунды
  * на каждый чистый браузер, поэтому ожидание выключено (APP_LOAD_LATER). С ним, как у человека: launch({ whole: true }).
- * @param {{tray?: boolean, leave?: boolean, hold?: boolean, whole?: boolean}} [o]
+ * Вход через Google обязателен (engine/store/gate.js), а проверкам экранов он не нужен и Google у них нет: вход выключен
+ * (APP_MUST_LOGIN = false). Как у человека: launch({ must: true }).
+ * @param {{tray?: boolean, leave?: boolean, hold?: boolean, whole?: boolean, must?: boolean}} [o]
  */
 export async function launch(o = {}) {
-  // настоящий сервер для проверок не существует: ни запросов, ни канала звонков (WebSocket не ловится через route)
-  const b = await chromium.launch({ args: ['--host-resolver-rules=MAP *.supabase.co ~NOTFOUND'] });
-  if (o.tray && o.hold && o.whole) return b;
+  // настоящий сервер для проверок не существует: ни запросов, ни канала звонков (WebSocket)
+  const b = await launchClosed();
+  if (o.tray && o.hold && o.whole && o.must) return b;
   const off = o.tray
     ? () => {
       const press = () => {
@@ -42,6 +44,7 @@ export async function launch(o = {}) {
     const c = await ctx(opts);
     c.on('page', (p) => p.setDefaultNavigationTimeout(OPEN_MS));
     if (!(o.tray && o.hold)) await c.addInitScript(off);
+    if (!o.must) await c.addInitScript(() => { /** @type {any} */ (globalThis).APP_MUST_LOGIN = false; });
     if (!o.whole) await c.addInitScript(() => { /** @type {any} */ (globalThis).APP_LOAD_LATER = true; });
     return c;
   };

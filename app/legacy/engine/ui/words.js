@@ -70,14 +70,15 @@ export function span(t) {
 }
 export const spellTime = (sheet, rec) => { var _a, _b, _c; return (_c = (_b = (_a = sheet === null || sheet === void 0 ? void 0 : sheet.spells) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === rec.id && s.time)) === null || _b === void 0 ? void 0 : _b.time) !== null && _c !== void 0 ? _c : rec.time; };
 export function spellFacts(rec, far, sheet) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     const own = (_a = sheet === null || sheet === void 0 ? void 0 : sheet.spells) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === rec.id && (s.time || s.range));
     const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[((_b = own === null || own === void 0 ? void 0 : own.time) !== null && _b !== void 0 ? _b : rec.time)] || span(String(rec.time));
     const r = (_c = far !== null && far !== void 0 ? far : own === null || own === void 0 ? void 0 : own.range) !== null && _c !== void 0 ? _c : rec.range;
     const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
-        : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля' }[(r)] || String(r);
+        : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля', sight: 'пока видите', special: 'по-разному' }[(r)] || String(r);
     const dur = { inst: 'мгновенно', special: 'по-разному' }[(rec.dur)] || span(String(rec.dur));
-    const comp = [...String(rec.comp || '')].map((c) => ({ V: 'голос', S: 'жесты', M: 'материал' })[(c)]).filter(Boolean).join(', ');
+    const free = (((_e = (_d = sheet === null || sheet === void 0 ? void 0 : sheet.spells) === null || _d === void 0 ? void 0 : _d.find((s) => s.id === rec.id)) === null || _e === void 0 ? void 0 : _e.alter) || []).filter((a) => a.k === 'comp' && !a.if).map((a) => a.v).join('');
+    const comp = [...String(rec.comp || '')].filter((c) => !free.includes(c)).map((c) => ({ V: 'голос', S: 'жесты', M: 'материал' })[(c)]).filter(Boolean).concat(rec.royal === undefined ? [] : rec.royal === 'slot' ? 'сбор 1 зм за круг ячейки' : `сбор ${rec.royal} зм`).join(', ');
     return { time, range, dur, comp };
 }
 export const COIN_WORDS = {
@@ -110,9 +111,3 @@ export function pounds(lb) {
     return `${num(r)} ${word}`;
 }
 export const listWords = (l, w = 'и') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${w} ${l[l.length - 1]}` : l[0] || '');
-export function itemName(rules, it) {
-    var _a, _b, _c, _d, _e;
-    const rec = it.id !== undefined ? rules.items.get(it.id) : undefined, n = (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.n) !== null && _a !== void 0 ? _a : it.name) !== null && _b !== void 0 ? _b : 'Вещь';
-    const b = it.base !== undefined && (rec === null || rec === void 0 ? void 0 : rec.base) && ((_d = (_c = rec.base.of) === null || _c === void 0 ? void 0 : _c.length) !== null && _d !== void 0 ? _d : 2) > 1 ? (_e = rules.items.get(it.base)) === null || _e === void 0 ? void 0 : _e.n : undefined;
-    return b ? `${n}: ${b.toLowerCase()}` : n;
-}

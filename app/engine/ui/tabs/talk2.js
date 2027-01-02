@@ -47,6 +47,8 @@ import { partHead } from '../heads.js';
 import { pickRow, rowList } from '../rows.js';
 import { textArea, textField, findBox } from '../fields.js';
 import { gmFoot } from '../gm.js';
+import { remind } from '../remind.js';
+import { says } from '../../core/says.js';
 
 /** @typedef {{id: string, cat: string, n: string, t: string, old?: boolean}} Note */
 
@@ -154,6 +156,7 @@ function langStrip(ctx) {
     title: 'Языки', sub: langs.join(', '),
     body: (/** @type {HTMLElement} */ x) => {
       say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».');
+      remind(ctx, x, 'talk');
       const gm = gmFoot(ctx, 'lang');
       if (gm) x.append(gm);
     },
@@ -226,7 +229,9 @@ function wayForm(ctx, k) {
  */
 function helpTiles(ctx) {
   const m = magicOf(ctx);
-  const talk = new Set((ctx.sheet.feats || []).filter((/** @type {any} */ f) => f.kind === 'bg' || f.where?.includes('talk')).map((/** @type {any} */ f) => f.id));
+  // и те, кому есть что сказать в разговоре (say.talk): Язык солнца и луны, подражание чужой речи
+  const told = new Set(says(ctx.sheet, 'talk').map((x) => x.src?.id));
+  const talk = new Set((ctx.sheet.feats || []).filter((/** @type {any} */ f) => f.kind === 'bg' || f.where?.includes('talk') || told.has(f.id)).map((/** @type {any} */ f) => f.id));
   /** @type {HTMLElement[]} */
   const tiles = [];
   for (const a of [...m.pools.flatMap((p) => p.acts.map((/** @type {any} */ x) => x.a)), ...m.elements, ...m.solo]) {

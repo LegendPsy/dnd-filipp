@@ -208,9 +208,15 @@ export async function gather(o = {}) {
 
   /** Свои пути. @type {Record<string, (ord: number) => Promise<void>>} */
   const OWN = {
+    // напоминание стоит в окне, которое «Начать бой» открывает тому, кому есть что напомнить («Дикий инстинкт»)
+    async 'напоминание'(ord) {
+      const p = await newPage(null);
+      await stand(p, 'tab=fight&hero=berserk'); await tap(p, '.ft-start', 500); await snap(p, '«Начать бой»', ord);
+      await p.context().close();
+    },
     async 'главная'(ord) {
       const p = await newPage(null);
-      // без видеокарты живая долина съедает всю машину GitHub, и нажатие ждёт своего кадра дольше 9 с (2026-12-28): витрине хватает готовой картины
+      // без видеокарты живой камень съедает всю машину GitHub, и нажатие ждёт своего кадра дольше 9 с (2026-12-28): витрине хватает готовой картины
       await p.emulateMedia({ reducedMotion: 'reduce' });
       await p.goto(server.appUrl); await waitReady(p); await snap(p, 'Главная', ord, 'home');
       await tap(p, '.hm .ft-gear', 450); await snap(p, 'Настройки главной', ord, 'shelf');

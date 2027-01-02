@@ -12,7 +12,7 @@ const man = (id, n, en, act, more = {}) => {
     const { book = 'phb', page = 74 } = more;
     return {
         id, n, en, book, page, grp: 'maneuver', ...(book === 'tce' ? { opt: 'tce' } : {}),
-        acts: [{ id: `man-${id}`, n, spot: 'bar', pay: PAY, ...act, ...(act.when === 'my-hit' || act.ride || (act.hook === 'add-to-roll' && !act.check) ? { hitOne: 'maneuver' } : {}) }],
+        acts: [{ id: `man-${id}`, n, spot: 'bar', pay: PAY, ...act, ...(act.when === 'my-hit' || act.ride || act.grant || (act.hook === 'add-to-roll' && !act.check) ? { hitOne: 'maneuver' } : {}) }],
     };
 };
 export const maneuvers = [
@@ -36,7 +36,7 @@ export const maneuvers = [
         cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC, full: true }, note: 'провал — до конца вашего следующего хода цель атакует других с помехой',
     }),
     man('lunging-attack', 'Атака с выпадом', 'Lunging Attack', {
-        cost: 'free', if: 'atk:melee & atk:weapon & turn:own', when: 'attack', ride: true, dmg: DMG, eff: { id: 'lunging-attack', dur: '1 round', end: ['attack', 'turn-end'] }, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попали',
+        cost: 'free', if: 'atk:melee & atk:weapon & turn:own', when: 'attack', ride: true, dmg: DMG, eff: { id: 'lunging-attack', dur: '1 round', end: ['attack', 'turn-end'], mods: [{ k: 'reach', v: 5 }] }, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попали',
     }),
     man('maneuvering-attack', 'Манёвренная атака', 'Maneuvering Attack', {
         cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, note: 'союзник, который видит или слышит, реакцией проходит до половины скорости, не вызывая атак цели',
@@ -55,7 +55,7 @@ export const maneuvers = [
         cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC, full: true }, note: 'цель Большая или меньше; провал — отталкиваете её на 15 футов',
     }),
     man('rally', 'Воодушевление', 'Rally', {
-        cost: 'bonus', tgt: { n: 1 }, thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
+        cost: 'bonus', tgt: { n: 1, self: false }, thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
     }),
     man('riposte', 'Ответный удар', 'Riposte', {
         cost: 'reaction', when: 'missed-me', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'кость к урону, если попали',
@@ -81,7 +81,7 @@ export const maneuvers = [
         cost: 'free', ...CHECK, kinds: FACE, check: { skill: FACE }, note: 'прибавьте к проверке Харизмы (Запугивание, Выступление или Убеждение)',
     }, { book: 'tce', page: 42 }),
     man('grappling-strike', 'Удар с захватом', 'Grappling Strike', {
-        cost: 'bonus', if: 'atk:melee & turn:own', when: 'my-hit', roll: DIE, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
+        cost: 'bonus', if: 'atk:melee & turn:own', when: 'my-dmg', roll: DIE, check: { skill: 'athletics', vs: ['athletics', 'acrobatics'] }, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
     }, { book: 'tce', page: 42 }),
     man('quick-toss', 'Быстрый бросок', 'Quick Toss', {
         cost: 'bonus', grant: { n: 1, only: 'thrown', dmg: DMG }, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попали',

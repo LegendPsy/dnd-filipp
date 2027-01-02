@@ -20,7 +20,7 @@ export const longDeath = {
     {
       // Опустили до 0 хитов существо в 5 футах — временные хиты: Мудрость + уровень монаха (не меньше 1).
       id: 'long-death-touch', n: 'Касание смерти', en: 'Touch of Death',
-      acts: [{ id: 'long-death-touch', n: 'Касание смерти', cost: 'auto', when: 'kill', tgt: { self: 'only' }, thp: 'max(1, mod.wis + clvl)', note: 'существо было в 5 футах от вас' }],
+      acts: [{ id: 'long-death-touch', n: 'Касание смерти', cost: 'free', when: 'kill', tgt: { self: 'only' }, thp: 'max(1, mod.wis + clvl)', note: 'существо было в 5 футах от вас' }],
     },
     {
       // Действием: каждое существо в 30 футах, которое вас видит, — спасбросок Мудрости или испугано до конца вашего следующего хода.
@@ -50,12 +50,12 @@ export const drunkenMaster = {
     {
       // Используя Шквал ударов — польза Отхода и ходьба +10 футов до конца хода.
       id: 'drunken-technique', n: 'Техника пьяницы', en: 'Drunken Technique',
-      acts: [{ id: 'drunken-technique', n: 'Техника пьяницы', cost: 'free', if: 'turn:own & paid:flurry-of-blows', eff: { id: 'drunken-technique', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'вместе со Шквалом ударов: перемещение не провоцирует атак до конца хода, ходьба +10 футов' }],
+      acts: [{ id: 'drunken-technique', n: 'Техника пьяницы', cost: 'auto', rides: 'flurry-of-blows', eff: { id: 'drunken-technique', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'вместе со Шквалом ударов: перемещение не провоцирует атак до конца хода, ходьба +10 футов' }],
     },
     {
       // Встать из положения лёжа — за 5 футов перемещения. Промах рукопашной атакой по вам — реакцией и 1 ци: она попадает
       // по другому видимому существу в 5 футах от вас (не атакующему).
-      id: 'tipsy-sway', n: 'Пьяная походка', en: 'Tipsy Sway',
+      id: 'tipsy-sway', n: 'Пьяная походка', en: 'Tipsy Sway', mods: [{ k: 'stand.cost', v: 5 }],
       acts: [{ id: 'redirect-attack', n: 'Перенаправление атаки', cost: 'reaction', when: 'missed-me', pay: ki(1), note: 'атака попадает по выбранному видимому существу в 5 футах от вас, кроме атакующего' }],
       note: 'Вскочить на ноги: встать из положения лёжа стоит 5 футов перемещения, а не половину скорости',
     },
@@ -184,16 +184,16 @@ export const mercy = {
     {
       // Исцеляющая рука ещё снимает одну болезнь или состояние: ослеплён, оглох, парализован, отравлен, ошеломлён.
       // Повреждающая рука ещё отравляет до конца вашего следующего хода.
-      id: 'physicians-touch', n: 'Прикосновение целителя', en: "Physician's Touch",
-      acts: [{ id: 'physicians-touch', n: 'Прикосновение целителя', cost: 'free', range: 'touch', tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'deafened', 'paralyzed', 'poisoned', 'stunned'], cureOne: true, note: 'вместе с Исцеляющей рукой, тому же существу: одна болезнь или одно состояние из названных' }],
+      id: 'physicians-touch', n: 'Прикосновение целителя', en: "Physician's Touch", lifts: ['hand-of-harm', 'hand-of-healing'],
+      acts: [{ id: 'physicians-touch', n: 'Прикосновение целителя', cost: 'free', if: 'did:hand-of-healing', range: 'touch', tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'deafened', 'paralyzed', 'poisoned', 'stunned'], cureOne: true, note: 'вместе с Исцеляющей рукой, тому же существу: одна болезнь или одно состояние из названных' }],
       note: 'Исцеляющая рука снимает одну болезнь или одно состояние: ослеплён, оглох, парализован, отравлен, ошеломлён; Повреждающая рука отравляет цель до конца вашего следующего хода (без спасброска)',
     },
-    { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Исцеляющей рукой без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },
+    { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', lifts: ['hand-of-harm', 'hand-of-healing'], note: 'в Шквале ударов каждый удар можно заменить Исцеляющей рукой без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },
     {
       // Действием касание трупа (умер не больше 24 часов назад), 5 ци: оживает с 4к10 + Мудрость хитов; без ослепления, глухоты,
       // паралича, отравления, ошеломления. Раз до продолжительного отдыха.
       id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', en: 'Hand of Ultimate Mercy',
-      acts: [{ id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', cost: 'action', range: 'touch', tgt: { n: 1 }, pay: ki(5), use: { n: 1, on: 'long' }, heal: '4d10 + mod.wis', note: 'существо умерло не больше 24 часов назад и оживает с этими хитами' }],
+      acts: [{ id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', cost: 'action', range: 'touch', tgt: { n: 1, self: false }, pay: ki(5), use: { n: 1, on: 'long' }, heal: '4d10 + mod.wis', note: 'существо умерло не больше 24 часов назад и оживает с этими хитами' }],
     },
   ],
 };
@@ -273,7 +273,7 @@ export const ascendantDragon = {
       id: 'draconic-disciple', n: 'Ученик дракона', en: 'Draconic Disciple',
       acts: [
         { id: 'draconic-strike', n: 'Драконий удар', cost: 'free', tgt: { self: 'only' }, eff: { id: 'draconic-strike', dur: 'disp', pick: DRAGON_TYPES.map((t) => ({ id: t, n: DRAGON_WORDS[t], mods: [{ k: `unarmed.type.${t}` }] })) }, note: 'урон ваших безоружных ударов становится этого вида, пока не смените или не снимете' },
-        { id: 'draconic-presence', n: 'Драконье присутствие', hook: 'reroll-fail', cost: 'reaction', when: 'fail-check', ifOk: true, use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' },
+        { id: 'draconic-presence', n: 'Драконье присутствие', hook: 'reroll-fail', cost: 'reaction', when: 'fail-check', kinds: ['intimidation', 'persuasion'], ifOk: true, use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' },
       ],
       choose: [{ id: 'tongue-of-dragons', n: 'Язык драконов', from: { langs: 'any' }, count: 1 }],
       note: 'Драконий удар: урон безоружным ударом можно сменить на кислоту, холод, огонь, электричество или яд',
@@ -308,7 +308,7 @@ export const ascendantDragon = {
     {
       // Усиленное дыхание: +1 ци — конус 60 футов или линия 90×5, четыре кости Боевых искусств. Слепое зрение 10 футов.
       // Взрывная ярость: создавая ауру Аспекта вирма — видимые существа в ней на выбор: спасбросок Ловкости или 3к10 (вид на выбор).
-      id: 'ascendant-aspect', n: 'Аспект восхождения', en: 'Ascendant Aspect',
+      id: 'ascendant-aspect', n: 'Аспект восхождения', en: 'Ascendant Aspect', lifts: ['breath-of-the-dragon', 'aspect-of-the-wyrm'],
       mods: [{ k: 'sense.blindsight', v: 10 }],
       acts: [
         {

@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/things.js
 import { q, has, tile, half, tab, text, heart, btnOf, shown, wordsOf, around, field } from './find.js';
-import { tap, read, type, shut, openLeft, shutLeft, openRight, open, press, toss, result, ready, slot, any, words, USE } from './steps.js';
+import { tap, read, type, backToSheet, shut, openLeft, shutLeft, openRight, open, press, toss, result, ready, slot, any, words, USE } from './steps.js';
 import { wide } from '../wide-mode.js';
 const ways = (n) => has('.rl-way', n);
 const abil = (n) => has('.lv-layer .lv-ab', n);
@@ -81,6 +81,14 @@ export const THINGS = [
             read('Полоса: сколько вы уже несёте', 'Заполнится, и лист предупредит: герой пойдёт медленнее.', '.drawer.is-in .drawer-body .bar-b'),
             shut(),
         ] },
+    { id: 'swap-coins', n: 'Обменять монеты', s: 'Перетащить золото на серебро', hero: 'fighter', tab: 'bag',
+        can: 'Монеты меняют прямо в кошельке, в любую сторону. В общей казне партии так же.',
+        steps: [
+            tap('Нужна мелочь. Нажмите на кошелёк', '.b2-money'),
+            { say: 'Перетащите золотые на серебряные', more: 'Пока держите, в каждой строке видно, сколько получится.', act: 'drag', at: '.drawer.is-in .cb-coin[data-k="gp"]', to: '.drawer.is-in .cb-coin[data-k="sp"]', done: () => !!document.querySelector('.drawer.is-in .cb-done') },
+            read('Ушло всё. Ползунок вернёт лишнее', 'А «Отменить» вернёт обмен целиком.', '.drawer.is-in .cb-low'),
+            shut(),
+        ] },
 ];
 export const GROW = [
     { id: 'level', n: 'Взять уровень', s: 'Лист спросит только то, что решаете вы', hero: 'fighter', tab: 'char',
@@ -150,7 +158,7 @@ export const FRIENDS = [
             press('Взять себе', 'Нажмите «Взять себе»', 'Оно переедет в вашу сумку, и друзья это увидят.'),
             read('Было два зелья, осталось одно', 'Второе теперь в вашей сумке.', tile('Зелье лечения')),
             tap('Нажмите на казну', '.party-money'),
-            read('Плюс кладёт в казну, минус берёт из неё', 'Монеты сами перейдут из кошелька или в него.', has('.drawer.is-in .party-coin-row', 'Золото')),
+            read('Плюс кладёт в казну, минус берёт из неё', 'Монеты сами перейдут из кошелька или в него.', has('.drawer.is-in .party-coin-row[data-coin="gp"]', '')),
             shut(),
         ] },
 ];
@@ -178,6 +186,7 @@ export const BEINGS = [
             slot('III'),
             tap('Нажмите «Белый медведь»', has('.gr-opt', 'Белый медведь'), 'Кого позвать, решаете вы. Сверху самые сильные.', { or: any('.gr-opt') }),
             tap('Позовите его', '.pk-go'),
+            backToSheet(),
             tap('Появилась новая вкладка. Нажмите «Призванные»', tab('Призванные')),
             read('Наверху теперь не вы, а он', 'Его имя, защита и хиты. Ранили его? Нажмите на это сердце.', heart),
             read('А вот ваши хиты', 'Они под рукой, пока вы смотрите на зверя.', '.sm2-me'),

@@ -123,8 +123,10 @@ export function numAsk(ctx, out, no, go) {
   const lo = no.need.from[0], hi = no.need.from[no.need.from.length - 1];
   const hp = ctx.hero.state?.hp?.cur ?? ctx.sheet.hp?.max ?? 0;
   const pay = !!no.need.pay;
+  // себе из общего запаса (need.take, Сохранение жизни): верхний предел уже посчитан ядром, быстрая кнопка ставит его
+  const take = !!no.need.take;
   const lack = pay ? Math.min(hi, (ctx.sheet.hp?.max ?? 0) - hp) : lo - 1;
-  let v = lack >= lo ? lack : lo;
+  let v = take ? hi : lack >= lo ? lack : lo;
   const body = el('div', 'cq');
   const val = el('b', 'step-v nq-n');
   val.setAttribute('aria-live', 'polite');
@@ -133,7 +135,7 @@ export function numAsk(ctx, out, no, go) {
   const steps = [];
   const draw = () => {
     val.textContent = num(v);
-    main.textContent = pay ? `Потратить ${num(v)}` : 'Дальше';
+    main.textContent = pay ? `Потратить ${num(v)}` : take ? `Взять себе ${num(v)}` : 'Дальше';
     for (const [b, d] of steps) b.disabled = d < 0 ? v <= lo : v >= hi;
   };
   for (const d of [-10, -1, 1, 10]) steps.push([stepBtn(d, () => { v = Math.max(lo, Math.min(hi, v + d)); draw(); }, { num: true, say: d > 0 ? `Больше на ${d}` : `Меньше на ${-d}` }), d]);

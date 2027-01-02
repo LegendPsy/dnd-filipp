@@ -44,7 +44,7 @@ vec4 look(vec2 p){vec3 P,N;mat3 m;float edge,th;if(!hull(p,P,N,m,edge,th))return
  float heat=HOT*(cr*1.15+smoothstep(.15,1.,face)*(.42+.3*b0)+.3*smoothstep(.45,.75,n3(P*3.+S))+.2*smoothstep(.06,0.,edge));c+=burn(heat,0.)*smoothstep(0.,.35,heat);float al=smoothstep(0.,.05,th);return vec4(clamp(c,0.,1.)*al,al);}`;
 
 /** Кусок льда: прозрачный, на рёбрах свет, внутри трещины и пузыри. */
-export const ICE = `${HULL}vec4 look(vec2 p){vec3 P,N;mat3 m;float edge,th;if(!hull(p,P,N,m,edge,th))return vec4(0.);vec3 V=m*N,L=normalize(vec3(-.5,.75,.5)),H=normalize(L+vec3(0.,0.,1.));float fr=n3(P*6.+S)*.5+n3(P*15.)*.3;vec3 r=refract(vec3(0.,0.,-1.)*m,N,.76);float in1=n3((P+r*.6)*2.6+S),in2=pow(1.-abs(2.*n3((P+r*.45)*3.4+S+8.)-1.),7.);
+const ICE = `${HULL}vec4 look(vec2 p){vec3 P,N;mat3 m;float edge,th;if(!hull(p,P,N,m,edge,th))return vec4(0.);vec3 V=m*N,L=normalize(vec3(-.5,.75,.5)),H=normalize(L+vec3(0.,0.,1.));float fr=n3(P*6.+S)*.5+n3(P*15.)*.3;vec3 r=refract(vec3(0.,0.,-1.)*m,N,.76);float in1=n3((P+r*.6)*2.6+S),in2=pow(1.-abs(2.*n3((P+r*.45)*3.4+S+8.)-1.),7.);
  vec3 c=mix(vec3(.08,.24,.42),vec3(.5,.8,.95),in1*.75+.35*max(dot(V,L),0.));c+=vec3(.75,.92,1.)*in2*.5;c+=vec3(.8,.93,1.)*pow(max(dot(V,H),0.),18.)*(.2+.7*in1);c=mix(c,vec3(.92,.98,1.),smoothstep(.09,.0,edge)*.65+.28*fr*smoothstep(.4,.7,fr));float al=smoothstep(0.,.05,th)*(.72+.28*smoothstep(1.2,.2,th));return vec4(clamp(c,0.,1.)*al,al);}`;
 
 // ---------- Лист раскололся от удара: плитки корки, между ними жар. C точка, RAD докуда, HEAT ----------
@@ -125,7 +125,7 @@ vec4 look(vec2 p){vec2 u=(p-R*.5)/(R.y*.5);u.y=-u.y;mat3 a=rot(A1),b=rot(A2);vec
  vec3 r=reflect(d,N);vec3 c=sky(r)*mix(vec3(1.,.78,.36),vec3(1.),pow(1.-max(N.z,0.),4.));float ao=.55+.45*clamp(D(P+N*.12,a,b)/.12,0.,1.);c*=ao;c+=vec3(1.,.95,.8)*pow(max(dot(r,normalize(vec3(-.5,.75,.55))),0.),40.)*1.2;return vec4(min(c,vec3(1.)),1.);}`;
 
 // ---------- Ледяной кристалл, растёт из листа: низ куска у земли, вершина сверху. GROW 0–1, CK трещины 0–1 ----------
-export const SPIKE = `uniform float S; uniform float GROW; uniform float CK;
+const SPIKE = `uniform float S; uniform float GROW; uniform float CK;
 vec4 look(vec2 p){float v=(R.y-p.y)/R.y,u=(p.x-R.x*.5)/(R.x*.5);float H=.97*GROW;if(H<.02)return vec4(0.);float lean=(h(vec2(S,1.))-.5)*.3*v;u-=lean;float bev=.7+.12*h(vec2(S,2.));
  float w=.74*mix(1.,.86,v/H);float top=smoothstep(bev*H,H,v);w*=1.-pow(top,1.15);if(v>H||v<0.||abs(u)>w)return vec4(0.);
  // три видимые грани призмы; у вершины они сходятся

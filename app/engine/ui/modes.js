@@ -17,6 +17,7 @@
 // Стили: modes.css. Проверка: tests/ui/modes.test.js.
 
 import { el, btn } from './tabs/parts.js';
+import { fitWord } from './fit-words.js';
 
 /**
  * Часть переключателя: v — значение, n — слово, by — мелко под словом, чьё умение включило режим, cls — свой цвет
@@ -128,15 +129,22 @@ function groove(parts, o, tap) {
   return { wrap, row, bs, place };
 }
 
+/** Слово части: целое, а не входит — сокращение. @param {HTMLElement} b @param {() => boolean} cut */
+function wordIn(b, cut) {
+  const n = /** @type {HTMLElement | null} */ (b.querySelector('.mode-sw-n'));
+  if (n && !n.firstElementChild) fitWord(n, cut);
+}
+
 /**
- * Слова не входят в часть: сначала буквы мельче, потом частей в ряду меньше. Мерка — до первого кадра и при смене ширины.
+ * Слова не входят в часть: сначала буквы мельче, потом сокращение (fit-words.js), потом частей в ряду меньше. Мерка — до первого кадра и при смене ширины.
  * @param {HTMLElement} row @param {HTMLElement[]} bs @param {number} want @param {(n: number) => void} cols
  */
 function fitOn(row, bs, want, cols) {
   const wide = (/** @type {HTMLElement} */ b) => b.scrollWidth > b.clientWidth + 1, over = () => bs.some(wide);
-  let was = 0;
-  new ResizeObserver(() => {
-    const w = row.clientWidth;
+  let was = '';
+  const size = new ResizeObserver(() => {
+    // ширина ряда и кромка рамы: скин сменили, места словам стало другое
+    const w = row.clientWidth && `${row.clientWidth} ${getComputedStyle(row).getPropertyValue('--safe-x-half')}`;
     if (!w || w === was) return;
     was = w;
     for (let n = want; n >= 1; n--) {
@@ -144,13 +152,18 @@ function fitOn(row, bs, want, cols) {
       if (n > 2 && n < want && bs.length === n + 1) continue;
       cols(n);
       row.classList.remove('is-tight');
-      for (const b of bs) b.classList.remove('is-long');
+      for (const b of bs) { b.classList.remove('is-long'); wordIn(b, () => false); }
       if (!over()) return;
       row.classList.add('is-tight');
       for (const b of bs) b.classList.toggle('is-long', wide(b));
       if (!over()) return;
+      for (const b of bs) wordIn(b, () => wide(b));
+      if (!over()) return;
     }
-  }).observe(row);
+  });
+  size.observe(row);
+  // часть желобка меняет поле вместе со скином, сам желобок нет
+  size.observe(bs[0]);
 }
 
 /** @type {WeakMap<HTMLElement, (v: any) => void>} */

@@ -3,7 +3,7 @@
 export const GO_KNOWN = [
     'turn.start', 'turn.end', 'fight.start', 'fight.end', 'fight', 'attack',
     'rest.short', 'rest.long', 'char', 'mode.set', 'prep.set', 'grow', 'talk',
-    'hp.heal', 'hp.damage', 'roll.death', 'cond', 'form.leave', 'form.take', 'conc', 'onme',
+    'hp.heal', 'hp.damage', 'roll.death', 'cond', 'form.leave', 'form.take', 'conc', 'onme', 'act.end',
     'cast', 'slot', 'slot.make', 'surge',
     'bag', 'item.add', 'item.wear', 'item.off', 'money.add',
     'foe', 'foe.add', 'party', 'summon', 'summon.order', 'summon.turn', 'summon.cond', 'summon.attack', 'summon.away',
@@ -11,7 +11,7 @@ export const GO_KNOWN = [
 ];
 export const GO_SAME = ({
     'foe.set': 'foe', 'foe.down': 'foe', 'ally.set': 'party', 'ally.add': 'party', 'summon.ride': 'summon',
-    'act.end': 'onme', reroll: 'fight', 'item.uncurse': 'bag', 'item.pick': 'fight', 'book.copy': 'bag', 'surge.pick': 'surge',
+    reroll: 'fight', 'item.uncurse': 'bag', 'item.pick': 'fight', 'book.copy': 'bag', 'surge.pick': 'surge',
 });
 export function goFor(code, cmd, st = {}) {
     const t = String((cmd === null || cmd === void 0 ? void 0 : cmd.t) || '');

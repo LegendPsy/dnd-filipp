@@ -1,6 +1,6 @@
 // Уроки: заклинания, что на мне сейчас, запасы и отдых.
 import { KEEP, PAY, SLOTS as slots, COIN, now, q, has, tile, btnOf, heart, text, foot, shown, wordsOf, field, around, col } from './find.js';
-import { tap, read, shut, openLeft, openRight, open, press, toss, result, ready, answer, slot, any, spent, QUIET, USE } from './steps.js';
+import { tap, read, backToSheet, shut, openLeft, openRight, open, press, toss, result, ready, answer, slot, any, spent, QUIET, USE } from './steps.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
 /** Плитка заклинания в правой шторке. @param {string} n */
@@ -78,6 +78,7 @@ export const MAGIC = [
       tap('Нажмите «Обнаружение магии»', spell('Обнаружение магии')),
       tap('Нажмите «Использовать»', USE),
       tap('Выберите «Ритуалом»', has('.way-tile', 'Ритуалом'), 'Этот путь есть только у ритуальных заклинаний.'),
+      backToSheet(),
       read('Ни одна клетка не погасла', 'Заклинание наложено, а горят все, как и раньше. В бою так нельзя: слишком долго.', () => slotsAnywhere()),
     ] },
   { id: 'comp', n: 'Компоненты с ценой', s: 'Почему заклинание просит вещь из сумки', hero: 'cleric',
@@ -90,10 +91,11 @@ export const MAGIC = [
       slot('III'),
       read('Лист заглянул в сумку: алмаза нет', 'Купить, положить найденный или спросить мастера, всё прямо здесь.', '.app-notice .cq-acts'),
       tap('Мастер говорит: «Он у тебя был». Нажмите «Уже есть»', has('.cq-way', 'Уже есть')),
+      backToSheet(),
       read((d) => `Клетка под «${d.pick.split(' ')[0] || 'III'}» погасла: заклинание наложено`, 'Алмаз тоже ушёл из сумки: в другой раз понадобится новый.', () => slotsAnywhere(), { sign: (d) => col(d.pick.split(' ')[0] || 'III')() }),
     ] },
 ];
-/** Полоса ячеек на «Бое», когда шторка уже закрылась; на широком экране ячейки у заголовка «I круг». */
+/** Полоса ячеек на «Бое», когда шторку убрали; на широком экране ячейки у заголовка «I круг». */
 const slotsAnywhere = () => (q('.mg-layer.is-open:not(.is-docked)') ? null : q(slots) || has('.m2-gh', 'круг')());
 
 /** @type {Lesson[]} */

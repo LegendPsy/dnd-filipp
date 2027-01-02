@@ -4,6 +4,7 @@
    Файл подключён последним. ══ */
 
 html:root, html:root [class*='skin-'] {
+  --fx: 0px; --fy: 0px; /* кромка рамы скина: сколько места она занимает с боков и сверху (cover.css, «ОТСТУП ОТ КРОМКИ») */
   --top-h: 47px; /* верхний ряд «Боя»: «Начать бой» и монета хода */
   
   
@@ -16,15 +17,15 @@ html:root body .go {
 html:root body :is(.go, .foot-b, .edit-b, .lnk)[hidden] { display: none; }
 /* ГЛАВНАЯ: нефрит, делает дело; одна на окно */
 html:root body .go:not(.go-soft) {
-  padding: 3px 18px; border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
+  padding: max(3px, var(--fy)) max(18px, var(--fx)); border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
   box-shadow: var(--go-light), 0 3px 10px rgba(var(--g-black), .35);
   color: var(--k-jade-ink) !important; font: 600 15px/1.15 var(--f-text) !important;
-  border-image: var(--p-main);
+  border-image: var(--p-main); --fx: var(--safe-x-main); --fy: var(--safe-y-main);
 }
 /* золотая: та же кнопка, ведёт к следующему шагу (главная страница, создание героя) */
-html:root body .go.go-gold { border-image: var(--p-gold); border-color: rgb(var(--l-sand-93)); background: var(--m-main-gold); box-shadow: var(--go-gold-light), 0 3px 10px rgba(var(--g-black), .35); color: rgb(var(--t-bark-24b)) !important; }
+html:root body .go.go-gold { border-image: var(--p-gold); --fx: var(--safe-x-gold); --fy: var(--safe-y-gold); border-color: rgb(var(--l-sand-93)); background: var(--m-main-gold); box-shadow: var(--go-gold-light), 0 3px 10px rgba(var(--g-black), .35); color: rgb(var(--t-bark-24b)) !important; }
 /* тусклая: на ней написано, чего не хватает */
-html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-image: var(--p-wait); border-color: var(--k-soft-line); background: var(--k-soft-bg); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
+html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-image: var(--p-wait); --fx: var(--safe-x-wait); --fy: var(--safe-y-wait); border-color: var(--k-soft-line); background: var(--k-soft-bg); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
 /* ШИРИНА ПО ОКНУ (Алексей 2026-12-24: «если слева и справа ничего… она занимает всю ширину. Если должна с чем-то делить,
    тогда как-то меняется»; прежняя, по слову и по центру, складывала окно пирамидкой). Одна в строке — от края до края;
    рядом тихая кнопка — та по своим словам, главная берёт всё остальное; рядом поле или название — по своим словам.
@@ -35,12 +36,12 @@ html:root :is(body, .drawer) :is(.nw-h, .pk-row.is-work, .ctl-row:has(> :is(inpu
 html:root :is(body, .drawer) :is(.rp-acts, .ft-two) > .go:not(.go-soft):only-child { grid-column: 1 / -1; }
 /* ТИХАЯ */
 html:root body .go.go-soft {
-  padding: 3px 14px; border: 1px solid var(--k-soft-line); border-radius: 12px; background: var(--k-soft-bg); box-shadow: none;
+  padding: max(3px, var(--fy)) max(14px, var(--fx)); border: 1px solid var(--k-soft-line); border-radius: 12px; background: var(--k-soft-bg); box-shadow: none;
   color: var(--c-ink) !important; font: 500 15px/1.15 var(--f-text) !important;
-  border-image: var(--p-soft);
+  border-image: var(--p-soft); --fx: var(--safe-x-soft); --fy: var(--safe-y-soft);
 }
 /* ВКЛЮЧЕНА: та же кнопка, вид включённой даёт облик, рамку не терять (Алексей 2026-12-27) */
-html:root body .go.go-soft.is-on { border-image: var(--p-soft-on); border-color: var(--k-soft-on-line); background: var(--k-soft-on-bg); color: var(--c-accent) !important; }
+html:root body .go.go-soft.is-on { border-image: var(--p-soft-on); --fx: var(--safe-x-soft-on); --fy: var(--safe-y-soft-on); border-color: var(--k-soft-on-line); background: var(--k-soft-on-bg); color: var(--c-accent) !important; }
 /* раскрывает часть под собой: уголок вниз, раскрыта — вверх */
 .go-fold::after, .fix-go::after, .more-b::after, .pk-say-m::after, .edit-b::after { content: ''; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); opacity: .85; }
 .go-fold.is-on::after { transform: translateY(2px) rotate(-135deg); }
@@ -115,8 +116,8 @@ html:root body .rest-moon > .i-b { position: absolute; right: -3px; top: -1px; w
 .insp-fx > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .insp-fx > svg { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 html:root body .num-t {
-  appearance: none; box-sizing: border-box; position: relative; min-width: 0; min-height: 44px; margin: 0; padding: 2px 4px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  appearance: none; box-sizing: border-box; position: relative; min-width: 0; min-height: 44px; margin: 0; padding: max(2px, var(--fy)) max(4px, var(--fx));
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(1px, 7px - var(--fy), 3px);
   border: 1px solid var(--num-line); border-radius: 10px; background: var(--num-bg); box-shadow: var(--num-light); color: var(--c-ink); text-align: center;
 }
 html:root body .num-t[hidden] { display: none; }
@@ -124,6 +125,7 @@ html:root body .num-t:disabled { opacity: .4; }
 .num-l { max-width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; font: 500 12px/1.1 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
 .num-lt { min-width: 0; hyphens: manual; }
 .num-v { max-width: 100%; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; font: 700 19px/1 var(--f-win-num, var(--f-num)); color: var(--c-accent); }
+@media (max-width: 340px) { .num-l { gap: 2px; } .num-v { gap: 3px; } }
 .num-n { font: inherit; color: inherit; }
 .num-u { font: 500 12px/1 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); align-self: flex-end; padding-bottom: 1px; }
 .num-m { padding: 2px 6px; border-radius: 9px; background: rgba(var(--s-black), .28); font: 600 12.5px/1 var(--f-win-num, var(--f-num)); font-style: normal; color: var(--c-ink); }
@@ -131,12 +133,12 @@ html:root body .num-t:disabled { opacity: .4; }
 /* шесть характеристик тёплые везде, где их видно: глаз узнаёт их по цвету */
 html:root body .num-t.is-ab { border-color: var(--num-ab-line); background: var(--num-ab-bg); box-shadow: var(--ab-light); }
 /* рисунок скина на каждой из шести свой, чуть шире плитки; места не занимает */
-html:root body .num-t.is-ab:nth-child(6n+1) { border-image: var(--p-ab-1); }
-html:root body .num-t.is-ab:nth-child(6n+2) { border-image: var(--p-ab-2); }
-html:root body .num-t.is-ab:nth-child(6n+3) { border-image: var(--p-ab-3); }
-html:root body .num-t.is-ab:nth-child(6n+4) { border-image: var(--p-ab-4); }
-html:root body .num-t.is-ab:nth-child(6n+5) { border-image: var(--p-ab-5); }
-html:root body .num-t.is-ab:nth-child(6n) { border-image: var(--p-ab-6); }
+html:root body .num-t.is-ab:nth-child(6n+1) { border-image: var(--p-ab-1); --fx: var(--safe-x-ab-1); --fy: var(--safe-y-ab-1); }
+html:root body .num-t.is-ab:nth-child(6n+2) { border-image: var(--p-ab-2); --fx: var(--safe-x-ab-2); --fy: var(--safe-y-ab-2); }
+html:root body .num-t.is-ab:nth-child(6n+3) { border-image: var(--p-ab-3); --fx: var(--safe-x-ab-3); --fy: var(--safe-y-ab-3); }
+html:root body .num-t.is-ab:nth-child(6n+4) { border-image: var(--p-ab-4); --fx: var(--safe-x-ab-4); --fy: var(--safe-y-ab-4); }
+html:root body .num-t.is-ab:nth-child(6n+5) { border-image: var(--p-ab-5); --fx: var(--safe-x-ab-5); --fy: var(--safe-y-ab-5); }
+html:root body .num-t.is-ab:nth-child(6n) { border-image: var(--p-ab-6); --fx: var(--safe-x-ab-6); --fy: var(--safe-y-ab-6); }
 html:root body .num-t.is-ab:is(.is-on, .is-rolled) { filter: var(--ab-on-look); }
 /* у скина плитка может быть светлой (бумага, кора): слово, число и добавка красятся своими именами */
 .num-t.is-ab > .num-l { color: var(--c-ab-ink); }
@@ -154,7 +156,7 @@ html:root body .num-t.is-ab:nth-child(6n) { background-position-x: 100%; }
 .num-top { display: grid; grid-template-columns: minmax(104px, 31%) minmax(0, 1fr); align-items: center; gap: 12px; margin: 2px 0 12px; }
 html:root body .num-top > .num-t { min-height: 52px; }
 .num-from { margin: 0; font: 400 14.5px/1.35 var(--f-text); color: var(--c-ink-soft); }
-html:root body .num-t.is-sm { padding: 4px 9px; }
+html:root body .num-t.is-sm { padding: max(4px, var(--fy)) max(9px, var(--fx)); }
 .num-t.is-sm > .num-l { font-size: 11.5px; }
 .num-t.is-sm > .num-v { font-size: 15px; }
 /* отмечено, выбрано */
@@ -262,10 +264,10 @@ html:root body .k-step:active:not(:disabled) { background: var(--k-glass-on); }
 /* «Начать бой»: квадрат на месте монеты хода (Алексей 2026-12-20: «маленькая квадратная, а не огромная») */
 html:root body .ft-start {
   appearance: none; box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  width: var(--top-h); height: var(--top-h); min-height: 0; padding: 0; margin: 0; /* одной высоты с монетой хода: вход в бой не двигает поля */
+  width: var(--top-h); height: var(--top-h); min-height: 0; padding: max(0px, var(--fy) - 1px) 0; margin: 0; /* одной высоты с монетой хода: вход в бой не двигает поля */
   border: 1.5px solid var(--cost-act); border-radius: 10px; background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink); /* заливка и свет как у плиток (Алексей 2026-12-27: «обычного цвета, не красной») */
 }
-.ft-start .ft-swords { width: 16px; height: 16px; flex: none; color: var(--cost-act); }
+.ft-start .ft-swords { width: min(16px, 18px - var(--fy)); height: min(16px, 18px - var(--fy)); flex: none; color: var(--cost-act); }
 .ft-start .ft-start-t { white-space: normal; width: min-content; text-align: center; font: 600 11px/1.05 var(--f-text); }
 
 /* ОБЩЕЕ ДЕЙСТВИЕ, ЧУЖОЙ ЭФФЕКТ: главная плитка со значком слева (tile.js signTile), по две в ряд. Рамка — цена хода */
@@ -389,6 +391,8 @@ html:root body .pk-row:disabled { opacity: .5; }
 .pk-row.is-work > .mode-sw { width: 112px; }
 .ft-offer-go { display: flex; flex-wrap: wrap; gap: 6px; }
 .pk-row.is-work > .ft-note:empty { display: none; }
+/* вопрос с кнопками («По какой цели?», «Сколько костей?»): на всю ширину строки, а не столбцом сбоку */
+.pk-row.is-work > .ft-note:has(.ft-types) { flex: 1 1 100%; }
 .pk-row-t > .ft-ask { color: var(--c-ink); }
 .pk-row-t > .ft-no { color: var(--c-warn); }
 
@@ -404,7 +408,7 @@ html:root body .fld[hidden] { display: none; }
 html:root body .fld-num { font: 600 20px/1.2 var(--f-num); }
 .fld-num::placeholder { font: 400 14px/1.2 var(--f-text); }
 html:root body .fld-area { display: block; min-height: 112px; resize: vertical; }
-html:root body .fld-find { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 13px; color: var(--c-ink-soft); }
+html:root body .fld-find { display: flex; align-items: center; gap: 8px; padding: 0 max(8px, var(--fx)) 0 max(13px, var(--fx)); color: var(--c-ink-soft); }
 .fld-ic { flex: none; width: 18px; height: 18px; }
 .fld-q { appearance: none; flex: 1; min-width: 0; width: 100%; align-self: stretch; min-height: 44px; margin: -1px 0; padding: 0; border: 0; outline: none; background: none; color: var(--c-ink); font: 400 16px/1.2 var(--f-text); }
 

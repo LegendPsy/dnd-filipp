@@ -124,7 +124,7 @@ export function creator(bundle, opt = {}) {
     if (!inCamp(dr, rec, inherit)) return false;
     const bk = rec?.book || inherit;
     if (Array.isArray(dr.books) && bk && !dr.books.includes(bk)) return false;
-    if (rec?.opt && dr.house?.opt?.[rec.opt] !== true) return false;
+    if (rec?.opt && !D.optOn(dr.house, rec.opt)) return false;
     return true;
   };
 
@@ -455,7 +455,7 @@ export function creator(bundle, opt = {}) {
     const ok = options.filter((/** @type {Option} */ o) => o.ok);
     if (kind === 'skill') ok.sort((/** @type {Option} */ a, /** @type {Option} */ b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab));
     return {
-      id, step: 'skills', kind: 'pick', from: { [KINDS[kind].from]: 'any' }, title: kind === 'skill' ? 'Навык взамен повторного' : 'Инструмент взамен повторного', n: dups, value: v,
+      id, step: 'skills', kind: 'pick', from: { [KINDS[kind].from]: 'any' }, title: D.DUP_CHOICES[id].n, n: dups, value: v,
       rec: ok.slice(0, dups).map((/** @type {Option} */ o) => o.id), need: true, options, done: asList(v).length === dups,
       about: `${kind === 'skill' ? 'Один и тот же навык пришёл' : 'Владение одним и тем же инструментом пришло'} дважды. По правилам вместо повтора берут любой другой.`,
     };

@@ -15,5 +15,5 @@ export const monk2Hero = (sub, { lvl = 18, state = {} } = {}) => ({
     lv: Array.from({ length: lvl }, (_, i) => ({ cls: 'monk', hp: i ? 'avg' : 'max', ...(i === 2 ? { sub } : {}), picks: { ...(i ? {} : { 'monk-skills': ['acrobatics', 'stealth'] }), ...OWN[sub]?.[i + 1] } })),
   },
   state: { hp: { cur: 90, temp: 0 }, ...state },
-  bag: { items: sub === 'way-of-the-kensei' ? [{ uid: 'm1', id: 'longsword', eq: 'main', rdy: true }, { uid: 'm2', id: 'longbow', rdy: true }, { uid: 'm3', id: 'arrows', n: 20 }] : [{ uid: 'm1', id: 'quarterstaff', eq: 'main', rdy: true }] },
+  bag: { items: sub === 'way-of-the-kensei' ? [{ uid: 'm1', id: 'longsword', eq: 'main', rdy: true }, { uid: 'm2', id: 'longbow', rdy: true }, { uid: 'm3', id: 'arrow', n: 20 }] : [{ uid: 'm1', id: 'quarterstaff', eq: 'main', rdy: true }] },
 });

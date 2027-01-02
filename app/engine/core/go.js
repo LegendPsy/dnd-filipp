@@ -13,7 +13,7 @@ export const GO_KNOWN = [
   // отдых, «Персонаж», режимы, уровень
   'rest.short', 'rest.long', 'char', 'mode.set', 'prep.set', 'grow', 'talk',
   // хиты, смерть, состояния, облик, концентрация, действующие эффекты
-  'hp.heal', 'hp.damage', 'roll.death', 'cond', 'form.leave', 'form.take', 'conc', 'onme',
+  'hp.heal', 'hp.damage', 'roll.death', 'cond', 'form.leave', 'form.take', 'conc', 'onme', 'act.end',
   // магия
   'cast', 'slot', 'slot.make', 'surge',
   // вещи
@@ -27,7 +27,7 @@ export const GO_KNOWN = [
 /** Старые слова go внутри ядра, которые экран показывает тем же, что и новое. */
 export const GO_SAME = /** @type {Record<string, string>} */ ({
   'foe.set': 'foe', 'foe.down': 'foe', 'ally.set': 'party', 'ally.add': 'party', 'summon.ride': 'summon',
-  'act.end': 'onme', reroll: 'fight', 'item.uncurse': 'bag', 'item.pick': 'fight', 'book.copy': 'bag', 'surge.pick': 'surge',
+  reroll: 'fight', 'item.uncurse': 'bag', 'item.pick': 'fight', 'book.copy': 'bag', 'surge.pick': 'surge',
 });
 
 /**

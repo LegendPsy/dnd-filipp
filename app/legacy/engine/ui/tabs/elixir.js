@@ -5,6 +5,7 @@ import { stripBar } from '../kit.js';
 import { modeSwitch } from '../modes.js';
 import { insideNow } from '../own.js';
 import { roman, signed } from '../words.js';
+import { slotWords } from '../res.js';
 import { fixPart, resFixes } from '../fix.js';
 import { el, useBtn, softBtn, svg, p, note, foot, head, win, go, pickGrid, row, rows, slotMark, onAct, hasFeat, low, relabel } from './own-kit.js';
 const EL = {
@@ -95,7 +96,7 @@ function brew(ctx, o) {
         });
         const draw = () => {
             cells.replaceChildren(pickGrid(slots.map((s) => ({
-                v: s.lvl, pic: slotMark(s.lvl, s.max, (i) => (i < s.left ? (s.lvl === slot && i === s.left - 1 ? 'is-go' : '') : 'is-spent')), n: '', off: !s.left, say: `${roman(s.lvl)} круг, ячеек ${s.left} из ${s.max}`,
+                v: s.lvl, pic: slotMark(s, s.lvl === slot && s.left > 0), n: '', off: !s.left, say: `${roman(s.lvl)} круг, ${slotWords(s)}`,
             })), slot, (v) => { slot = v; draw(); }, { cls: 'is-slots is-low', cols: 5, label: 'Какой ячейкой' }));
             relabel(b, slot === undefined ? 'Ячеек не осталось' : id ? `Сварить: ${low(EL[id].n)}` : 'Выберите эликсир');
         };

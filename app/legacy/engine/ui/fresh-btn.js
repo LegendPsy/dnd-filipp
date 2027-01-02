@@ -36,6 +36,8 @@ export function freshBtn() {
         else
             run();
     });
+    window.addEventListener('online', () => { if (btn.dataset.state === 'offline')
+        run(); });
     run();
     return { btn, say };
 }

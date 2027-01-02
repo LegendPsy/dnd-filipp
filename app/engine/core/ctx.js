@@ -15,6 +15,7 @@ import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
 import { mineRec, otherRec } from './onme.js';
+import { bestCast } from './whose.js';
 
 /** Сколько бросков держит журнал героя (hero.log). Экран показывает последние 7, переброс ищет здесь. */
 export const LOG_MAX = 30;
@@ -27,7 +28,7 @@ export class Refuse extends Error {
   /**
    * @param {string} code
    * @param {string} n
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, spell?: string, rest?: any[]}}} [more]
    */
   constructor(code, n, more = {}) {
     super(n);
@@ -90,6 +91,8 @@ export class Ctx {
     this._subst = null;
     /** Наложение изнутри умения (палочка, «Дикий спутник») или волны дикой магии (surge): цена уже заплачена. @type {any} */
     this.viaAct = null;
+    /** @type {any} «Условие»: идёт второе заклинание, его откладывают */
+    this.hold = null;
     /** команда потратила действие или реакцию: конец эффектов end 'acted' */
     this.acted = false;
     /** команда потратила действие, в бою или вне его: конец эффектов endBy 'other-action' */
@@ -145,23 +148,32 @@ export class Ctx {
     this.events.push(ev);
   }
 
+  /** Проверка времени хода, которая идёт раньше вопросов игроку: ставят cast и use. @type {(() => void) | null} */
+  early = null;
+
   /**
    * Отказ. @param {string} code @param {string} n что сделать
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, spell?: string, rest?: any[]}}} [more]
    * @returns {never}
    */
   no(code, n, more) {
+    // сначала то, что видно сразу (чужой ход, потраченное действие, заклинание на час), и только потом вопросы (ПМ-7)
+    if (code === 'need' && this.early) {
+      const f = this.early;
+      this.early = null;
+      f();
+    }
     throw new Refuse(code, n, more);
   }
 
   /**
    * Переменные формул для хозяина (умение класса — его уровень, заклинание — круг ячейки).
-   * @param {{cls?: string, ab?: string, item?: string}} [owner] @param {Record<string, number>} [more]
+   * @param {{cls?: string, ab?: string, item?: string}} [owner] @param {Record<string, any>} [more]
    */
   vars(owner = {}, more = {}) {
     const sh = this.sheet();
     const clvl = owner.cls ? sh.levels[owner.cls] ?? 0 : sh.lvl;
-    const cast = (owner.cls && sh.spellcasting.find((/** @type {any} */ c) => c.cls === owner.cls)) || sh.spellcasting[0];
+    const cast = (owner.cls && sh.spellcasting.find((/** @type {any} */ c) => c.cls === owner.cls)) || bestCast(sh.spellcasting);
     return (/** @type {string} */ name) => {
       if (name in more) return more[name];
       switch (name) {
@@ -194,7 +206,7 @@ export class Ctx {
     };
   }
 
-  /** Число по формуле (без костей). @param {any} f @param {any} [owner] @param {Record<string, number>} [more] */
+  /** Число по формуле (без костей). @param {any} f @param {any} [owner] @param {Record<string, any>} [more] */
   num(f, owner, more) {
     if (typeof f === 'number') return f;
     return evaluate(this.subst()(f), this.vars(owner, more));
@@ -227,6 +239,13 @@ export class Ctx {
     return e;
   }
 
+  /** Имена умений «выпало 1 или 20 на к20 атаки или спасброска» к этому броску. @param {any} e @returns {string|undefined} */
+  edgeActs(e) {
+    if (e.sum || !onEdge(e)) return undefined;
+    const list = this.sheet().acts.filter((/** @type {any} */ v) => v.ok !== false && [].concat(this.rules.acts.get(v.id)?.a?.when || []).includes(/** @type {never} */ ('edge')));
+    return list.map((/** @type {any} */ v) => this.rules.acts.get(v.id)?.a?.n || v.src?.n).join(', ') || undefined;
+  }
+
   /** @param {any} e @param {boolean} [re] */
   emitRoll(e, re) {
     this.emit('roll', {
@@ -241,6 +260,8 @@ export class Ctx {
       ...(e.word !== undefined ? { word: e.word } : {}),
       // кому этот урон, когда не цели удара (actions.js whomOf)
       whom: e.whom ? { ...e.whom } : undefined,
+      // на к20 крайнее число, и у героя есть умение на него (Хаотическая вспышка): окно броска назовёт его само
+      edge: this.edgeActs(e),
     });
   }
 
@@ -278,13 +299,14 @@ export class Ctx {
       const own = info.fate ? (this.st.act || []).find((/** @type {any} */ a) => a.id === 'portent-self' && a.opts?.v !== undefined) : undefined;
       const set = info.fate && !own ? (this.st.act || []).map((/** @type {any} */ a) => actRec(this.rules, a)?.eff?.d20).find((/** @type {any} */ v) => v !== undefined) : undefined;
       const fate = own ? own.opts.v : set ?? info.fixed;
-      const r = fate !== undefined ? { dice: [fate] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+      /** @type {{dice: number[], re?: number}} */
+      const r = fate !== undefined ? { dice: [fate] } : rollD20({ adv, min: info.min, reroll1: !!info.reroll1 }, this.src);
       // «Эльфийская точность»: атака с преимуществом — одну из костей перебрасывают; выгодно всегда меньшую, это третий к20 и лучший из трёх
       if (info.third && adv > 0 && fate === undefined) r.dice.push(rollDie(20, this.src));
       // прибавки костями (Благословение +к4, Порча −к4) бросаются сразу после к20 и входят в бонус броска
       const plus = this.plusDice(info.dice);
       const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
-      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate !== undefined ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      e = { kind, dice: r.dice.map((v, i) => ({ d: 20, v, ...(i === r.re ? { was: 1, by: info.reroll1 } : {}) })), mod: mod + add, adv: fate !== undefined ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
       // из чего сложен бонус и откуда преимущество или помеха (Алексей 2026-12-19: «откуда эти 17?», «почему 3 не в счёт?»)
       e.parts = partsOf(sh, q, info, o, mod);
       const why = whyOf(info, o);
@@ -305,6 +327,7 @@ export class Ctx {
     const ab = q.ab ?? (q.kind === 'skill' ? D.SKILLS[q.skill || '']?.ab : q.attack?.ab);
     if (ab) e.ab = ab;
     if (q.skill) e.skill = q.skill;
+    if (q.tool) e.tool = q.tool;
     this.endOnRoll(info, !!(info.fail || o.fail));
     return this.logRoll(e);
   }
@@ -375,13 +398,16 @@ export class Ctx {
   /**
    * Бросок костей урона, лечения и прочего по формуле.
    * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
-   * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, number>, crit?: boolean,
-   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean}} o
+   * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, any>, crit?: boolean,
+   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, adv?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean}} o
    *   crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
    *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу;
+   *   adv — бросок самой вещи или умения с преимуществом (act.rollAdv): к20 бросают два, в счёт больший;
    *   max — урон по максимуму: кубик не бросается, каждая кость — наибольшая (волна дикой магии)
    */
   dice(f, o) {
+    // кости хитов разных размеров одним броском (герой нескольких классов): «(n)d(die)» — это они
+    if (o.more?.mix) f = String(f).replaceAll('(n)d(die)', String(o.more.mix));
     const plan = toDice(this.subst()(f), this.vars(o.owner, o.more));
     let dice = plan.dice.filter((q) => q.n);
     if (o.crit) {
@@ -407,12 +433,19 @@ export class Ctx {
           x.v = v;
         }
         out.push(x);
+        // преимущество у броска самой вещи («Пусть говорит книга»): второй к20 рядом, в счёт больший
+        if (o.adv && d === 20 && out.length === 1) {
+          const two = rollDie(20, this.src);
+          out.push({ d, v: two });
+          v = Math.max(v, two);
+        }
         total += sign * (o.min && v < o.min ? o.min : v);
       }
     }
     /** @type {any} */
     const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(plan.floor ?? 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
     if (o.max) e.max = true;
+    if (o.adv && out.length > 1 && out[0].d === 20) e.adv = 1;
     if (o.whom) e.whom = o.whom;
     // из чего прибавка: названное вызывающим (модификатор Силы, +10 мощного удара) или видное в формуле
     // («2d8 + mod.cha», «(slot)d8 + spell.mod»); остаток — числом из формулы
@@ -443,6 +476,7 @@ export class Ctx {
    *   (Душа изобретения): она раньше беспамятства от этих нуля хитов, поэтому беспамятство ей не мешает
    */
   spend(time, o = {}) {
+    this.early = null; // время уже проверено и потрачено: второй раз раньше вопроса не спрашиваем
     const lies = !!o.zero && time === 'reaction' && (this.st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious' && x.src === 'zero')
       && !(this.st.cond || []).some((/** @type {any} */ x) => x.src !== 'zero' && this.rules.conditions.get(x.id)?.implies?.includes('incapacitated'));
     if (!this.fight) {
@@ -490,7 +524,12 @@ export class Ctx {
       }
     }
     if (time === 'action') {
-      if ((u.action || 0) >= 1 + (u.extra || 0)) this.no('no-action', 'Действие в этом ходу уже потрачено. Закончите ход', { go: 'turn.end' });
+      if ((u.action || 0) >= 1 + (u.extra || 0)) {
+        // ещё одно действие есть в запасе (Всплеск действий): звать заканчивать ход рано (ПВ-9)
+        const more = u.surged ? null : sh.acts.find((/** @type {any} */ a) => this.rules.acts.get(a.id)?.a?.hook === 'action-surge' && a.ok !== false && (!a.res || sh.res[a.res]?.left > 0));
+        if (more) this.no('no-action', `Действие в этом ходу уже потрачено. «${more.n}» даст ещё одно`, { go: `act:${more.id}` });
+        this.no('no-action', 'Действие в этом ходу уже потрачено. Закончите ход', { go: 'turn.end' });
+      }
       u.action = (u.action || 0) + 1;
     } else if (time === 'bonus') {
       if (u.bonus) this.no('no-bonus', 'Бонусное действие в этом ходу уже потрачено. Закончите ход', { go: 'turn.end' });
@@ -544,6 +583,9 @@ function whyOf(info, o) {
   return Object.keys(out).length ? out : undefined;
 }
 
+/** Атака или спасбросок, где на к20 лежит 1 или 20. @param {any} e бросок из журнала */
+export const onEdge = (e) => ['attack', 'save', 'conc', 'death'].includes(e?.kind) && (e.nat === 1 || e.nat === 20);
+
 /** Пересчитать итог броска к20 после броска или переброса. @param {any} e */
 export function d20Total(e) {
   const vals = e.dice.map((/** @type {any} */ x) => x.v);
@@ -575,9 +617,12 @@ function actWhy(sh, what) {
 
 /** Какие состояния мешают (для подсказки). @param {any} sh */
 export function condWhy(sh) {
-  const names = sh.cond.filter((/** @type {string} */ c) => c !== 'incapacitated').map((/** @type {string} */ c) => D.CONDITIONS[c]?.toLowerCase());
+  // очарованный, ослеплённый и лежащий действовать могут: называем только то, что действия и правда отнимает (ОЩ-158)
+  const names = sh.cond.filter((/** @type {string} */ c) => STOPS.has(c)).map((/** @type {string} */ c) => D.CONDITIONS[c]?.toLowerCase());
   return names.length ? names.join(', ') : D.CONDITIONS.incapacitated.toLowerCase();
 }
+/** Состояния, которые делают героя недееспособным (SRD 5.1). */
+const STOPS = new Set(['paralyzed', 'petrified', 'stunned', 'unconscious']);
 
 /** '1 min' → «1 минуту». @param {string} t */
 function timeText(t) {

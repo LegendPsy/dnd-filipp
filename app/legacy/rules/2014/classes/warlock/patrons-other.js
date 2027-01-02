@@ -53,7 +53,7 @@ export const celestial = {
         },
         {
             id: 'celestial-resilience', n: 'Небесная стойкость', en: 'Celestial Resilience',
-            acts: [{ id: 'celestial-resilience', n: 'Небесная стойкость', cost: 'free', when: ['rest-short', 'rest-long'], tgt: SELF, thp: 'clvl + mod.cha', note: 'ещё до пяти видимых существ получают по половине уровня колдуна (вниз) + модификатор Харизмы временных хитов' }],
+            acts: [{ id: 'celestial-resilience', n: 'Небесная стойкость', cost: 'free', when: ['rest-short', 'rest-long'], auto: true, tgt: SELF, thp: 'clvl + mod.cha', note: 'ещё до пяти видимых существ получают по половине уровня колдуна (вниз) + модификатор Харизмы временных хитов' }],
         },
         {
             id: 'searing-vengeance', n: 'Палящее возмездие', en: 'Searing Vengeance',
@@ -80,7 +80,7 @@ export const hexblade = {
         {
             id: 'hex-warrior', n: 'Воин проклятий', en: 'Hex Warrior',
             mods: [{ k: 'prof.armor.medium' }, { k: 'prof.armor.shield' }, { k: 'prof.weapon.martial' }, ...CHA.flatMap((k) => [{ k, v: 'mod.cha', if: '!weapon:two-handed & !act:hex-warrior' }, { k, v: 'mod.cha', if: 'weapon:two-handed & own:pact-of-the-blade & !act:hex-warrior' }, { k, v: 'mod.cha', if: 'act:hex-warrior & item:pact & own:pact-of-the-blade' }])],
-            acts: [{ id: 'hex-warrior', n: 'Оружие проклятий', cost: 'free', range: 'touch', eff: { dur: 'special', end: 'rest-long', weapon: { not: 'two-handed' }, mods: CHA.map((k) => ({ k, v: 'mod.cha' })) }, note: 'после продолжительного отдыха: атака и урон этим оружием от Харизмы до конца следующего продолжительного отдыха; пока не выбрали, Харизма у любого одноручного' }],
+            acts: [{ id: 'hex-warrior', n: 'Оружие проклятий', cost: 'free', when: 'rest-long', range: 'touch', eff: { dur: 'special', end: 'rest-long', weapon: { not: 'two-handed' }, mods: CHA.map((k) => ({ k, v: 'mod.cha' })) }, note: 'после продолжительного отдыха: атака и урон этим оружием от Харизмы до конца следующего продолжительного отдыха; пока не выбрали, Харизма у любого одноручного' }],
             note: 'Харизма к атаке и урону — только выбранным после продолжительного отдыха оружием без свойства «двуручное» (с Договором клинка — любым оружием договора)',
         },
         {
@@ -94,7 +94,7 @@ export const hexblade = {
             acts: [{ id: 'armor-of-hexes', n: 'Доспех проклятий', cost: 'reaction', when: 'hit', if: 'act:hexblades-curse & foe:hexblades-curse', roll: '1d6', note: 'атака проклятой вами цели: на 4 и больше она промахивается, что бы ни выпало' }],
         },
         {
-            id: 'master-of-hexes', n: 'Мастер проклятий', en: 'Master of Hexes',
+            id: 'master-of-hexes', n: 'Мастер проклятий', en: 'Master of Hexes', lifts: ['hexblades-curse'],
             note: 'проклятая цель умерла — можно перенести проклятие на другое видимое существо в 30 футах (если не недееспособны); хиты за смерть прежней тогда не восстанавливаются',
         },
     ],
@@ -168,7 +168,7 @@ export const genie = {
             acts: [{ id: 'elemental-gift-flight', n: 'Полёт гения', cost: 'bonus', use: PB_LONG, eff: { id: 'elemental-gift-flight', dur: '10 min', mods: [{ k: 'speed.fly', v: 30 }, { k: 'hover' }] } }],
         },
         {
-            id: 'sanctuary-vessel', n: 'Святилище в сосуде', en: 'Sanctuary Vessel',
+            id: 'sanctuary-vessel', n: 'Святилище в сосуде', en: 'Sanctuary Vessel', lifts: ['genies-vessel'],
             note: 'входя в сосуд, берёте с собой до пяти согласных видимых существ в 30 футах; бонусным действием выпускаете; кто пробыл внутри 10 минут, получает короткий отдых и прибавляет ваш бонус мастерства к вылеченному костями хитов: один раз, сколько бы костей ни потратил',
         },
         {

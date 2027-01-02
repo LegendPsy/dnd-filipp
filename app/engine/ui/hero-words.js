@@ -8,7 +8,7 @@ export const CLASS_N = {
 };
 
 /**
- * «3 уровень · Варвар», при нескольких классах «5 уровень · Варвар 3, Жрец 2».
+ * «3 уровень · Варвар», при нескольких классах «5 уровень · Варвар 3, Жрец 2» (число не отрывается от своего класса).
  * @param {any} hero @returns {string}
  */
 export function heroLine(hero) {
@@ -18,7 +18,7 @@ export function heroLine(hero) {
   const by = new Map();
   for (const l of lv) by.set(l?.cls, (by.get(l?.cls) || 0) + 1);
   const name = (/** @type {string} */ c) => /** @type {Record<string, string>} */ (CLASS_N)[c] || c;
-  const cls = by.size === 1 ? name([...by.keys()][0]) : [...by].map(([c, n]) => `${name(c)} ${n}`).join(', ');
+  const cls = by.size === 1 ? name([...by.keys()][0]) : [...by].map(([c, n]) => `${name(c)}\u00a0${n}`).join(', ');
   return `${lv.length} уровень · ${cls}`;
 }
 

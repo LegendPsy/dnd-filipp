@@ -105,12 +105,12 @@ export const barbarian = {
     { id: 'fast-movement', n: 'Быстрое передвижение', en: 'Fast Movement', mods: [{ k: 'speed.walk.add', v: 10, if: NO_HEAVY }] },
     {
       // Преимущество на инициативу; застигнуты врасплох и дееспособны — первый ход как обычно, если сначала впадёте в Ярость.
-      id: 'feral-instinct', n: 'Дикий инстинкт', en: 'Feral Instinct',
-      mods: [{ k: 'adv.init' }],
+      id: 'feral-instinct', n: 'Дикий инстинкт', en: 'Feral Instinct', lifts: ['rage'],
+      mods: [{ k: 'adv.init' }, { k: 'surprise.rage' }, { k: 'say.start', v: 'застали врасплох — первым делом войдите в Ярость, и ход будет обычным' }],
       note: 'застигнуты врасплох и дееспособны — первый ход как обычно, если первым делом впадёте в Ярость',
     },
     // «Котёл Таши»: впадая в Ярость, тем же бонусным действием можно переместиться на половину скорости.
-    { id: 'instinctive-pounce', n: 'Инстинктивный бросок', en: 'Instinctive Pounce', book: 'tce', opt: 'tce', note: 'тем же бонусным действием, что и Ярость, — перемещение до половины скорости' },
+    { id: 'instinctive-pounce', n: 'Инстинктивный бросок', en: 'Instinctive Pounce', book: 'tce', opt: 'tce', lifts: ['rage'], note: 'тем же бонусным действием, что и Ярость, — перемещение до половины скорости' },
     // Критическое попадание рукопашной атакой: ещё кости урона оружия — 1 с 9, 2 с 13, 3 с 17 уровня.
     { id: 'brutal-critical', n: 'Сильный критический удар', en: 'Brutal Critical', mods: [{ k: 'crit.dice', v: 'step(clvl, 9:1, 13:2, 17:3)', if: 'atk:melee & atk:weapon' }] },
     {
@@ -124,7 +124,7 @@ export const barbarian = {
       }],
     },
     // Ярость кончается раньше только без сознания или по вашему желанию.
-    { id: 'persistent-rage', n: 'Непрерывная ярость', en: 'Persistent Rage', note: 'Ярость не кончается от хода без атак и урона' },
+    { id: 'persistent-rage', n: 'Непрерывная ярость', en: 'Persistent Rage', lifts: ['rage'], note: 'Ярость не кончается от хода без атак и урона' },
     // Итог проверки Силы меньше значения Силы — берётся значение Силы.
     { id: 'indomitable-might', n: 'Неукротимая мощь', en: 'Indomitable Might', mods: [{ k: 'total.min.check-str', v: 'score.str' }], note: 'итог проверки Силы не меньше значения Силы' },
     // Сила и Телосложение +4, предел обеих — 24.

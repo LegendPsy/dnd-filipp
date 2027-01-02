@@ -64,7 +64,7 @@ test('Артистичный, Борец, Исследователь подзе�
 });
 
 test('Эксперт в арбалетах: бонусная атака только ручным арбалетом', () => {
-  const h = run(hero('crossbow-expert', { items: [['hand-crossbow', 'main'], ['longbow']] }), [...FIGHT, { t: 'attack', with: 'hand-crossbow' }, { t: 'use', act: 'crossbow-expert-shot' }]).hero;
+  const h = run(hero('crossbow-expert', { items: [['hand-crossbow', 'main'], ['longbow'], ['bolt'], ['bolt'], ['arrow']] }), [...FIGHT, { t: 'attack', with: 'hand-crossbow' }, { t: 'use', act: 'crossbow-expert-shot' }]).hero;
   const hit = (/** @type {string} */ w) => apply(h, { t: 'attack', with: w, mode: 'hit' }, rules, { src: () => 9 });
   assert.equal(hit('hand-crossbow').out.granted, 'crossbow-expert-shot');
   assert.notEqual(hit('longbow').out?.granted, 'crossbow-expert-shot');
@@ -174,7 +174,7 @@ test('Дварфийская стойкость: вместе с Уклонен�
 });
 
 test('Эльфийская точность: третий к20 только с преимуществом и не для Силы', () => {
-  const h = hero('elven-accuracy', { race: 'elf', sub: 'high', ab: 'dex', score: { str: 8, dex: 16 }, items: [['longbow', 'both'], ['greataxe']] });
+  const h = hero('elven-accuracy', { race: 'elf', sub: 'high', ab: 'dex', score: { str: 8, dex: 16 }, items: [['longbow', 'both'], ['greataxe'], ['arrow']] });
   const dice = (/** @type {string} */ w, /** @type {number} */ adv) => {
     const r = run(h, [{ t: 'attack', with: w, mode: 'hit', ...(adv ? { adv } : {}) }], [5, 9, 17]);
     return r.hero.log.at(-1);

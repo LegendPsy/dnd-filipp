@@ -301,7 +301,7 @@ function fieldsOf(ctx, x) {
   const thing = s.noHarm || s.noCheck;
   if (by.action.length || !thing) {
     const f = costField(ctx, x, 'action', by.action);
-    const cap = multiCap(s.multis?.map((/** @type {any} */ m) => m.list), multiName(s));
+    const cap = multiCap(s.multis?.map((/** @type {any} */ m) => m.list), multiName(s), s.multis?.map((/** @type {any} */ m) => m.note));
     if (cap) f.insertBefore(cap, f.querySelector('.ft-grid'));
     if (!thing) f.append(basicRow(ctx, x));
     out.push(f);
@@ -677,7 +677,8 @@ export function doSheet(ctx, uid, key, note, react = false) {
       ]));
       if (a.note) say(box, cap(a.note));
       // одна атака за действие (дух зверя из ячейки 2 круга) — говорить нечего
-      const many = a.with !== undefined && a.inMulti && !react ? multiCap(s.multis.map((/** @type {any} */ m) => m.list).filter((/** @type {any[]} */ l) => l.some((m) => m.a === a.with)), multiName(s)) : null;
+      const mine = (s.multis || []).filter((/** @type {any} */ m) => m.list.some((/** @type {any} */ y) => y.a === a.with));
+      const many = a.with !== undefined && a.inMulti && !react ? multiCap(mine.map((/** @type {any} */ m) => m.list), multiName(s), mine.map((/** @type {any} */ m) => m.note)) : null;
       if (many) box.append(el('p', 'drawer-foot', `${many.textContent}. Каждая атака бросается отдельно.`));
       const flow = el('div', 'ft-flow');
       if (a.with !== undefined) {

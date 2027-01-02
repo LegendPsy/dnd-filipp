@@ -18,7 +18,7 @@ test('слова о сохранении для всех трёх случаев
 
 test('строка героя: уровень и класс, при нескольких классах уровни каждого', () => {
   assert.equal(heroLine({ build: { lv: [{ cls: 'barbarian' }, { cls: 'barbarian' }, { cls: 'barbarian' }] } }), '3 уровень · Варвар');
-  assert.equal(heroLine({ build: { lv: [{ cls: 'cleric' }, { cls: 'cleric' }, { cls: 'fighter' }] } }), '3 уровень · Жрец 2, Воин 1');
+  assert.equal(heroLine({ build: { lv: [{ cls: 'cleric' }, { cls: 'cleric' }, { cls: 'fighter' }] } }), '3 уровень · Жрец\u00a02, Воин\u00a01');
   assert.equal(heroLine({}), '');
   assert.equal(heroLine(null), '');
 });
@@ -45,4 +45,9 @@ test('главная лёгкая: не тянет за собой лист, б�
   const files = [...seen].map((f) => relative(APP, f).replace(/\\/g, '/'));
   assert.deepEqual(files.filter((f) => /engine\/(ui\/(tabs|live|roll-fx)|core|body)\//.test(f) && !/(live\/parts\/trace|body\/gl\/pics)\.js$/.test(f)), []);
   assert.ok(size < 400_000, `главная весит ${Math.round(size / 1024)} КБ`);
+});
+
+test('у каждого класса в камне главной своя стихия', async () => {
+  const { LIFE } = await import('../../engine/ui/home/gem.js');
+  assert.deepEqual(Object.keys(LIFE).sort(), Object.keys(CLASS_N).sort());
 });

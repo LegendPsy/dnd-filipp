@@ -188,7 +188,7 @@ test('инвентарь: находка «не изучено», опознан
   assert.match(await page.textContent('.drawer-body') || '', /Урон.*1к8/);
   await page.click('.drawer .go.go-soft');
   await closedItself(page);
-  assert.ok(await page.$('.b2-it >> text=Оружие +1: рапира'));
+  assert.ok(await page.$('.b2-it >> text=Рапира +1'));
   await page.screenshot({ path: join(OUT_DIR, 'bag-find-sold.png') });
   assert.deepEqual(errors, []);
   await ctx.close();

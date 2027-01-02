@@ -133,6 +133,22 @@ export function dent(g, kind, x, y, r, a, q, rgb) {
     g.drawImage(c, -half, -half, half * 2, half * 2);
     g.restore();
 }
+function shining(rgb, k, half, D) {
+    const key = `plume|${rgb}|${k}|${D}`;
+    let c = PRINTS.get(key);
+    if (!c) {
+        c = document.createElement('canvas');
+        c.width = c.height = Math.ceil(half * 4 * D);
+        const o = (c.getContext('2d'));
+        o.scale(D * 2, D * 2);
+        o.translate(half, half);
+        o.shadowColor = `rgb(${rgb})`;
+        o.shadowBlur = 28;
+        plume(o, 36 * k, 7.2 * k, -5 * k);
+        PRINTS.set(key, c);
+    }
+    return c;
+}
 export function visit(w) {
     const { S, F, lo, hi, me, view: v, k } = w, all = w.list.filter((p) => p.el !== me.el && card(p)), by = (p) => (p.el === me.el ? me.el : p.el), dist = (p, a = me) => Math.hypot(p.x - a.x, p.y - a.y) || 1;
     const forces = new Map();
@@ -246,10 +262,12 @@ export function visit(w) {
             V.flap(b, p, 1); V.at(last, () => V.dust(p.x, p.t + p.h, p.w, 14)); V.wave(last, p, 8, [p]); },
         plumes(T, n, p = me, rgb) { for (let i = 0; i < n; i++) {
             const x = p.x + (i - (n - 1) / 2) * 46 * k + rnd(-10, 10), y = p.t - 26 * k - (i % 3) * 8 * k, a0 = rnd(0, TAU), z = rnd(.8, 1.15), T0 = T + i * 170;
-            V.show(T0, T0 + 1200, (q) => { const s = Math.sin(q * 8 + a0); hi.save(); hi.globalAlpha = Math.min(1, q * 8) * (1 - inn(q, 5)); if (rgb) {
-                hi.shadowColor = `rgb(${rgb})`;
-                hi.shadowBlur = 14;
-            } hi.translate(x + s * 26 * k, y + (q * 120 - Math.abs(s) * 9) * k * z); hi.rotate(s * .55); plume(hi, 36 * k, 7.2 * k, -5 * k); hi.restore(); });
+            V.show(T0, T0 + 1200, (q) => { const s = Math.sin(q * 8 + a0); hi.save(); hi.globalAlpha = Math.min(1, q * 8) * (1 - inn(q, 5)); hi.translate(x + s * 26 * k, y + (q * 120 - Math.abs(s) * 9) * k * z); hi.rotate(s * .55); if (rgb) {
+                const B = 20 * k + 16;
+                hi.drawImage(shining(rgb, k, B, S.k), -B, -B, B * 2, B * 2);
+            }
+            else
+                plume(hi, 36 * k, 7.2 * k, -5 * k); hi.restore(); });
         } },
         spread(T, rgb, c = me, slow = 1) { const wv = w.list.filter((p) => card(p)).map((p) => ({ p, d: Math.hypot(p.x - c.x, p.y - c.y) })), Z = 1.15 * slow / w.f, far = Math.max(1, ...wv.map((x) => x.d)); V.show(T, T + far * Z + 820, (_, t) => { for (const { p, d } of wv) {
             const u = t - T - d * Z, a = both(part(u, 0, 130)) * (1 - both(part(u, 300, 800)));

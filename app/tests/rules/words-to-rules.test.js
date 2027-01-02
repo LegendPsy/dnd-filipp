@@ -25,7 +25,6 @@ const WORDS_ONLY = {
   'awakened-astral-self': 'сам эффект добавляет удар действию «Атака», спрашивать нечего',
   'fangs-of-the-fire-snake': 'включают до ударов: ци тратится, когда действие «Атака» начато',
   'spiked-grapple': 'захват действием «Атака» отдельной строкой не записан: удался ли он, знает игрок',
-  'dread-ambusher': 'включают в начале хода, до действия «Атака»; лишний удар без этого действия ещё можно сделать, это отдельная находка',
 };
 /** Спрашивает ли запись про действие сама. @param {any} a */
 const asks = (a) => !!(a.afterAct || a.instead || a.follows || a.grant?.part || /paid:attack/.test(a.if || '') || (a.atk && a.cost === 'action'));
@@ -75,7 +74,7 @@ slayers-prey-hit drake-infused-strikes wolf-takedown divine-fury defensive-flour
 masters-slashing-flourish masters-mobile-flourish psychic-blades charge charge-2022 giant-strike-cloud-use giant-strike-fire-use giant-strike-frost-use
 giant-strike-hill-use giant-strike-stone-use giant-strike-storm-use precise-strike-hit demoralizing-strike man-disarming-attack man-distracting-strike
 man-goading-attack man-maneuvering-attack man-menacing-attack man-pushing-attack man-sweeping-attack man-trip-attack blood-fury-tattoo-p1 rogue-card-l1
-booming-blade-hit green-flame-blade-hit hunters-mark-hit searing-smite-hit wrathful-smite-hit ensnaring-strike-hit thunderous-smite-hit
+hunters-mark-hit searing-smite-hit wrathful-smite-hit ensnaring-strike-hit thunderous-smite-hit
 branding-smite-hit blinding-smite-hit staggering-smite-hit banishing-smite-hit`.split(/\s+/);
 
 test('умение «к попаданию оружием» и безоружный удар: каждое решено по книге', () => {

@@ -309,11 +309,15 @@ export function mountWide(app, ctx, o) {
         if (f) { e.preventDefault(); look.inp.blur(); anchorNext(f); f.click(); }
         return;
       }
-      // последний шаг броска: главной кнопки нет, осталось «Готово» (ШЭ-2)
-      const main = rolling() ? mainBtn('.r2-layer .go:not(.go-soft)') || mainBtn('.r2-layer .r2-done')
+      // последний шаг броска: главной кнопки нет, осталось «Готово» (ШЭ-2); на единице осталось одно тихое «Мимо»:
+      // Enter жмёт и его, раньше он молчал на каждом двадцатом броске (ночная проверка 2026-12-31)
+      const main = rolling() ? mainBtn('.r2-layer .go:not(.go-soft)') || mainBtn('.r2-layer .r2-done') || mainBtn('.r2-foot .r2-step:only-child')
         // карточка ещё выезжает (первые кадры, `.is-in` нет): быстрый Enter всё равно её, раньше он пропадал
         : mainBtn('.app-notice:not(.is-off) .go:not(.go-soft), .drawer-layer:not([hidden]) .drawer:not(.is-out):not(.is-behind) .go:not(.go-soft)');
-      if (main) { e.preventDefault(); main.click(); }
+      // кубики ещё катятся, жать нечего: клавишу всё равно забирает окно броска. Иначе браузер нажимал плитку под ним
+      // (на ней остался фокус от мыши), и бросок пропадал (2027-01-01)
+      if (main || rolling()) e.preventDefault();
+      main?.click();
       return;
     }
     // стрелки ходят по найденному

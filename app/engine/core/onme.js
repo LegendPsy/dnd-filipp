@@ -10,7 +10,12 @@
 export function onMeEff(sp) {
   const on = sp?.on;
   if (on?.eff) return { dur: sp.eff?.dur ?? sp.dur, ...(sp.conc ? { conc: true } : {}), ...on.eff };
-  if (sp?.eff && !sp.eff.foe && !on?.keep) return sp.eff;
+  if (sp?.eff && !sp.eff.foe && !on?.keep) {
+    // кнопки заклинания («Раскалить снова», «Вытягивать жизнь») — у того, кто его держит; у того, на ком оно лежит, только
+    // свои (bearer): рывок Ускорения, выдох Дыхания дракона (ОЩ-153)
+    const acts = sp.eff.acts?.filter((/** @type {any} */ a) => a.bearer);
+    return acts && acts.length < sp.eff.acts.length ? { ...sp.eff, acts } : sp.eff;
+  }
   return { dur: sp?.dur, ...(sp?.conc ? { conc: true } : {}) };
 }
 
@@ -57,4 +62,21 @@ export function onMeSpells(rules) {
 /** Что заклинание делает с вами — словами: запись on, иначе заметка заклинания. @param {any} sp */
 export function onMeNote(sp) {
   return sp?.on?.note || sp?.note || '';
+}
+
+/**
+ * Эффект действует на самого героя? По умолчанию — да, если заклинание или умение не нацелено на других
+ * (нет цели, области, спасброска, атаки) или его дальность «на себя». opts.self в state.act решает явно.
+ * @param {any} rec @param {any} a
+ */
+export function onSelf(rec, a) {
+  if (a?.opts?.self === true) return true;
+  if (a?.opts?.self === false) return false;
+  if (!rec) return false;
+  // эффект на цели боя (Сглаз, Клятва вражды) меняет атаки самого героя по этой цели — он «на себе»
+  if (rec.eff?.foe || rec.eff?.caster) return true;
+  // эффект на чужих (Разящее око: сон, паника) заклинателя не касается, хоть дальность и «на себя»
+  if (rec.eff?.them) return false;
+  if (rec.range === 'self' || rec.tgt?.self === 'only') return true;
+  return !(rec.tgt || rec.area || rec.save || rec.atk);
 }

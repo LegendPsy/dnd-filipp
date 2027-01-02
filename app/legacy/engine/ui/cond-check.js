@@ -1,13 +1,14 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/cond-check.js
 import { CONDITIONS } from '../format/dict.js';
+import { condsText } from '../core/when.js';
 import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
 const VS = { poisoned: ['poisoned', 'poison'], grappled: ['grappled', 'grapple'] };
 export const cname = (id) => (CONDITIONS[(id)] || id);
 const low = (id) => cname(id).toLowerCase();
 export function condCheck(hero, rules, ids, d) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g;
     const had = new Set((((_a = hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((c) => c.id));
     const nowExh = ((_b = hero.state) === null || _b === void 0 ? void 0 : _b.exh) || 0;
     const notes = {};
@@ -40,6 +41,17 @@ export function condCheck(hero, rules, ids, d) {
             continue;
         const fresh = !had.has(id);
         if (fresh) {
+            const by = new Map();
+            for (const h of s1.hints || []) {
+                if (h.k !== `cimm.${id}` || !((_d = h.ask) === null || _d === void 0 ? void 0 : _d.length))
+                    continue;
+                const w = condsText(h.ask).join(', ');
+                by.set(w, { w, src: [...(((_e = by.get(w)) === null || _e === void 0 ? void 0 : _e.src) || []), h.src] });
+            }
+            for (const x of by.values())
+                note(id).lines.push({ t: `Не включайте, если его накладывает ${x.w.replace(/^(цель — |против: )/, '')}: от этого у вас защита.`, src: x.src });
+        }
+        if (fresh) {
             const words = VS[id] || [id];
             for (const [k, how] of [['adv.save', 'с преимуществом'], ['dis.save', 'с помехой']]) {
                 const hs = (s1.hints || []).filter((x) => x.k === k && String(x.if || '').split(/\s+/).some((w) => {
@@ -49,7 +61,7 @@ export function condCheck(hero, rules, ids, d) {
                 if (hs.length)
                     note(id).lines.push({ t: `Если мастер просит спасбросок против этого состояния, вы бросаете его ${how}. Бросьте до того, как включать.`, src: hs.map((x) => x.src).filter(Boolean) });
             }
-            const with_ = [...new Set([...(((_d = rules.conditions.get(id)) === null || _d === void 0 ? void 0 : _d.implies) || []), ...(id === 'unconscious' ? ['prone'] : [])])];
+            const with_ = [...new Set([...(((_f = rules.conditions.get(id)) === null || _f === void 0 ? void 0 : _f.implies) || []), ...(id === 'unconscious' ? ['prone'] : [])])];
             if (with_.length)
                 note(id).lines.push({ t: `Вместе с ним сами включатся: ${with_.map(low).join(', ')}.${id === 'unconscious' ? ' Оружие из рук падает.' : ''}` });
             const paused = (s1.paused || []).filter((p) => {
@@ -61,7 +73,7 @@ export function condCheck(hero, rules, ids, d) {
                 note(id).lines.push({ t: `Пока оно на вас, ${paused.map(low).join(', ')} не действует, но и не снимается.` });
         }
     }
-    const own = new Set((((_e = h.state) === null || _e === void 0 ? void 0 : _e.cond) || []).map((c) => c.id));
+    const own = new Set((((_g = h.state) === null || _g === void 0 ? void 0 : _g.cond) || []).map((c) => c.id));
     for (const id of ids) {
         if (had.has(id) || d.on.has(id) || !(s1.cond || []).includes(id))
             continue;

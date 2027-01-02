@@ -82,10 +82,13 @@ test('черты: требования по книгам', () => {
   assert.deepEqual(byId('adept-of-the-white-robes').pre.has, ['high-sorcery-solinari']);
 });
 
+/** Числа черты без слов-напоминаний (say.*): у слов своя проверка, says.test.js. @param {string} id */
+const numsOf = (id) => byId(id).mods.filter((/** @type {any} */ m) => !m.k.startsWith('say.'));
+
 test('черты: цифры умений по книгам', () => {
-  assert.deepEqual(byId('alert').mods, [{ k: 'init', v: 5 }, { k: 'immune.surprised' }]); // в сознании не застать врасплох
-  assert.deepEqual(byId('mobile').mods, [{ k: 'speed.walk.add', v: 10 }]);
-  assert.deepEqual(byId('tough').mods, [{ k: 'hp.max', v: '2 * lvl' }]);
+  assert.deepEqual(numsOf('alert'), [{ k: 'init', v: 5 }, { k: 'immune.surprised' }]); // в сознании не застать врасплох
+  assert.deepEqual(numsOf('mobile'), [{ k: 'speed.walk.add', v: 10 }]);
+  assert.deepEqual(numsOf('tough'), [{ k: 'hp.max', v: '2 * lvl' }]);
   assert.deepEqual(byId('lucky').res, [{ id: 'luck-points', n: 'Очки удачи', max: 3, on: 'long' }]);
   assert.equal(byId('heavy-armor-master').mods[0].v, -3);
   assert.equal(byId('dragon-hide').mods[0].v, '13 + mod.dex');

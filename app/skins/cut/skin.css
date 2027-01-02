@@ -68,7 +68,7 @@
   --s-white: 255, 255, 255;
   --s-sand-89: 233, 217, 182; --s-sand-95: 255, 238, 208; --s-sand-95b: 255, 236, 200; --s-sand-97: 255, 243, 214;
   --s-bark-28: 60, 35, 12; --s-bark-35: 80, 50, 20; --s-bark-35b: 74, 53, 36; --s-bark-35c: 74, 54, 38; --s-bark-55: 138, 106, 58;
-  --s-amber-77: 233, 161, 92; --s-amber-59: 255, 142, 46; --s-amber-40: 180, 80, 26;
+  --s-amber-77: 233, 161, 92;
   --s-red-33: 90, 32, 29; --s-red-38: 120, 28, 20; --s-red-40: 128, 30, 22; --s-red-41: 125, 46, 40; --s-red-55: 196, 58, 40; --s-red-57: 206, 64, 44;
   --s-red-64: 229, 83, 75; --s-red-65: 217, 103, 90; --s-red-65b: 217, 105, 79; --s-red-65c: 224, 99, 90;
   --s-red-65d: 230, 90, 80; --s-red-66: 226, 104, 92; --s-red-76: 255, 138, 106; --s-red-78: 231, 162, 154; --s-red-84: 246, 185, 168;
@@ -146,12 +146,24 @@
   --art-ic-dm: none; --art-ic-die: none; --art-ic-page: none; --art-ic-search: none; --vec-ic: 1; --cls-fan: 18px; /* знаки дверей и знак класса; ширина знака класса на «Бое» */
   --art-cls-barbarian: none; --art-cls-bard: none; --art-cls-cleric: none; --art-cls-druid: none; --art-cls-fighter: none; --art-cls-monk: none; --art-cls-paladin: none; --art-cls-ranger: none; --art-cls-rogue: none; --art-cls-sorcerer: none; --art-cls-warlock: none; --art-cls-wizard: none; --art-cls-artificer: none;
   --art-signs: none; --art-figures: none; --art-res: none; --vec-art: 1; --art-tint: initial; --art-mask: initial; --art-rest: initial; --res-mask: initial; /* все знаки одним рисунком: три картинки с клетками (sign-cells.js); 0 прячет рисунок кода; краска, маска и заливка под рисунком; --res-mask и --art-rest только у запасов: скин класса их не трогает, запасы у всех одни */
+  --live-cut: none; --live-bed: initial; --live-rim: initial; --spot-line: initial; /* включённая плитка: форма, по которой обрезано живое вещество, подложка и кромка под ним; --spot-line: обводка плитки, из которой открыто окно */
   /* знак цены хода: краска --m-cost-*, форма --sign-* (у рисунка из файла — none), доля монеты --sign-coin. Один на монеты «Боя», монеты правой шторки и заголовки */
   --sign-act: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --sign-bon: polygon(50% 4%, 100% 96%, 0 96%); --sign-rea: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); --sign-coin: 38%;
   --slot-form: 2.5px; /* скругление ячейки */
   /* окно броска: рисунок над столом, табличка под числом и краска числа */
   --art-roll: none;
   --p-total: none;
+  /* сколько точек от края занимает кромка рамы (бока, верх и низ): содержимое детали отступает сама не меньше этого */
+  --safe-x-main: 0px; --safe-y-main: 0px; --safe-x-gold: 0px; --safe-y-gold: 0px; --safe-x-soft: 0px; --safe-y-soft: 0px; --safe-x-soft-on: 0px; --safe-y-soft-on: 0px;
+  --safe-x-wait: 0px; --safe-y-wait: 0px; --safe-x-card: 0px; --safe-y-card: 0px; --safe-x-card-act: 0px; --safe-y-card-act: 0px; --safe-x-card-bon: 0px; --safe-y-card-bon: 0px;
+  --safe-x-card-rea: 0px; --safe-y-card-rea: 0px; --safe-x-card-on: 0px; --safe-y-card-on: 0px; --safe-x-warn: 0px; --safe-y-warn: 0px; --safe-x-free: 0px; --safe-y-free: 0px;
+  --safe-x-num: 0px; --safe-y-num: 0px; --safe-x-num-on: 0px; --safe-y-num-on: 0px; --safe-x-fld: 0px; --safe-y-fld: 0px;
+  --safe-x-half: 0px; --safe-y-half: 0px; --safe-x-now: 0px; --safe-y-now: 0px;
+  --safe-x-foot: 0px; --safe-y-foot: 0px; --safe-x-foot-on: 0px; --safe-y-foot-on: 0px; --safe-x-foot-off: 0px; --safe-y-foot-off: 0px; --safe-x-tag: 0px; --safe-y-tag: 0px;
+  --safe-x-box: 0px; --safe-y-box: 0px; --safe-x-box-bon: 0px; --safe-y-box-bon: 0px; --safe-x-box-rea: 0px; --safe-y-box-rea: 0px;
+  --safe-x-step: 0px; --safe-y-step: 0px; --safe-x-step-off: 0px; --safe-y-step-off: 0px; --safe-x-start: 0px; --safe-y-start: 0px; --safe-x-lvl: 0px; --safe-y-lvl: 0px;
+  --safe-x-lvl-on: 0px; --safe-y-lvl-on: 0px; --safe-x-ab-1: 0px; --safe-y-ab-1: 0px; --safe-x-ab-2: 0px; --safe-y-ab-2: 0px; --safe-x-ab-3: 0px; --safe-y-ab-3: 0px;
+  --safe-x-ab-4: 0px; --safe-y-ab-4: 0px; --safe-x-ab-5: 0px; --safe-y-ab-5: 0px; --safe-x-ab-6: 0px; --safe-y-ab-6: 0px;
   --c-total: rgb(var(--t-sand-96));
   --c-total-crit: rgb(var(--t-gold-87b));
   --c-total-fumble: rgb(var(--t-red-75));

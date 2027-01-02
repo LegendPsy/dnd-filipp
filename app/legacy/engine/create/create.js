@@ -78,13 +78,12 @@ export function creator(bundle, opt = {}) {
     const inCamp = (dr, rec, inherit, race) => { var _a; return campAllows(campaignOf(rules, dr.camp), rec, { inherit, race, kin: race ? (_a = rules.races.get(race)) === null || _a === void 0 ? void 0 : _a.kin : undefined }); };
     const hasCamps = (((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.size) || 0) > 1;
     const allowed = (dr, rec, inherit) => {
-        var _a, _b;
         if (!inCamp(dr, rec, inherit))
             return false;
         const bk = (rec === null || rec === void 0 ? void 0 : rec.book) || inherit;
         if (Array.isArray(dr.books) && bk && !dr.books.includes(bk))
             return false;
-        if ((rec === null || rec === void 0 ? void 0 : rec.opt) && ((_b = (_a = dr.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b[rec.opt]) !== true)
+        if ((rec === null || rec === void 0 ? void 0 : rec.opt) && !D.optOn(dr.house, rec.opt))
             return false;
         return true;
     };
@@ -380,7 +379,7 @@ export function creator(bundle, opt = {}) {
         if (kind === 'skill')
             ok.sort((a, b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab));
         return {
-            id, step: 'skills', kind: 'pick', from: { [KINDS[kind].from]: 'any' }, title: kind === 'skill' ? 'Навык взамен повторного' : 'Инструмент взамен повторного', n: dups, value: v,
+            id, step: 'skills', kind: 'pick', from: { [KINDS[kind].from]: 'any' }, title: D.DUP_CHOICES[id].n, n: dups, value: v,
             rec: ok.slice(0, dups).map((o) => o.id), need: true, options, done: asList(v).length === dups,
             about: `${kind === 'skill' ? 'Один и тот же навык пришёл' : 'Владение одним и тем же инструментом пришло'} дважды. По правилам вместо повтора берут любой другой.`,
         };

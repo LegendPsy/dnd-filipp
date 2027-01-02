@@ -9,6 +9,7 @@ import { FIRST, ROLLS } from './first.js';
 import { SIGNS } from './signs.js';
 import { THINGS, GROW, ROLE, FRIENDS, BEINGS, APP } from './things.js';
 import { CLASS, WHOSE } from './classes.js';
+import { SECOND, TWO } from './two.js';
 import { SHARE } from './share.js';
 import { wide } from '../wide-mode.js';
 
@@ -25,10 +26,11 @@ export const PLAN = [
   { id: 'state', n: 'Что на мне сейчас', s: 'помощь, вред, состояния', lessons: STATE },
   { id: 'rest', n: 'Запасы и отдых', s: 'что потратили и когда вернётся', lessons: REST },
   { id: 'things', n: 'Вещи', s: 'сумка, оружие, волшебные вещи', lessons: THINGS },
-  { id: 'grow', n: 'Новый уровень', s: 'вырасти и не ошибиться', lessons: GROW },
+  { id: 'grow', n: 'Новый уровень', s: 'вырасти и не ошибиться', lessons: [...GROW, SECOND] },
   { id: 'role', n: 'Отыгрыш и записи', s: 'характер, обещания, имена', lessons: ROLE },
   { id: 'friends', n: 'Партия', s: 'друзья, казна, общие вещи', lessons: FRIENDS },
   { id: 'beings', n: 'Облики и призванные', s: 'когда вы не один или не вы', lessons: BEINGS },
+  { id: 'two', n: 'Два класса', s: 'чьё заклинание, чем платить, свой список на день', lessons: TWO },
   { id: 'app', n: 'Приложение под себя', s: 'настройки, другой телефон, экран', lessons: APP },
 ];
 
@@ -46,7 +48,8 @@ export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : !!wide());
 /**
  * ДВЕРИ: короткие ответы на «чему научиться», вместо одного длинного списка тем (Алексей 2026-12-26: «из-за того, что огромный
  * список, не хочется ничему учиться… к примеру, уроки по интерфейсу, по боёвке, по классу»). w — короткое имя темы на половинке.
- * @typedef {{ id: string, n: string, s: string, ic?: string, cls?: string, topics: (Topic & {w: string, door?: string})[] }} Door
+ * own — дверь самого героя, во всю ширину рядом с дверью класса.
+ * @typedef {{ id: string, n: string, s: string, ic?: string, cls?: string, own?: boolean, topics: (Topic & {w: string, door?: string})[] }} Door
  */
 const DOORS = [
   { id: 'fight', n: 'Бой и броски', s: 'ударить, защититься, выжить', ic: 'tab-fight', topics: { rolls: 'Броски', fight: 'Ход', hp: 'Раны', state: 'На мне' } },
@@ -85,13 +88,22 @@ export function classDoor(cls) {
 }
 /** Двери для всех: бой, лист, привал. @returns {Door[]} */
 const commonDoors = () => DOORS.map((d) => ({ ...d, topics: Object.entries(d.topics).map(([id, w]) => short(/** @type {Topic} */ (PLAN.find((t) => t.id === id)), w, d.id)).filter((t) => t.lessons.length) }));
-/** Двери героя: его класс (у многоклассового каждый), бой, лист, привал. @param {string[]} classes @returns {Door[]} */
-export const doorsFor = (classes) => [...classes.filter((c) => CLASS[c]).map(classDoor), ...commonDoors()];
+/** ДВЕРЬ ДВУХ КЛАССОВ: то, чего нет ни у одного из них порознь. Видна только герою нескольких классов. @returns {Door} */
+const twoDoor = () => {
+  const t = /** @type {Topic} */ (PLAN.find((x) => x.id === 'two'));
+  return { id: 'two', n: TWO_N, s: 'чьё заклинание и какой ячейкой', ic: 'tab-char', own: true, topics: [short({ ...t, lessons: [SECOND, ...t.lessons] }, 'Два класса', 'two')] };
+};
+const TWO_N = 'Играть двумя классами';
+/** Двери героя: его класс (у многоклассового каждый и общая), бой, лист, привал. @param {string[]} classes @returns {Door[]} */
+export const doorsFor = (classes) => {
+  const own = classes.filter((c) => CLASS[c]);
+  return [...own.map(classDoor), ...(own.length > 1 ? [twoDoor()] : []), ...commonDoors()];
+};
 /** Дверь по её имени. @param {string} id @returns {Door | undefined} */
-export const doorOf = (id) => (id.startsWith('cls-') ? classDoor(id.slice(4)) : commonDoors().find((d) => d.id === id));
+export const doorOf = (id) => (id.startsWith('cls-') ? classDoor(id.slice(4)) : id === 'two' ? twoDoor() : commonDoors().find((d) => d.id === id));
 
 /** Где урок уже пройден, если не здесь: «у друида» или «в разделе „Бой и броски“». @param {string} door */
-export const whereDone = (door) => (door.startsWith('cls-') ? `у ${WHOSE[door.slice(4)]}` : `в разделе «${DOORS.find((d) => d.id === door)?.n}»`);
+export const whereDone = (door) => (door.startsWith('cls-') ? `у ${WHOSE[door.slice(4)]}` : `в разделе «${door === 'two' ? TWO_N : DOORS.find((d) => d.id === door)?.n}»`);
 /** У каких ещё классов есть этот урок: пройти его надо один раз. @param {string} id @param {string} [but] класс, у которого смотрим */
 export function alsoAt(id, but) {
   const at = CLASSES.filter((c) => c !== but && Object.values(SHARE[c]).flat().concat(CLASS[c].lessons.map((l) => [l.id, ''])).some(([x]) => x === id)).map((c) => WHOSE[c]);

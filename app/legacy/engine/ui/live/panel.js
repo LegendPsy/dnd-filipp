@@ -59,7 +59,11 @@ export const held = (f, id) => {
     const o = (_a = acts(f).find((x) => x.id === id)) === null || _a === void 0 ? void 0 : _a.opts, who = (((_b = f.hero.state) === null || _b === void 0 ? void 0 : _b.sum) || []).filter((x) => x.via === id);
     return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
-export const bleeds = (cmd, rules) => { var _a, _b, _c; return ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' ? !!PART_WAYS[cmd.spell] && !!((_a = rules.spells.get(cmd.spell)) === null || _a === void 0 ? void 0 : _a.hurts) : (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && !!PART_WAYS[cmd.act] && !!((_c = (_b = rules.acts.get(cmd.act)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.hurts)); };
+export const bleeds = (cmd, rules) => {
+    var _a;
+    const own = (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' ? PART_WAYS[cmd.spell] && rules.spells.get(cmd.spell) : (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && PART_WAYS[cmd.act] && ((_a = rules.acts.get(cmd.act)) === null || _a === void 0 ? void 0 : _a.a);
+    return !!(own && (own.hurts || own.takes));
+};
 export const metaIn = (cmd, dice) => { var _a; return ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && !dice && [...(cmd.meta || []), ...(((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.with) || [])].find((m) => PART_WAYS[`mm-${m}`])) || ''; };
 export function deedOf(a, b, cmd, dice = false) {
     var _a;
@@ -338,11 +342,8 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         f(); };
     return {
         get owns() { return !!cur; },
+        get shares() { return !!(cur === null || cur === void 0 ? void 0 : cur.both); },
         get holds() { return (cur === null || cur === void 0 ? void 0 : cur.d.kind) === 'hold'; },
-        then(f) { if (cur)
-            cur.after.push(f);
-        else
-            f(); },
         take(a, b, cmd, dice) {
             var _a, _b, _c, _d, _e;
             if (cur && !cur.on && busy() && (cur.cmd.added ? !cmd.added : cmd.t !== 'use' && waits(cur.cmd, rules, b, [cmd]))) {
@@ -373,7 +374,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
             if (!d)
                 return;
             const late = dice && !counts(cmd, rules);
-            if (late && !(d.kind === 'hold' && (wide === null || wide === void 0 ? void 0 : wide()) && !nowRow(app)))
+            if (late && !(d.kind === 'hold' && (!(wide === null || wide === void 0 ? void 0 : wide()) || !nowRow(app))))
                 return;
             let own = named(host, d, a, b, cmd);
             const by = !own && last && host.contains(last) && PART_WAYS[d.id] ? last.dataset.act || last.dataset.spell || '' : '';
@@ -381,7 +382,8 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
                 own = tileFor(host, d.pool = by);
             if (cmd.added && !(own && inView(host, own)) && tileFor(host, cmd.with))
                 own = tileFor(host, d.pool = cmd.with);
-            if (!own || big(a, b, cmd, host))
+            const more = own ? big(a, b, cmd, host) : '';
+            if (!own || more === 'sheet')
                 return;
             if (gone(b, cmd) && !KIN_ACTS.has(cmd.act) && !giver(host, rules, cmd.act) && nowRow(app))
                 return;
@@ -392,7 +394,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
                 own.scrollIntoView({ block: 'nearest' });
             if ((wide === null || wide === void 0 ? void 0 : wide()) && !inView(host, own))
                 return;
-            const me = cur = { d, cmd, host, late, on: (false), hit: false, blow: false, was: oldParts(host, PARTS), left: gone(b, cmd) ? stay(host, own) : null, h: (null), after: ([]) };
+            const me = cur = { d, cmd, host, late, both: more === 'both', on: (false), hit: false, blow: false, was: oldParts(host, PARTS), left: gone(b, cmd) ? stay(host, own) : null, h: (null), after: ([]) };
             app.dataset.livePanel = d.kind;
             let clear = 0;
             const tick = () => {

@@ -25,7 +25,7 @@ export const berserker = {
       }],
     },
     // Пока идёт Ярость, вас нельзя очаровать или испугать; наложенное раньше — приостановлено до конца Ярости.
-    { id: 'mindless-rage', n: 'Бездумная ярость', en: 'Mindless Rage', mods: [{ k: 'cimm.charmed', if: RAGING }, { k: 'cimm.frightened', if: RAGING }] },
+    { id: 'mindless-rage', n: 'Бездумная ярость', en: 'Mindless Rage', lifts: ['rage'], mods: [{ k: 'cimm.charmed', if: RAGING }, { k: 'cimm.frightened', if: RAGING }] },
     {
       // Действием: существо в 30 футах, которое видит или слышит вас, — спасбросок Мудрости (8 + бонус мастерства + Харизма)
       // или испугано до конца вашего следующего хода; продлевать действием. Успех — на это существо 24 часа не действует.
@@ -54,8 +54,8 @@ const TOTEM_SPIRIT = [
     note: 'в Ярости без тяжёлого доспеха: провоцированные атаки по вам с помехой, Рывок — бонусным действием',
   },
   { id: 'totem-spirit-elk', n: 'Лось', book: 'scag', mods: [{ k: 'speed.walk.add', v: 15, if: `${RAGING} & ${NO_HEAVY}` }] },
-  { id: 'totem-spirit-tiger', n: 'Тигр', book: 'scag', note: 'в Ярости прыжок в длину +10 футов, в высоту +3 фута' },
-  { id: 'totem-spirit-wolf', n: 'Волк', note: 'в Ярости ваши друзья атакуют в рукопашной с преимуществом врагов в 5 футах от вас' },
+  { id: 'totem-spirit-tiger', n: 'Тигр', book: 'scag', mods: [{ k: 'say.now', v: 'прыжок в длину +10 футов, в высоту +3 фута', if: RAGING }], note: 'в Ярости прыжок в длину +10 футов, в высоту +3 фута' },
+  { id: 'totem-spirit-wolf', n: 'Волк', mods: [{ k: 'say.now', v: 'друзья бьют в рукопашной с преимуществом ваших врагов в 5 футах от вас', if: RAGING }], note: 'в Ярости ваши друзья атакуют в рукопашной с преимуществом врагов в 5 футах от вас' },
 ];
 
 /** Аспект зверя (6 уровень): тот же зверь или другой. */
@@ -72,7 +72,7 @@ const ASPECT = [
 
 /** Гармония тотема (14 уровень): тот же зверь или другой. */
 const ATTUNEMENT = [
-  { id: 'attunement-bear', n: 'Медведь', note: 'в Ярости враги в 5 футах атакуют с помехой всех, кроме вас (и других с этим умением); не действует на тех, кто вас не видит и не слышит или не может быть испуган' },
+  { id: 'attunement-bear', n: 'Медведь', mods: [{ k: 'say.now', v: 'враги в 5 футах бьют с помехой всех, кроме вас', if: RAGING }], note: 'в Ярости враги в 5 футах атакуют с помехой всех, кроме вас (и других с этим умением); не действует на тех, кто вас не видит и не слышит или не может быть испуган' },
   { id: 'attunement-eagle', n: 'Орёл', mods: [{ k: 'speed.fly', v: 'speed.walk', if: RAGING }], note: 'полёт короткими рывками: закончили ход в воздухе — падаете' },
   {
     id: 'attunement-elk', n: 'Лось', book: 'scag',
@@ -104,7 +104,7 @@ export const totemWarrior = {
       note: 'оба заклинания — только ритуалом',
     },
     {
-      id: 'totem-spirit', n: 'Тотемный дух', en: 'Totem Spirit',
+      id: 'totem-spirit', n: 'Тотемный дух', en: 'Totem Spirit', lifts: ['rage'],
       choose: [{ id: 'totem-spirit-pick', n: 'Тотемный дух', from: { opts: TOTEM_SPIRIT } }],
       note: 'тотем — вещь из меха, перьев, когтей, зубов или костей зверя',
     },
@@ -115,6 +115,6 @@ export const totemWarrior = {
       spells: [{ id: 'commune-with-nature', how: 'innate', cls: BARBARIAN, ab: 'wis', ritual: 'only' }],
       note: 'только ритуалом; дух тотемного зверя приносит ответы',
     },
-    { id: 'totemic-attunement', n: 'Гармония тотема', en: 'Totemic Attunement', choose: [{ id: 'attunement-pick', n: 'Гармония тотема', from: { opts: ATTUNEMENT } }] },
+    { id: 'totemic-attunement', n: 'Гармония тотема', en: 'Totemic Attunement', lifts: ['rage'], choose: [{ id: 'attunement-pick', n: 'Гармония тотема', from: { opts: ATTUNEMENT } }] },
   ],
 };

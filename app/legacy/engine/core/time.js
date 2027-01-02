@@ -11,6 +11,7 @@ import { openPicks } from './repick.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
+import { restedGone, restKinds } from './rested.js';
 import { summonsOnTurn, summonsRecharge, summonsRested, summonsTick } from './summons.js';
 export function tick(c, s) {
     const st = c.st;
@@ -118,15 +119,30 @@ export function recharge(c, when) {
     summonsRecharge(c, when);
     c.dirty();
 }
+export const surpOpen = (t) => !!t && !t.surp && !t.second && (t.round === 0 || (t.round === 1 && !!t.me && !Object.values(t.used || {}).some((x) => (Array.isArray(x) ? x.length : x))));
 export function fightStart(c, cmd = {}) {
-    if (c.st.turn)
+    const late = !!c.st.turn && !!cmd.surp && surpOpen(c.st.turn);
+    if (c.st.turn && !late)
         c.no('already', 'Бой уже идёт');
-    c.st.turn = { round: 0, me: false, used: {} };
+    if (!late) {
+        c.st.turn = { round: 0, me: false, used: {} };
+        delete c.st.did;
+        restedGone(c);
+        delete c.st.shots;
+        recharge(c, ['init']);
+    }
     if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
         if (c.sheet().defense.immune.includes('surprised'))
             c.out.alert = true;
-        else
+        else {
             c.st.turn.surp = true;
+            if (c.st.turn.me)
+                c.st.turn.was = 'surp';
+        }
+    }
+    if (late) {
+        c.dirty();
+        return;
     }
     summonsOnTurn(c, 'fight');
     c.emit('turn', { phase: 'fight', round: 0 });
@@ -139,9 +155,11 @@ export function fightEnd(c) {
     rageFightEnd(c);
     delete c.st.rays;
     delete c.st.shot;
+    delete c.st.thrown;
     delete c.st.ride;
     delete c.st.emp;
     delete c.st.blow;
+    delete c.st.did;
     endOn(c, 'turn-end');
     endOn(c, 'turn-start');
     for (const a of [...(c.st.act || [])])
@@ -229,7 +247,7 @@ export function secondWhy(c) {
     return '';
 }
 export function turnEnd(c, cmd = {}) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const st = c.st;
     if (!st.turn)
         c.no('none', 'Боя сейчас нет');
@@ -246,10 +264,14 @@ export function turnEnd(c, cmd = {}) {
     delete st.ride;
     delete st.emp;
     delete st.slip;
+    delete st.did;
+    for (const a of st.act || [])
+        if ((_d = (_c = actRec(c.rules, a)) === null || _c === void 0 ? void 0 : _c.eff) === null || _d === void 0 ? void 0 : _d.tally)
+            a.opts = { ...a.opts, n: ((_f = (_e = a.opts) === null || _e === void 0 ? void 0 : _e.n) !== null && _f !== void 0 ? _f : 0) + 1 };
     endOn(c, 'turn-end');
     recharge(c, ['each-turn']);
     for (const a of [...(st.act || [])])
-        if (a.left === 'turn-end' || (a.left === 'next-turn-end' && round > ((_d = (_c = a.opts) === null || _c === void 0 ? void 0 : _c.r) !== null && _d !== void 0 ? _d : -1)))
+        if (a.left === 'turn-end' || (a.left === 'next-turn-end' && round > ((_h = (_g = a.opts) === null || _g === void 0 ? void 0 : _g.r) !== null && _h !== void 0 ? _h : -1)))
             endAct(c, a);
     c.emit('turn', { phase: 'end', round: st.turn.round });
     summonsOnTurn(c, 'end');
@@ -259,6 +281,8 @@ export function timePass(c, cmd) {
         c.no('fight', 'В бою время идёт ходами. Закончите бой, потом отмечайте время', { go: 'fight.end' });
     if (!(cmd.min > 0))
         c.no('bad', 'Сколько минут прошло: число больше 0');
+    delete c.st.did;
+    restedGone(c);
     tick(c, cmd.min * 60);
 }
 function canRest(c) {
@@ -275,23 +299,32 @@ function canRest(c) {
 export function restShort(c, cmd) {
     var _a, _b, _c, _d, _e;
     canRest(c);
-    const want = (_a = cmd.hd) !== null && _a !== void 0 ? _a : 0;
     const sh = c.sheet();
-    const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: (v).max - (v).used })).sort((a, b) => b.d - a.d);
+    const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: (v).max - (v).used, n: 0 })).sort((a, b) => b.d - a.d);
     const have = left.reduce((s, x) => s + x.left, 0);
+    for (const [d, n] of Object.entries(cmd.dice || {})) {
+        const x = left.find((y) => y.d === Number(d));
+        if (!Number.isInteger(n) || n < 0 || (!x && n))
+            c.no('bad', `Костей хитов к${d} у героя нет: выберите из тех, что есть`);
+        if (x && n > x.left)
+            c.no('no-hd', x.left ? `Костей к${d} осталось ${x.left}: потратьте не больше` : `Кости к${d} кончились. Возьмите другие или закончите отдых без них`);
+        if (x)
+            x.n = n;
+    }
+    const want = cmd.dice ? left.reduce((s, x) => s + x.n, 0) : (_a = cmd.hd) !== null && _a !== void 0 ? _a : 0;
     if (want < 0 || want > have)
         c.no('no-hd', have ? `Костей хитов осталось ${have}: потратьте не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
+    delete c.st.did;
     tick(c, 3600);
     let healed = 0;
     let need = want;
     const st = c.st;
     for (const x of left) {
-        while (need > 0 && x.left > 0) {
+        for (let k = cmd.dice ? x.n : Math.min(need, x.left); k > 0; k--) {
             const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short', ...(sh.hdMax ? { max: true } : {}), ...(sh.hdReroll ? { reroll: sh.hdReroll } : {}) });
             const gain = Math.max((_b = sh.hdHealMin) !== null && _b !== void 0 ? _b : 0, 0, e.total) * ((_c = sh.hdHealMul) !== null && _c !== void 0 ? _c : 1);
             healed += gain;
             st.hd = { ...(st.hd || {}), [x.d]: (((_d = st.hd) === null || _d === void 0 ? void 0 : _d[x.d]) || 0) + 1 };
-            x.left--;
             need--;
         }
     }
@@ -310,7 +343,28 @@ export function restShort(c, cmd) {
     endOn(c, 'rest-short');
     recharge(c, ['short', 'rest-short']);
     openModes(c, ['short']);
+    restGifts(c, 'short', want);
     c.emit('rest', { kind: 'short' });
+}
+function restGifts(c, k, hd) {
+    var _a, _b, _c;
+    var _d;
+    c.st.rest = { k, ...(hd ? { hd } : {}) };
+    const done = [];
+    for (const view of c.sheet().acts) {
+        const raw = (_a = c.rules.acts.get(view.id)) === null || _a === void 0 ? void 0 : _a.a;
+        if (!(raw === null || raw === void 0 ? void 0 : raw.auto) || !restKinds(raw).includes(k) || (raw.restHd && !hd))
+            continue;
+        const e = c.dice((_b = raw.heal) !== null && _b !== void 0 ? _b : raw.thp, { kind: raw.heal ? 'heal' : 'thp', of: raw.id, owner: view.src });
+        if (raw.heal)
+            healBy(c, e.total);
+        else
+            tempBy(c, e.total);
+        ((_c = (_d = c.out).gifts) !== null && _c !== void 0 ? _c : (_d.gifts = [])).push({ n: raw.n, v: e.total, temp: !raw.heal });
+        done.push(raw.id);
+    }
+    if (done.length)
+        c.st.rest.done = done;
 }
 function openModes(c, kinds) {
     const w = walkHero(c.h, c.rules, new Report());
@@ -357,6 +411,7 @@ export function restLong(c, cmd) {
     var _a, _b, _c, _d, _e;
     canRest(c);
     const st = c.st;
+    delete st.did;
     tick(c, 8 * 3600);
     const play = c.rules.play;
     if (st.exh) {
@@ -441,6 +496,7 @@ export function restLong(c, cmd) {
             delete st.res.portent;
         }
     }
+    restGifts(c, 'long', 0);
     c.emit('rest', { kind: 'long' });
     c.dirty();
 }

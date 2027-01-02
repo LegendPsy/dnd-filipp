@@ -5,6 +5,7 @@ import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { damageTexts } from '../../texts/ru/words.js';
 import { costPips, kindOfWords } from './res.js';
+import { withArt } from './sign-art.js';
 let lookup = () => undefined;
 export function setDescIndex(fn) { lookup = fn; }
 const L = 'а-яёА-ЯЁ';
@@ -45,7 +46,7 @@ function glyph(id) {
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('class', 'mk-g');
     svg.innerHTML = SVG[id] || '';
-    return svg;
+    return withArt(svg, `mk-${id}`);
 }
 export function concSign() { return glyph('conc'); }
 export const dmgSign = (type) => glyph(SVG[type] ? type : 'roll');
@@ -376,14 +377,18 @@ export function markText(s, o = {}) {
 }
 const TAIL = new RegExp(`^(\\s+(?:(?:${DT.map((x) => x[2]).join('|')})\\s+)?урон[а-яё]*(?:\\s+(?:${DT.map((x) => x[1]).join('|')}))?)${E}`, 'i');
 const END_VERB = /(?:конча|заканчива|оканчива|прекраща)ется|(?:закончится|кончится|окончится|прекратится)/i;
+const BACK_HEAD = /^(?:Когда (?:снова можно|восстанавливается|возвращается)|Снова|Восстановление|Перезарядка)\s*:\s*/i;
 function endBox(text) {
+    const t = text.trim();
+    const back = BACK_HEAD.test(t) || (!/^Когда кончается/i.test(t) && /(?:снова (?:на |работает)|доступно снова|восстанавлива(?:ет|ют))/i.test(t) && !END_VERB.test(t));
+    const head = /^Заряды\s*:/i.test(t) ? 'Заряды' : back ? 'Когда снова можно' : 'Когда кончается';
     const d = document.createElement('div');
     d.className = 'mk-end';
     const h = document.createElement('b');
     h.className = 'mk-end-h';
-    h.append(glyph('dur'), 'Когда кончается');
+    h.append(glyph('dur'), head);
     const body = document.createElement('div');
-    body.append(markText(text.replace(/^\s*Когда\s+кончается\s*:\s*/i, '').replace(/^./, (c) => c.toUpperCase())));
+    body.append(markText(t.replace(/^(?:Когда\s+кончается|Заряды)\s*:\s*/i, '').replace(BACK_HEAD, '').replace(/^./, (c) => c.toUpperCase())));
     d.append(h, body);
     return d;
 }
@@ -403,8 +408,9 @@ export function markInto(box, text, o = {}) {
                 if (!ownEnd && END_VERB.test(t)) {
                     const parts = t.replace(/([.!?…])\s+(?=[А-ЯЁ«—])/g, '$1\u0001').split('\u0001');
                     const keep = [];
-                    for (const x of parts) {
-                        if (END_VERB.test(x) && x.length < 400)
+                    for (const [j, x] of parts.entries()) {
+                        const whole = (j > 0 || i === 0) && (j < parts.length - 1 || i === pieces.length - 1 || /[.!?…]\s*$/.test(x));
+                        if (whole && END_VERB.test(x) && x.length < 400)
                             ends.push(endBox(x));
                         else
                             keep.push(x);

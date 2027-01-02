@@ -8,12 +8,13 @@ export const OTHER = 'other';
 export function foesOf(st) {
     return st.foes || [];
 }
+export const markedBy = (a) => { var _a, _b; return [(_a = a === null || a === void 0 ? void 0 : a.opts) === null || _a === void 0 ? void 0 : _a.foe, (_b = a === null || a === void 0 ? void 0 : a.opts) === null || _b === void 0 ? void 0 : _b.foe2].filter(Boolean); };
 export function marksOf(st) {
     var _a;
     const out = {};
     for (const a of st.act || [])
         if ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.foe)
-            out[a.id] = a.opts.foe;
+            out[a.id] = [...(out[a.id] || []), ...markedBy(a)];
     return out;
 }
 export function foeCtx(st, id) {
@@ -66,8 +67,17 @@ export function pickFoe(c, want) {
         return foeNew(c).id;
     return c.no('need', 'На кого?', { need: { field: 'foe', n: 'Цель', from: [...up.map((x) => x.id), 'new'] } });
 }
+export function pickOther(c, first, want) {
+    const rest = foesOf(c.st).filter((x) => !x.down && x.id !== first);
+    if (want === undefined && rest.length > 1)
+        c.no('need', 'Кто второй?', { need: { field: 'foe2', n: 'Вторая цель', from: [...rest.map((x) => x.id), 'new'] } });
+    const id = pickFoe(c, want !== null && want !== void 0 ? want : (rest.length ? rest[0].id : 'new'));
+    if (id === first)
+        c.no('same', 'Вторая цель удвоенного заклинания — другое существо');
+    return id;
+}
 function marksOn(c, foe) {
-    return (c.st.act || []).filter((a) => { var _a; return ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.foe) === foe; }).map((a) => { var _a; return ({ a, eff: ((_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) || {} }); });
+    return (c.st.act || []).filter((a) => markedBy(a).includes(foe)).map((a) => { var _a; return ({ a, eff: ((_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) || {} }); });
 }
 function markName(c, a) {
     const r = actRec(c.rules, a);
@@ -244,6 +254,12 @@ export function foeHurt(c, cmd) {
             c.no('bad', 'Урон — целое число не меньше 0');
         by = { [cmd.type || 'none']: cmd.n };
     }
+    if (cmd.again) {
+        const f = foeGet(c, cmd.foe);
+        const two = Object.fromEntries(Object.entries(by).map(([t, n]) => [t, n * 2]));
+        c.out.hurt = foeShift(c, f.id, hurtSum(f, two).n - hurtSum(f, by).n);
+        return;
+    }
     hurtFoe(c, cmd.foe, by, { half: !!cmd.half });
 }
 export function foeHeal(c, cmd) {
@@ -295,7 +311,7 @@ export function foeDown(c, cmd) {
     }
 }
 function setDown(c, f, up) {
-    var _a;
+    var _a, _b;
     c.st.foes = foesOf(c.st).map((x) => {
         if (x.id !== f.id)
             return x;
@@ -309,7 +325,11 @@ function setDown(c, f, up) {
     const ended = [];
     const move = [];
     for (const { a, eff } of marksOn(c, f.id)) {
-        if (((_a = eff.foe) === null || _a === void 0 ? void 0 : _a.end) === 'down') {
+        if (((_a = eff.foe) === null || _a === void 0 ? void 0 : _a.end) === 'down' && a.opts.foe2) {
+            const { foe2, ...o } = a.opts;
+            c.st.act = c.st.act.map((x) => (x === a ? { ...x, opts: { ...o, foe: o.foe === f.id ? foe2 : o.foe } } : x));
+        }
+        else if (((_b = eff.foe) === null || _b === void 0 ? void 0 : _b.end) === 'down') {
             endAct(c, a);
             ended.push(a.id);
         }
@@ -339,7 +359,7 @@ export function foeTags(st, id) {
 }
 const seesHidden = (sh) => { var _a, _b, _c, _e, _f; return ((_b = (_a = sh.senses) === null || _a === void 0 ? void 0 : _a.invisible) !== null && _b !== void 0 ? _b : 0) >= 60 || ((_e = (_c = sh.senses) === null || _c === void 0 ? void 0 : _c.truesight) !== null && _e !== void 0 ? _e : 0) >= 60 || !!((_f = sh.changes) === null || _f === void 0 ? void 0 : _f.get('foe.unseen').length); };
 export function foeAdv(st, id, row, rules, sh) {
-    var _a, _b, _c;
+    var _a, _b;
     const f = foesOf(st).find((x) => x.id === id);
     const out = { adv: [], why: [] };
     if (!f)
@@ -347,7 +367,7 @@ export function foeAdv(st, id, row, rules, sh) {
     if (rules) {
         for (const a of st.act || []) {
             const rec = actRec(rules, a);
-            if (!((_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.foeAdv) || !(((_b = a.opts) === null || _b === void 0 ? void 0 : _b.foe) === id || (((_c = a.opts) === null || _c === void 0 ? void 0 : _c.foes) || []).includes(id)))
+            if (!((_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.foeAdv) || !(markedBy(a).includes(id) || (((_b = a.opts) === null || _b === void 0 ? void 0 : _b.foes) || []).includes(id)))
                 continue;
             out.adv.push(1);
             out.why.push(`${rec.n}: преимущество`);
@@ -397,7 +417,7 @@ export function moveCost(sheet, eff) {
     return ((_a = eff === null || eff === void 0 ? void 0 : eff.foe) === null || _a === void 0 ? void 0 : _a.at) !== undefined && ((_c = (_b = sheet === null || sheet === void 0 ? void 0 : sheet.levels) === null || _b === void 0 ? void 0 : _b.warlock) !== null && _c !== void 0 ? _c : 0) < eff.foe.at ? undefined : (_e = eff === null || eff === void 0 ? void 0 : eff.foe) === null || _e === void 0 ? void 0 : _e.move;
 }
 export function markMove(c, cmd) {
-    var _a;
+    var _a, _b, _c;
     const st = c.st;
     const a = (st.act || []).find((x) => { var _a; return x.id === cmd.id && ((_a = x.opts) === null || _a === void 0 ? void 0 : _a.foe); });
     if (!a)
@@ -407,24 +427,30 @@ export function markMove(c, cmd) {
     const cost = moveCost(c.sheet(), eff);
     if (!cost)
         c.no('no-move', `«${name}» на другую цель не переносится`);
-    if (cmd.down && foesOf(st).some((x) => x.id === a.opts.foe && !x.down))
-        foeDown(c, { foe: a.opts.foe });
-    const was = foesOf(st).find((x) => x.id === a.opts.foe);
+    const on = markedBy(a), fell = on.find((id) => foesOf(st).some((x) => x.id === id && x.down));
+    if (cmd.from !== undefined && !on.includes(cmd.from))
+        c.no('none', 'На этой цели такой метки нет');
+    const from = (_c = (_b = cmd.from) !== null && _b !== void 0 ? _b : (cmd.down ? undefined : fell)) !== null && _c !== void 0 ? _c : a.opts.foe;
+    if (cmd.down && foesOf(st).some((x) => x.id === from && !x.down))
+        foeDown(c, { foe: from });
+    const was = foesOf(st).find((x) => x.id === from);
     if (was && !was.down)
         c.no('foe-up', `Перенести «${name}» можно, когда у «${was.n}» 0 хитов. Отметьте, что цель упала`, { go: 'foe.down' });
     if (cost !== 'free' && c.fight && st.turn.me && a.opts.r === st.turn.round)
         c.no('same-turn', `«${name}» переносится в следующий свой ход`, { go: 'turn.end' });
     const foe = pickFoe(c, cmd.foe);
-    if (foe === a.opts.foe)
+    if (on.includes(foe))
         c.no('same', 'Метка уже на этой цели');
     c.spend(cost);
-    st.act = st.act.map((x) => (x === a ? { ...x, opts: { ...x.opts, foe, ...(c.fight ? { r: st.turn.round } : {}) } } : x));
+    st.act = st.act.map((x) => (x === a ? { ...x, opts: { ...x.opts, [from === x.opts.foe2 ? 'foe2' : 'foe']: foe, ...(c.fight ? { r: st.turn.round } : {}) } } : x));
     c.emit('mark', { id: a.id, foe });
     c.out.mark = { id: a.id, foe };
     c.dirty();
 }
-export function markOn(c, id, foe, o2) {
+export function markOn(c, id, foe, o2, foe2) {
     o2.foe = foe;
+    if (foe2)
+        o2.foe2 = foe2;
     if (c.fight)
         o2.r = c.st.turn.round;
     c.emit('mark', { id, foe });
@@ -434,7 +460,7 @@ export function foesAfterFight(c) {
     foesForget(c, 'fight');
     if (!st.foes)
         return;
-    const held = new Set(Object.values(marksOf(st)));
+    const held = new Set(Object.values(marksOf(st)).flat());
     st.foes = st.foes.filter((x) => held.has(x.id));
     if (!st.foes.length)
         delete st.foes;
@@ -443,8 +469,8 @@ export function foesTidy(c, before) {
     const st = c.st;
     if (st.turn || !st.foes)
         return;
-    const was = new Set(Object.values(marksOf(before)));
-    const now = new Set(Object.values(marksOf(st)));
+    const was = new Set(Object.values(marksOf(before)).flat());
+    const now = new Set(Object.values(marksOf(st)).flat());
     const gone = [...was].filter((id) => !now.has(id));
     if (!gone.length)
         return;

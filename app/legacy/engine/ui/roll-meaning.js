@@ -7,7 +7,10 @@ export const ROLL_NAMES = ({
     surge: 'К20 на волну дикой магии', 'surge-table': 'Таблица волн', recharge: 'Перезарядка',
 });
 export function rollMeaning(e, events) {
-    var _a, _b, _c, _d, _e;
+    return [meaning(e, events), e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
+}
+function meaning(e, events) {
+    var _a, _b, _c, _d, _e, _f;
     const after = events.slice(events.indexOf(e) + 1);
     const next = (t) => after.find((x) => x.t === t);
     switch (e.kind) {
@@ -61,6 +64,8 @@ export function rollMeaning(e, events) {
     }
     if (e.fail)
         return 'Провал сам, без броска';
+    if (((_f = e.tags) === null || _f === void 0 ? void 0 : _f.includes('loose')) && e.dc !== undefined)
+        return e.ok ? `Сл ${e.dc}: успех, он выходит из-под контроля` : `Сл ${e.dc}: провал, он слушается вас`;
     if (e.dc !== undefined && e.ok !== undefined)
         return `Сл ${e.dc}: ${e.ok ? 'успех' : 'провал'}`;
     if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'save')

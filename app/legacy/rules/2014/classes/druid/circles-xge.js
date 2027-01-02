@@ -17,7 +17,7 @@ export const circleOfDreams = {
         {
             id: 'hearth-of-moonlight-and-shadow', n: 'Очаг лунного света и тени', en: 'Hearth of Moonlight and Shadow',
             acts: [{
-                    id: 'hearth-of-moonlight-and-shadow', n: 'Очаг лунного света и тени', cost: 'free', when: ['rest-short', 'rest-long'],
+                    id: 'hearth-of-moonlight-and-shadow', n: 'Очаг лунного света и тени', cost: 'free', when: 'resting',
                     range: 'self', area: { shape: 'sphere', size: 30 }, eff: { id: 'moonlit-hearth', dur: 'disp', end: 'rest-end', mods: [{ k: 'skill.stealth', v: 5 }, { k: 'skill.perception', v: 5 }] },
                     note: 'в начале отдыха; +5 к Скрытности и Восприятию всем внутри; свет огня изнутри снаружи не виден; кончается с отдыхом или если друид ушёл',
                 }],
@@ -44,7 +44,7 @@ const totem = (kind, n, more, inner = [], mods) => ({
     id: `spirit-totem-${kind}`, n, cost: 'bonus', range: 60, area: { shape: 'sphere', size: 30 },
     pay: [{ res: 'spirit-totem' }], ...more,
     eff: {
-        id: `spirit-totem-${kind}`, dur: '1 min', end: 'incapacitated',
+        id: `spirit-totem-${kind}`, dur: '1 min', end: 'incapacitated', caster: true,
         acts: [{ id: `spirit-totem-${kind}-move`, n: 'Передвинуть духа', cost: 'bonus', range: 60, note: 'на расстояние до 60 футов, в место, которое видите' }, ...inner],
         ...(mods ? { mods } : {}),
     },
@@ -58,13 +58,13 @@ export const circleOfTheShepherd = {
             id: 'spirit-totem', n: 'Дух-тотем', en: 'Spirit Totem',
             res: [{ id: 'spirit-totem', n: 'Дух-тотем', max: 1, on: 'short' }],
             acts: [
-                totem('bear', 'Дух медведя', { thp: '5 + clvl', note: 'временные хиты — существам по выбору в ауре при её появлении; преимущество на Силу (проверки и спасброски) в ауре' }, [], [{ k: 'adv.check-str', if: 'near:30' }, { k: 'adv.save-str', if: 'near:30' }]),
+                totem('bear', 'Дух медведя', { tgt: { self: true, many: true, ask: 'Кому временные хиты в ауре духа?' }, thp: '5 + clvl', note: 'временные хиты — существам по выбору в ауре при её появлении; преимущество на Силу (проверки и спасброски) в ауре' }, [], [{ k: 'adv.check-str', if: 'near:30' }, { k: 'adv.save-str', if: 'near:30' }]),
                 totem('hawk', 'Дух ястреба', { note: 'вы и союзники в ауре — преимущество на Мудрость (Восприятие)' }, [{ id: 'spirit-totem-hawk-aid', n: 'Помощь ястреба', cost: 'reaction', when: 'other-roll', note: 'существо атакует цель в ауре духа: дайте этому броску атаки преимущество' }], [{ k: 'adv.skill-perception', if: 'near:30' }]),
-                totem('unicorn', 'Дух единорога', { note: 'преимущество на проверки для поиска существ в ауре; лечащее заклинание ячейкой — существа по выбору в ауре получают хиты, равные уровню друида' }, [{ id: 'spirit-totem-unicorn-heal', n: 'Единорог лечит', cost: 'free', when: 'heal-roll', if: 'lvl:1', tgt: { self: true }, heal: 'clvl', note: 'существам по выбору в ауре духа, когда лечащее заклинание ячейкой восстановило хиты кому-то в ауре или вне её' }]),
+                totem('unicorn', 'Дух единорога', { note: 'преимущество на проверки для поиска существ в ауре; лечащее заклинание ячейкой — существа по выбору в ауре получают хиты, равные уровню друида' }, [{ id: 'spirit-totem-unicorn-heal', n: 'Единорог лечит', cost: 'free', when: 'heal-roll', if: 'lvl:1', tgt: { self: true, many: true, kin: 'all' }, heal: 'clvl', note: 'существам по выбору в ауре духа, когда лечащее заклинание ячейкой восстановило хиты кому-то в ауре или вне её' }]),
             ],
         },
         { id: 'mighty-summoner', n: 'Могучий призыватель', en: 'Mighty Summoner', note: 'призванные заклинанием звери и феи: +2 хита за кость хитов; их природное оружие магическое' },
-        { id: 'guardian-spirit', n: 'Дух-хранитель', en: 'Guardian Spirit', acts: [{ id: 'guardian-spirit', n: 'Дух-хранитель', cost: 'free', if: 'act:spirit-totem-bear|spirit-totem-hawk|spirit-totem-unicorn', tgt: { n: 1 }, heal: 'floor(clvl / 2)', note: 'призванный или созданный вашим заклинанием зверь или фея закончил ход в ауре духа-тотема' }], note: 'призванный зверь или фея, закончивший ход в ауре духа-тотема, лечится на половину уровня друида' },
+        { id: 'guardian-spirit', n: 'Дух-хранитель', en: 'Guardian Spirit', acts: [{ id: 'guardian-spirit', n: 'Дух-хранитель', cost: 'free', if: 'act:spirit-totem-bear|spirit-totem-hawk|spirit-totem-unicorn', tgt: { n: 1, self: false, kin: 'one' }, heal: 'floor(clvl / 2)', note: 'призванный или созданный вашим заклинанием зверь или фея закончил ход в ауре духа-тотема' }], note: 'призванный зверь или фея, закончивший ход в ауре духа-тотема, лечится на половину уровня друида' },
         {
             id: 'faithful-summons', n: 'Верный призыв', en: 'Faithful Summons',
             acts: [{ id: 'faithful-summons', n: 'Верный призыв', cost: 'free', when: 'zero', use: { n: 1, on: 'long' }, tags: ['summon'], summon: { from: { type: 'beast', cr: 2 }, n: 4, turn: 'own-init', like: 'conjure-animals' }, eff: { id: 'faithful-summons', dur: '1 h' }, note: 'хиты упали до 0 или вы недееспособны против воли: четыре зверя с показателем опасности до 2 в 20 футах от вас на час, без концентрации; не получив приказа, защищают вас' }],

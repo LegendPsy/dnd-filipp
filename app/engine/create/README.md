@@ -57,7 +57,8 @@ const { hero, problems } = c.finish(d);   // problems пусто → store.creat
 ```js
 import { leveler } from './engine/create/levelup.js';
 const L = leveler(rules);
-L.classes(hero)                      // свой класс; другой — если house.opt.multi и хватает характеристик (why — чего не хватает)
+L.classes(hero)                      // свой класс; другой — если house.opt.multi и хватает характеристик (why — чего не хватает;
+                                     //   off у списка — что закрывает все сразу: 'rule', 'own' (ownWhy), 'max')
 let d = L.start(hero, 'wizard');
 L.questions(hero, d)                 // hp, sub (на уровне подкласса), выборы уровня (pick), asi, plus:<id>, swap:<id> (по желанию)
 d = L.answer(hero, d, 'sub', 'school-of-evocation');

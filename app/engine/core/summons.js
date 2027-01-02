@@ -47,6 +47,7 @@ import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
 import { endAct } from './life.js';
+import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
 import { hardy, poolLeft, poolOf } from './being.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -79,6 +80,15 @@ function ownerOf(s) {
   return { kind: 'creature', id: s.id, cls: s.cls, slot: s.slot };
 }
 
+/**
+ * Сл спасброска, к которому вынуждает призванный: своя или того, кто призвал. Фамильяр повелителя цепи — всегда по Сл
+ * заклинаний колдуна (TCE; ОЩ-30). @param {Ctx} c @param {any} s @param {any} dc
+ */
+function dcOf(c, s, dc) {
+  if (s.invest) return c.num('spell.dc', { ...ownerOf(s), cls: 'warlock' });
+  return dc === undefined || dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : numOf(c, s, dc);
+}
+
 /** Число по формуле призванного. @param {Ctx} c @param {any} s @param {any} f */
 function numOf(c, s, f) {
   if (typeof f === 'number') return f;
@@ -101,7 +111,7 @@ export function hasFeat(c, id) {
 export function summonMeta(sum) {
   /** @type {any} */
   const out = {};
-  for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks', 'add', 'hitAdd']) if (sum[k] !== undefined) out[k] = sum[k];
+  for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'dmgT']) if (sum[k] !== undefined) out[k] = sum[k];
   return out;
 }
 
@@ -152,6 +162,9 @@ function fromList(c, sum, cap) {
     .filter((/** @type {any} */ x) => types.includes(x.type) && (sum.from.sub === undefined ? !isSwarm(x) : x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
     .map((/** @type {any} */ x) => x.id);
 }
+
+/** Скорость, которую «Наделение повелителя цепи» даёт фамильяру на выбор. */
+const MOVES = ['fly', 'swim'];
 
 /** ПО словами: 0.25 → «1/4». @param {number} cr */
 function crWord(cr) {
@@ -234,6 +247,19 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     if (!n) c.no('bad-creature', `«${x.n}» слишком сильный для этого призыва`);
   }
   if (sum.mul !== undefined) n *= c.num(sum.mul, owner, more);
+  // «если у вас уже есть фамильяр, новых на одного меньше» (Стая фамильяров)
+  if (sum.less) n -= (c.st.sum || []).filter((/** @type {any} */ s) => s.via === sum.less && !s.down).length ? 1 : 0;
+  // каждого выбирают отдельно («каждый в облике на ваш выбор»): остальных — по одному вопросу, «такой же» — одним нажатием
+  const each = [id];
+  if (sum.each) {
+    for (let i = 2; i <= n; i++) {
+      const v = opts[`creature${i}`];
+      if (v !== 'same' && !from.includes(v)) {
+        c.no('need', `«${x.n}» и ещё ${n - i + 1}. ${i === 2 ? 'Кто второй' : i === 3 ? 'Кто третий' : 'Кто следующий'}?`, { need: { field: `creature${i}`, n: 'Существо', from: ['same', ...from], words: { same: `Такой же: ${x.n}`, ...Object.fromEntries(from.map((y) => [y, rules.creatures.get(y)?.n ?? y])) } } });
+      }
+      each.push(v === 'same' ? id : v);
+    }
+  }
   // выборы существа (семейство дракона, вид духа): у каждого призыва свои
   /** @type {Record<string,string>} */
   const pick = {};
@@ -249,14 +275,24 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     }
     pick[ch.id] = v;
   }
-  /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string, roll?:boolean, die?:boolean}} */
+  /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string, move?:string, roll?:boolean, die?:boolean}} */
   const out = { creature: id, n };
+  if (new Set(each).size > 1) /** @type {any} */ (out).each = each;
   if (Object.keys(pick).length) out.pick = pick;
   // дух в облике зверя: небожитель, фея или исчадие (у фамильяра — только звериные облики)
   if (sum.as && (sum.kind !== 'familiar' || x.type === 'beast')) {
     const v = sum.as.length === 1 ? sum.as[0] : opts.as;
     if (!sum.as.includes(v)) c.no('need', 'Каким духом он будет?', { need: { field: 'as', n: 'Вид духа', from: sum.as } });
     if (v !== x.type) out.as = v;
+  }
+  // «Наделение повелителя цепи»: полёт или плавание 40 футов на выбор; одно у него уже есть — прибавится другое
+  if (sum.kind === 'familiar' && hasFeat(c, 'investment-of-the-chain-master')) {
+    const from = MOVES.filter((k) => (x.speed?.[k] || 0) < 40);
+    const v = from.length === 1 ? from[0] : opts.move;
+    if (from.length) {
+      if (!from.includes(v)) c.no('need', 'Что получит фамильяр: полёт или плавание?', { need: { field: 'move', n: 'Скорость фамильяра', from, words: { fly: 'Полёт 40 футов', swim: 'Плавание 40 футов' } } });
+      out.move = v;
+    }
   }
   return out;
 }
@@ -316,7 +352,7 @@ export function putSummons(c, o) {
   if (turn !== TURN_DEFAULT) proto.turn = turn;
   if (order !== ORDER_DEFAULT) proto.order = order;
   if (o.opts) proto.opts = o.opts;
-  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'ctrl'])) if (o[k] !== undefined) proto[k] = o[k];
+  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'dmgT', 'ctrl', 'move'])) if (o[k] !== undefined) proto[k] = o[k];
   if (looseRule(c, o.via)?.start) proto.loose = true;
   if (o.kind === 'familiar') {
     if (hasFeat(c, 'pact-of-the-chain')) proto.chain = true;
@@ -383,7 +419,7 @@ function summonHp(c, x, via, as) {
 /**
  * Призыв заклинанием или умением после оплаты: бросок призыва (низшие демоны), продление власти (Восставший труп)
  * или новые призванные. keep — прежние остаются (поднятая нежить копится); ctrl — срок власти, потом он сам по себе.
- * @param {Ctx} c @param {any} sum @param {any} plan итог summonPlan @param {string} via @param {any} owner @param {Record<string, number>} more
+ * @param {Ctx} c @param {any} sum @param {any} plan итог summonPlan @param {string} via @param {any} owner @param {Record<string, any>} more
  * @param {{slot?:number, cls?:string}} meta
  */
 export function summonCast(c, sum, plan, via, owner, more, meta) {
@@ -394,6 +430,12 @@ export function summonCast(c, sum, plan, via, owner, more, meta) {
   const slot = more.slot ?? 0;
   if (plan.renew) {
     renewRule(c, via, plan.n, ctrlFor(sum.ctrl, slot));
+    return;
+  }
+  const { each, ...one } = plan;
+  if (each) {
+    const kinds = /** @type {string[]} */ ([...new Set(each)]);
+    kinds.forEach((id, i) => summonCast(c, i ? { ...sum, keep: true } : sum, { ...one, creature: id, n: each.filter((/** @type {string} */ y) => y === id).length, ...(one.as && c.rules.creatures.get(id)?.type !== 'beast' ? { as: undefined } : {}) }, via, owner, more, meta));
     return;
   }
   putSummons(c, {
@@ -477,7 +519,7 @@ export function summonEnd(c, cmd) {
 }
 
 /** Кого поднимает умение act.revive: запись призванного, каким он встанет снова (без хода, приказов, состояний и потраченного). */
-const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'add', 'hitAdd', 'dmgAdd'];
+const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'move', 'add', 'hitAdd', 'dmgAdd', 'dmgT'];
 
 /** Погибшего можно вернуть (Оживить защитника, Вернуть спутника): час лист помнит, кто это был. @param {Ctx} c @param {any} s */
 function fell(c, s) {
@@ -672,7 +714,7 @@ export function summonsTick(c, secs) {
 
 /**
  * summon.loose {uid, off?}: призванный вышел из-под контроля (дьявол Адского зова: проверка Харизмы против его Мудрости
- * (Проницательности) провалена — он больше не обязан слушаться). off — ошибка, вернуть. Все призванные тем же заклинанием.
+ * (Проницательности) провалена — он больше не обязан слушаться). off — ошибка, вернуть. name — названо истинное имя (высший демон). Все призванные тем же заклинанием.
  * @param {Ctx} c @param {any} cmd
  */
 export function summonLoose(c, cmd) {
@@ -680,6 +722,14 @@ export function summonLoose(c, cmd) {
   const rule = looseRule(c, s.via);
   if (!rule) c.no('no-loose', 'Этот призванный всегда слушается вас');
   if (rule.start) c.no('always', 'Он враждебен всем с самого призыва');
+  // истинное имя: спасбросок вне контроля идёт с помехой, пока его называют
+  if (cmd.name !== undefined) {
+    if (!rule.save) c.no('no-loose', 'Истинное имя этому призванному не помеха');
+    if (cmd.name) s.named = true;
+    else delete s.named;
+    c.dirty();
+    return;
+  }
   for (const o of c.st.sum) {
     if (o.via !== s.via || o.free) continue;
     if (cmd.off) delete o.loose;
@@ -701,9 +751,11 @@ function looseSave(c, s) {
   const x = c.rules.creatures.get(s.id);
   const ab = rule.save;
   const mod = x.saves?.[ab] ?? Math.floor(((x.ab?.[ab] ?? 10) - 10) / 2);
-  const r = rollD20({ adv: 0 }, c.src);
+  // названо истинное имя (summon.loose {name}) — помеха
+  const adv = s.named ? -1 : 0;
+  const r = rollD20({ adv }, c.src);
   /** @type {any} */
-  const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: 0, of: s.id, tags: [s.uid], sum: s.uid, dc: numOf(c, s, 'spell.dc') };
+  const e = { kind: 'save', ab, dice: r.dice.map((v) => ({ d: 20, v })), mod, adv, of: s.id, tags: [s.uid, 'loose'], sum: s.uid, dc: numOf(c, s, 'spell.dc') };
   d20Total(e);
   c.logRoll(e);
   c.out.looseSave = { uid: s.uid, roll: e.id, ok: e.ok };
@@ -741,8 +793,19 @@ export function summonHurt(c, cmd) {
   if (cmd.n < 0) c.no('bad', 'Урон — число не меньше 0');
   const p = propsOf(x);
   let n = cmd.n;
+  // своя стихия голема не ранит, а лечит (Поглощение огня)
+  if (p.absorb && cmd.type === p.absorb.t) {
+    c.emit('summon.hp', { uid: s.uid, n: 0, cur: s.hp.cur, res: 'imm' });
+    c.out.taken = 0;
+    c.out.absorb = healSum(c, s, p.absorb.half ? Math.floor(n / 2) : n);
+    c.dirty();
+    return;
+  }
   /** @type {string|undefined} */
   let res;
+  // окаменевший: сопротивление любому урону (PHB, приложение A), назван вид или нет
+  const stone = (s.cond || []).includes('petrified');
+  if (!cmd.type && stone) { n = Math.floor(n / 2); res = 'res'; }
   if (cmd.type) {
     const nm = p.nm && /** @type {string[]} */ (p.nm.t || WEAPON_DMG).includes(cmd.type) ? p.nm : null;
     if (nm && cmd.magic === undefined) {
@@ -754,7 +817,7 @@ export function summonHurt(c, cmd) {
       n = 0;
       res = 'imm';
     } else {
-      if (dmgList(c, s, x.res).includes(cmd.type) || (nmOn && !nm.imm)) {
+      if (stone || dmgList(c, s, x.res).includes(cmd.type) || (nmOn && !nm.imm)) {
         n = Math.floor(n / 2);
         res = 'res';
       }
@@ -763,6 +826,10 @@ export function summonHurt(c, cmd) {
         res = res ? undefined : 'vuln';
       }
     }
+  }
+  // стойкость нежити на крите не спасает: был ли крит, знает стол
+  if (p.fort && n > 0 && s.hp.cur + (s.hp.temp || 0) <= n && cmd.type !== 'rad' && cmd.crit === undefined) {
+    c.no('need', `Хиты «${x.n}» на нуле. Это было критическое попадание?`, { need: { field: 'crit', n: 'Критическое попадание', from: [false, true], words: { true: 'Да, крит', false: 'Нет' } } });
   }
   const t = Math.min(s.hp.temp || 0, n);
   s.hp.temp = (s.hp.temp || 0) - t;
@@ -783,6 +850,8 @@ export function summonHurt(c, cmd) {
   // раскалённое тело: ударивший вблизи получает урон
   if (p.heat && cmd.melee) c.out.heat = c.dice(String(p.heat.d), { kind: 'dmg', of: s.id, tags: [p.heat.t] }).id;
   c.dirty();
+  // создание, которое тает от любого урона (Призрачный скакун): заклинание кончается
+  if (n > 0 && s.hp.cur > 0 && ruleOf(c, s)?.frail) { c.out.frail = true; dropOne(c, s.uid, 'zero'); return; }
   if (s.hp.cur <= 0) {
     // взрыв при смерти: урон тем, кто рядом (спасбросок решает мастер)
     if (p.burst) {
@@ -790,7 +859,7 @@ export function summonHurt(c, cmd) {
       const b = { near: p.burst.near ?? 5 };
       if (p.burst.save) {
         b.save = p.burst.save.ab;
-        b.dc = p.burst.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : p.burst.save.dc;
+        b.dc = dcOf(c, s, p.burst.save.dc);
         if (p.burst.save.half) b.half = true;
       }
       if (p.burst.cond) b.cond = p.burst.cond;
@@ -871,7 +940,15 @@ export function summonCheck(c, cmd) {
       if (cmd.sense && want.includes(cmd.sense)) { adv.push(1); why.push(t.n); }
     }
   }
-  if ((s.cond || []).includes('poisoned')) adv.push(-1);
+  const conds = s.cond || [];
+  if (conds.includes('poisoned') || conds.includes('frightened')) adv.push(-1);
+  // ослеплённый проваливает проверки на зрение, оглохший — на слух: на что проверка, знает стол
+  const lost = [['blinded', 'sight', 'зрение'], ['deafened', 'hear', 'слух']].filter(([k]) => conds.includes(k));
+  let fail = '';
+  if (lost.length && ['perception', 'investigation'].includes(skill ?? '')) {
+    if (cmd.sense === undefined) c.no('need', `«${x.n}»: на что опирается эта проверка?`, { need: { field: 'sense', n: 'Каким чувством', from: [...lost.map(([, v]) => v), 'other'], words: { ...Object.fromEntries(lost.map(([, v, w]) => [v, `На ${w}`])), other: 'На другое' } } });
+    fail = lost.find(([, v]) => v === cmd.sense)?.[0] || '';
+  }
   const up = adv.some((v) => v > 0);
   const down = adv.some((v) => v < 0);
   const how = up && down ? 0 : up ? 1 : down ? -1 : 0;
@@ -880,8 +957,9 @@ export function summonCheck(c, cmd) {
   const e = { kind: 'check', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, skill ?? ab], sum: s.uid };
   if (cmd.dc !== undefined) e.dc = cmd.dc;
   d20Total(e);
+  if (fail) { e.ok = false; e.fail = true; }
   c.logRoll(e);
-  c.out.check = { roll: e.id, total: e.total, ...(e.ok !== undefined ? { ok: !!e.ok } : {}), ...(why.length ? { why } : {}) };
+  c.out.check = { roll: e.id, total: e.total, ...(fail ? { auto: fail } : {}), ...(e.ok !== undefined ? { ok: !!e.ok } : {}), ...(why.length ? { why } : {}) };
   c.dirty();
 }
 
@@ -901,15 +979,21 @@ export function hpMaxOf(c, s) {
   return (s.hpMin !== undefined ? Math.max(max, numOf(c, s, s.hpMin)) : max) + (s.plus || 0);
 }
 
+/** Прибавить хитов, не выше максимума: сколько прибавилось. @param {Ctx} c @param {any} s @param {number} n */
+function healSum(c, s, n) {
+  const before = s.hp.cur;
+  s.hp.cur = Math.min(hpMaxOf(c, s), before + n);
+  c.emit('summon.hp', { uid: s.uid, n: s.hp.cur - before, cur: s.hp.cur });
+  return s.hp.cur - before;
+}
+
 /** summon.heal {uid, n}: вылечить призванного (не выше максимума). @param {Ctx} c @param {any} cmd */
 export function summonHeal(c, cmd) {
   const s = find(c, cmd.uid);
   if (!(cmd.n >= 0)) c.no('bad', 'Лечение — число не меньше 0');
-  const max = hpMaxOf(c, s);
-  const before = s.hp.cur;
-  s.hp.cur = Math.min(max, before + cmd.n);
-  c.emit('summon.hp', { uid: s.uid, n: s.hp.cur - before, cur: s.hp.cur });
-  c.out.healed = s.hp.cur - before;
+  const x = c.rules.creatures.get(s.id);
+  if (propsOf(x).noHeal) c.no('no-heal', `«${x.n}» хитов не восстанавливает: лечение на рой не действует`);
+  c.out.healed = healSum(c, s, cmd.n);
   c.dirty();
 }
 
@@ -975,7 +1059,7 @@ export function summonsOnTurn(c, phase) {
   for (const s of c.st.sum || []) {
     const t = turnOf(s);
     if (phase === 'fight' || phase === 'over') {
-      for (const k of ['on', 'used', 'ord', 'go', 'lim', 'atkOk']) delete s[k];
+      for (const k of ['on', 'met', 'used', 'ord', 'go', 'lim', 'atkOk']) delete s[k];
       continue;
     }
     if (s.away) continue;
@@ -984,12 +1068,17 @@ export function summonsOnTurn(c, phase) {
         startOwnTurn(c, s);
         delete s.go;
       } else if (s.on) endOwnTurn(c, s);
+      // «Его ход» не нажимали, а раунд прошёл: ход у него был, и спасбросок в конце этого хода никто не отменял (ОЩ-186)
+      else if (t === 'own-init' && s.met) looseSave(c, s);
+      delete s.met;
       // приказ прошлого хода истёк: новый — в этом ходу
       delete s.ord;
       if (t !== 'my-turn') delete s.go;
     } else {
       if (t === 'my-turn' && s.on) endOwnTurn(c, s);
       if (t === 'own-init' && s.on) endOwnTurn(c, s);
+      // ваш ход кончился: до следующего он точно походит, даже если об этом не нажмут
+      if (t === 'own-init' && !s.loose && looseRule(c, s.via)?.save) s.met = true;
       if (t === 'after-me') startOwnTurn(c, s);
       // фамильяр Договора цепи: отказ от атаки действует только в этом ходу
       if (s.atkOk === 'react') delete s.atkOk;
@@ -1325,16 +1414,6 @@ function dmgType(c, s, d, type) {
 }
 
 /**
- * Части урона: свои или с условием, которое назвали после попадания (onHit): add — добавляются к своим (по испуганной цели),
- * иначе встают вместо первой (двумя руками). @param {any} a @param {string} [how]
- */
-function dmgParts(a, how) {
-  const own = a.dmg || [];
-  const h = how && (a.onHit || []).find((/** @type {any} */ y) => y.id === how);
-  return !h ? own : h.add ? [...own, ...h.dmg] : [...h.dmg, ...own.slice(1)];
-}
-
-/**
  * Бросить урон действия существа. Часть apart — урон спасброска, а не удара (яд паука): на крите не удваивается.
  * @param {Ctx} c @param {any} s @param {any} a @param {{crit?:boolean, type?:string, how?:string}} o
  */
@@ -1344,8 +1423,8 @@ function rollDmg(c, s, a, o) {
   // bare — без прибавок (Наполненные удары дрейка: ровно 1к6)
   // Неживые рабы (dmgAdd): прибавка только к урону атак оружием
   const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
-  return dmgParts(a, o.how).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
-    kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit && !d.apart,
+  return strikeParts(a, o.how).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
+    kind: 'dmg', of: a.id, tags: [s.dmgT && a.atk && !d.apart ? s.dmgT : dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit && !d.apart,
   }).id);
 }
 
@@ -1428,20 +1507,21 @@ export function summonAttack(c, cmd) {
   if (mode === 'dmg' || mode === 'crit') {
     const rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type, how: cmd.how });
     // натиск и прыжок на добычу: пробежал к цели не меньше feet футов по прямой и попал этой атакой
-    const ch = p.charge && (!p.charge.a || p.charge.a.includes(a.id)) ? p.charge : null;
+    const ch = chargeOf(x, a.id);
+    const dc = (/** @type {any} */ v) => dcOf(c, s, v);
+    // урон спасброска (яд паука) — отдельно от удара, слова цели — те же, что в облике (strike.js)
+    const apart = strikeParts(a, cmd.how).map((/** @type {any} */ d, /** @type {number} */ i) => (d.apart ? rolls[i] : '')).filter(Boolean);
     if (ch && cmd.charge) {
       for (const d of ch.dmg || []) rolls.push(c.dice(String(d.d), { kind: 'dmg', of: a.id, tags: [d.t], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: mode === 'crit' }).id);
-      /** @type {any} */
-      const o2 = { feet: ch.feet ?? 20 };
-      if (ch.save) {
-        o2.save = ch.save.ab;
-        o2.dc = ch.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : ch.save.dc;
-      }
-      if (ch.cond) o2.cond = ch.cond;
-      if (ch.bonus) o2.bonus = ch.bonus;
-      c.out.charge = o2;
+      c.out.charge = chargeSay(ch, dc);
     }
+    const say = strikeSay(a, dc);
+    if (say) c.out.strike = { n: a.n, ...say };
     c.out.rolls = rolls;
+    if (apart.length) {
+      const by = byType(c, apart);
+      c.out.apart = { rolls: apart, by, total: Object.values(by).reduce((n, v) => n + v, 0), late: Object.fromEntries(apart.map((/** @type {string} */ id) => [id, lateOf(a)])) };
+    }
     if (p.magicAtk) c.out.magic = true;
     // цель боя с хитами: урон отнимается сам, с её сопротивлениями
     if (cmd.foe !== undefined) hurtFoe(c, cmd.foe, byType(c, rolls));
@@ -1472,7 +1552,8 @@ export function summonAttack(c, cmd) {
   if (why.length) out.why = why;
   // что ядро не знает и экран может спросить: союзник рядом с целью (Тактика стаи), пробежал ли для натиска
   if (ask.length) out.ask = ask;
-  if (p.charge && (!p.charge.a || p.charge.a.includes(a.id))) out.charge = p.charge.feet ?? 20;
+  const run = chargeOf(x, a.id);
+  if (run) out.charge = run.feet ?? 20;
   if (p.magicAtk) out.magic = true;
   const hits = (a.onHit || []).filter((/** @type {any} */ y) => !y.adv).map((/** @type {any} */ y) => ({ id: y.id, n: y.n }));
   if (hits.length) out.hits = hits;
@@ -1502,7 +1583,7 @@ export function summonUse(c, cmd) {
   if (!basic) {
     if (a.save) {
       out.save = a.save.ab;
-      out.dc = a.save.dc === undefined || a.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : numOf(c, s, a.save.dc);
+      out.dc = dcOf(c, s, a.save.dc);
       if (a.save.half) out.half = true;
     }
     if (a.dmg) out.rolls = rollDmg(c, s, a, { type: cmd.type });

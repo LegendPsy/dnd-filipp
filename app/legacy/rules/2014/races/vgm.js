@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/races/vgm.js
 import { weaponPick } from '../feats/parts.js';
-import { dark, resist, skills, sp, once } from './parts.js';
+import { dark, resist, skills, sp, once, saying } from './parts.js';
 const M = { size: 'medium', type: 'humanoid' };
 const lvlDmg = (id, n, t) => {
     const note = 'раз в свой ход, одной цели атаки или заклинания';
@@ -18,7 +18,7 @@ export const aasimar = {
         resist('celestial-resistance', 'Небесное сопротивление', 'Celestial Resistance', ['necro', 'rad']),
         {
             id: 'healing-hands', n: 'Исцеляющие руки', en: 'Healing Hands',
-            acts: [{ id: 'healing-hands', cost: 'action', range: 'touch', use: { n: 1, on: 'long' }, heal: 'lvl' }],
+            acts: [{ id: 'healing-hands', cost: 'action', range: 'touch', use: { n: 1, on: 'long' }, tgt: { n: 1, self: true }, heal: 'lvl' }],
         },
         { id: 'light-bearer', n: 'Несущий свет', en: 'Light Bearer', spells: [sp('light', 'cha')] },
     ],
@@ -241,7 +241,7 @@ export const yuanTiPureblood = {
         dark('yuan-ti'),
         {
             id: 'innate-spellcasting', n: 'Врождённая магия', en: 'Innate Spellcasting',
-            spells: [sp('poison-spray', 'cha'), sp('animal-friendship', 'cha'), once('suggestion', 'cha', 3)],
+            spells: [sp('poison-spray', 'cha'), saying(sp('animal-friendship', 'cha'), 'только на змей'), once('suggestion', 'cha', 3)],
             note: '«Дружба с животными» без ограничения, но только на змей',
         },
         { id: 'magic-resistance', n: 'Сопротивление магии', en: 'Magic Resistance', mods: [{ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' }] },

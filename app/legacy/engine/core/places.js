@@ -1,11 +1,12 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/places.js
-import { grantFits } from './actions.js';
+import { grantOk } from './actions.js';
+export { grantOk };
 import { bodyBasic, wornAct } from './forms.js';
-import { fightSpell } from './ready.js';
+import { fightSpell, turnCost } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
 import { STORED } from './artificer.js';
-export { fightSpell };
+export { fightSpell, turnCost };
 export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.later'];
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
 export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.items', 'right.feats'];
@@ -25,6 +26,7 @@ const shut = (sheet, rules, id) => {
         && [...String(((_b = (_a = rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.if) || '').matchAll(/(?:^|& *)act:([\w-]+)/g)].some((m) => { var _a, _b; return (_b = (_a = rules.acts.get(m[1])) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.spot; });
 };
 const stored = (sheet, id) => (sheet.spells || []).some((x) => x.id === id && x.by === STORED);
+const spellCost = (sheet, rec) => turnCost(rec, (sheet.spells || []).filter((s) => s.id === rec.id)) || (stored(sheet, rec.id) ? 'action' : '');
 const elsewhere = (sheet, rules, id) => {
     var _a, _b;
     return ['bar', 'window'].includes((_b = (_a = rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.spot) || shut(sheet, rules, id) || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
@@ -41,11 +43,6 @@ export function heldWeapon(hero, a) {
         return true;
     const it = (((_a = hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).find((x) => x.uid === a.uid);
     return !!it && ['main', 'off', 'both'].includes(it.eq);
-}
-export function grantOk(only, a) {
-    if (only === 'thrown')
-        return a.kind === 'weapon' && ((a.range === 'ranged' && (a.props || []).includes('thrown')) || (!!a.throw && !a.throw.impro));
-    return grantFits(only, a);
 }
 export function attackCost(hero, rules, a) {
     var _a, _b, _c;
@@ -92,7 +89,7 @@ export function fightAttacks(hero, sheet) {
 }
 const ammoAct = (rules, a) => { var _a, _b, _c, _d; return !!a.item && ((_d = (_b = (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = a.src) === null || _c === void 0 ? void 0 : _c.id)) === null || _d === void 0 ? void 0 : _d.cat) === 'ammo'; };
 export function fightMore(sheet, rules, hero = {}) {
-    var _a, _b, _c;
+    var _a;
     const inAtk = new Set((sheet.attacks || []).filter((a) => a.kind === 'spell').map((a) => a.with));
     const out = [];
     const seen = new Set();
@@ -100,14 +97,17 @@ export function fightMore(sheet, rules, hero = {}) {
         if (seen.has(sp.id) || inAtk.has(sp.id))
             continue;
         const rec = rules.spells.get(sp.id);
-        if (!rec || !(fightSpell(rec) || stored(sheet, rec.id)))
+        if (!rec)
+            continue;
+        const cost = spellCost(sheet, rec);
+        if (!cost)
             continue;
         seen.add(sp.id);
-        out.push({ kind: 'spell', rec, sp, cost: (_b = (_a = (sheet.spells || []).find((s) => s.id === rec.id && s.time)) === null || _a === void 0 ? void 0 : _a.time) !== null && _b !== void 0 ? _b : rec.time });
+        out.push({ kind: 'spell', rec, sp, cost, ...(fightSpell({ ...rec, time: cost }) || stored(sheet, rec.id) ? {} : { calm: true }) });
     }
     out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
     for (const a of actsOnce(hero, sheet, rules)) {
-        if (a.id.startsWith('mm-') || (a.when && ((_c = a.src) === null || _c === void 0 ? void 0 : _c.kind) !== 'creature' && !door(rules, a.id)) || a.cost === 'auto' || !a.cost || seen.has(a.id))
+        if (a.id.startsWith('mm-') || (a.when && ((_a = a.src) === null || _a === void 0 ? void 0 : _a.kind) !== 'creature' && !door(rules, a.id)) || a.cost === 'auto' || !a.cost || seen.has(a.id))
             continue;
         if (a.row)
             continue;
@@ -121,10 +121,8 @@ export function fightMore(sheet, rules, hero = {}) {
             continue;
         if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost))
             continue;
-        if (a.item && a.spell && !fightSpell(rules.spells.get(a.spell) || {}))
-            continue;
         seen.add(a.id);
-        out.push({ kind: 'act', act: a, cost: a.cost });
+        out.push({ kind: 'act', act: a, cost: a.cost, ...(a.item && a.spell && !fightSpell(rules.spells.get(a.spell) || {}) ? { calm: true } : {}) });
     }
     return out;
 }
@@ -251,10 +249,12 @@ export function fightPlaces(hero, sheet, rules) {
     const atks = fightAttacks(hero, sheet);
     const armed = atks.some((a) => a.kind === 'creature' || (a.kind === 'weapon' && heldWeapon(hero, a)));
     const other = armed || atks.some((a) => a.kind === 'spell');
-    const fist = (a) => ((!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
+    const fist = (a) => (a.nat || (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
     const byId = new Map((sheet.acts || []).map((x) => [x.id, x]));
     for (const a of atks) {
         if (a.kind === 'act' && elsewhere(sheet, rules, a.act))
+            continue;
+        if (a.kind === 'spell' && rules.spells.get(a.with) && !spellCost(sheet, rules.spells.get(a.with)))
             continue;
         const rank = a.kind === 'creature' || (a.kind === 'act' && ofLook(byId.get(a.act))) ? -1 : a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' && stored(sheet, a.with) ? 0.5 : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
         put({ key: `atk:${a.uid || a.with}`, kind: 'atk', cost: attackCost(hero, rules, a), rank, a });
@@ -280,9 +280,9 @@ export function fightPlaces(hero, sheet, rules) {
             continue;
         }
         if (x.kind === 'spell')
-            put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: stored(sheet, x.rec.id) ? 0.5 : 2, rec: x.rec, sp: x.sp });
+            put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: stored(sheet, x.rec.id) ? 0.5 : 2, rec: x.rec, sp: x.sp, ...(x.calm ? { calm: true } : {}) });
         else
-            put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: ofLook(x.act) ? -0.5 : 3, act: x.act });
+            put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: ofLook(x.act) ? -0.5 : 3, act: x.act, ...(x.calm ? { calm: true } : {}) });
     }
     for (const k of Object.keys(by))
         by[k].sort((x, y) => x.rank - y.rank);
@@ -298,9 +298,10 @@ export function fightPlaces(hero, sheet, rules) {
     const body = (x) => { var _a; return (((_a = x.act) === null || _a === void 0 ? void 0 : _a.form) ? 0 : 1); };
     const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => a.x.rank - b.x.rank || rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
     const can = beast ? auto : auto.filter((x) => !asks(rules, x.act.id, 'form'));
+    const keen = (l) => { const k = l.filter((x) => !x.calm); return k.length ? k : l; };
     const f = {
-        action: { all: by.action, auto: by.action }, bonus: { all: by.bonus, auto: by.bonus },
-        reaction: { all: by.reaction, auto: own.length && !beast ? own : by.reaction }, cls: { all: auto, auto: can },
+        action: { all: by.action, auto: keen(by.action) }, bonus: { all: by.bonus, auto: keen(by.bonus) },
+        reaction: { all: by.reaction, auto: keen(own.length && !beast ? own : by.reaction) }, cls: { all: auto, auto: can },
     };
     const base = fightPrefs(hero);
     const mine = fightPrefs(hero, look);

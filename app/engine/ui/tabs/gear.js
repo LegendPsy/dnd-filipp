@@ -83,6 +83,8 @@ export function placesOf(ctx, it) {
       if (WORN.has(rec.id)) return ['worn'];
       // волшебная вещь со своим местом (сапоги, плащ, наручи, кольцо): одна вещь каждого вида
       if (rec.magic && rec.cat === 'wondrous') {
+        // вещь работает, пока её держат (диск, камень, шар): сначала рука, а «надеть» ей ничего не даст (ОЩ-125, ОЩ-133)
+        if (rec.when === 'held') return ['main', 'off'];
         const nat = naturalSlot(rec);
         if (nat === 'ring') return ['ring1', 'ring2'];
         if (nat) return [nat];

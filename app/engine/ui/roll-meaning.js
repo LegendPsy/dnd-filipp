@@ -12,11 +12,16 @@ export const ROLL_NAMES = /** @type {Record<string, string>} */ ({
 });
 
 /**
- * Что значит бросок: одна короткая строка или пусто.
+ * Что значит бросок и что на него откликнулось (на к20 1 или 20: Хаотическая вспышка): короткая строка или пусто.
  * @param {any} e событие roll @param {any[]} events все события той же команды (что случилось после броска)
  * @returns {string}
  */
 export function rollMeaning(e, events) {
+  return [meaning(e, events), e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
+}
+
+/** Смысл самого броска. @param {any} e @param {any[]} events @returns {string} */
+function meaning(e, events) {
   const after = events.slice(events.indexOf(e) + 1);
   const next = (/** @type {string} */ t) => after.find((x) => x.t === t);
   switch (e.kind) {
@@ -61,6 +66,8 @@ export function rollMeaning(e, events) {
       return e.total === 1 ? 'Единица: волна дикой магии' : 'Волны нет: она только на единице';
   }
   if (e.fail) return 'Провал сам, без броска';
+  // спасбросок призванного, которым он рвётся из-под вашей власти: успех тут против вас (ОЩ-186)
+  if (e.tags?.includes('loose') && e.dc !== undefined) return e.ok ? `Сл ${e.dc}: успех, он выходит из-под контроля` : `Сл ${e.dc}: провал, он слушается вас`;
   if (e.dc !== undefined && e.ok !== undefined) return `Сл ${e.dc}: ${e.ok ? 'успех' : 'провал'}`;
   // проверка и спасбросок без известной Сл: удалось ли, решает мастер
   if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'save') return e.fate === true ? `${e.dice[0].v} из знамения. Назовите итог мастеру` : 'Назовите число мастеру';

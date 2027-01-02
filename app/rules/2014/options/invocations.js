@@ -16,6 +16,8 @@ const onceFree = (id) => ({ id, how: 'innate', cls: 'warlock', use: { n: 1, on: 
 /** Списки всех классов: «любого класса». */
 const ALL_LISTS = Object.keys(CLASS_IDS);
 
+/** Кого-то вы уже прокляли: «Сглазом» или умением колдуна. */
+const CURSED = 'act:hex|hexblades-curse|bestow-curse';
 const BLAST = { spell: ['eldritch-blast'] };
 const BLADE = { has: ['pact-of-the-blade'] };
 const CHAIN = { has: ['pact-of-the-chain'] };
@@ -49,7 +51,7 @@ export const invocations = [
     note: 'известные заклинания колдуна с пометкой ритуала тоже можно ритуалом; найденный ритуал круга не выше половины уровня колдуна (вверх) можно переписать в книгу: 50 зм и 2 часа за круг',
   }),
   phb('chains-of-carceri', 'Цепи Карцери', 'Chains of Carceri', {
-    lvl: 15, pre: CHAIN, spells: [atWill('hold-monster')],
+    lvl: 15, pre: CHAIN, spells: [{ ...atWill('hold-monster'), say: 'без ячейки и материала, но только на небожителя, исчадие или элементаля; на то же существо снова лишь после продолжительного отдыха' }],
     note: 'Удержание чудовища по желанию, без ячейки и материальных компонентов, только на небожителя, исчадие или элементаля; на то же существо снова — после продолжительного отдыха',
   }),
   phb('devils-sight', 'Дьявольское зрение', "Devil's Sight", { mods: [{ k: 'sense.devil', v: 120 }], note: 'видите в магической и обычной тьме как при свете на 120 футов' }),
@@ -75,7 +77,7 @@ export const invocations = [
     acts: [{ id: 'one-with-shadows', n: 'Единство с тенями', cost: 'action', eff: { id: 'one-with-shadows', dur: 'special', end: ['acted', 'attack', 'cast'], cond: ['invisible'] }, note: 'только в тусклом свете или темноте; невидимы до действия или реакции; если сдвинулись с места, снимите сами' }],
   }),
   phb('otherworldly-leap', 'Потусторонний прыжок', 'Otherworldly Leap', { lvl: 9, spells: [{ ...atWill('jump'), self: true }], note: 'Прыжок на себя по желанию, без ячейки и материальных компонентов' }),
-  phb('repelling-blast', 'Отталкивающий взрыв', 'Repelling Blast', { pre: BLAST, note: 'попавший луч Мистического заряда может оттолкнуть существо на 10 футов по прямой от вас' }),
+  phb('repelling-blast', 'Отталкивающий взрыв', 'Repelling Blast', { pre: BLAST, mods: [{ k: 'say.dmg', v: 'каждого, в кого попал луч, можно оттолкнуть на 10 футов по прямой от вас', if: 'spell:eldritch-blast' }], note: 'попавший луч Мистического заряда может оттолкнуть существо на 10 футов по прямой от вас' }),
   phb('sculptor-of-flesh', 'Скульптор плоти', 'Sculptor of Flesh', { lvl: 7, spells: [onceBySlot('polymorph')] }),
   phb('sign-of-ill-omen', 'Знак дурного предзнаменования', 'Sign of Ill Omen', { lvl: 5, spells: [onceBySlot('bestow-curse')] }),
   phb('thief-of-five-fates', 'Вор пяти судеб', 'Thief of Five Fates', { spells: [onceBySlot('bane')] }),
@@ -116,25 +118,25 @@ export const invocations = [
   xge('gift-of-the-ever-living-ones', 'Дар вечноживущих', 'Gift of the Ever-Living Ones', {
     pre: CHAIN, mods: [{ k: 'heal.mine.max', if: 'sum:find-familiar' }], note: 'пока ваш фамильяр в 100 футах, любые кости, которые лечат вас, считаются наибольшими; лист считает, что призванный фамильяр рядом',
   }),
-  xge('grasp-of-hadar', 'Хватка Хадара', 'Grasp of Hadar', { pre: BLAST, note: 'раз в свой ход попавший луч Мистического заряда притягивает существо на 10 футов к вам по прямой' }),
+  xge('grasp-of-hadar', 'Хватка Хадара', 'Grasp of Hadar', { pre: BLAST, mods: [{ k: 'say.dmg', v: 'раз в свой ход одно существо, в которое попал луч, можно притянуть на 10 футов к вам по прямой', if: 'spell:eldritch-blast & !turn:other' }], note: 'раз в свой ход попавший луч Мистического заряда притягивает существо на 10 футов к вам по прямой' }),
   xge('improved-pact-weapon', 'Улучшенное оружие договора', 'Improved Pact Weapon', {
     pre: BLADE, note: 'оружие договора — фокус для заклинаний колдуна; +1 к атаке и урону, если у него нет своего бонуса; может быть коротким или длинным луком, лёгким или тяжёлым арбалетом',
   }),
-  xge('lance-of-lethargy', 'Копьё летаргии', 'Lance of Lethargy', { pre: BLAST, note: 'раз в свой ход попавший луч Мистического заряда снижает скорость существа на 10 футов до конца вашего следующего хода' }),
+  xge('lance-of-lethargy', 'Копьё летаргии', 'Lance of Lethargy', { pre: BLAST, mods: [{ k: 'say.dmg', v: 'раз в свой ход у одного существа, в которое попал луч, скорость можно снизить на 10 футов до конца вашего следующего хода', if: 'spell:eldritch-blast & !turn:other' }], note: 'раз в свой ход попавший луч Мистического заряда снижает скорость существа на 10 футов до конца вашего следующего хода' }),
   xge('maddening-hex', 'Сводящий с ума сглаз', 'Maddening Hex', {
     lvl: 5, pre: CURSE,
-    acts: [{ id: 'maddening-hex', n: 'Сводящий с ума сглаз', cost: 'bonus', range: 30, dmg: [{ d: 'max(1, mod.cha)', t: 'psy' }], note: 'по проклятой вами цели, которую видите, и по существам на ваш выбор в 5 футах от неё' }],
+    acts: [{ id: 'maddening-hex', n: 'Сводящий с ума сглаз', cost: 'bonus', if: CURSED, range: 30, dmg: [{ d: 'max(1, mod.cha)', t: 'psy' }], note: 'по проклятой вами цели, которую видите, и по существам на ваш выбор в 5 футах от неё' }],
   }),
   xge('relentless-hex', 'Неотступный сглаз', 'Relentless Hex', {
     lvl: 7, pre: CURSE,
-    acts: [{ id: 'relentless-hex', n: 'Неотступный сглаз', cost: 'bonus', note: 'телепорт до 30 футов в свободное видимое место в 5 футах от проклятой вами цели, которую видите' }],
+    acts: [{ id: 'relentless-hex', n: 'Неотступный сглаз', cost: 'bonus', if: CURSED, note: 'телепорт до 30 футов в свободное видимое место в 5 футах от проклятой вами цели, которую видите' }],
   }),
   xge('shroud-of-shadow', 'Покров тени', 'Shroud of Shadow', { lvl: 15, spells: [atWill('invisibility')] }),
   xge('tomb-of-levistus', 'Гробница Левистуса', 'Tomb of Levistus', {
     lvl: 5,
     acts: [{
-      id: 'tomb-of-levistus', n: 'Гробница Левистуса', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, tgt: { self: 'only' }, thp: '10 * lvl.warlock',
-      eff: { id: 'tomb-of-levistus', dur: 'next-turn-end', mods: [{ k: 'vuln.fire' }, { k: 'speed.mul', v: 0 }], cond: ['incapacitated'] },
+      id: 'tomb-of-levistus', n: 'Гробница Левистуса', cost: 'reaction', when: 'damage', use: { n: 1, on: 'short' }, tgt: { self: 'only' }, thp: '10 * lvl.warlock', hook: 'soak-dmg',
+      eff: { id: 'tomb-of-levistus', dur: 'next-turn-end', temp: true, mods: [{ k: 'vuln.fire' }, { k: 'speed.mul', v: 0 }], cond: ['incapacitated'] },
       note: 'временные хиты принимают урон, вызвавший реакцию; лёд тает в конце вашего следующего хода, с ним уходят уязвимость, неподвижность, недееспособность и остаток временных хитов',
     }],
   }),

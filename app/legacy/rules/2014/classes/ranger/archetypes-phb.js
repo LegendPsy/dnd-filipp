@@ -29,7 +29,7 @@ export const hunter = {
                     { id: 'escape-the-horde', n: 'Побег от орды', en: 'Escape the Horde', mods: [{ k: 'dis.attacked', if: 'vs:opportunity' }] },
                     {
                         id: 'multiattack-defense', n: 'Защита от мультиатаки', en: 'Multiattack Defense',
-                        acts: [{ id: 'multiattack-defense', n: 'Защита от мультиатаки', cost: 'auto', when: 'hit', eff: { id: 'multiattack-defense', dur: '1 round', mods: [{ k: 'ac', v: 4 }] }, note: '+4 к КД только против следующих атак того же существа в этот ход; против других не считайте, а в конце его хода снимите' }],
+                        acts: [{ id: 'multiattack-defense', n: 'Защита от мультиатаки', cost: 'free', when: 'hit', eff: { id: 'multiattack-defense', dur: '1 round', mods: [{ k: 'ac', v: 4 }] }, note: '+4 к КД только против следующих атак того же существа в этот ход; против других не считайте, а в конце его хода снимите' }],
                     },
                     { id: 'steel-will', n: 'Стальная воля', en: 'Steel Will', mods: [{ k: 'adv.save', if: 'vs:frightened' }] },
                 ])],
@@ -104,7 +104,7 @@ export const beastMaster = {
             note: 'в ход, когда спутник не атакует, бонусным действием прикажите ему Рывок, Отход или Помощь (кнопка у спутника во вкладке «Призванные»); его атаки — магические против сопротивления и иммунитета',
         },
         { id: 'bestial-fury', n: 'Звериная ярость', en: 'Bestial Fury', note: 'по приказу Атака спутник атакует дважды или использует свою Мультиатаку' },
-        { id: 'share-spells', n: 'Общие заклинания', en: 'Share Spells', note: 'заклинание, нацеленное на вас, может действовать и на спутника в 30 футах' },
+        { id: 'share-spells', n: 'Общие заклинания', en: 'Share Spells', mods: [{ k: 'say.cast', v: 'если накладываете на себя, оно действует и на спутника в 30 футах от вас' }], note: 'заклинание, нацеленное на вас, может действовать и на спутника в 30 футах' },
     ],
 };
 export const archetypesPhb = [hunter, beastMaster];

@@ -16,6 +16,7 @@ import { nameTag, descSheet, hasDesc, srcRef, descLink } from './desc.js';
 import { askNeed } from './tabs/fight.js';
 import { go } from './tabs/own-kit.js';
 import { prepSheet } from './prep.js';
+import { restDeeds } from './rested.js';
 function ownerOf(owned, has) {
     const o = owned.find((x) => has(x.f));
     return o ? { kind: o.kind, id: o.f.id, cls: o.cls, n: o.f.n } : null;
@@ -44,7 +45,7 @@ export function dayPicks(ctx) {
 }
 const openMark = (ctx) => {
     const st = ctx.hero.state || {};
-    return [st.prepOpen ? 'prep' : '', ...(st.modesOpen || []), ...(st.pickOpen || [])].filter(Boolean).sort().join(' ');
+    return [...restDeeds(ctx).map((a) => `do:${a.id}`), st.prepOpen ? 'prep' : '', ...(st.modesOpen || []), ...(st.pickOpen || [])].filter(Boolean).sort().join(' ');
 };
 const SEEN = 'rest-seen:';
 function seenAt(id, v) {
@@ -109,12 +110,15 @@ function dayRow(ctx, o) {
     return settle(row);
 }
 export function prepRow(ctx, rest, done) {
-    var _a;
     const plan = prepPlan(ctx.hero, ctx.rules);
-    const cls = (_a = ctx.sheet.spellcasting.find((x) => x.prep)) === null || _a === void 0 ? void 0 : _a.cls;
-    const ref = [`cf:${cls}:spellcasting`, `cls:${cls}`].find((r) => hasDesc(ctx, r));
-    const value = tileEl(tileOf(ctx, { kind: 'opt', id: 'prep', n: plan.map((p) => `${p.have.length} из ${p.max}`).join(', '), gist: 'подготовлено' }), () => { if (ref)
-        descSheet(ctx, ref); });
+    const tiles = plan.map((p) => {
+        const ref = [`cf:${p.cls}:spellcasting`, `cls:${p.cls}`].find((r) => hasDesc(ctx, r)), count = `${p.have.length} из ${p.max}`;
+        return tileEl(tileOf(ctx, { kind: 'opt', id: 'prep', n: plan.length > 1 ? `${p.n}: ${count}` : count, gist: 'подготовлено' }), () => { if (ref)
+            descSheet(ctx, ref); });
+    });
+    const value = tiles.length > 1 ? el('div', 'rp-many') : tiles[0];
+    if (tiles.length > 1)
+        value.append(...tiles);
     const b = softBtn(rest ? 'Отдохнуть и сменить' : 'Сменить', () => prepSheet(ctx, { rest, done }), 'nw-b');
     b.setAttribute('aria-label', `${b.textContent}: заклинания на день`);
     const row = dayRow(ctx, { n: 'Заклинания на день', value, act: b });

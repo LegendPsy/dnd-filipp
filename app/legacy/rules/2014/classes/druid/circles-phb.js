@@ -23,7 +23,7 @@ export const circleOfTheLand = {
         { id: 'land-bonus-cantrip', n: 'Дополнительный заговор', en: 'Bonus Cantrip', choose: [{ id: 'land-cantrip', n: 'Заговор друида', from: { spells: { lists: [DRUID], lvl: [0] } }, count: { 2: 1 } }] },
         {
             id: 'natural-recovery', n: 'Естественное восстановление', en: 'Natural Recovery',
-            acts: [{ id: 'natural-recovery', n: 'Естественное восстановление', cost: 'free', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваете короткий отдых' }],
+            acts: [{ id: 'natural-recovery', n: 'Естественное восстановление', cost: 'free', when: 'rest-short', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваете короткий отдых' }],
         },
         {
             id: 'circle-spells-land', n: 'Заклинания круга', en: 'Circle Spells',
@@ -55,7 +55,7 @@ export const circleOfTheMoon = {
                 { id: 'moon-heal', n: 'Лечение ячейкой в облике', cost: 'bonus', if: 'form:wild', pay: [{ slot: 'any' }], tgt: { self: 'only' }, heal: '(slot)d8' },
             ],
         },
-        { id: 'circle-forms', n: 'Формы круга', en: 'Circle Forms', mods: [{ k: 'x.wild_cr', v: 'max(1, clvl / 3)' }] },
+        { id: 'circle-forms', n: 'Формы круга', en: 'Circle Forms', lifts: ['wild-shape'], mods: [{ k: 'x.wild_cr', v: 'max(1, clvl / 3)' }] },
         { id: 'primal-strike', n: 'Первобытный удар', en: 'Primal Strike', mods: [{ k: 'atk.magic', if: 'form:wild' }] },
         {
             id: 'elemental-wild-shape', n: 'Стихийный дикий облик', en: 'Elemental Wild Shape',

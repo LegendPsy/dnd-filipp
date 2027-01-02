@@ -97,10 +97,12 @@ export {};
  * @property {'one'|'stock'} [rows]  кнопки acts — строки таблицы умения (table): есть только выпавшие (state.act[].opts.rows); one — новая заменяет
  *                              прежнюю (Всплеск дикости), stock — копятся, нажатая уходит (эликсиры алхимика)
  * @property {true} [temp]      временные хиты пропадают вместе с эффектом (Полное безрассудство); без end 'temp-out' эффект живёт и без них (Героизм)
+ * @property {true} [tally]    считает ваши закончившиеся ходы: n в формулах действий эффекта (Замедленный огненный шар)
  * @property {boolean} [grow]     вместе с максимумом хитов растут и текущие (Подмога)
+ * @property {boolean} [healFull] лечение целей этого заклинания идёт по максимуму (Маяк надежды), вместе с heal.mine.max
  * @property {boolean} [caster]   эффект всегда на наложившем, хотя цель другая (Воскрешение)
  * @property {Id} [tail]        дар из gifts.js, который остаётся, когда эффект кончился (вялость после Ускорения)
- * @property {true} [many]      разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга
+ * @property {true|number} [many]  разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга; число — сколько длящихся разом, одинаковые тоже (Лепка земли: 2)
  * @property {number} [d20]      что «выпало» на к20 ближайшего броска вместо самого броска (вместе с mods fate.<бросок>)
  * @property {{n:string, cat?:string[], ids?:Id[], prop?:string, part?:string, loose?:string, free?:true}} [on]  вливание ложится в вещь (state.act[].opts.uid,
  *                              opts.part — часть мистического доспеха): cat, ids, prop — что из сумки подходит, loose — как звать вещь, которой в сумке нет,
@@ -119,6 +121,8 @@ export {};
  * @property {true} [stay]       у эффекта с действием next (кары): после срабатывания эффект остаётся до конца заклинания
  *                              (цель горит, испугана, опутана); без stay — заклинание кончается вместе с зарядом
  * @property {Id} [with]        кончается вместе с этим эффектом (Форма зверя — с Яростью)
+ * @property {'stay'|'idle'} [off]  у кнопки вещи: вещь сняли, а эффект живёт сам (stay) или молчит до возвращения вещи (idle); без поля кончается
+ * @property {true} [grip]      заклинание на оружии кончается, когда оружие выпустили из руки (Дубинка)
  * @property {number} [exh]     столько ступеней истощения герой получает, когда эффект кончился (Бешенство)
  */
 
@@ -142,6 +146,7 @@ export {};
  * @property {string|string[]} t  вид урона; массив — на выбор; 'roll' — решает бросок (hook); 'weapon' — как у оружия
  * @property {Num} [hurt]        кость вместо d, если цель уже ранена (Погребальный звон)
  * @property {number} [both]     вместе с apart 'other': с этого уровня класса тот же урон получает и цель удара
+ * @property {true} [miss]       часть, которая достаётся и при промахе (холод Ледяного кинжала)
  * @property {true|'other'} [apart] у добавки после попадания: отдельный урон, не часть удара (Град шипов — цель и всё вокруг
  *                              со спасброском): на крите не удваивается и в сумму удара не входит; other — его получает
  *                              не цель удара, а другое существо (Широкий удар): хиты цели он не трогает
@@ -189,6 +194,7 @@ export {};
  * @property {Formula} [fly]     1 — можно с полётом
  * @property {Formula} [swim]
  * @property {Formula} [hours]
+ * @property {true} [thp]  хиты облика — временные хиты: лечение идёт своим хитам, чужие временные их не заменяют (Множественное превращение)
  */
 
 /**
@@ -201,13 +207,15 @@ export {};
  * @typedef {Object} Do
  * @property {Range} [range]
  * @property {Area|string} [area]
- * @property {{n?:Num, self?:boolean|'only', half?:true}} [tgt]
+ * @property {{n?:Num, self?:boolean|'only'|'also', half?:true, many?:true, share?:true, ask?:string, kin?:'one'|'all'}} [tgt] кому: self — можно ли себе (also — себе всегда, и другим);
+ *   many — существам по выбору без счёта; share — heal или thp это общий запас, его делят, себе — сколько ответят (opts.mine); ask — свой вопрос «на кого»
  * @property {string} [atk]      dict.ATTACKS
  * @property {Num} [hit]         свой бонус атаки (существо, вещь)
  * @property {number} [reach]
  * @property {Save} [save]
  * @property {Damage[]} [dmg]
  * @property {Num} [heal]
+ * @property {true} [healAll]    цель получает все свои хиты: союзнику — его максимум, а не число heal
  * @property {Num} [thp]
  * @property {Num} [roll]       кость, которую бросают и называют вслух (к4 «Подчинения удачи», кость превосходства)
  * @property {CondApply[]} [cond]
@@ -227,9 +235,10 @@ export {};
  * @property {{n:string, ask:string, from:Record<string,string>}} [kins]  при hook 'kin': вопрос игроку и виды вещи
  * @property {true} [noCrit]  при hook relentless: не спасает от критического попадания (Сила могилы)
  * @property {string} [kin]  кнопка вещи только этого вида (вид назван кнопкой с hook 'kin', лежит у вещи в сумке)
- * @property {{from:Id[], n?:number, ask?:string}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку
+ * @property {{from:Id[], n?:number, ask?:string, onto?:true|'two-handed'}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку; onto — новая вещь с основой делается из обычной вещи сумки (two-handed: оружие только двуручное рукопашное)
  * @property {Id} [pick]          при hook 'pick-spell': какой выбор (swap 'act') делает умение
  * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
+ * @property {true} [nock]  боеприпас на тетиву: цену взяла кнопка, следующая атака своего уже не тратит (core/ammo.js)
  * @property {{from:Id, full?:true}} [reload]  при hook 'reload': чем заряжают; full — одна штука наполняет весь магазин (энергоячейка)
  * @property {{cls:Id, school?:string}} [swapPrep]  при hook 'swap-prep': чьё подготовленное заклинание меняют и какой школы новое
  * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
@@ -241,19 +250,22 @@ export {};
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
- *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, asHit?: true, thpBy?: Id, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'dash'|'ki'|'meta', afterAny?: number, afterBy?: {if: If|If[], n: string, all?: true}, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
+ *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, auto?: true, restHd?: true, takes?: {flat?: true, ask?: true, t?: string, half?: Num}, asHit?: true, thpBy?: Id, cureOne?: true|'all', sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'dash'|'ki'|'meta', afterAny?: number, afterBy?: {if: If|If[], n: string, all?: true}, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true|'also', hurts?: {d:Num, t:string},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
- *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true, cls?: Id[], again?: true, bySlot?: true}
+ *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true, cls?: Id[], again?: true, bySlot?: true, long?: true}, rollAdv?: true, usedOf?: Id, worn?: true|'spent'
  * }} Act
+ *   rollAdv — свой бросок (roll, к20) с преимуществом: два к20, в счёт больший; usedOf — чьи нажатия считает used в формуле roll
+ *   worn  — заклинание вещи кончается, когда вещь сняли; 'spent' — когда оно кончилось, вещь теряет магию
  *   ifOk  — кость к броску тратится, только если бросок после неё удался (Самонаводящиеся удары)
  *   needs — только вместе с этим умением к тому же попаданию (Могильные вопли — сразу после Скрытой атаки)
  *   first — кнопка из eff.acts: free — первый раз без действия, дальше по своей цене; only — один раз за эффект
  *   redo  — то же умение другой ценой: снова его таблица (pick — строку называет игрок); twice — с этим умением таблицу бросают дважды
  *   instead — вместо одной атаки действия «Атака» (при cost bonus — и атака, и бонусное действие: Командирский удар); within — внутри ударов, оплаченных умением by: без цены (take — вместо стольких из них)
  *   hitOne — семья, из которой на одну атаку берут что-то одно (приёмы Мастера боевых искусств, техники Открытой ладони)
- *   cureOne — из cure снимается что-то одно на выбор (Прикосновение целителя)
+ *   endSpell — кончает одно заклинание на цели (Очищающее касание)
+ *   cureOne — из cure снимается что-то одно на выбор (Прикосновение целителя); 'all' — истощение уходит со всеми ступенями (Амулет предательства)
  *   sameFoe — умение помнит цель (вместе с save и eff.foe): use — на неё снова только после продолжительного отдыха, save — если
  *           устояла, ever — устояла, и больше никогда. Спаслась ли — спрашивается до оплаты; устояла — эффект не ложится (foes.foeSaves)
  *   renews — действие эффекта продлевает сам эффект ещё на его срок (Гипнотический взгляд); ends — обрывает эффект другого умения
@@ -306,6 +318,7 @@ export {};
  * @property {'bar'|'door'|'window'} [spot] где умение живёт, если у него своё окно: door — плитка-дверь на «Бое», bar — на «Бое» его открывает полоса своего окна
  *                              (в правой шторке плитка есть), window — только в своём окне (dict.SPOTS)
  * @property {'weapon'} [part]  это оружие — часть мистического доспеха: вливание в «оружие модели» ложится на него
+ * @property {true} [double]    провал спасброска удваивает урон удара, после которого умение сработало (Смертельный удар)
  * @property {string} [turnOnce] раз в ход; одно имя у нескольких умений — общий счёт (Магическая встряска: урон или лечение)
  * @property {number} [exh]     столько ступеней истощения стоит само умение
  * @property {Cost[]} [payAlt]   другой способ наложить (единицы чародейства)
@@ -335,6 +348,8 @@ export {};
  * @property {boolean} [each]    спрашивается каждый раз, когда умение стоит в таблице класса (увеличение характеристик)
  * @property {string} [have]     выбор есть, только если это у героя уже было: 'skill.persuasion', 'save.wis', 'tool.smiths-tools', 'lang.giant', 'spell.minor-illusion'
  * @property {string|string[]} [swap]  когда можно заменить (check.SWAPS): level, learn, asi, asi-tce, long, act, never
+ * @property {Id} [swapWith]     замена общая с этим выбором: за уровень меняют что-то одно из двух
+ * @property {ChoiceFrom} [swapFrom]  на что меняют, если не из того же списка («Тайны магии»: на заклинание барда)
  * @property {string} [opt]
  * @property {string} [ab]       базовая характеристика выбранных заклинаний (или '$выбор.поле', '$черта')
  * @property {{n:Num, on:Recharge|Recharge[]}} [use]  выбранное заклинание (не заговор) накладывается без ячейки столько раз
@@ -389,7 +404,7 @@ export {};
  * @typedef {Base & {
  *   lvl?: number, grp?: string, pre?: Prereq,
  *   mods?: Mod[], res?: Resource[], acts?: Act[], spells?: Grant[], choose?: Choice[], modes?: Mode[],
- *   asi?: {from:string[], n:number, flex?:boolean}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean, sole?: string,
+ *   asi?: {from:string[], n:number, flex?:boolean}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean, sole?: string, lifts?: Id[],
  *   table?: Table,
  *   where?: Array<'fight'|'talk'|'road'>
  * }} Feature
@@ -452,7 +467,7 @@ export {};
  * @typedef {Base & Do & {
  *   lvl: number, school: string, ritual?: boolean,
  *   time: Time, when?: string,
- *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string},
+ *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string}, royal?: number|string,
  *   dur: Dur, conc?: boolean,
  *   lists: Id[], listsOpt?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>,
@@ -553,6 +568,7 @@ export {};
  * @property {'adv'|'reroll'} insp
  * @property {'bonus-cantrip'} spellsPerTurn
  * @property {'small-dis'} heavy
+ * @property {'other'|'none'} profTwice  одно и то же владение из двух источников: берут другое того же рода или повтор пропадает
  */
 
 /**

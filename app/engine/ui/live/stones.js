@@ -18,7 +18,7 @@ import { bolt } from './bolt.js';
 import { sword } from './sword.js';
 import { runePic } from '../tabs/runes.js';
 import { runeMap, runesOf } from '../../core/runes.js';
-import { itemName } from '../words.js';
+import { itemName } from '../../core/item-name.js';
 import { OWN, arc, barOf, dusk, inside, over, spot, spotIn, tileOfItem, trace, used } from './pen.js';
 
 /** @typedef {import('./live.js').Effect} Effect */

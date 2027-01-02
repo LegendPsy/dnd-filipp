@@ -18,6 +18,7 @@
 
 import * as D from '../format/dict.js';
 import { Ctx, Refuse, actRec } from './ctx.js';
+import { payWith } from './slots.js';
 
 /** @typedef {import('./ctx.js').Ctx} C */
 /**
@@ -228,6 +229,9 @@ export function allyLive(c, id, from, live) {
 
 // ——— цели союзников для заклинаний и умений (cast, use) ———
 
+/** Дело только для самого героя. «На себя» у ауры с выбором целей (Заводная кавалькада) — откуда она идёт, а не кого лечит. @param {any} rec */
+const onlyMe = (rec) => rec.tgt?.self === 'only' || (rec.range === 'self' && rec.tgt?.self !== true && rec.tgt?.self !== 'also');
+
 /**
  * Союзники, на которых накладывают (opts.ally — один, opts.allies — список): проверить и вернуть id.
  * Целей не больше, чем у заклинания (tgt.n, вместе с собой, если opts.self).
@@ -240,7 +244,7 @@ export function allyTargets(c, opts, rec, cap) {
   if (!raw.length) return [];
   const ids = [...new Set(raw)];
   for (const id of ids) allyGet(c, id);
-  if (rec.range === 'self' || rec.tgt?.self === 'only') c.no('self-only', `«${rec.n}» действует только на вас`);
+  if (onlyMe(rec)) c.no('self-only', `«${rec.n}» действует только на вас`);
   const n = ids.length + (opts.self ? 1 : 0);
   if (cap !== undefined && n > cap) c.no('too-many', `«${rec.n}»: целей не больше ${cap}. Уберите лишних`);
   return ids;
@@ -289,7 +293,6 @@ export function allyOffers(hero, id, rules, castFn, useFn) {
   const down = !!a.hp && a.hp.cur <= 0;
   const on = new Set(myEffOn(st, rules, id).map((x) => x.id));
   const conds = a.cond || [];
-  const free = (/** @type {number} */ min) => sh.slots.filter((/** @type {any} */ s) => s.lvl >= min && s.left > 0).map((/** @type {any} */ s) => s.lvl);
   /** @type {any[]} */
   const list = [];
   /** @param {(c: Ctx) => void} fn */
@@ -313,7 +316,7 @@ export function allyOffers(hero, id, rules, castFn, useFn) {
   };
   /** Зачем это союзнику, или null — не к месту. @param {any} rec */
   const why = (rec) => {
-    if (rec.range === 'self' || rec.tgt?.self === 'only' || rec.summon || rec.form) return null;
+    if (onlyMe(rec) || rec.summon || rec.form) return null;
     if (DOWN_ONLY.has(rec.id)) return down ? 'down' : null;
     const cure = (rec.cure || []).filter((/** @type {string} */ k) => conds.includes(k));
     if (cure.length) return 'cure';
@@ -335,11 +338,9 @@ export function allyOffers(hero, id, rules, castFn, useFn) {
     if (rec.heal) o.heal = rec.heal;
     /** @type {any} */
     const cmd = { t: 'cast', spell: rec.id, opts: { ally: id } };
-    if (rec.lvl > 0) {
-      const sl = free(rec.lvl);
-      o.slots = sl;
-      if (sl.length) cmd.slot = sl[0];
-    }
+    const pay = payWith(sh, rules, rec);
+    if (pay.slots) o.slots = pay.slots;
+    Object.assign(cmd, pay.cmd);
     judge(o, dry((c) => castFn(c, cmd)));
     o.cmd = cmd;
     list.push(o);

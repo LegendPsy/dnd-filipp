@@ -111,7 +111,7 @@ export const monk = {
         },
         { id: 'unarmored-movement-improvement', n: 'Движение без доспехов: стены и вода', en: 'Unarmored Movement improvement', note: 'без доспеха и щита в свой ход — по вертикальным поверхностям и по жидкости, не падая, пока движетесь' },
         { id: 'purity-of-body', n: 'Чистота тела', en: 'Purity of Body', mods: [{ k: 'imm.poi' }, { k: 'cimm.poisoned' }, { k: 'immune.disease' }] },
-        { id: 'tongue-of-the-sun-and-moon', n: 'Язык солнца и луны', en: 'Tongue of the Sun and Moon', note: 'понимаете все устные языки; любое существо, знающее хоть один язык, понимает вас' },
+        { id: 'tongue-of-the-sun-and-moon', n: 'Язык солнца и луны', en: 'Tongue of the Sun and Moon', mods: [{ k: 'say.talk', v: 'понимаете любую речь, и вас понимает каждый, кто знает хоть один язык' }], note: 'понимаете все устные языки; любое существо, знающее хоть один язык, понимает вас' },
         {
             id: 'diamond-soul', n: 'Алмазная душа', en: 'Diamond Soul',
             mods: [...['str', 'dex', 'con', 'int', 'wis', 'cha'].map((a) => ({ k: `save.prof.${a}` })), { k: 'save.death', v: 'pb' }],

@@ -3,6 +3,7 @@
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { shot } from './shot.js';
 import { PART_WAYS } from './parts/index.js';
+import { COINS } from '../../format/dict.js';
 export const items = (hero) => { var _a; return (((_a = hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []); };
 export const card = (app, uid) => seen(app, `.sheet-pane .ft-card[data-uid="${uid}"]`);
 const byClass = (list, c) => list.find((x) => x.n.classList.contains(c));
@@ -164,8 +165,12 @@ const KIND = ['pp', 'gp', 'ep', 'sp', 'cp'];
 const cash = (h) => { var _a; return ((_a = h.bag) === null || _a === void 0 ? void 0 : _a.money) || {}; };
 export const money = {
     id: 'things.money', more: true,
-    when: ({ a, b, app }) => {
+    when: ({ a, b, cmds, app }) => {
+        if (cmds.some((c) => c.t === 'cast'))
+            return null;
         const d = KIND.map((k) => ({ k, n: (cash(b.hero)[k] || 0) - (cash(a.hero)[k] || 0) })).filter((x) => x.n);
+        if (d.length > 1 && !d.reduce((s, x) => s + x.n * COINS[x.k], 0))
+            return null;
         return d.length && seen(app, '.b2-money') ? d : null;
     },
     pre: ({ app }) => oldParts(app, '.b2-money, .b2-load'),
@@ -303,8 +308,10 @@ export const found = {
 };
 export const worn = {
     id: 'things.worn',
-    when: ({ a, b }) => {
+    when: ({ a, b, cmds }) => {
         var _a, _b, _c, _d;
+        if (cmds.some((c) => c.t === 'use' && PART_WAYS[c.act]))
+            return null;
         if ((((_b = (_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || '') !== (((_d = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.form) === null || _d === void 0 ? void 0 : _d.id) || ''))
             return null;
         const was = new Map(items(a.hero).map((x) => [x.uid, x.eq || ''])), on = items(b.hero).filter((x) => x.eq && was.get(x.uid) !== x.eq).map((x) => x.uid);
@@ -343,7 +350,7 @@ export const gone = {
         if ((((_b = (_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || '') !== (((_d = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.form) === null || _d === void 0 ? void 0 : _d.id) || ''))
             return null;
         const now = new Map(items(b.hero).map((x) => [x.uid, x])), x = items(a.hero).find((y) => !now.has(y.uid) || y.eq && !now.get(y.uid).eq);
-        if (x && !now.has(x.uid) && cmds.some((c) => c.t === 'use' && PART_WAYS[c.act]))
+        if (x && cmds.some((c) => (c.t === 'cast' && !now.has(x.uid)) || (c.t === 'use' && PART_WAYS[c.act])))
             return null;
         return x ? { uid: x.uid, lost: !now.has(x.uid), ac: b.sheet.ac - a.sheet.ac } : null;
     },

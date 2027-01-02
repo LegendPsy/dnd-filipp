@@ -15,7 +15,8 @@ export const GENERATED = ['sw.js', 'engine/shell/version.js', 'engine/shell/load
  *  дословная база правил srd/ (справочник для сборки и проверок, на телефоне не нужна),
  *  запасная копия кода для старых телефонов (legacy/, её грузят только они и только из сети). */
 const SKIP_DIRS = new Set(['node_modules', 'tests', 'tools', '.git', 'legacy', 'srd']);
-const SKIP_FILES = [/^sw-src\.js$/, /\.md$/i, /^package(-lock)?\.json$/, /^tsconfig.*\.json$/, /\.d\.ts$/, /^\.git(ignore|keep|attributes)$/, /^\.DS_Store$/];
+/** ledger.json — ведомость rules/2024: рабочий список разработки, полмегабайта, приложение его не читает. */
+const SKIP_FILES = [/^ledger\.json$/, /^sw-src\.js$/, /\.md$/i, /^package(-lock)?\.json$/, /^tsconfig.*\.json$/, /\.d\.ts$/, /^\.git(ignore|keep|attributes)$/, /^\.DS_Store$/];
 
 /** Обложка, без которой приложение не открыть: общие стили, «Огранка» и шрифты. */
 const SKINS_ALWAYS = new Set(['base', 'cut', 'fonts']);

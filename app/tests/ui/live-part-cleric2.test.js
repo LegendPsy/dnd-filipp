@@ -26,7 +26,7 @@ const TILES = [
 const USE = '^Использовать', LOW = { hp: { cur: 30, temp: 0 } };
 /** Нажать в правой шторке: умение, плитка, герой, кнопки окна, вкладка под шторкой. @type {[string, string, () => any, string[], string?][]} */
 const PRESS = [
-  ['sentinel-at-deaths-door', 'sentinel-at-deaths-door', D('grave'), [USE]], ['keeper-of-souls', 'keeper-of-souls', D('grave', { state: LOW }), ['^Выбрать, сколько', '^Дальше']], ['protective-bond', 'protective-bond', D('peace'), [USE]],
+  ['sentinel-at-deaths-door', 'sentinel-at-deaths-door', D('grave'), [USE]], ['keeper-of-souls', 'keeper-of-souls', D('grave', { state: LOW }), ['^Выбрать, на кого', '^Другого', '^Дальше', '×']], ['protective-bond', 'protective-bond', D('peace'), ['^Выбрать, сколько урона', '10$', '^Дальше']],
   ['projected-ward', 'projected-ward', W('abjuration', { state: { res: { 'arcane-ward': 1, 'ward-hp': 0 } } }), ['+9', '^Укрыть']], ['instinctive-charm', 'instinctive-charm', W('enchantment'), ['^Выбрать цель', '^Провалила']], ['vigilant-blessing', 'vigilant-blessing', D('twilight'), ['^Выбрать, на кого', '^На другое']],
   ['portent-self', 'portent-self', W('divination', { state: OMENS }), ['^17', '^Поставить'], 'char'], ['portent', 'portent-self', W('divination', { state: OMENS }), ['Чужой', '^4', '^Отдать'], 'char'],
 ];
@@ -47,8 +47,10 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** @typedef {import('playwright').Page} Page */
 /** Кнопка верхнего окна: бросок и описание лежат над шторкой и листом; «+9» вписать число. @param {Page} page @param {string} re */
 async function tap(page, re) {
+  // «×»: слова для мастера держат окно открытым, закрывает его игрок
+  if (re === '×') { await page.locator('.drawer-layer.is-open .drawer-close').last().click(); return; }
   if (re[0] === '+') { await page.locator('.drawer-layer input:visible').last().fill(re.slice(1)); return; }
-  const has = { hasText: new RegExp(re) }, top = page.locator(':is(.r3-card, .drawer-layer) :is(button, .ft-card):visible').filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
+  const has = { hasText: new RegExp(re) }, top = page.locator(':is(.r3-card, .drawer-layer, .app-notice-card) :is(button, .ft-card):visible').filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
   await any.first().waitFor({ timeout: 9000 }).catch(() => assert.fail(`нет кнопки ${re}`));
   await ((await top.count()) ? top : any).last().click();
 }

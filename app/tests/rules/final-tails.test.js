@@ -297,7 +297,9 @@ test('Кислотная стрела: промах наносит полови�
 });
 
 test('Выверенная стрела: на единице взрывается у героя, по 1 урону за дротик', () => {
-  const h = run(wizard(5), [{ t: 'cast', spell: 'jims-magic-missile', slot: 2 }]);
+  const w = wizard(5);
+  w.bag.money = { gp: 2 }; // авторский сбор: 1 зм за круг ячейки
+  const h = run(w, [{ t: 'cast', spell: 'jims-magic-missile', slot: 2 }]);
   assert.equal(run(h, [use('jims-magic-missile-boom')]).state.hp.cur, h.state.hp.cur - 4);
 });
 

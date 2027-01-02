@@ -199,6 +199,7 @@ export const PLAY = {
     const bits = [];
     for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) { const q = [P[y][x], P[y][x + 1], P[y + 1][x + 1], P[y + 1][x]]; for (const pts of (x + y) % 2 ? [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] : [[q[0], q[1], q[3]], [q[1], q[2], q[3]]]) { const mx = pts.reduce((s, z) => s + z[0], 0) / 3, my = pts.reduce((s, z) => s + z[1], 0) / 3, d = Math.hypot(mx + at.l - c.x, my + at.t - c.y); bits.push({ pts, x: mx, y: my, go: B2 + 40 + d * .42 + rnd(0, 60), vx: rnd(-50, 50) + (mx + at.l - c.x) * .16, w: rnd(-1.6, 1.6) }); } }
     let cut = false, n = 0;
+    /** @type {CanvasPattern | undefined} */ let stone;
     const crack = (/** @type {number} */ q) => { g.lineWidth = 2.4; g.strokeStyle = 'rgba(16, 11, 15, .85)'; for (const s of bits) { const d = Math.hypot(s.x + at.l - c.x, s.y + at.t - c.y); if (d > q) continue; g.beginPath(); s.pts.forEach(([x, y], i) => (i ? g.lineTo(at.l + x, at.t + y) : g.moveTo(at.l + x, at.t + y))); g.closePath(); g.stroke(); } };
     return (t) => {
       if (!cut && t > 45 && cv) { cut = true; carve(k, cv); }
@@ -209,7 +210,8 @@ export const PLAY = {
         if (f > .75) continue;
         g.save(); g.translate(at.l + s.x + s.vx * f + (f ? 0 : kick), at.t + s.y - 30 * f + 1500 * f * f); g.rotate(s.w * f * 2); g.globalAlpha = 1 - part(f, .5, .75);
         g.beginPath(); s.pts.forEach(([x, y], i) => (i ? g.lineTo(x - s.x, y - s.y) : g.moveTo(x - s.x, y - s.y))); g.closePath();
-        g.save(); g.clip(); g.drawImage(k.rock, -s.x, -s.y, at.w, at.h); g.restore();
+        // осколок закрашен камнем, а не вырезан из целой плиты: восемьдесят вырезаний за кадр телефону тяжелы
+        (stone ||= /** @type {CanvasPattern} */ (g.createPattern(k.rock, 'no-repeat'))).setTransform(new DOMMatrix([at.w / k.rock.width, 0, 0, at.h / k.rock.height, -s.x, -s.y])); g.fillStyle = stone; g.fill();
         g.lineWidth = 1.6; g.strokeStyle = f ? 'rgba(226, 220, 210, .7)' : 'rgba(16, 11, 15, .85)'; g.stroke(); g.restore();
       }
       for (const [i, B] of [B1, B2].entries()) if (t >= B && n === i) {

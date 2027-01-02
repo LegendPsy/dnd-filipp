@@ -67,7 +67,10 @@ for (const cls of Object.keys(SUBS)) {
   test(`тексты класса ${cls}: у каждой записи есть текст, лишних нет, форма и кости верны`, { skip: Object.keys(texts).length ? false : 'ещё не написаны' }, async () => {
     const keys = await classKeys(cls);
     assert.deepEqual(keys.filter((k) => !texts[k.key]).map((k) => k.key), [], 'нет текста');
-    const known = new Set(keys.map((k) => k.key));
+    // свой текст бывает и у отдельной кнопки умения (Неистовство бури: у трёх бурь один ответ, а слова разные);
+    // «класс:кнопка» — когда голый id занят другим классом (Драконье присутствие монаха и чародея)
+    const acts = keys.flatMap((k) => [...JSON.stringify(k.owner).matchAll(/"id":"([a-z0-9-]+)"/g)].map((m) => m[1]));
+    const known = new Set([...keys.map((k) => k.key), ...acts, ...acts.map((a) => `${cls}:${a}`)]);
     assert.deepEqual(Object.keys(texts).filter((k) => !known.has(k)), [], 'лишние ключи');
     for (const k of keys) checkEntry(k.key, texts[k.key], k.needF, k.owner);
   });

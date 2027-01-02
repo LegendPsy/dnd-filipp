@@ -2,6 +2,7 @@
 // Исходник: engine/ui/live/kit.js
 import { el } from '../tabs/parts.js';
 import { settle } from '../picks.js';
+import { refit } from '../fit-words.js';
 import { wholeWords } from '../place.js';
 import { kick } from './glass.js';
 export const can = () => typeof document.body.animate === 'function' && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -92,7 +93,7 @@ export function stage(app, o = {}) {
                 }
                 if (!t0)
                     t0 = last = t;
-                now = t - t0;
+                now = o.steady ? now + Math.min(40, t - last) : t - t0;
                 const dt = Math.min(.034, (t - last) / 1000);
                 last = t;
                 requestAnimationFrame(tick);
@@ -223,7 +224,9 @@ export function holdParts(app, was, q) {
                 return; x.on = true; kick(); x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; const box = (x.n.closest('.pk-tray, .is-roomy') || x.n.querySelector('.nw-groups')); if (box)
                 settle(box);
             else if (x.n.matches('.ft-card') && x.n.closest('.sheet-pane'))
-                wholeWords(x.n); } };
+                wholeWords(x.n);
+            else if (x.n.matches('.foot-b, .num-t'))
+                refit(x.n); } };
         dress(x, n);
         list.push(x);
     });

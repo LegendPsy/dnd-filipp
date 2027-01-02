@@ -179,6 +179,7 @@ test('Круг Земли: Естественное восстановление
   const { hero } = at('circle-of-the-land', 7);
   // потрачены: две ячейки 1 круга, одна 2-го, одна 3-го; предел 4
   hero.state.slots = { used: { 1: 2, 2: 1, 3: 1 } };
+  hero.state.rest = { k: 'short' };
   assert.equal(refused(hero, { t: 'use', act: 'natural-recovery', opts: { slots: [3, 2] } }), 'bad', '3 + 2 = 5 больше 4');
   assert.equal(refused(hero, { t: 'use', act: 'natural-recovery', opts: { slots: [4] } }), 'bad', 'ячейка 4 круга не потрачена');
   assert.equal(refused(hero, { t: 'use', act: 'natural-recovery', opts: {} }), 'need');
@@ -188,6 +189,7 @@ test('Круг Земли: Естественное восстановление
   // на 20 уровне ячейки 6+ нельзя, даже если предел 10
   const h20 = at('circle-of-the-land', 20).hero;
   h20.state.slots = { used: { 6: 1, 1: 1 } };
+  h20.state.rest = { k: 'short' };
   assert.equal(refused(h20, { t: 'use', act: 'natural-recovery', opts: { slots: [6] } }), 'bad');
 });
 
@@ -222,7 +224,7 @@ test('Круг Пастыря: Сильван без заклинания «Ра
   assert.ok(sh.langs.includes('sylvan'));
   assert.ok(!sh.spells.some((/** @type {any} */ x) => x.id === 'speak-with-animals'), 'звери понимают речь, но заклинания нет');
   assert.equal(sh.res['spirit-totem'].max, 1);
-  const r = run(hero, [{ t: 'use', act: 'spirit-totem-bear' }]);
+  const r = run(hero, [{ t: 'use', act: 'spirit-totem-bear', opts: { self: true } }]);
   assert.equal(refused(r.hero, { t: 'use', act: 'spirit-totem-hawk' }), 'no-res');
   assert.equal(Number(act(sh, 'spirit-totem-bear').thp), 7, 'временные хиты 5 + уровень друида');
   const four = act(at('circle-of-the-shepherd', 14).sh, 'faithful-summons');

@@ -127,7 +127,7 @@ spend('theki-root', 'Съесть корень', 'action', '8 часов пре�
 spend('sinda-berries-10', 'Съесть ягоды', 'action', 'все десять свежих: сутки преимущество на спасброски от болезней и яда', { eff: { dur: '24 h', mods: [{ k: 'adv.save', if: 'vs:poison|disease' }] } });
 spend('ryath-root', 'Съесть корень', 'action', 'второй корень за сутки: спасбросок Телосложения Сл 13, провал — отравлены на час', { thp: '2d4', tgt: { self: 'only' } });
 spend('menga-leaves-1-ounce', 'Выпить отвар', 'action', 'восстанавливает 1 хит. Больше 5 унций за сутки не лечат: спасбросок Телосложения Сл 11, провал — без сознания на час, проснётесь от 5 урона за ход', { heal: '1', tgt: { self: 'only' } });
-spend('wildroot', 'Втереть сок в рану', 'action', 'себе или другому: состояние «отравлен» проходит', { cure: ['poisoned'] });
+spend('wildroot', 'Втереть сок в рану', 'action', 'себе или другому: состояние «отравлен» проходит', { tgt: { n: 1, self: true }, cure: ['poisoned'] });
 spend('muroosa-balm', 'Втереть бальзам', '1 min', 'минута втирать в кожу: час сопротивление урону огнём', { eff: { dur: '1 h', mods: [{ k: 'res.fire' }] } });
 spend('murgaxors-elixir-of-life', 'Выпить', 'action', 'сутки преимущество на спасброски от смерти', { eff: { dur: '24 h', mods: [{ k: 'adv.death' }] } });
 spend('olisuba-leaf', 'Выпить чай', 'special', 'во время продолжительного отдыха: к его концу истощение уменьшится на 2 уровня, а не на 1. Кнопка снимает лишний уровень', { cure: ['exhaustion'] });
@@ -139,7 +139,7 @@ spend('insect-repellent-block-of-incense', 'Зажечь', 'action', '8 часо
 /** @param {string} id @param {string} n @param {number|undefined} range @param {number} size @param {number} dc @param {string} d @param {string} t @param {string} note */
 const boom = (id, n, range, size, dc, d, t, note) => spend(id, n, 'action', note, { ...(range ? { range } : {}), area: { shape: 'sphere', size }, save: { ab: 'dex', dc, half: true }, dmg: [{ d, t }] });
 boom('catapult-munition', 'Бросить снаряд', 30, 15, 14, '10d6', 'fire', 'взрывается при ударе; ненадетые предметы в области тоже получают этот урон');
-put('dynamite-stick', { when: 'carried', acts: [1, 2, 3, 4, 5].map((k) => act('dynamite-stick', k === 1 ? 'Бросить шашку' : `Связка из ${k}`, 'action', k === 1 ? 'поджечь и бросить. Длинный фитиль горит 1–6 раундов: взрыв тогда на инициативе динамита' : `связанные шашки взрываются вместе: ${k + 2}к6 дробящего урона, радиус ${Math.min(20, k * 5)} футов`, {
+put('dynamite-stick', { when: 'carried', acts: [1, 2, 3, 4, 5, 6, 7, 8].map((k) => act('dynamite-stick', k === 1 ? 'Бросить шашку' : `Связка из ${k}`, 'action', k === 1 ? 'поджечь и бросить. Длинный фитиль горит 1–6 раундов: взрыв тогда на инициативе динамита' : `связанные шашки взрываются вместе: ${k + 2}к6 дробящего урона, радиус ${Math.min(20, k * 5)} футов`, {
   pay: [{ item: k }], range: 60, area: { shape: 'sphere', size: Math.min(20, k * 5) }, save: { ab: 'dex', dc: 12, half: true }, dmg: [{ d: `${k + 2}d6`, t: 'blunt' }],
 })) });
 boom('explosive-seed', 'Бросить семя', 30, 5, 10, '1d8', 'blunt', 'взрывается при ударе');

@@ -297,7 +297,8 @@ test('после броска: каждое умение «к своему бр�
     for (const id of ids) assert.equal(rules.acts.get(id)?.a?.hook, hook, id);
   }
   // ни одного «после проваленной проверки/спасброска» без понятного вида: иначе кнопка тратит цену без результата
-  const SKIP = new Set(['arcane-deflection', 'deflecting-shroud', 'unstable-backlash']);
+  // и те, что самого броска не меняют: жезл снимает то, что он впустил
+  const SKIP = new Set(['arcane-deflection', 'deflecting-shroud', 'unstable-backlash', 'ruby-rod-of-asmodeus-cast-lesser-restoration', 'ruby-rod-of-asmodeus-cast-greater-restoration']);
   for (const [id, { a, owner }] of rules.acts) {
     if (owner?.kind === 'creature') continue;   // удача самого существа: его броски ведёт игрок
     const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
@@ -337,7 +338,7 @@ test('Огонь фей: атаки героя по провалившей це�
 test('данные: у эффектов с «один раз» и «до броска» есть изменения бросков; варианты на выбор — с изменениями или состоянием', () => {
   for (const [id, s] of rules.spells) {
     if (s.eff?.once && !s.eff.foeAdv) assert.ok((s.eff.mods || []).length, `${id}: once без изменений`);
-    for (const w of s.eff?.pick || []) assert.ok(w.mods || w.cond || w.note || w.to || w.off || w.dur || s.eff.acts?.some((/** @type {any} */ a) => a.way === w.id), `${id}.${w.id}: пустой вариант`);
+    for (const w of s.eff?.pick || []) assert.ok(w.mods || w.cond || w.note || w.to || w.off || w.dur || typeof s.eff.many === 'number' || s.eff.acts?.some((/** @type {any} */ a) => a.way === w.id), `${id}.${w.id}: пустой вариант`);
   }
 });
 

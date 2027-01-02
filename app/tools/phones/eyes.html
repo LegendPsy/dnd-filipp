@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Проверка зрения телефона</title>
+<!-- Каждый квадрат нарисован своим способом, и все обязаны выйти одинаково зелёными. Не зелёный = этот телефон такое рисует неверно.
+     Виртуальный телефон смотрит сюда при каждом включении (eyes.js), живой можно открыть рукой. -->
+<style>
+  html, body { margin: 0; background: #14141c; color: #e8e4da; font: 11px/1.2 system-ui, sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 8px) 8px 8px; }
+  #grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; position: relative; max-width: 560px; }
+  .c { position: relative; text-align: center; }
+  .b { height: 42px; position: relative; overflow: hidden; }
+  .b > * { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; padding: 0; display: block; }
+  .g { background: #3fa66b; }
+  .c p { margin: 2px 0 0; height: 26px; overflow: hidden; }
+  #scene { position: relative; height: 96px; margin-top: 6px; max-width: 560px; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #scene button, #scene div { position: absolute; top: 24px; height: 44px; width: 27%; border: 0; border-radius: 8px; padding: 0; }
+  @keyframes show { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  @keyframes live { from { transform: scale(1); } to { transform: scale(1.06); } }
+  #facts { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+</style>
+<div id="grid"></div>
+<div id="scene"></div>
+<pre id="facts"></pre>
+<script>
+  // записи старые нарочно: страницу открывает и Chrome 83
+  var G = [63, 166, 107], GREEN = '#3fa66b', list = window.EYES_LIST = [], grid = document.getElementById('grid');
+  function cell(name, make) {
+    var c = document.createElement('div'); c.className = 'c';
+    var b = document.createElement('div'); b.className = 'b';
+    var p = document.createElement('p'); p.textContent = name;
+    c.appendChild(b); c.appendChild(p); grid.appendChild(c); list.push({ name: name, el: b });
+    try { make(b); } catch (e) { p.textContent = name + ': ' + e.message; }
+  }
+  function add(b, css, tag) { var d = document.createElement(tag || 'div'); d.style.cssText = css || ''; b.appendChild(d); return d; }
+  function canvas(b, w, h) { var c = add(b, '', 'canvas'); c.width = w; c.height = h; return c; }
+  /** Холст видеокарты, который рисует каждый кадр, как меню и кубики. */
+  function gl(c, draw, o) {
+    var g = c.getContext('webgl2', o || {}) || c.getContext('webgl', o || {});
+    if (!g) throw new Error('нет WebGL');
+    loop(function () { draw(g); });
+    return g;
+  }
+  /** Рисовать каждый кадр, но не вечно: слабая машина с пятью живыми холстами перестаёт отвечать на касания. */
+  function loop(f, ms) { var end = Date.now() + (ms || 5000); (function go() { f(); if (Date.now() < end) requestAnimationFrame(go); })(); }
+  function fill(g) { g.clearColor(G[0] / 255, G[1] / 255, G[2] / 255, 1); g.clear(g.COLOR_BUFFER_BIT); }
+  function program(g, v, f) {
+    var p = g.createProgram();
+    [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]].forEach(function (x) {
+      var s = g.createShader(x[0]); g.shaderSource(s, x[1]); g.compileShader(s);
+      if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s));
+      g.attachShader(p, s);
+    });
+    g.linkProgram(p); g.useProgram(p);
+    return p;
+  }
+
+  cell('цвет', function (b) { add(b, 'background:' + GREEN); });
+  cell('картинка', function (b) {
+    var c = document.createElement('canvas'); c.width = c.height = 40;
+    var x = c.getContext('2d'); x.fillStyle = GREEN; x.fillRect(0, 0, 40, 40);
+    add(b, '', 'img').src = c.toDataURL('image/png');
+  });
+  cell('свой слой', function (b) { add(b, 'background:' + GREEN + ';will-change:transform;transform:translate3d(0,0,0)'); });
+  cell('появление', function (b) { add(b, 'background:' + GREEN + ';animation:show .6s both'); });
+  cell('живое', function (b) { add(b, 'background:' + GREEN + ';animation:live 2s infinite alternate'); });
+  cell('стекло', function (b) { add(b, 'background:' + GREEN); add(b, '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)'); });
+  cell('маска', function (b) { add(b, 'background:' + GREEN + ';-webkit-mask-image:linear-gradient(#000,#000);mask-image:linear-gradient(#000,#000)'); });
+  cell('обрезка', function (b) { add(b, 'background:' + GREEN + ';-webkit-clip-path:circle(60%);clip-path:circle(60%)'); });
+  cell('фильтр', function (b) { add(b, 'background:' + GREEN + ';filter:drop-shadow(0 2px 4px #000)'); });
+  cell('наложение', function (b) { add(b, 'background:#fff'); add(b, 'background:' + GREEN + ';mix-blend-mode:multiply'); });
+  cell('холст', function (b) { var x = canvas(b, 120, 80).getContext('2d'); x.fillStyle = GREEN; x.fillRect(0, 0, 120, 80); });
+  cell('холст живой', function (b) {
+    var x = canvas(b, 120, 80).getContext('2d');
+    loop(function () { x.clearRect(0, 0, 120, 80); x.fillStyle = GREEN; x.fillRect(0, 0, 120, 80); });
+  });
+  cell('WebGL', function (b) { gl(canvas(b, 120, 80), fill); });
+  cell('WebGL прозрачный', function (b) { gl(canvas(b, 120, 80), fill, { alpha: true, premultipliedAlpha: true, antialias: true }); });
+  cell('тень WebGL', function (b) {
+    // встроенное сравнение глубины: симулятор айфона на него отвечает неверно
+    var c = canvas(b, 120, 80), g = c.getContext('webgl2');
+    if (!g) throw new Error('нет WebGL2');
+    var t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t);
+    g.texImage2D(g.TEXTURE_2D, 0, g.DEPTH_COMPONENT16, 4, 4, 0, g.DEPTH_COMPONENT, g.UNSIGNED_SHORT, null);
+    [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE], [g.TEXTURE_COMPARE_FUNC, g.LEQUAL]].forEach(function (x) { g.texParameteri(g.TEXTURE_2D, x[0], x[1]); });
+    var fb = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, fb);
+    g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, t, 0);
+    g.clearDepth(0.8); g.clear(g.DEPTH_BUFFER_BIT); g.bindFramebuffer(g.FRAMEBUFFER, null);
+    program(g, '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}',
+      '#version 300 es\nprecision highp float;precision highp sampler2DShadow;uniform sampler2DShadow s;out vec4 o;void main(){float k=texture(s,vec3(.5,.5,.5));o=vec4(vec3(63.,166.,107.)/255.*k,1.);}');
+    loop(function () { g.viewport(0, 0, c.width, c.height); g.drawArrays(g.TRIANGLES, 0, 3); });
+  });
+  cell('прокрутка', function (b) {
+    var s = add(b, 'overflow:auto;background:#a33'); var i = document.createElement('div');
+    i.style.cssText = 'height:3000px;background:linear-gradient(#a33 0 1000px,' + GREEN + ' 1000px 2000px,#a33 2000px)'; s.appendChild(i); s.scrollTop = 1500;
+  });
+  cell('позже', function (b) { setTimeout(function () { add(b, 'background:' + GREEN); }, 900); });
+  cell('стопка слоёв', function (b) { for (var i = 0; i < 24; i++) add(b, 'will-change:transform;background:' + (i === 23 ? GREEN : '#a33')); });
+  cell('переворот', function (b) {
+    b.style.perspective = '300px';
+    add(b, 'background:#a33;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden');
+    add(b, 'background:' + GREEN + ';transform:rotateY(0deg);backface-visibility:hidden;-webkit-backface-visibility:hidden');
+  });
+  cell('буквы', function (b) { add(b, 'color:' + GREEN + ';font:900 90px/42px sans-serif;text-align:center;white-space:nowrap;letter-spacing:-30px').textContent = '███'; });
+
+  // как в меню: большой живой холст во всю ширину, поверх него кнопки
+  (function () {
+    var box = document.getElementById('scene'), c = document.createElement('canvas'), d = window.devicePixelRatio || 1;
+    box.appendChild(c); c.width = Math.round(innerWidth * d); c.height = Math.round(innerHeight * d);
+    // холст величиной со весь экран и с тяжёлым рисунком: быстрый, но небрежный способ рисования показывает его недоделанным
+    try {
+      var g = c.getContext('webgl', { antialias: false, alpha: false, depth: false });
+      program(g, 'attribute vec2 a;varying vec2 p;void main(){p=a;gl_Position=vec4(a,0.,1.);}',
+        'precision highp float;varying vec2 p;uniform float t;void main(){float s=0.;for(int i=0;i<90;i++){float k=float(i);s+=sin(p.x*k+t)*cos(p.y*k-t)*fract(sin(dot(p,vec2(12.9,78.2))+k)*43758.5);}' +
+        'gl_FragColor=vec4(vec3(63.,166.,107.)/255.+clamp(s,-1.,1.)*.02,1.);}');
+      var q = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, q); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+      g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+      var u = g.getUniformLocation(g.getParameter(g.CURRENT_PROGRAM), 't');
+      loop(function () { g.viewport(0, 0, c.width, c.height); g.uniform1f(u, performance.now() / 1000); g.clearColor(0.6, 0.2, 0.2, 1); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); }, 30000);
+    } catch (e) { box.style.background = '#a33'; }
+    for (var k = 0; k < 6; k++) { var m = document.createElement('u'); m.style.cssText = 'position:absolute;width:14px;height:12px;left:' + (6 + k * 17) + '%;top:' + (k % 2 ? 2 : 82) + 'px'; box.appendChild(m); list.push({ name: 'большой холст', el: m }); }
+    [['кнопка над холстом', 'button', ''], ['стекло над холстом', 'button', '-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)'], ['появилось над холстом', 'div', 'animation:show .8s .3s both']].forEach(function (x, i) {
+      var e = document.createElement(x[1]); e.style.cssText = 'left:' + (3 + i * 33) + '%;background:' + GREEN + ';box-shadow:0 0 0 2px #14141c;' + x[2];
+      e.textContent = ''; box.appendChild(e); list.push({ name: x[0], el: e });
+    });
+  })();
+
+  /** Где на странице середина каждого квадрата. */
+  window.EYES = function () {
+    return list.map(function (x) { var r = x.el.getBoundingClientRect(); return { name: x.name, x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  };
+  function facts() {
+    var d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.appendChild(d); var s = getComputedStyle(d), g = document.createElement('canvas').getContext('webgl'), x = g && g.getExtension('WEBGL_debug_renderer_info');
+    document.getElementById('facts').textContent = 'окно ' + innerWidth + '×' + innerHeight + ', экран ' + screen.width + '×' + screen.height + ', чёткость ' + devicePixelRatio
+      + ', вырезы ' + [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].join(' ') + '\nвидеокарта: ' + (x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g ? 'есть' : 'нет') + '\n' + navigator.userAgent;
+    d.remove();
+  }
+  facts(); window.addEventListener('resize', facts);
+  setTimeout(function () { document.documentElement.dataset.ready = 'eyes'; }, 2500);
+</script>
+</html>

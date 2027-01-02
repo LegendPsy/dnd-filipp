@@ -50,10 +50,12 @@ const COLLEGES = [
 /** Руны «Ваятеля рун»: руна и её заклинание 1 круга. */
 const RUNE_SPELLS = ['fog-cloud', 'inflict-wounds', 'chromatic-orb', 'disguise-self', 'burning-hands', 'speak-with-animals', 'armor-of-agathys', 'goodberry', 'longstrider', 'command', 'entangle', 'sanctuary', 'thunderwave'];
 
-/** «Туз в рукаве» Картоманта: список, имя, характеристика, у каких классов такой список. @type {Array<[string,string,string,string[]?]>} */
+/** «Туз в рукаве» Картоманта: список, имя, характеристика, чей это список, если не одного класса. @type {Array<[string,string,string,any?]>} */
 const ACES = [
   ['artificer', 'Изобретатель', 'int'], ['bard', 'Бард', 'cha'], ['cleric', 'Жрец', 'wis'], ['druid', 'Друид', 'wis'], ['paladin', 'Паладин', 'cha'],
-  ['ranger', 'Следопыт', 'wis'], ['sorcerer', 'Чародей', 'cha'], ['warlock', 'Колдун', 'cha'], ['wizard', 'Волшебник', 'int', ['wizard', 'fighter', 'rogue']],
+  ['ranger', 'Следопыт', 'wis'], ['sorcerer', 'Чародей', 'cha'], ['warlock', 'Колдун', 'cha'],
+  // список волшебника свой и у мистического рыцаря с мистическим ловкачом
+  ['wizard', 'Волшебник', 'int', { or: [{ cls: ['wizard'] }, { has: ['spellcasting-ek', 'spellcasting-at'] }] }],
 ];
 
 /** «Хаотическая вспышка» Когорты Хаоса: строки таблицы к4, каждая до конца следующего хода. @type {any[]} */
@@ -97,7 +99,7 @@ export const other = [
       spellPick('aberrant-dragonmark-spell', 'Заклинание чародея 1 круга', { lists: ['sorcerer'], lvl: [1] }, { ab: 'con', use: 'short' }),
     ],
     acts: [
-      { id: 'aberrant-surge', n: 'Искажённая метка: всплеск', cost: 'free', when: 'cast', pay: [{ hd: 1 }], tgt: { self: 'only' }, roll: '1d(die)', hook: 'aberrant-surge', note: 'накладываете меткой заклинание 1 круга: чётное — столько временных хитов вам, нечётное — столько урона силовым полем случайному существу в 30 футах' },
+      { id: 'aberrant-surge', n: 'Искажённая метка: всплеск', cost: 'free', when: 'cast', if: 'lvl:1 & spell:$aberrant-dragonmark-spell', pay: [{ hd: 1 }], tgt: { self: 'only' }, roll: '1d(die)', hook: 'aberrant-surge', note: 'накладываете меткой заклинание 1 круга: чётное — столько временных хитов вам, нечётное — столько урона силовым полем случайному существу в 30 футах' },
       { id: 'aberrant-surge-back', n: 'Искажённая метка: никого рядом', cost: 'free', tgt: { self: 'only' }, upTo: { n: 12, ask: 'Сколько выпало на кости хитов?' }, hurts: { d: 'n', t: 'force' }, note: 'на всплеске выпало нечётное, а в 30 футах никого: урон силовым полем получаете вы' },
     ],
     note: 'нельзя, если у вас уже есть метка дракона; накладывая заклинание 1 круга меткой, можно потратить кость хитов: чётное — столько временных хитов, нечётное — столько урона силовым полем случайному существу в 30 футах (никого — вам); у метки есть изъян (таблица к8)' },
@@ -116,7 +118,7 @@ export const other = [
     // «Туз в рукаве»: заклинание из списка своего класса, на который есть ячейки; список — по классам героя
     choose: [{
       id: 'cartomancer-ace', n: 'Туз в рукаве: из какого списка', swap: 'long',
-      from: { opts: ACES.map(([cls, n, ab, own]) => ({ id: `cartomancer-${cls}`, n, pre: { cls: own || [cls] }, data: { ab }, choose: [{ ...spellPick(`cartomancer-${cls}-spell`, 'Заклинание в карте', { lists: [cls], lvl: 'slot', time: 'action' }, { ab, use: 'long', swap: 'long' }), time: 'bonus' }] })) },
+      from: { opts: ACES.map(([cls, n, ab, own]) => ({ id: `cartomancer-${cls}`, n, pre: own || { cls: [cls] }, data: { ab }, choose: [{ ...spellPick(`cartomancer-${cls}-spell`, 'Заклинание в карте', { lists: [cls], lvl: 'slot', time: 'action' }, { ab, use: 'long', swap: 'long' }), time: 'bonus' }] })) },
     }],
     note: 'колода карт — фокусировка; «Фокусы» прячут вербальный и соматический компоненты в разговоре и обращении с картами; после продолжительного отдыха заклинание своего списка (время 1 действие, круг, на который есть ячейки) вкладывается в карту на 8 часов: бонусным действием карта накладывает его' },
 
@@ -138,7 +140,7 @@ export const other = [
       },
     ],
     note: 'студент Стриксхейвена берёт факультет своей предыстории' },
-  { id: 'strixhaven-mascot', n: 'Талисман Стриксхейвена', en: 'Strixhaven Mascot', book: 'scc', page: 37, pre: { lvl: 4, has: ['strixhaven-initiate'] },
+  { id: 'strixhaven-mascot', n: 'Талисман Стриксхейвена', en: 'Strixhaven Mascot', mods: [{ k: 'say.attack', v: 'вместо одной из атак талисман может ударить своей реакцией', if: '!spell' }], book: 'scc', page: 37, pre: { lvl: 4, has: ['strixhaven-initiate'] },
     spells: [{ id: 'find-familiar', how: 'known', ab: '$strixhaven-initiate-ab.ab', ritual: 'only' }],
     acts: [{ id: 'mascot-swap', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 2 }], note: 'поменяться местами с талисманом в 60 футах; ещё раз — за ячейку 2 круга или выше' }],
     note: '«Поиск фамильяра» — только ритуалом; фамильяр — талисман вашего факультета; вместо одной атаки действия Атака талисман атакует реакцией' },
@@ -192,7 +194,7 @@ export const other = [
       abPick('rune-shaper-ab'),
       spellPick('rune-shaper-runes', 'Руна', { ids: RUNE_SPELLS, lvl: [1] }, { ab: '$rune-shaper-ab.ab', use: 'long', slots: true, total: 'pb / 2', swap: 'level' }),
     ],
-    spells: [sp('comprehend-languages', '$rune-shaper-ab.ab', 'long', true)],
+    spells: [{ ...sp('comprehend-languages', '$rune-shaper-ab.ab', 'long', true), say: 'раз в день без ячейки и материала' }],
     note: 'рун известно: половина бонуса мастерства вниз (с 9 уровня две, с 17 — три); после продолжительного отдыха руны наносятся на предметы, их заклинания известны до следующего отдыха; руной без ячейки и материальных компонентов — раз за отдых; каждый новый уровень — можно заменить руну' },
 
   // ——— Драконье копьё ———
@@ -215,7 +217,7 @@ export const other = [
   },
   ...[
     ['black', 'Адепт Чёрных одежд', 'Adept of the Black Robes', 31, 'nuitari', ['enchantment', 'necromancy'],
-      { id: 'life-channel', cost: 'free', when: 'cast-dmg', if: 'has:save', range: 60, pay: [{ hd: 'n', min: 1, max: 9 }], hook: 'extra-dmg', dmg: [{ d: '(n)d(die)', t: 'weapon' }], note: 'существо, которое вы видите, провалило спасбросок от вашего заклинания с уроном: потратьте кости хитов числом, равным кругу заклинания, — выпавшая сумма прибавляется к урону' }],
+      { id: 'life-channel', cost: 'free', when: 'cast-dmg', if: 'has:save & lvl:1', range: 60, pay: [{ hd: 'n', min: 1, max: 9, lvl: true }], hook: 'extra-dmg', dmg: [{ d: '(n)d(die)', t: 'weapon' }], note: 'существо, которое вы видите, провалило спасбросок от вашего заклинания с уроном: кости хитов (столько, каков круг заклинания) прибавляются к его урону' }],
     ['red', 'Адепт Красных одежд', 'Adept of the Red Robes', 32, 'lunitari', ['illusion', 'transmutation'],
       pbUses('magical-balance', 'free', { when: ['miss', 'fail-check'], hook: 'roll-twenty', to: 10, note: 'на к20 атаки или проверки выпало 9 или меньше: считать выпавшее 10' })],
     ['white', 'Адепт Белых одежд', 'Adept of the White Robes', 32, 'solinari', ['abjuration', 'divination'],
@@ -256,7 +258,7 @@ export const other = [
     acts: [pbUses('commanding-rally', 'bonus', { range: 30, roll: '1d8', note: 'союзник, который видит или слышит вас, реакцией делает одну атаку оружием; при попадании к урону +к8' })],
     note: ORDERS },
   { id: 'knight-of-the-rose', n: 'Рыцарь Розы', en: 'Knight of the Rose', book: 'dsotdq', page: 33, pre: { lvl: 4, has: ['squire-of-solamnia'] }, asi: half('con', 'wis', 'cha'),
-    acts: [pbUses('bolstering-rally', 'bonus', { range: 30, thp: '1d8 + pb + mod.$knight-of-the-rose', note: 'существо, которое видите (можно себя), если оно видит или слышит вас' })],
+    acts: [pbUses('bolstering-rally', 'bonus', { range: 30, tgt: { n: 1, self: true }, thp: '1d8 + pb + mod.$knight-of-the-rose', note: 'существо, которое видите (можно себя), если оно видит или слышит вас' })],
     note: ORDERS },
   { id: 'knight-of-the-sword', n: 'Рыцарь Меча', en: 'Knight of the Sword', book: 'dsotdq', page: 33, pre: { lvl: 4, has: ['squire-of-solamnia'] }, asi: half('int', 'wis', 'cha'),
     acts: [pbUses('demoralizing-strike', 'free', { when: 'my-hit', if: 'atk:weapon', turnOnce: 'demoralizing-strike', save: { ab: 'wis', dc: '8 + pb + mod.$knight-of-the-sword' }, cond: [{ id: 'frightened', dur: 'next-turn-end' }], note: 'раз в ход после попадания атакой оружием; при успехе спасброска у цели помеха на следующую атаку до конца её следующего хода' })],
@@ -271,7 +273,7 @@ export const other = [
         id: 'scion-of-the-outer-planes-plane', n: 'Внешний План',
         from: {
           opts: PLANES.map(([id, n, en, res, spell]) => ({
-            id: `scion-${id}`, n, en, mods: [{ k: `res.${res}` }], spells: [cantrip(spell, SCION_AB)],
+            id: `scion-${id}`, n, en, mods: [{ k: `res.${res}` }], spells: [{ ...cantrip(spell, SCION_AB), alter: [{ k: 'comp', v: 'ME' }] }],
           })),
         },
       },
@@ -284,14 +286,14 @@ export const other = [
     acts: [pbUses('grasp-of-avarice', 'free', { when: 'my-dmg', turnOnce: 'grasp-of-avarice', range: 60, dmg: [{ d: '1d6 + pb', t: 'necro' }], drain: 'all', note: 'раз в ход, раня существо, которое вы видите; вы восстанавливаете столько хитов, сколько некротического урона нанесли' })] },
   { id: 'cohort-of-chaos', n: 'Когорта Хаоса', en: 'Cohort of Chaos', book: 'sato', page: 10, pre: { lvl: 4, has: ['scion-chaotic'] }, asi: half(...AB6),
     acts: [{
-      id: 'chaotic-flare', n: 'Хаотическая вспышка', cost: 'free', if: '!act:chaotic-flare', tgt: { self: 'only' }, roll: '1d4',
+      id: 'chaotic-flare', n: 'Хаотическая вспышка', cost: 'free', when: 'edge', spot: 'door', if: '!act:chaotic-flare', tgt: { self: 'only' }, roll: '1d4',
       table: FLARES.map((a, i) => [i + 1, i + 1, a.n, a.id]),
       eff: { id: 'chaotic-flare', dur: 'next-turn-end', rows: 'one', acts: FLARES },
       note: 'на к20 своей атаки или своего спасброска выпало 1 или 20; пока вспышка действует, новой не будет',
     }],
     note: 'выпало 1 или 20 на к20 атаки или спасброска: к4 по таблице хаотических вспышек (ярость боя, поле помех 1к8 силовым полем, телепорт вместо ходьбы, воющие ветра — помеха спасброскам Мудрости в 15 футах); вспышка до конца следующего хода, новая — только после неё' },
   { id: 'outlands-envoy', n: 'Посол Внешних земель', en: 'Outlands Envoy', book: 'sato', page: 10, pre: { lvl: 4, has: ['scion-outlands'] }, asi: half(...AB6),
-    spells: [sp('misty-step', SCION_AB, 'long', true), sp('tongues', SCION_AB, 'long', true)],
+    spells: [sp('misty-step', SCION_AB, 'long', true), { ...sp('tongues', SCION_AB, 'long', true), alter: [{ k: 'comp', v: 'ME' }] }],
     note: '«Языки» этой чертой — без материальных компонентов' },
   { id: 'righteous-heritor', n: 'Праведный наследник', en: 'Righteous Heritor', book: 'sato', page: 11, pre: { lvl: 4, has: ['scion-good'] }, asi: half(...AB6),
     acts: [pbUses('soothe-pain', 'reaction', { when: ['damage', 'ally-damage'], range: 30, roll: '1d10 + pb', less: 'roll', note: 'вы или существо в 30 футах получает урон: урон меньше на выпавшее' })] },

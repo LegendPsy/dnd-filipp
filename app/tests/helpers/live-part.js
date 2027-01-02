@@ -16,6 +16,9 @@ export const ready = (hero, cls, ids) => () => { const h = structuredClone(hero)
 /** Герой, у которого всё это выучено. @param {() => any} who @param {number} n уровень, где выбирают @param {string} key @param {string[]} ids */
 export const knows = (who, n, key, ids) => () => { const h = structuredClone(who()); h.build.lv[n].picks = { ...h.build.lv[n].picks, [key]: ids }; return h; };
 
+/** Тот же герой с деньгами: авторский сбор («Выверенная стрела») уходит из кошелька. @param {() => any} who @returns {() => any} */
+export const rich = (who) => () => { const h = structuredClone(who()); h.bag = { ...h.bag, money: { gp: 20 } }; return h; };
+
 /** Заклинание → герой, круг ячейки (0 — заговор), на кого. @typedef {[string, () => any, number, any?]} Cast */
 /** Концентрация из таблицы заклинаний: на листе играет вместе с кольцами. @param {Cast[]} casts @returns {import('./live.js').Play[]} */
 export const holdPlays = (casts) => casts.map(([id, who, slot, more]) => ['ties.focus', who, 'fight', [], [{ t: 'cast', spell: id, ...(slot ? { slot } : {}), ...more }]]);
@@ -32,6 +35,8 @@ export const contrast = (page, ids) => page.evaluate(async (list) => {
   for (const id of list) { const c = document.createElement('div'); c.className = 'ft-card is-lv'; c.style.cssText = 'position:relative;height:51px;width:180px'; box.append(c); pane(c, id); }
   /** @type {HTMLElement} */ (document.querySelector('.sheet')).append(box);
   /** @type {Record<string, number>} */ const worst = {};
+  // рисунок материала телефон собирает в стороне (glass.js ready), лист его не ждёт, а проверка ждёт
+  for (let k = 0; k < 100 && [...box.querySelectorAll('canvas')].some((n) => !(/** @type {any} */ (n).done)); k++) await new Promise((r) => setTimeout(r, 50));
   for (let k = 0; k < 8; k++) {
     await new Promise((r) => setTimeout(r, 350));
     for (const n of /** @type {NodeListOf<HTMLCanvasElement & {mat: string}>} */ (box.querySelectorAll('canvas'))) {
@@ -82,6 +87,9 @@ export async function steady(browser, server, mats) {
     const all = /** @type {(HTMLCanvasElement & {mat: string})[]} */ ([...box.querySelectorAll('canvas')]);
     // под нагрузкой стекло может проспать: будим его сами и ждём настоящих кадров, иначе прежний рисунок сойдёт за рывок
     const look = async (/** @type {number} */ ms) => { t += ms; await new Promise((r) => setTimeout(r, 160)); kick(); for (let k = 0; k < 3; k++) await new Promise((r) => real(r)); return all.map((n) => /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')).getImageData(0, 0, n.width, n.height).data); };
+    // рисунок материала телефон собирает в стороне (glass.js ready): дождаться, пока все шесть нарисованы;
+    // время вещества при этом стоит, чтобы мгновения проверки не зависели от скорости машины
+    for (let k = 0; k < 100 && all.some((n) => !(/** @type {any} */ (n).done)); k++) await look(0);
     /** @type {Record<string, number>} */ const worst = {};
     for (let k = 0; k < 8; k++) {
       const a = await look(1370), b = await look(66.7);

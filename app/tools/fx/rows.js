@@ -138,7 +138,7 @@ export function beatsOf(a, n, rules, spell = false) {
   // ранит потом: сам урон бросает кнопка, которую даёт заклинание (или строка её таблицы), её удар и играет
   if (list(a.later?.dmg).length) { const by = list(a.eff?.acts).flatMap((x) => (x.table ? x.table.map((/** @type {any[]} */ t) => t[3]) : list(x.dmg).length ? [x.id] : [])).filter(Boolean); b.push(['later', by.length && rollNow(by) === 'own' ? 'own' : rollOr(a.later.dmg)]); }
   if (list(a.grant?.dmg).length && !rolls) b.push(['roll', rollNow(ids)]);
-  if (a.later?.heal || a.eff?.turn?.heal || list(a.eff?.mods).some((m) => m.k === 'hp.max')) b.push(['heal', 'common']);
+  if (a.later?.heal || a.eff?.grow || a.eff?.turn?.heal || list(a.eff?.mods).some((m) => m.k === 'hp.max')) b.push(['heal', 'common']);
   if (a.eff?.turn?.thp || list(a.eff?.pick).some((p) => p.thp)) b.push(['temp', (a.conc && holdNow(ids) === 'own') ? 'own' : 'common']);
   if (HOOK_RE.test(h) || a.redo || a.advReroll) b.push(['change', changeNow(a.id, 're')]);
   if (HOOK_ADD.test(h)) b.push(['change', changeNow(a.id, 'add')]);

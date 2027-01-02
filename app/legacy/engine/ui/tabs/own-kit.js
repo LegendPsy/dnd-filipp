@@ -6,7 +6,7 @@ import { partHead } from '../heads.js';
 import { fromTo } from '../nums.js';
 import { roman } from '../words.js';
 import { actsOf } from '../drawer.js';
-import { resLook } from '../res.js';
+import { resLook, slotGems } from '../res.js';
 import { tray, settle } from '../picks.js';
 import { tile } from '../tile.js';
 import { soulCell } from '../souls.js';
@@ -129,11 +129,14 @@ export function meter(ctx, id, d, n) {
     m.set(n || r.n || ((_b = r.src) === null || _b === void 0 ? void 0 : _b.n) || 'Запас', r.left, to, r.max);
     return m.el;
 }
-export function slotMark(lvl, n, st, cls = '') {
-    const g = el('span', 'tk-slot ow-slot' + (cls ? ' ' + cls : '')), ps = el('span', 'pips');
-    for (let i = 0; i < n; i++)
-        ps.append(el('i', `pip pip-gem rs rs-slot ${st(i)}`));
-    g.append(el('b', '', roman(lvl)), ps);
+export function slotMark(sl, go) {
+    var _a;
+    const g = el('span', 'tk-slot ow-slot'), ps = el('span', 'pips'), gems = slotGems(sl, { cls: 'pip-gem' });
+    if (go)
+        (_a = gems.filter((p) => !p.classList.contains('is-spent')).pop()) === null || _a === void 0 ? void 0 : _a.classList.add('is-go');
+    ps.classList.toggle('is-many', gems.length > 4);
+    ps.append(...gems);
+    g.append(el('b', '', roman(sl.lvl)), ps);
     return g;
 }
 export function strikeBtn(ctx, fit = () => true, word = 'Ударить') {

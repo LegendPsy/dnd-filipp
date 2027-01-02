@@ -37,7 +37,7 @@ export function stocksBtn(ctx) {
     return b;
 }
 export function restMoon(ctx) {
-    const picks = pickState(ctx), open = picks === 'none' ? 'есть несделанный выбор' : picks === 'open' ? 'можно сменить выбор на день' : '';
+    const picks = pickState(ctx), open = picks === 'none' ? 'есть несделанный выбор' : picks === 'open' ? 'есть что сделать после отдыха' : '';
     const b = btn('rest-moon', () => { var _a; restSheet(ctx); if (picks === 'open') {
         (_a = b.querySelector('.i-b')) === null || _a === void 0 ? void 0 : _a.remove();
         b.setAttribute('aria-label', 'Отдых');

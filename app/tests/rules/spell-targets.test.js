@@ -36,6 +36,7 @@ function go(h, cmd) {
 /** Герой в бою в начале своего хода; в сумке — вещи items: {id, eq}. @param {Array<{id: string, eq?: string}>} [items] */
 function inFight(items = []) {
   let h = structuredClone(hero);
+  h.bag.money = { gp: 100 }; // на авторский сбор (Выверенная стрела)
   for (const x of items) {
     h = run(h, { t: 'item.add', id: x.id }).hero;
     const it = h.bag.items.find((/** @type {any} */ y) => y.id === x.id);
@@ -249,7 +250,10 @@ test('каждое действие каждого заклинания нажи
     const sh = derive(h, rules);
     for (const a of s.eff.acts) {
       if (a.next || a.cost === 'auto' || a.atk === 'melee-weapon' || !sh.acts.some((/** @type {any} */ x) => x.id === a.id)) continue;
-      go(h, { t: 'use', act: a.id });
+      // «Первородный страж» отмечают вместе с уроном: своя проверка ниже
+      if (a.hook === 'void-dmg') { go(h, { t: 'hp.damage', n: 5, type: a.if.slice(5), dodge: true, by: a.id }); n++; continue; }
+      // «Быстрый колчан» оплачивает выстрелы: без оружия ядро откажет до оплаты
+      go(a.grant ? { ...h, bag: { ...h.bag, items: [...h.bag.items, { uid: 'bow', id: 'longbow' }] } } : h, { t: 'use', act: a.id });
       n++;
     }
   }
@@ -300,7 +304,7 @@ test('Путешествие с ветром: облаком 300 футов по
 test('Первородный страж: пять сопротивлений, реакцией неуязвимость к одному', () => {
   const h = go(inFight(), { t: 'cast', spell: 'primordial-ward', slot: 6 }).hero;
   for (const t of ['acid', 'cold', 'fire', 'elec', 'snd']) assert.ok(derive(h, rules).changes.has?.(`res.${t}`) ?? derive(h, rules).changes.get(`res.${t}`).length, t);
-  const im = go(h, { t: 'use', act: 'primordial-ward-fire' }).hero;
+  const im = go(h, { t: 'hp.damage', n: 5, type: 'fire', dodge: true, by: 'primordial-ward-fire' }).hero;
   assert.ok(derive(im, rules).changes.get('imm.fire').length);
   assert.equal(derive(im, rules).changes.get('imm.cold').length, 0);
 });

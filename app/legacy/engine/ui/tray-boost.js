@@ -8,7 +8,7 @@ import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
 import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
-import { actText } from '../../texts/ru/describe.js';
+import { actText, sayLines } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
@@ -20,19 +20,21 @@ import { markPlace, wholeWords } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
-import { condsText } from '../core/when.js';
+import { condsText, kindFits } from '../core/when.js';
+import { attackCls, spellRow } from '../core/whose.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
 import { modeSwitch } from './modes.js';
+import { liftText } from './lifts.js';
 import { workRow } from './rows.js';
 const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
-export function rollQuery(cmd, sheet, rolled, rules) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+export function rollQuery(cmd, sheet, rolled, rules, hero) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v;
     if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast') {
         if (cmd.held || !Array.isArray(rolled))
             return null;
         if (rolled.includes('attack')) {
-            const a = ((_a = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _a === void 0 ? void 0 : _a.find((x) => x.kind === 'spell' && x.with === cmd.spell)) || { kind: 'spell', with: cmd.spell, range: 'ranged', hit: 0 };
+            const a = spellRow(sheet, cmd.spell, cmd.cls) || { kind: 'spell', with: cmd.spell, range: 'ranged', hit: 0 };
             return { kind: 'attack', attack: a, cast: true };
         }
         if (rolled.includes('dmg'))
@@ -40,29 +42,29 @@ export function rollQuery(cmd, sheet, rolled, rules) {
         return null;
     }
     if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && cmd.mode === 'hit') {
-        const a = (_d = (_c = (_b = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, cmd.act)) === null || _d === void 0 ? void 0 : _d.a;
+        const a = (_c = (_b = (_a = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, cmd.act)) === null || _c === void 0 ? void 0 : _c.a;
         return { kind: 'attack', attack: { kind: 'item', with: cmd.act, range: String(a === null || a === void 0 ? void 0 : a.atk).startsWith('melee') ? 'melee' : 'ranged', hit: 0 } };
     }
     if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && !cmd.mode && (rolled === null || rolled === void 0 ? void 0 : rolled.includes('attack'))) {
-        const id = (_p = (_l = (_j = (_h = (_g = (_f = (_e = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _e === void 0 ? void 0 : _e.get) === null || _f === void 0 ? void 0 : _f.call(_e, cmd.act)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.spell) !== null && _j !== void 0 ? _j : (_k = cmd.opts) === null || _k === void 0 ? void 0 : _k.scroll) !== null && _l !== void 0 ? _l : (_o = sheet === null || sheet === void 0 ? void 0 : sheet.shot) === null || _o === void 0 ? void 0 : _o.with) !== null && _p !== void 0 ? _p : '';
-        return { kind: 'attack', attack: { kind: 'spell', with: id, range: String((_s = (_r = (_q = rules === null || rules === void 0 ? void 0 : rules.spells) === null || _q === void 0 ? void 0 : _q.get) === null || _r === void 0 ? void 0 : _r.call(_q, id)) === null || _s === void 0 ? void 0 : _s.atk).startsWith('melee') ? 'melee' : 'ranged', hit: 0 }, cast: true };
+        const id = (_o = (_k = (_h = (_g = (_f = (_e = (_d = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, cmd.act)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.spell) !== null && _h !== void 0 ? _h : (_j = cmd.opts) === null || _j === void 0 ? void 0 : _j.scroll) !== null && _k !== void 0 ? _k : (_l = sheet === null || sheet === void 0 ? void 0 : sheet.shot) === null || _l === void 0 ? void 0 : _l.with) !== null && _o !== void 0 ? _o : '';
+        return { kind: 'attack', attack: { kind: 'spell', with: id, range: String((_r = (_q = (_p = rules === null || rules === void 0 ? void 0 : rules.spells) === null || _p === void 0 ? void 0 : _p.get) === null || _q === void 0 ? void 0 : _q.call(_p, id)) === null || _r === void 0 ? void 0 : _r.atk).startsWith('melee') ? 'melee' : 'ranged', hit: 0 }, cast: true };
     }
     if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && !cmd.mode && (rolled === null || rolled === void 0 ? void 0 : rolled.includes('dmg'))) {
         const by = ((sheet === null || sheet === void 0 ? void 0 : sheet.acts) || []).find((a) => a.id === cmd.act);
-        const mine = ((_t = by === null || by === void 0 ? void 0 : by.src) === null || _t === void 0 ? void 0 : _t.kind) === 'spell' && by.from && sheet.acts.some((a) => a.id === 'mm-empowered');
+        const mine = ((_s = by === null || by === void 0 ? void 0 : by.src) === null || _s === void 0 ? void 0 : _s.kind) === 'spell' && by.from && sheet.acts.some((a) => a.id === 'mm-empowered');
         return mine ? { kind: 'sdmg', spell: by.src.id, act: cmd.act } : null;
     }
     const k = KIND_OF[cmd === null || cmd === void 0 ? void 0 : cmd.t];
     if (!k)
         return null;
     if (k === 'check')
-        return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
+        return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab, ...(cmd.tool ? { tool: cmd.tool } : {}) };
     if (k === 'save')
         return { kind: 'save', ab: cmd.ab };
     if (k === 'conc')
         return { kind: 'conc', yes: ['vs:concentration'] };
     if (k === 'attack') {
-        const a = ((_u = sheet === null || sheet === void 0 ? void 0 : sheet.shot) === null || _u === void 0 ? void 0 : _u.with) === cmd.with ? sheet.shot : ((_v = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _v === void 0 ? void 0 : _v.find((x) => x.uid === cmd.with)) || ((_w = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _w === void 0 ? void 0 : _w.find((x) => x.with === cmd.with));
+        const a = ((_t = sheet === null || sheet === void 0 ? void 0 : sheet.shot) === null || _t === void 0 ? void 0 : _t.with) === cmd.with ? sheet.shot : ((_u = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _u === void 0 ? void 0 : _u.find((x) => x.uid === cmd.with)) || spellRow(sheet, cmd.with, attackCls(hero, cmd)) || ((_v = sheet === null || sheet === void 0 ? void 0 : sheet.attacks) === null || _v === void 0 ? void 0 : _v.find((x) => x.with === cmd.with));
         if (cmd.mode === 'dmg' || cmd.mode === 'crit')
             return { kind: 'dmg', attack: a };
         if (cmd.mode && cmd.mode !== 'hit')
@@ -98,7 +100,7 @@ const NO_RAY = { ray: false, twin: false, twice: '', both: false, kept: false };
 export function boostModel(rules, spec) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2;
     const sh0 = derive(spec.base.hero, rules);
-    const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules);
+    const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules, spec.base.hero);
     if (!q0)
         return null;
     if (q0.kind === 'dmg')
@@ -125,7 +127,7 @@ export function boostModel(rules, spec) {
         const down = !i.nodis && (i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0));
         return up === down ? 0 : up ? 1 : -1;
     };
-    const sig = (i) => `${effOf(i)}|${i.dice.map((d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
+    const sig = (i) => `${effOf(i)}|${i.dice.map((d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}|${i.fail ? 1 : 0}`;
     const s0 = sig(info);
     const onKeys = new Set(spec.on.map((x) => x.key));
     const stillRolls = (j1) => {
@@ -161,7 +163,7 @@ export function boostModel(rules, spec) {
                 res: res ? { id: a.res || a.id, r: res } : undefined,
                 cost,
                 back: (res === null || res === void 0 ? void 0 : res.on) ? [res.on].flat().map((w) => (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
-                text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
+                text: t ? [liftText({ sheet: sh, rules }, a), ...sayLines(t)].filter(Boolean).join('\n') : (def.note || ''),
                 pre: [v.cmd],
                 dir: Math.sign(i1.adv - info.adv),
                 osrc: a.src,
@@ -242,7 +244,11 @@ export function boostModel(rules, spec) {
     const onKeysAll = new Set(spec.on.map((x) => x.key));
     const groups = new Map();
     for (const h of info.hints) {
-        if (!((_p = h.ask) === null || _p === void 0 ? void 0 : _p.length) || h.k === 'check.fail')
+        if (!((_p = h.ask) === null || _p === void 0 ? void 0 : _p.length))
+            continue;
+        if (h.k === 'check.fail' && !(q.kind === 'skill' && /^(perception|investigation)$/.test(q.skill || '')))
+            continue;
+        if (q.kind === 'conc' && h.ask.some((a) => a.startsWith('vs:') && a !== 'vs:concentration'))
             continue;
         if (q.kind === 'death')
             continue;
@@ -267,7 +273,7 @@ export function boostModel(rules, spec) {
         asks.push({
             key,
             n: from,
-            ask: askWords(sh, words) || phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
+            ask: askWords(sh, words) || (words.length === 1 && /^near:\d+$/.test(words[0]) ? `Цель не дальше ${words[0].slice(5)} футов?` : '') || phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
             from,
             src: hs[0].src,
             what,
@@ -292,7 +298,7 @@ export function boostModel(rules, spec) {
         const view = (sh.acts || []).find((x) => x.id === o.id);
         const t = view ? actText(view) : undefined;
         const n = (((_y = view === null || view === void 0 ? void 0 : view.src) === null || _y === void 0 ? void 0 : _y.kind) === 'item' ? view.src.n : def === null || def === void 0 ? void 0 : def.n) || o.n;
-        afterInfo.push({ n, cost: c.join(', '), src: view === null || view === void 0 ? void 0 : view.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : ((def === null || def === void 0 ? void 0 : def.note) || '') });
+        afterInfo.push({ n, cost: c.join(', '), src: view === null || view === void 0 ? void 0 : view.src, text: t ? [liftText({ sheet: sh, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : ((def === null || def === void 0 ? void 0 : def.note) || '') });
         after.push(c.length ? `${n} (${c.join(', ')})` : n);
     }
     for (const it of items) {
@@ -382,7 +388,9 @@ export function afterWill(rules, hero, sh, q) {
         for (const o of offers(hero, (ev), rules).list) {
             if (o.kind !== 'act' || o.auto || out.some((x) => x.id === o.id))
                 continue;
-            const hook = (_k = (_j = (_h = (_g = rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, o.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.hook;
+            const { hook, kinds } = ((_j = (_h = (_g = rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, o.id)) === null || _j === void 0 ? void 0 : _j.a) || {};
+            if (kinds && q.kind !== 'attack' && !kindFits(kinds, { kind: q.kind, of: (_k = q.skill) !== null && _k !== void 0 ? _k : q.ab }))
+                continue;
             const fits = q.kind === 'attack' ? true : hook === 'reroll-fail' || AFTER_ROLL.has(hook);
             if (!fits)
                 continue;
@@ -436,6 +444,7 @@ const diceLine = (e) => {
         parts.push(String(Math.abs(e.mod)));
     return parts.join(e.mod < 0 && parts.length > 1 ? ' − ' : ' + ') || '0';
 };
+const noteLine = (n) => (n ? `${n[0].toUpperCase()}${n.slice(1)}${/[.!?]$/.test(n) ? '' : '.'}` : '');
 function dmgModel(rules, spec, q, sh0) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v;
     const hero = spec.base.hero;
@@ -490,9 +499,9 @@ function dmgModel(rules, spec, q, sh0) {
         items.push({
             key: 'add:' + x.id,
             n: x.n,
-            what: (cry === null || cry === void 0 ? void 0 : cry.what) || what || 'добавка к урону',
+            what: (cry === null || cry === void 0 ? void 0 : cry.what) || what || addWord(def, x),
             cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, ((_q = x.cmd) === null || _q === void 0 ? void 0 : _q.act) || x.id),
-            text: (cry === null || cry === void 0 ? void 0 : cry.text) || [x.note ? `Когда можно: ${x.note}.` : '', ((_r = x.ask) === null || _r === void 0 ? void 0 : _r.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
+            text: (cry === null || cry === void 0 ? void 0 : cry.text) || [((_r = x.ask) === null || _r === void 0 ? void 0 : _r.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? sayLines(t).join('\n') : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
             patch: { add: [x.cmd] },
             ...(dice.length || cry ? {} : { mute: true }),
             ...(((_s = def.pay) === null || _s === void 0 ? void 0 : _s.some((p) => p.res === SOULS)) ? { souls: { names: soulsOf(hero, sh0), src: (_t = sh0.res[SOULS]) === null || _t === void 0 ? void 0 : _t.src } } : {}),
@@ -546,7 +555,7 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
             key: (patch.meta ? 'meta:' : 'with:') + (((_j = patch.meta) === null || _j === void 0 ? void 0 : _j[0]) || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
             what: (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.max' ? 'урон по максимуму' : (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.type' ? `вид урона станет: ${toW}` : left ? `уже оплачено, осталось костей: ${left}` : 'перебросить кубики урона',
             cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
-            text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
+            text: t ? sayLines(t).join('\n') : def.note || '',
             osrc: view.src,
             patch,
             ...(to ? { tile: { kind: 'basic', id: id + ':' + to, n: `${n}: ${toW}`, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: to } } : {}),
@@ -590,18 +599,19 @@ function spellDmgModel(rules, spec, q, sh0) {
         const k0 = (meta ? 'meta:' : 'with:') + key;
         if ([...onKeys].some((k) => k === k0 || k.startsWith(k0 + ':')) || (meta ? cur.meta || [] : ((_k = cur.opts) === null || _k === void 0 ? void 0 : _k.with) || []).includes(key))
             continue;
-        items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope));
+        const card = !meta && def.alter.some((x) => x.k === 'dmg.max');
+        items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope).map((x) => (card ? { ...x, card } : x)));
     }
     const afterInfo = [];
     if (!r0.no && rolls.length && !q.act) {
         const sh1 = derive(r0.journal.hero, rules);
-        for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((e) => e.id), spell: q.spell, ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
+        for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((e) => e.id), spell: q.spell, ...(c0.cls ? { cls: c0.cls } : {}), ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
             if (o.auto || (!o.can && !o.need && ((_l = o.no) === null || _l === void 0 ? void 0 : _l.code) !== 'need') || afterInfo.some((x) => x.n === o.n))
                 continue;
             const def = (_q = (_p = (_o = rules.acts) === null || _o === void 0 ? void 0 : _o.get) === null || _p === void 0 ? void 0 : _p.call(_o, o.id)) === null || _q === void 0 ? void 0 : _q.a;
             const view = (sh1.acts || []).find((a) => a.id === o.id);
             const t = view ? actText(view) : undefined;
-            afterInfo.push({ n: o.n, cost: payWords(def, sh1, (view === null || view === void 0 ? void 0 : view.res) || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src });
+            afterInfo.push({ n: o.n, cost: payWords(def, sh1, (view === null || view === void 0 ? void 0 : view.res) || o.id).join(', '), text: t ? [liftText({ sheet: sh1, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src });
         }
     }
     items.push(...inspDmg(sh0, spec, r0));
@@ -685,8 +695,10 @@ export function payWords(def, sh, own) {
 }
 function whatOf(a, b) {
     const out = [];
+    if (b.fail && !a.fail)
+        return 'провал без броска';
     if (b.adv > a.adv)
-        out.push('преимущество');
+        out.push(a.adv < 0 && b.why.dis.length < a.why.dis.length ? 'без помехи' : 'преимущество');
     if (b.adv < a.adv)
         out.push('помеха');
     const was = a.dice.map((d) => d.f);
@@ -980,7 +992,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
         for (const v of nums)
             out.push({
                 key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-                text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
+                text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
                 cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(((_g = o.cmd) === null || _g === void 0 ? void 0 : _g.opts) ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...(_h = o.cmd) === null || _h === void 0 ? void 0 : _h.opts, n: v } }) },
                 ...(v === undefined ? {} : { way: String(v) }),
                 ...(next ? { then } : {}),
@@ -1009,6 +1021,7 @@ export function takeItems(ctx, roll) {
     });
     return out;
 }
+const addWord = (def, x) => (def.grant ? 'ещё одна атака' : def.thp !== undefined ? 'временные хиты вам' : def.heal !== undefined || def.drain ? 'хиты вам' : def.hook === 'contest' ? 'попытка захвата' : x.save ? 'цель делает спасбросок' : 'добавка к попаданию');
 const pickWords = (max) => (max === 1 ? 'Нажмите на кубик, который перебросить' : `Нажмите на кубики, которые перебросить: до ${max}`);
 const INSP_TEXT = 'Кубик бросается заново. Новое число берётся обязательно, даже если оно хуже.';
 export function inspItems(ctx, roll) {
@@ -1039,7 +1052,7 @@ function spendItem(ctx, o) {
     const tx = view ? actText(view) : undefined;
     return {
         key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
-        text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view === null || view === void 0 ? void 0 : view.src,
+        text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view === null || view === void 0 ? void 0 : view.src,
         cmd: o.cmd, throw: /d/.test(String((_b = o.roll) !== null && _b !== void 0 ? _b : '')),
         tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
     };
@@ -1058,9 +1071,9 @@ export function attackItems(ctx, ev) {
         const lucky = (def === null || def === void 0 ? void 0 : def.hook) === 'lucky';
         const what = lucky ? 'ещё к20, берётся больший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
         return {
-            key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
+            key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `, ячейкой ${x.cmd.slot} круга` : x.cmd.via === 'pact' ? ', ячейкой договора' : ''), what,
             res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-            text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || x.note || '', src: view === null || view === void 0 ? void 0 : view.src,
+            text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || x.note || '', src: view === null || view === void 0 ? void 0 : view.src,
             cmd: x.cmd, throw: lucky || /d/.test(String((_d = x.roll) !== null && _d !== void 0 ? _d : '')),
             tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
         };

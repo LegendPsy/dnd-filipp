@@ -35,7 +35,7 @@ export const arcaneArcher = {
             id: 'curving-shot', n: 'Странствующая стрела', en: 'Curving Shot',
             acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', spot: 'bar', when: 'miss', hook: 'new-attack', if: 'with:shortbow|longbow', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
         },
-        { id: 'ever-ready-shot', n: 'Выстрел всегда наготове', en: 'Ever-Ready Shot', mods: [{ k: 'back.arcane-shot.init-empty', v: 1 }] },
+        { id: 'ever-ready-shot', n: 'Выстрел всегда наготове', en: 'Ever-Ready Shot', lifts: ['arcane-shot'], mods: [{ k: 'back.arcane-shot.init-empty', v: 1 }] },
     ],
 };
 export const cavalier = {
@@ -43,7 +43,7 @@ export const cavalier = {
     levels: { 3: ['cavalier-bonus-proficiency', 'born-to-the-saddle', 'unwavering-mark'], 7: ['warding-maneuver'], 10: ['hold-the-line'], 15: ['ferocious-charger'], 18: ['vigilant-defender'] },
     feats: [
         { id: 'cavalier-bonus-proficiency', n: 'Дополнительные владения', en: 'Bonus Proficiency', choose: [skillOrLang('cavalier-prof', ['animals', 'history', 'insight', 'performance', 'persuasion'])] },
-        { id: 'born-to-the-saddle', n: 'Рождённый в седле', en: 'Born to the Saddle', note: 'преимущество на спасброски против падения с ездового животного; падение до 10 футов — на ноги, если не недееспособен; сесть или слезть стоит 5 футов' },
+        { id: 'born-to-the-saddle', n: 'Рождённый в седле', en: 'Born to the Saddle', mods: [{ k: 'adv.save', if: 'vs:unhorse' }], note: 'преимущество на спасброски против падения с ездового животного; падение до 10 футов — на ноги, если не недееспособен; сесть или слезть стоит 5 футов' },
         {
             id: 'unwavering-mark', n: 'Непоколебимая метка', en: 'Unwavering Mark',
             acts: [
@@ -58,7 +58,7 @@ export const cavalier = {
             id: 'warding-maneuver', n: 'Защитный манёвр', en: 'Warding Maneuver',
             acts: [{ id: 'warding-maneuver', n: 'Защитный манёвр', cost: 'reaction', when: ['hit', 'ally-hit'], range: 5, use: { n: 'max(1, mod.con)', on: 'long' }, roll: '1d8', note: 'с рукопашным оружием или щитом в руке; выпавшее — к КД цели против этой атаки; если всё равно попала — сопротивление её урону' }],
         },
-        { id: 'hold-the-line', n: 'Держать строй', en: 'Hold the Line', note: 'провоцированная атака уже при перемещении на 5 футов в досягаемости; попадание — скорость цели 0 до конца хода' },
+        { id: 'hold-the-line', n: 'Держать строй', en: 'Hold the Line', mods: [{ k: 'say.opp', v: 'бить можно и того, кто прошёл 5 футов внутри вашей досягаемости; попали — его скорость 0 до конца хода' }], note: 'провоцированная атака уже при перемещении на 5 футов в досягаемости; попадание — скорость цели 0 до конца хода' },
         {
             id: 'ferocious-charger', n: 'Свирепый натиск', en: 'Ferocious Charger',
             acts: [{ id: 'ferocious-charger', n: 'Свирепый натиск', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'turn' }, save: { ab: 'str', dc: '8 + pb + mod.str' }, cond: [{ id: 'prone' }], note: 'перед атакой вы прошли 10 футов по прямой; раз в ход' }],
@@ -86,7 +86,7 @@ export const samurai = {
             choose: [otherSave('elegant-courtier-save')],
             note: 'если спасбросками Мудрости уже владели — Интеллекта или Харизмы',
         },
-        { id: 'tireless-spirit', n: 'Неутомимая душа', en: 'Tireless Spirit', mods: [{ k: 'back.fighting-spirit.init-empty', v: 1 }] },
+        { id: 'tireless-spirit', n: 'Неутомимая душа', en: 'Tireless Spirit', lifts: ['fighting-spirit'], mods: [{ k: 'back.fighting-spirit.init-empty', v: 1 }] },
         { id: 'rapid-strike', n: 'Быстрый удар', en: 'Rapid Strike',
             acts: [{ id: 'rapid-strike', n: 'Быстрый удар', cost: 'free', if: 'turn:own', afterAct: 'attack', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'weapon' }, note: 'одну атаку действия «Атака», которая была бы с преимуществом, бросьте без него: ещё одна атака оружием по той же цели' }],
             note: 'вместо преимущества одной атаки — ещё одна атака оружием по той же цели, раз в ход' },

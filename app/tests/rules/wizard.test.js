@@ -186,6 +186,7 @@ test('переписать в книгу: 50 зм за круг, сдача, о�
 test('Магическое восстановление: сумма кругов до половины уровня (вверх), раз в день', () => {
   const { hero } = at('school-of-evocation', 7);
   hero.state.slots = { used: { 1: 2, 2: 1, 3: 1, 4: 1 } };
+  hero.state.rest = { k: 'short' };
   assert.equal(refused(hero, { t: 'use', act: 'arcane-recovery', opts: { slots: [3, 2] } }), 'bad', '3 + 2 = 5 больше 4');
   const r = run(hero, [{ t: 'use', act: 'arcane-recovery', opts: { slots: [3, 1] } }]);
   assert.deepEqual(r.hero.state.slots.used, { 1: 1, 2: 1, 4: 1 });

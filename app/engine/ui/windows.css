@@ -309,7 +309,7 @@
 .fight.is-form::after { content: ''; position: absolute; right: -6px; top: 30%; width: 44px; height: 90px; pointer-events: none; transform: rotate(-12deg); }
 .ft-head .ft-beast[class*="bst-"] .ft-beast-l { font-size: 40px; margin: 0; }
 .bst-allosaurus .ft-beast-l, .bst-ankylosaurus .ft-beast-l, .bst-baboon .ft-beast-l, .bst-badger .ft-beast-l, .bst-polar-bear .ft-beast-l, .bst-warhorse .ft-beast-l, .bst-brontosaurus .ft-beast-l, .bst-camel .ft-beast-l, .bst-water-elemental .ft-beast-l, .bst-air-elemental .ft-beast-l, .bst-raven .ft-beast-l, .bst-giant-shark .ft-beast-l, .bst-giant-toad .ft-beast-l, .bst-giant-centipede .ft-beast-l, .bst-giant-wasp .ft-beast-l, .bst-giant-fire-beetle .ft-beast-l, .bst-giant-wolf-spider .ft-beast-l, .bst-hyena .ft-beast-l, .bst-vulture .ft-beast-l, .bst-riding-horse .ft-beast-l, .bst-earth-elemental .ft-beast-l, .bst-quipper .ft-beast-l, .bst-quetzalcoatlus .ft-beast-l, .bst-goat .ft-beast-l, .bst-killer-whale .ft-beast-l, .bst-cat .ft-beast-l, .bst-crab .ft-beast-l, .bst-blood-hawk .ft-beast-l, .bst-stirge .ft-beast-l, .bst-crocodile .ft-beast-l, .bst-rat .ft-beast-l, .bst-weasel .ft-beast-l, .bst-lion .ft-beast-l, .bst-flying-snake .ft-beast-l, .bst-bat .ft-beast-l, .bst-elk .ft-beast-l, .bst-dire-wolf .ft-beast-l, .bst-frog .ft-beast-l, .bst-mammoth .ft-beast-l, .bst-mastiff .ft-beast-l, .bst-sea-horse .ft-beast-l, .bst-mule .ft-beast-l, .bst-rhinoceros .ft-beast-l, .bst-deer .ft-beast-l, .bst-eagle .ft-beast-l, .bst-octopus .ft-beast-l, .bst-hunter-shark .ft-beast-l, .bst-panther .ft-beast-l, .bst-spider .ft-beast-l, .bst-cave-bear .ft-beast-l, .bst-plesiosaurus .ft-beast-l, .bst-pony .ft-beast-l, .bst-pteranodon .ft-beast-l, .bst-reef-shark .ft-beast-l, .bst-saber-toothed-tiger .ft-beast-l, .bst-scorpion .ft-beast-l, .bst-elephant .ft-beast-l, .bst-owl .ft-beast-l, .bst-stegosaurus .ft-beast-l, .bst-tiger .ft-beast-l, .bst-axe-beak .ft-beast-l, .bst-triceratops .ft-beast-l, .bst-aurochs .ft-beast-l, .bst-constrictor-snake .ft-beast-l, .bst-draft-horse .ft-beast-l, .bst-ape .ft-beast-l, .bst-black-bear .ft-beast-l, .bst-jackal .ft-beast-l, .bst-hawk .ft-beast-l, .bst-lizard .ft-beast-l { visibility: hidden; }
-/* ── Главная: «Настройки», вход, строка версии (engine/ui/home.js). Сама долина и меню над ней: home-menu.css ── */
+/* ── Главная: «Настройки», вход, строка версии (engine/ui/home.js). Само меню с камнем: home-menu.css ── */
 .home-title { margin: 0; padding: 8px 40px 10px; font: 700 clamp(22px, 6.6vw, 28px)/1.1 var(--f-home, Georgia), Georgia, serif; text-align: center; }
 /* крестик удаления отодвинут от имени (2026-12-18): случайно не нажать вместо героя */
 .home-row { display: flex; gap: 10px; align-items: center; }
@@ -547,13 +547,14 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
 /* «Держу: Призыв духа зверя» целиком рядом с квадратом: без пустого места под значок (кольца сами знак), кольца меньше,
    имени до трёх строк, скругление меньше, чтобы углы не съедали строки */
 .ft-new .ft-top3 .ft-now::before { display: none; }
-.ft-new .ft-top3 .ft-now { padding: 4px 8px; gap: 5px; border-radius: 14px; }
+.ft-new .ft-top3 .ft-now { padding: max(4px, var(--fy)) max(8px, var(--fx)); gap: 5px; border-radius: 14px; }
 .ft-new .ft-top3 .ft-now .ft-conc-g { width: 20px; height: 20px; }
+@media (max-width: 340px) { .ft-new .ft-top3 .ft-now .ft-conc-g { display: none; } } /* место отдано слову: «Держу» уже сказано */
 .ft-new .ft-top3 .ft-now .ft-now-v { font-size: clamp(12px, 3.4vw, 14px); line-height: 1.1; -webkit-line-clamp: 3; line-clamp: 3; }
 .ft-new .ft-top3 .ft-now.is-empty::before { display: none; }
 /* «Держу» в три строки встаёт в ту же высоту ряда (--top-h) */
-.ft-new .ft-top3 .ft-now.is-conc { padding-block: 2px; min-height: var(--top-h); }
-.ft-new .ft-top3 .ft-now.is-conc .ft-now-v { font-size: 12.5px; line-height: 1.08; }
+.ft-new .ft-top3 .ft-now.is-conc { padding-block: max(2px, var(--fy) - 1px); min-height: var(--top-h); }
+.ft-new .ft-top3 .ft-now.is-conc .ft-now-v { font-size: min(12.5px, 17px - var(--fy)); line-height: 1.04; }
 .ft-new .ft-top3 .ft-now-v { white-space: normal; text-overflow: clip; }
 .ft-new .ft-fields .ft-card.is-break .ft-card-nm { overflow-wrap: anywhere; }
 /* «Имя и портрет»: портрет крупно и первым, имя под ним */
@@ -649,6 +650,8 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
 .ft-slotbar .tk-slot b { min-width: 0; width: 100%; max-width: 30px; text-align: center; padding: 1px 0; font-size: 11.5px; }
 .ft-slotbar .tk-slot .pips { display: grid; grid-template-columns: repeat(2, 8px); gap: 2px; justify-content: center; min-height: 18px; align-content: start; }
 .ft-slotbar .tk-slot .pip { width: 8px; height: 8px; }
+/* обычные ячейки и ячейки договора одного круга вместе: до шести, по три в ряд */
+.ft-slotbar .tk-slot .pips.is-many { grid-template-columns: repeat(3, 8px); gap: 2px 1.5px; }
 .ft-slotbar .tk-slot.is-none b { color: color-mix(in srgb, var(--c-ink) 30%, transparent); border-color: color-mix(in srgb, var(--c-ink) 16%, transparent); }
 .ft-cls-h { justify-content: flex-start; }
 .ft-cls-h > .part-h { flex: 1 1 100%; }
@@ -680,6 +683,8 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
 .sheet .ft-fields.is-tight button.tk-slots.ft-slotbar { margin-bottom: 4px; height: 32px; min-height: 32px; padding-top: 2px; padding-bottom: 2px; position: relative; overflow: visible; }
 .ft-fields.is-tight .ft-slotbar .tk-slot .pips { grid-template-columns: repeat(4, 6px); gap: 2px; min-height: 6px; }
 .ft-fields.is-tight .ft-slotbar .tk-slot .pip { width: 6px; height: 6px; }
+.ft-fields.is-tight .ft-slotbar .tk-slot .pips.is-many { grid-template-columns: repeat(3, 5px); gap: 1px 2px; }
+.ft-fields.is-tight .ft-slotbar .tk-slot .pips.is-many .pip { width: 5px; height: 5px; }
 .sheet .ft-fields.is-tight button.ft-slotbar::after { content: ''; position: absolute; left: 0; right: 0; top: -3px; bottom: -12px; }
 
 /* «Держу: …» снова в одном ряду с «Начать бой» (Алексей 2026-12-20): «Начать бой» стал квадратом, звезды нет — места хватает */
@@ -692,9 +697,9 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
 :root { --tile-h: 51px; }
 /* низкий экран (iPhone SE, Safari с панелями): свой размер плитки, тоже один на все; поля и промежутки плотнее */
 @media (max-height: 700px) { :root { --tile-h: 47px; } .sheet .ft-new .ft-card[data-tile] { padding-top: 0; padding-bottom: 0; } }
-.sheet .ft-new .ft-card[data-tile] { box-sizing: border-box; height: var(--tile-h); min-height: var(--tile-h); padding: 2px 7px 2px 8px; gap: 1px; border-radius: 6px; overflow: hidden; }
-.sheet .ft-new .ft-card.has-lvl { padding-left: 27px; }
-.sheet .ft-new .ft-card.has-res { padding-right: 19px; }
+.sheet .ft-new .ft-card[data-tile] { box-sizing: border-box; height: var(--tile-h); min-height: var(--tile-h); padding: 2px max(7px, var(--fx)) 2px max(8px, var(--fx)); gap: 1px; border-radius: 6px; overflow: hidden; }
+.sheet .ft-new .ft-card.has-lvl { padding-left: max(27px, var(--fx) + 24px); }
+.sheet .ft-new .ft-card.has-res { padding-right: max(19px, var(--fx) + 15px); }
 .ft-new .ft-card[data-tile] .ft-card-n { display: contents; }
 .ft-new .ft-card[data-tile] .ft-card-nm { flex: none; min-width: 0; max-width: 100%; font: 500 13px/1.1 var(--f-text); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 /* подпись подгоняет place.js (fitHints): многоточий в подписях не бывает. Обрезка без многоточия: на экране с нечётной
@@ -702,24 +707,24 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
    («спасброски ле…»), а замер в целых точках этого не видел */
 .ft-new .ft-card[data-tile] .ft-card-h { flex: none; min-width: 0; font: 400 11px/1.15 var(--f-text); white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .ft-new .ft-card[data-tile] .ft-card-h .mk { white-space: nowrap; }
-.sheet .ft-new .ft-card[data-tile] .tk-lvl { position: absolute; left: 3px; top: 50%; width: 22px; box-sizing: border-box; padding: 2px 0; font-size: 11px; letter-spacing: -.7px; text-align: center; translate: 0 -50%; }
+.sheet .ft-new .ft-card[data-tile] .tk-lvl { position: absolute; left: max(3px, var(--cx, 0px)); top: 50%; width: 22px; box-sizing: border-box; padding: 2px 0; font-size: 11px; letter-spacing: -.7px; text-align: center; translate: 0 -50%; }
 .sheet .ft-new .ft-card.has-conc .tk-lvl { top: calc(50% - 9px); }
 .ft-conc { display: none; }
 /* знак концентрации: тот же рисунок и цвет, что в описании и в строке «Держу» (marks.js concSign). Под кругом; у заговора
    круга нет, и знак встаёт по центру своей колонки, а не висит под пустым местом */
-.ft-new .ft-card[data-tile] .ft-conc { display: block; position: absolute; left: 7px; top: calc(50% + 10px); width: 13px; height: 13px; translate: 0 -50%; color: var(--mk-time); }
+.ft-new .ft-card[data-tile] .ft-conc { display: block; position: absolute; left: max(7px, var(--cx, 0px) + 4px); top: calc(50% + 10px); width: 13px; height: 13px; translate: 0 -50%; color: var(--mk-time); }
 .ft-new .ft-card[data-tile].conc-solo .ft-conc { top: 50%; }
 .ft-conc .mk-g { display: block; width: 100%; height: 100%; margin: 0; }
 .ft-new .ft-card:not(.has-conc) .ft-conc { display: none; }
 .ft-new .ft-card[data-tile] .ft-res, .ft-new .ft-card[data-tile] .ft-res > :is(.rs-left, .rs-cost) { display: contents; }
-.ft-new .ft-card[data-tile] .ft-res :is(.pip, .tk-mk) { position: absolute; right: 10.5px; top: 50%; margin: 0; translate: 50% -50%; }
+.ft-new .ft-card[data-tile] .ft-res :is(.pip, .tk-mk) { position: absolute; right: max(10.5px, var(--cx, 0px) + 6.5px); top: 50%; margin: 0; translate: 50% -50%; }
 .ft-new .ft-card[data-tile] .ft-res .pip { width: 9px; height: 9px; }
 .ft-new .ft-card[data-tile] .ft-res .pip.rs.rs-ic { width: 13px; height: 13px; }
-.ft-new .ft-card[data-tile] .ft-res [data-at="1"] { top: calc(50% - 15px); }
-.ft-new .ft-card[data-tile] .ft-res [data-at="2"] { top: calc(50% + 15px); }
+.ft-new .ft-card[data-tile] .ft-res [data-at="1"] { top: calc(50% - min(15px, 17px - var(--cy, 0px))); }
+.ft-new .ft-card[data-tile] .ft-res [data-at="2"] { top: calc(50% + min(15px, 17px - var(--cy, 0px))); }
 .ft-new .ft-card[data-tile] .ft-res :is([data-at="no"], b) { display: none; }
 .ft-res-n { display: none; }
-.ft-new .ft-card[data-tile] .ft-res-n { display: block; position: absolute; right: 10.5px; top: calc(50% + 15px); translate: 50% -50%; font: 600 12px/1 var(--f-num); text-decoration: none; color: var(--c-ink); }
+.ft-new .ft-card[data-tile] .ft-res-n { display: block; position: absolute; right: max(10.5px, var(--cx, 0px) + 6.5px); top: calc(50% + 15px); translate: 50% -50%; font: 600 12px/1 var(--f-num); text-decoration: none; color: var(--c-ink); }
 /* самое длинное слово или имя (wholeWords): третья строка вместо подписи, размер плитки тот же */
 .ft-new .ft-card[data-tile].is-snug .ft-card-nm { -webkit-line-clamp: 3; line-clamp: 3; }
 .ft-new .ft-card[data-tile].is-snug .ft-card-h { display: none; }
@@ -770,13 +775,13 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
 
 /* ДЕРЖИТСЯ, ЖДЁТ, ДЕЙСТВУЕТ (Алексей 2026-12-25: иконка в кнопке «тоже начала так же оживлённо пульсировать, как и там»):
    на плитке во всех окнах. Кольца концентрации дышат, как у «Держу»; потраченный знак запаса стоит слева и дышит. */
-.ft-new .ft-card[data-tile] .ft-conc.is-live { width: 16px; height: 16px; left: 5.5px; }
-.ft-new .ft-card[data-tile].conc-solo .ft-conc.is-live { width: 20px; height: 20px; left: 4px; }
+.ft-new .ft-card[data-tile] .ft-conc.is-live { width: 16px; height: 16px; left: max(5.5px, var(--cx, 0px) + 2.5px); }
+.ft-new .ft-card[data-tile].conc-solo .ft-conc.is-live { width: 20px; height: 20px; left: max(4px, var(--cx, 0px)); }
 .ft-conc.is-live .r1, .ft-conc.is-live .r2 { transform-origin: 12px 12px; animation: ft-conc-in 2.3s steps(5) infinite alternate; }
 .ft-conc.is-live .r2 { animation-name: ft-conc-out; }
 .ft-conc.is-live .r3 { fill: currentColor; }
 .ft-wait { display: none; }
-.ft-new .ft-card[data-tile] .ft-wait { display: grid; place-items: center; position: absolute; left: 4px; top: 50%; width: 20px; height: 20px; translate: 0 -50%; }
+.ft-new .ft-card[data-tile] .ft-wait { display: grid; place-items: center; position: absolute; left: max(4px, var(--cx, 0px)); top: 50%; width: 20px; height: 20px; translate: 0 -50%; }
 .ft-new .ft-card[data-tile] .ft-wait .pip.rs { position: static; width: 16px; height: 16px; margin: 0; translate: none; animation: ft-wait 1.9s steps(5) infinite alternate; }
 .ft-new .ft-card[data-tile] .ft-wait.is-act .pip.rs { animation-duration: 2.6s; }
 /* ярость бьётся, как сердце */

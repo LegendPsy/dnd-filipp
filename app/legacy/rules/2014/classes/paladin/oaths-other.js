@@ -47,7 +47,7 @@ export const crown = {
         },
         {
             id: 'divine-allegiance', n: 'Божественная верность', en: 'Divine Allegiance',
-            acts: [{ id: 'divine-allegiance', n: 'Божественная верность', cost: 'reaction', when: 'ally-damage', range: 5, note: 'весь урон существа в 5 футах получаете вы: впишите его в «Меня ранили» без вида урона, уменьшить или предотвратить его нельзя' }],
+            acts: [{ id: 'divine-allegiance', n: 'Божественная верность', cost: 'reaction', when: 'ally-damage', range: 5, takes: { flat: true }, note: 'весь урон существа в 5 футах получаете вы, уменьшить или предотвратить его нельзя: впишите, сколько приняли, и хиты снимутся сами' }],
         },
         { id: 'unyielding-spirit', n: 'Непреклонный дух', en: 'Unyielding Spirit', mods: [{ k: 'adv.save', if: 'vs:paralyzed' }, { k: 'adv.save', if: 'vs:stunned' }] },
         {
@@ -98,15 +98,15 @@ export const redemption = {
         },
         {
             id: 'aura-of-the-guardian', n: 'Аура стража', en: 'Aura of the Guardian',
-            acts: [{ id: 'aura-of-the-guardian', n: 'Аура стража', cost: 'reaction', when: 'ally-damage', note: 'существо в 10 футах (с 18 уровня в 30); переходит только урон: впишите его в «Меня ранили» без вида урона, уменьшить или предотвратить его нельзя' }],
+            acts: [{ id: 'aura-of-the-guardian', n: 'Аура стража', cost: 'reaction', when: 'ally-damage', takes: { flat: true }, note: 'существо в 10 футах (с 18 уровня в 30); переходит только урон, уменьшить или предотвратить его нельзя: впишите, сколько приняли, и хиты снимутся сами' }],
         },
         {
             id: 'protective-spirit', n: 'Защищающий дух', en: 'Protective Spirit',
-            acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'hp:under & !cond:incapacitated', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
+            acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'turn:fight & hp:under & !cond:incapacitated', turnOnce: 'protective-spirit', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
         },
         {
             id: 'emissary-of-redemption', n: 'Посланник искупления', en: 'Emissary of Redemption',
-            mods: [{ k: 'res.all' }],
+            mods: [{ k: 'res.all', if: 'vs:unharmed' }],
             acts: [{ id: 'emissary-of-redemption', n: 'Посланник искупления', cost: 'free', when: 'hit', note: 'атаковавшему — излучение, половина урона, что вы получили от этой атаки; против существа, которое вы атаковали, заколдовали или ранили, обе выгоды не действуют до продолжительного отдыха' }],
             note: 'сопротивление — только к урону от других существ',
         },
@@ -119,7 +119,7 @@ export const glory = {
         { id: 'glory-spells', n: 'Заклинания клятвы', en: 'Oath Spells', spells: oathSpells([['guiding-bolt', 'heroism'], ['enhance-ability', 'magic-weapon'], ['haste', 'protection-from-energy'], ['compulsion', 'freedom-of-movement'], ['commune', 'flame-strike']]) },
         {
             id: 'inspiring-smite', n: 'Божественный канал: Вдохновляющая кара', en: 'Channel Divinity: Inspiring Smite',
-            acts: [{ id: 'inspiring-smite', n: 'Вдохновляющая кара', cost: 'bonus', pay: CHANNEL, range: 30, thp: '2d8 + clvl', note: 'сразу после урона Божественной карой; временные хиты делите между выбранными существами в 30 футах как угодно, себе тоже' }],
+            acts: [{ id: 'inspiring-smite', n: 'Вдохновляющая кара', cost: 'bonus', pay: CHANNEL, range: 30, tgt: { self: true, many: true, share: true }, thp: '2d8 + clvl', note: 'сразу после урона Божественной карой; временные хиты делите между выбранными существами в 30 футах как угодно, себе тоже' }],
         },
         {
             id: 'peerless-athlete', n: 'Божественный канал: Непревзойдённый атлет', en: 'Channel Divinity: Peerless Athlete',

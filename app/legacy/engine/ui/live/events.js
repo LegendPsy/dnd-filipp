@@ -494,7 +494,7 @@ export function flag(g, k, open, wave) {
         g.stroke();
     }
 }
-const marks = (s) => { var _a; return new Map((((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((x) => { var _a; return (_a = x.opts) === null || _a === void 0 ? void 0 : _a.foe; }).map((x) => [x.id, x.opts.foe])); };
+const marks = (s) => { var _a; return new Map((((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((x) => { var _a; return (_a = x.opts) === null || _a === void 0 ? void 0 : _a.foe; }).map((x) => [x.id, `${x.opts.foe} ${x.opts.foe2 || ''}`])); };
 export const mark = {
     id: 'events.mark',
     when: (n) => {

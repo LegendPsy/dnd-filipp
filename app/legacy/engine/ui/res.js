@@ -2,6 +2,7 @@
 // Исходник: engine/ui/res.js
 import { ICON, COLORS } from './res-icons.js';
 import { glyphSvg, reliefAt } from './res-relief.js';
+import { resArt } from './sign-art.js';
 import { PSI_POOLS } from '../core/places.js';
 import { roman } from './words.js';
 export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
@@ -10,6 +11,8 @@ export function spentWords(r) {
     const on = ([]).concat((r === null || r === void 0 ? void 0 : r.on) || []);
     if (on.some((x) => ['turn', 'each-turn', 'round'].includes(x)))
         return 'уже было в этот ход';
+    if (on.includes('days'))
+        return 'уже было, срок ещё не прошёл';
     return on.length && on.every((x) => x === 'rage') ? 'уже было, вернётся с новой Яростью' : SPENT_WORDS;
 }
 export function backWords(r) {
@@ -18,11 +21,11 @@ export function backWords(r) {
         return 'Вернётся после короткого или долгого отдыха.';
     if (on.includes('long') || on.includes('dawn'))
         return 'Вернётся после долгого отдыха.';
-    return '';
+    return on.includes('days') ? 'Срок в днях стоит в описании. Прошёл — отметьте это в карточке вещи.' : '';
 }
 export function backShort(r) {
     const on = [].concat((r === null || r === void 0 ? void 0 : r.on) || []);
-    return on.includes('short') ? 'любой отдых' : on.includes('long') || on.includes('dawn') ? 'долгий отдых' : '';
+    return on.includes('short') ? 'любой отдых' : on.includes('long') || on.includes('dawn') ? 'долгий отдых' : on.includes('days') ? 'через несколько дней' : '';
 }
 export const FROM_KIND = { feat: 'от черты', race: 'от расы', item: 'от вещи', background: 'от предыстории', class: 'от умения класса', subclass: 'от умения класса' };
 export const timesWords = (r) => { var _a; return `раз${([]).concat((r === null || r === void 0 ? void 0 : r.on) || []).includes('short') ? '' : ' в день'}${FROM_KIND[(_a = r === null || r === void 0 ? void 0 : r.src) === null || _a === void 0 ? void 0 : _a.kind] ? ' ' + FROM_KIND[r.src.kind] : ''}`; };
@@ -35,6 +38,8 @@ export function resKind(id = '') {
         return 'insp';
     if (id === 'slot')
         return 'slot';
+    if (id === 'pact-slots')
+        return 'pact';
     if (/^hd\d*$/.test(id))
         return 'hd';
     if (/-charges$/.test(id))
@@ -73,7 +78,7 @@ function ruleFor(key) {
         sheet = st.sheet;
     }
     const fill = `--m-res-${skinName(key)}`, pic = `--i-res-${skinName(key)}`;
-    sheet === null || sheet === void 0 ? void 0 : sheet.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g))}"));--rs-3d:var(--m-res-relief,none) ${reliefAt(g)} no-repeat;--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
+    sheet === null || sheet === void 0 ? void 0 : sheet.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g))}"));--rs-3d:var(--m-res-relief,none) ${reliefAt(g)} no-repeat;--rs-a:${COLORS[a]};--rs-b:${COLORS[b]};${resArt(ICON[key])}}`, sheet.cssRules.length);
     return `rs-k${i}`;
 }
 export function resLook(id = '', src) {
@@ -82,14 +87,14 @@ export function resLook(id = '', src) {
     const die = PSI_POOLS.includes(id) ? (_a = (src)) === null || _a === void 0 ? void 0 : _a.die : 0;
     if (die)
         return `${resClass(kind)} rs-ic rs-die rs-d${die}`;
-    if (kind === 'hd' || kind === 'charge')
+    if (kind === 'hd' || kind === 'charge' || kind === 'pact')
         return resClass(kind);
     if (((_b = (src)) === null || _b === void 0 ? void 0 : _b.kind) === 'item')
         return resClass('charge');
     const key = iconKey(id, src);
-    return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}`;
+    return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}${resArt(ICON[key]) ? ' rs-art' : ''}`;
 }
-export const resClass = (kind) => `rs rs-${kind}`;
+export const resClass = (kind) => (kind === 'pact' ? 'rs rs-slot rs-pact' : `rs rs-${kind}`);
 export function costPips(kind, n, per, id, src) {
     const k = Math.floor(n) || 0;
     if (!per && (k < 1 || k > 6))
@@ -123,9 +128,15 @@ export function kindOfWords(t) {
 export function resPipsEl(id, r, many = 8) {
     const box = document.createElement('span');
     box.className = 'rs-left';
-    box.setAttribute('aria-label', leftOf(r.left, r.max));
+    box.setAttribute('aria-label', r.free ? 'без счёта' : leftOf(r.left, r.max));
     const look = resLook(id, r.src);
     const pip = (spent) => { const p = document.createElement('i'); p.className = `pip ${look}${spent ? ' is-spent' : ''}`; return p; };
+    if (r.free) {
+        const n = document.createElement('b');
+        n.textContent = '∞';
+        box.append(pip(false), n);
+        return box;
+    }
     if (r.max > many) {
         const n = document.createElement('b');
         n.textContent = `${r.left}/${r.max}`;
@@ -136,15 +147,30 @@ export function resPipsEl(id, r, many = 8) {
         box.append(pip(i >= r.left));
     return box;
 }
+export function slotGems(sl, { cls = '', back = 0 } = {}) {
+    const out = [];
+    const row = (kind, max, left, more) => {
+        for (let i = 0; i < Math.max(max, left); i++) {
+            const p = document.createElement('i');
+            p.className = `pip${cls ? ' ' + cls : ''} ${resClass(kind)}${i < left ? '' : i < left + more ? ' is-new' : ' is-spent'}`;
+            out.push(p);
+        }
+    };
+    const p = sl.pact || { left: 0, max: 0 }, max = sl.max - p.max, left = sl.left - p.left;
+    const own = Math.min(back, Math.max(0, max - left));
+    row('slot', max, left, own);
+    row('pact', p.max, p.left, back - own);
+    return out;
+}
+export const slotWords = (sl) => leftOf(sl.left, sl.max) + (sl.pact && sl.pact.max < sl.max ? `, из них договора ${sl.pact.left} из ${sl.pact.max}` : '');
 export function slotRow(lvl, r, more = 0) {
-    const row = document.createElement('span'), n = document.createElement('b'), pips = resPipsEl('slot', { left: r.left + more, max: r.max });
+    const row = document.createElement('span'), n = document.createElement('b'), pips = document.createElement('span');
     row.className = 'slot-row';
     n.textContent = roman(lvl);
     n.setAttribute('aria-label', `${roman(lvl)} круг`);
-    if (more)
-        pips.setAttribute('aria-label', `будет ${r.left + more} из ${r.max}`);
-    for (const p of [...pips.querySelectorAll('.pip')].slice(r.left, r.left + more))
-        p.classList.add('is-new');
+    pips.className = 'rs-left';
+    pips.setAttribute('aria-label', more ? `будет ${r.left + more} из ${r.max}` : slotWords(r));
+    pips.append(...slotGems(r, { back: more }));
     row.append(n, pips);
     return row;
 }

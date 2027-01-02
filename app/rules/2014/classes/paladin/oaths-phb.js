@@ -108,7 +108,7 @@ export const vengeance = {
       acts: [{ id: 'vow-of-enmity', n: 'Клятва вражды', cost: 'bonus', pay: CHANNEL, range: 10, tgt: { n: 1 }, eff: { id: 'vow-of-enmity', dur: '1 min', foe: { end: 'down' }, mods: [{ k: 'adv.attack', if: 'foe:vow-of-enmity' }] }, note: 'кончается раньше, если у цели 0 хитов или она без сознания' }],
     },
     // Попали провоцированной атакой — сразу после неё той же реакцией пройти до половины скорости, не провоцируя атак.
-    { id: 'relentless-avenger', n: 'Неумолимый мститель', en: 'Relentless Avenger', note: 'после попадания провоцированной атакой — до половины скорости той же реакцией, без провоцированных атак' },
+    { id: 'relentless-avenger', n: 'Неумолимый мститель', en: 'Relentless Avenger', mods: [{ k: 'say.opp', v: 'попали — той же реакцией пройдите до половины скорости, провоцированных атак это не вызывает' }], note: 'после попадания провоцированной атакой — до половины скорости той же реакцией, без провоцированных атак' },
     {
       // Существо под Клятвой вражды атакует — реакцией рукопашная атака оружием по нему, если оно в досягаемости.
       id: 'soul-of-vengeance', n: 'Душа мщения', en: 'Soul of Vengeance',
@@ -120,7 +120,7 @@ export const vengeance = {
       id: 'avenging-angel', n: 'Ангел мщения', en: 'Avenging Angel',
       acts: [{ id: 'avenging-angel', n: 'Ангел мщения', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 },
         eff: {
-          id: 'avenging-angel', dur: '1 h', mods: [{ k: 'speed.fly', v: 60 }],
+          id: 'avenging-angel', dur: '1 h', mods: [{ k: 'speed.fly', v: 60 }, { k: 'adv.attack', if: 'target:angel-fear' }],
           acts: [{ id: 'avenging-angel-menace', n: 'Аура угрозы', cost: 'free', tgt: { n: 1 }, save: { ab: 'wis' }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'враг впервые за бой входит в ауру или начинает в ней ход; минута или до любого урона' }],
         }, note: 'аура 30 футов: враг, впервые входящий или начинающий в ней ход в бою, спасается от испуга (минута или до урона); атаки по испуганному с преимуществом' }],
     },

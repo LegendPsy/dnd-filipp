@@ -15,6 +15,7 @@ import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
+import { cellKind } from '../core/slots.js';
 import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
 import { sumFree } from '../core/summons.js';
@@ -29,7 +30,7 @@ import { resKind, costPips, resPipsEl, leftOf, spentWords, backWords, timesWords
 import { srcRef, hasDesc } from './desc.js';
 import { markHead, concSign, dmgSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
-import { effWords } from './side.js';
+import { effWords } from './eff-words.js';
 import { lineIcon } from './icons.js';
 import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
 import { VESSEL } from '../core/vessel.js';
@@ -67,11 +68,15 @@ export function costOpen(ctx, cost) {
   if (cost === 'action') return ts.action;
   if (cost === 'bonus') return ts.bonus;
   if (cost === 'reaction') return ts.reaction;
-  return true;
+  // минуты и часы в бою не проведёшь: плитка тусклая, как всё, на что сейчас нет времени (ПМ-7)
+  return !/^\d+ (min|h)$/.test(cost);
 }
 
 /** Действие ушло на «Атаку», но её удары ещё есть: умение «вместо одной атаки» открыто. @param {any} ctx @param {any} a @param {string} cost */
 const swapOpen = (ctx, a, cost) => cost === 'action' && !!ctx.hero.state?.turn?.me && ctx.hero.state.turn.used?.atk > 0 && !!ctx.rules.acts.get(a.id)?.a?.instead;
+
+/** Умение идёт тем же действием, которое в этот ход уже потрачено на парное («Аура бури» вместе с Яростью). @param {any} ctx @param {any} a @param {string} cost */
+const joinOpen = (ctx, a, cost) => (cost === 'bonus' || cost === 'action') && !!ctx.hero.state?.turn?.me && !!ctx.rules.acts.get(a.id)?.a?.joins?.includes(ctx.hero.state.turn.used?.[cost + 'By']);
 
 /** Знак цены: ромб — действие, треугольник — бонусное, молния — реакция. @param {string} cost */
 export function costSign(cost) {
@@ -112,10 +117,14 @@ export function spellLack(ctx, rec, sp) {
   const pts = s.res?.['sorcery-points'];
   const need = POINTS_FOR_SLOT[rec.lvl];
   const make = need && pts && pts.left >= need && (s.acts || []).some((/** @type {any} */ a) => a.id === 'points-to-slot');
-  const back = s.pact?.max && !(s.slots || []).some((/** @type {any} */ y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
+  // ячейки договора возвращает и короткий отдых; у героя с обоими видами — каждому своё
+  const pact = s.pact?.n > 0 && s.pact.lvl >= rec.lvl, cells = (s.slots || []).some((/** @type {any} */ y) => y.max > 0 && y.lvl >= rec.lvl);
+  const two = pact && cells;
+  const back = pact && !cells ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
   return {
     n: `Ячеек ${roman(rec.lvl)} круга${rec.lvl < top ? ' и выше' : ''} не осталось. `
-      + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ячейки вернутся ${back}.` : `Ячейки вернутся ${back} на «Персонаже».`),
+      + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ` + (two ? 'ячейки договора вернёт и короткий, остальные только долгий.' : `ячейки вернутся ${back}.`)
+        : two ? 'Ячейки договора вернёт и короткий отдых на «Персонаже», остальные только долгий.' : `Ячейки вернутся ${back} на «Персонаже».`),
     go: make ? 'slot.make' : 'rest.long',
   };
 }
@@ -171,6 +180,9 @@ export function spellGist(ctx, rec) {
 
 /** Имя умения. @param {any} a */
 export const actN = (a) => (itemVerb(a) ? a.src.n : a.n || a.src?.n || a.id);
+
+/** Подпись умения; два класса дали умения с одним именем (derive.js nameTwins) — первым стоит, чьё оно. @param {any} a @param {string} [gist] */
+export const ofCls = (a, gist) => [a.of, gist].filter(Boolean).join(' · ');
 
 /**
  * Кнопка вещи, названная глаголом («Выпить», «Прочесть», «Использовать»): на плитке имя вещи, глагол в подписи
@@ -283,10 +295,10 @@ export function spellFreeRes(ctx, id) {
  * Траты умения, которые не запас: ячейка заклинаний, заряды вещи, кости хитов. Знаками, как они выглядят у героя.
  * Раньше плитка смотрела только на запас, и «Ячейка в единицы чародейства» (платит ячейкой) была без знака.
  * @param {any} ctx @param {any} a
- * @returns {Array<{kind: 'slot'|'charge'|'hd', n: number, off: boolean}>}
+ * @returns {Array<{kind: 'slot'|'pact'|'charge'|'hd', n: number, off: boolean}>}
  */
 export function tilePay(ctx, a) {
-  /** @type {Array<{kind: 'slot'|'charge'|'hd', n: number, off: boolean}>} */
+  /** @type {Array<{kind: 'slot'|'pact'|'charge'|'hd', n: number, off: boolean}>} */
   const out = [];
   for (const s of spendsOf(ctx.sheet, ctx.rules, a)) {
     if (s.k === 'slot') out.push({ kind: 'slot', n: 1, off: !s.ok });
@@ -298,13 +310,13 @@ export function tilePay(ctx, a) {
 
 /**
  * Трата ячейки заклинанием (Алексей 2026-12-20: «на плитке не видно ячейки, которую она тратит»): по общему списку
- * способов ядра (castWays), ячейка или ячейка договора; заговор ячейку не тратит.
- * @param {any} ctx @param {any} rec @returns {ReturnType<typeof tilePay>}
+ * способов ядра (castWays); ячейка или ячейка договора — та, которой оно заплатит (core/slots.js); заговор ячейку не тратит.
+ * @param {any} ctx @param {any} rec @param {string} [cls] чьим накладывают, если заклинание знают два класса @returns {ReturnType<typeof tilePay>}
  */
-export function spellPay(ctx, rec) {
+export function spellPay(ctx, rec, cls) {
   if (!rec?.lvl) return [];
   const cell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
-  return cell.length ? [{ kind: 'slot', n: 1, off: !cell.some((w) => w.ok) }] : [];
+  return cell.length ? [{ kind: cellKind(ctx.sheet, ctx.rules, rec, cls), n: 1, off: !cell.some((w) => w.ok) }] : [];
 }
 
 /** Знаки трат «не запас» для плитки. @param {ReturnType<typeof tilePay>} pay @returns {HTMLElement[]} */
@@ -507,7 +519,7 @@ function tileWhat(ctx, x) {
       // бесплатный раз до отдыха (раса, черта) — запасом у имени; ячейку показывает круг (римская цифра)
       res: free, race,
       // ячейкой — тот же знак ячейки, что у умений (payMarks): горит — есть ячейка этого круга, тускло — нет
-      pay: spellPay(ctx, rec),
+      pay: spellPay(ctx, rec, x.sp?.cls),
       spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
       // концентрация и ритуал — новое знание о заклинании, ставятся после смысла
       conc: !!rec.conc,
@@ -525,6 +537,8 @@ function tileWhat(ctx, x) {
   const cost = x.cost ?? a.cost ?? '';
   const head = x.head || '';
   let res = tileRes(ctx, a);
+  // запас без ограничения (Ярость на 20 уровне): считать нечего, и «вернётся после отдыха» было бы неправдой (ПВ-7)
+  if (res?.r.free) res = null;
   // бесплатный раз потрачен, но можно заплатить другим (кость псионики, ци): умение не кончилось
   const alt = !a.item && altOpen(ctx.sheet, ctx.rules.acts.get(a.id)?.a, a.src?.cls);
   const out = (!alt && !!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
@@ -534,8 +548,8 @@ function tileWhat(ctx, x) {
   const auto = isAuto(ctx, a);
   let pay = tilePay(ctx, a);
   /** @type {Tile} */
-  const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[a.src?.kind] || '' : actGist(ctx, a), res, pay,
-    spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost)), auto };
+  const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[a.src?.kind] || '' : ofCls(a, actGist(ctx, a)), res, pay,
+    spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost) && !joinOpen(ctx, a, cost)), auto };
   // сосуд гения: внутри он говорит об этом, и нажатие ведёт к выходу, а не к потраченному входу
   if (a.id === VESSEL) {
     const inside = (ctx.hero.state?.act || []).some((/** @type {any} */ y) => y.id === VESSEL);
@@ -577,11 +591,23 @@ export function raceSign(race, on) {
 /** @param {Tile} t */
 const raceMark = (t) => raceSign(t.race || '', !!t.res && t.res.r.left > 0);
 
+/**
+ * Раз в день, но ЯЧЕЙКОЙ договора («Вор пяти судеб»: «один раз, используя ячейку колдуна»): запас считает разы, а
+ * ячейка уходит тоже (ОЩ-117). @param {any} sheet @param {string} id заклинание @param {string|undefined} res ключ запаса
+ */
+export const usesPact = (sheet, id, res) => !!res && (sheet.spells || []).some((/** @type {any} */ s) => s.id === id && s.res === res && s.pact);
+
+/** Чем платится заклинание, у которого свой запас раз. @param {any} r @param {string} times «раз в день от расы» @param {boolean} pact */
+export function resWords(r, times, pact) {
+  if (r.left <= 0) return pact ? `${times[0].toUpperCase()}${times.slice(1)} уже потрачен.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`;
+  return pact ? `Тратится ячейка договора, и это можно только ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.`;
+}
+
 /** Правило, которое объясняет запас целиком («Читать целиком» в подсказке знака). @type {Record<string, string>} */
 const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', insp: 'rule:insp' };
 
 /**
- * @typedef {{k: 'mark'|'race'|'left'|'price'|'slot'|'charge'|'hd', mark: () => HTMLElement|null, say: string, title: string, text: string, more?: string}} TileMark
+ * @typedef {{k: 'mark'|'race'|'left'|'price'|'slot'|'pact'|'charge'|'hd', mark: () => HTMLElement|null, say: string, title: string, text: string, more?: string}} TileMark
  * k — какой знак; mark — собрать его самого, как на плитке; say — что он значит, коротко; title и text — подсказка
  * по нажатию; more — что открыть по «Читать целиком» (ссылка справки: правило или источник запаса).
  */
@@ -618,9 +644,9 @@ export function tileMarks(ctx, t) {
       const own = isStoreRes(r), times = own ? 'раз из вещи' : timesWords(r);
       out.push({
         k: t.race ? 'race' : 'left', mark: t.race ? () => raceMark(t) : left,
-        say: own ? `из вещи: ${storeFrom(ctx)}, ${r.left} из ${r.max}` : r.left > 0 ? `без ячейки: ${times}` : `${times} потрачен`,
+        say: own ? `из вещи: ${storeFrom(ctx)}, ${r.left} из ${r.max}` : r.left > 0 ? usesPact(ctx.sheet, t.id, t.res.id) ? `ячейкой договора: ${times}` : `без ячейки: ${times}` : `${times} потрачен`,
         title: r.src?.n || (t.race ? 'Знак расы' : 'Раз без ячейки'),
-        text: [r.left > 0 ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`,
+        text: [resWords(r, times, usesPact(ctx.sheet, t.id, t.res.id)),
           back, 'Знак горит, пока раз есть, и гаснет, когда потрачен.'].filter(Boolean).join(' '),
         more: src,
       });
@@ -652,7 +678,18 @@ export function tileMarks(ctx, t) {
   }
   for (const p of [...(t.pay || []), ...(t.also || [])]) {
     const mark = () => payMarks([p])[0] || null;
-    if (p.kind === 'slot') {
+    if (p.kind === 'pact') {
+      // ячейка договора: круг у неё всегда свой, и возвращает её любой отдых
+      const P = ctx.sheet.pact || {}, other = (ctx.sheet.slots || []).some((/** @type {any} */ x) => x.max > 0);
+      out.push({
+        k: 'pact', mark,
+        say: p.off ? (other ? 'подходящих ячеек не осталось' : 'ячеек договора не осталось') : `${free ? 'или ячейку' : 'тратит ячейку'} договора${P.lvl ? ` ${roman(P.lvl)} круга` : ''}`,
+        title: 'Ячейка договора',
+        text: p.off ? `Квадратик погас: ${other ? 'подходящих ячеек' : 'ячеек договора'} не осталось. Ячейки договора возвращает и короткий отдых.`
+          : `Квадратик с прорезью горит: ячейка договора есть${free ? ', ею можно наложить и после того, как свой раз потрачен' : ''}. Она потратится, когда вы нажмёте «Использовать»${other ? ', или выберите над кнопкой обычную ячейку' : ''}.`,
+        more: 'rule:pact',
+      });
+    } else if (p.kind === 'slot') {
       const lvl = t.lvl ? ` ${roman(t.lvl)} круга${t.lvl < 9 ? ' или выше' : ''}` : ' заклинаний';
       out.push({
         k: 'slot', mark,
