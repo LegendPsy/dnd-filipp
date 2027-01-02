@@ -37,6 +37,20 @@ export function strikeSay(a, dc) {
   return { ...(a.save ? { save: a.save.ab, dc: dc(a.save.dc), ...(a.save.half ? { half: true } : {}) } : {}), ...(a.cond ? { cond: a.cond.map((/** @type {any} */ x) => x.id) } : {}), ...(note ? { note } : {}) };
 }
 
+/**
+ * Атака существа, какой она стала от его ран: рой, у которого хитов половина или меньше, кусает слабее (onHit с half).
+ * Это лист знает сам, поэтому урон меняется везде сразу (плитка, окно, бросок), а не спрашивается после «Попал» (ОЩ-214).
+ * @param {any} a атака существа @param {{cur?: number, max: number} | undefined} hp @returns {any}
+ */
+export function nowAct(a, hp) {
+  const h = (a.onHit || []).find((/** @type {any} */ y) => y.half);
+  if (!h) return a;
+  const rest = a.onHit.filter((/** @type {any} */ y) => y !== h);
+  const out = { ...a, ...(hp && (hp.cur ?? hp.max) * 2 <= hp.max ? { dmg: strikeParts(a, h.id) } : {}) };
+  if (rest.length) out.onHit = rest; else delete out.onHit;
+  return out;
+}
+
 /** Части урона: свои или с условием, которое назвали после попадания (onHit): add — добавляются к своим (по испуганной цели), иначе встают вместо первой (двумя руками). @param {any} a @param {string} [how] @returns {any[]} */
 export function strikeParts(a, how) {
   const own = a.dmg || [];

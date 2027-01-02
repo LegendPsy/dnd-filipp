@@ -29,7 +29,7 @@ const read = (page) => page.evaluate(() => [...document.querySelectorAll('svg[da
 
 test('«Карнавал»: один знак на всех экранах нарисован одинаково', async () => {
   const { ctx, page, errors } = await openAt(browser, server, WIZ20, 'fight', { viewport: { width: 402, height: 874 } });
-  await page.evaluate(async () => { await (await import(new URL('../../engine/ui/skin.js', document.baseURI).href)).wearSkin('carnival'); });
+  await page.evaluate(async () => { await (await import(new URL('../../engine/ui/skin.js', document.baseURI).href)).wearLook('carnival'); });
   /** @type {Map<string, Map<string, string>>} */ const all = new Map();
   const look = async (/** @type {string} */ where) => {
     await page.waitForTimeout(350);

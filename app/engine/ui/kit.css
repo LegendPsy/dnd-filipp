@@ -24,8 +24,8 @@ html:root body .go:not(.go-soft) {
 }
 /* золотая: та же кнопка, ведёт к следующему шагу (главная страница, создание героя) */
 html:root body .go.go-gold { border-image: var(--p-gold); --fx: var(--safe-x-gold); --fy: var(--safe-y-gold); border-color: rgb(var(--l-sand-93)); background: var(--m-main-gold); box-shadow: var(--go-gold-light), 0 3px 10px rgba(var(--g-black), .35); color: rgb(var(--t-bark-24b)) !important; }
-/* тусклая: на ней написано, чего не хватает */
-html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-image: var(--p-wait); --fx: var(--safe-x-wait); --fy: var(--safe-y-wait); border-color: var(--k-soft-line); background: var(--k-soft-bg); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
+/* тусклая: на ней написано, чего не хватает. Выключенная главная выглядит так же; в окне броска кнопки гаснут, пока летит кубик */
+html:root body .go:not(.go-soft):is(.is-wait, :disabled:not(.r2-btn)) { border-image: var(--p-wait); --fx: var(--safe-x-wait); --fy: var(--safe-y-wait); border-color: var(--k-soft-line); background: var(--k-soft-bg); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
 /* ШИРИНА ПО ОКНУ (Алексей 2026-12-24: «если слева и справа ничего… она занимает всю ширину. Если должна с чем-то делить,
    тогда как-то меняется»; прежняя, по слову и по центру, складывала окно пирамидкой). Одна в строке — от края до края;
    рядом тихая кнопка — та по своим словам, главная берёт всё остальное; рядом поле или название — по своим словам.
@@ -48,7 +48,9 @@ html:root body .go.go-soft.is-on { border-image: var(--p-soft-on); --fx: var(--s
 /* добавить: золотой плюс */
 .go-add::before { content: '+'; color: var(--c-accent); font: 600 18px/1 var(--f-text); }
 /* две строки: дело и пояснение */
-html:root body .go.go-two { flex-direction: column; gap: 2px; padding-block: 5px; white-space: normal; }
+/* две строки: между словами и рамой скина остаётся воздух, кнопка растёт под них */
+html:root body .go.go-two { flex-direction: column; gap: 2px; padding-block: max(5px, calc(var(--fy) + 3px)); white-space: normal; }
+html:root body .go.go.go.r3-go { padding-block: max(3px, calc(var(--fy) + 3px)); } /* бросок: «Бросить 2к20 + 7» и «в счёт меньший» */
 .go-two > b { font: inherit; }
 .go-two > small { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .go:not(.go-soft).go-two > small { color: inherit; opacity: .85; }
@@ -329,7 +331,7 @@ html:root body .side-t {
   color: color-mix(in srgb, var(--c-tab-on, var(--c-accent)) var(--on, 0%), var(--c-ink-soft)); transform: translateX(var(--dx, 0));
 }
 html:root body .side-t.is-out { opacity: .3; }
-.side-t > .leaf-t-n { letter-spacing: -.3px; }
+.side-t > .leaf-t-n { letter-spacing: -.3px; white-space: normal; text-align: center; line-height: 12px; } /* «Под рукой» в две строки */
 html:root .sheet > .sheet-pane:has(> .sd-box) { position: relative; isolation: isolate; overflow: visible; background: none; border-image: none; box-shadow: none; }
 .sd-box { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .sd-page { position: absolute; inset: 0 -8px 0 0; background: var(--panel-bg, var(--tb-page)); }
@@ -349,7 +351,8 @@ html:root .sheet > .sheet-pane:has(> .sd-box) { position: relative; isolation: i
 .part-h > :is(.part-h-t, .part-h-c), .part-h-n ~ * { order: 2; flex: none; }
 .part-h-t { font: 500 12px/14px var(--f-text); color: var(--c-ink-soft); }
 .part-h-c { box-sizing: border-box; min-width: 26px; padding: 0 8px; border-radius: 10px; background: rgba(var(--s-black), .3); font: 600 13px/20px var(--f-num); color: var(--c-ink); text-align: center; }
-.part-h.is-s { gap: 8px; margin: 0 0 2px; font-size: 14px; line-height: 14px; }
+.part-h.is-s { gap: 8px; margin: 0 0 4px; font-size: 14px; line-height: 14px; }
+.part-h.is-s.sm-rh { margin-top: 12px; } /* «Броски» существа: раздел после плиток */
 .part-h.is-s > .part-h-c { min-width: 22px; padding: 0 6px; font-size: 12px; line-height: 14px; }
 .part-h .cost { flex: none; width: 13px; height: 13px; }
 * + .part-h:not(.is-s) { margin-top: 12px; }
@@ -428,15 +431,22 @@ html:root body .fld-find { display: flex; align-items: center; gap: 8px; padding
 .face.is-sign > svg { width: 58%; height: 58%; }
 
 /* ОКОШКО-ВОПРОС (ask-box.js, ОК-12): вопрос тем же шрифтом, что название окна, ниже строка пояснения и ряд ответов */
-html:root .app-notice-q { font: var(--w-title) 21px/1.15 var(--f-title); letter-spacing: var(--ls-title); }
+/* один вид на все вопросы: у кнопки, посреди листа и «Применение не закончено» (roll2.js quitCard); рама и заливка от скина */
+html:root :is(.app-notice-card, .r2-quit-card) { border: var(--frame-strong); border-image: var(--p-win); border-radius: 18px; background: var(--ask-bg); }
+html:root :is(.app-notice-q, .r2-quit-t) { font: var(--w-title) 21px/1.15 var(--f-title); letter-spacing: var(--ls-title); color: var(--c-ink); }
 .app-notice-s { margin-top: -4px; font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .ask-t > .drawer-text { margin: 0; }
+/* сравнение двух листов (two-heroes.js): что отличается, здесь, на другом */
+.two-h { display: grid; margin-bottom: 8px; }
+.two-h-r { display: grid; grid-template-columns: 1fr 1fr 1.05fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--c-line); font: 600 14px/1.3 var(--f-text); color: var(--c-ink); overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+.two-h-r > :first-child { font-weight: 400; color: var(--c-ink-soft); }
+.two-h-r.is-top { padding-top: 0; color: var(--c-accent); }
 .ask-t > .drawer-text + .drawer-text { margin-top: 6px; }
 .ask-acts { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: center; gap: 8px 10px; }
 .app-notice-in > .ask-acts { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--c-line); }
 html:root body .ask-acts > .go.go.go { width: auto; min-width: 104px; max-width: 100%; margin: 0 !important; }
 /* ответы делят всю строку; не влезли рядом — каждый во всю ширину */
-html:root body .ask-acts:has(> .ask-yes) > .go.go.go { flex: 1 1 auto; }
+html:root body .ask-acts > .go.go.go { flex: 1 1 auto; }
 html:root body .ask-acts > .go.ask-yes:not(.go-soft) { min-width: 144px; }
 .app-notice.is-page { position: fixed; z-index: 60; }
 
@@ -467,9 +477,9 @@ html:root body .bg-sell > .go.go.go { margin-block: 0; }
 .st-ic { display: block; width: 16px; height: 16px; }
 .st-gl { display: grid; place-items: center; font-style: normal; }
 .st-gl svg { display: block; width: 100%; height: 100%; }
-.st-node.is-done { border-color: rgb(var(--l-gold-94)); background: rgb(var(--s-gold-77b)); color: rgb(var(--t-bark-24)); }
+.st-node.is-done { border-color: rgb(var(--l-gold-94)); background: rgb(var(--s-gold-77b)); color: var(--c-step-done); text-shadow: var(--step-edge); }
 .st-node.is-now { border-color: var(--c-accent); color: var(--c-accent); box-shadow: 0 0 0 3.5px rgba(var(--l-gold), .16); }
-.st-node.is-now.is-done { color: rgb(var(--t-bark-24)); box-shadow: 0 0 0 2px rgb(var(--l-night-23)), 0 0 0 3.5px var(--c-accent); }
+.st-node.is-now.is-done { color: var(--c-step-done); box-shadow: 0 0 0 2px rgb(var(--l-night-23)), 0 0 0 3.5px var(--c-accent); }
 /* слово под кружком (окно броска) */
 .st-n { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); font: 600 11px/1.1 var(--f-win-text, var(--f-text)); white-space: nowrap; color: rgb(var(--t-sand-82)); }
 .st-node.is-now > .st-n, .st-node.is-done > .st-n { color: rgb(var(--t-sand-96)); }

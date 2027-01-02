@@ -91,8 +91,8 @@ export const monk = {
         // 1 ци — Уклонение бонусным действием в свой ход
         { id: 'patient-defense', n: 'Терпеливая оборона', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'patient-defense', dur: '1 round', end: ['turn-start', 'incapacitated'], mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'действие Уклонение: атаки по вам с помехой, если видите атакующего' },
         // 1 ци — Отход или Рывок бонусным действием, прыжок вдвое дальше в этот ход
-        { id: 'step-of-the-wind-dash', n: 'Поступь ветра: рывок', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'step-of-the-wind-dash', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.dash', v: 1 }] }, note: 'прыжок в этот ход вдвое дальше' },
-        { id: 'step-of-the-wind-disengage', n: 'Поступь ветра: отход', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'step-of-the-wind-disengage', dur: '1 round', end: 'turn-end' }, note: 'перемещение не провоцирует атак до конца хода; прыжок в этот ход вдвое дальше' },
+        { id: 'step-of-the-wind-dash', n: 'Поступь ветра: рывок', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'step-of-the-wind-dash', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.dash', v: 1 }, { k: 'say.speed', v: 'прыжок в этот ход вдвое дальше' }] }, note: 'прыжок в этот ход вдвое дальше' },
+        { id: 'step-of-the-wind-disengage', n: 'Поступь ветра: отход', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'step-of-the-wind-disengage', dur: '1 round', end: 'turn-end', mods: [{ k: 'say.speed', v: 'прыжок в этот ход вдвое дальше' }] }, note: 'перемещение не провоцирует атак до конца хода; прыжок в этот ход вдвое дальше' },
       ],
       note: `Сл спасброска от умений ци: ${KI_DC}`,
     },

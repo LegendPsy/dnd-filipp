@@ -54,7 +54,7 @@ test('Вливания: плитка в «Запасах», вложить, за
   await s.tap(line('Улучшенная защита'));
   // не выбрали вещь: кнопка говорит, что сделать
   assert.equal(await s.text(GO), 'Выберите вещь');
-  await s.tap(GO);
+  assert.ok(await s.vis(GO).isDisabled(), 'и нажать её ещё нельзя: тусклая');
   assert.equal((await s.state()).act, undefined);
   await s.tap(cell('Щит'));
   assert.equal(await s.text(GO), 'Вложить: щит');

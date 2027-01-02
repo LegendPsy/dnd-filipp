@@ -83,7 +83,7 @@ export function notice(from, o) {
     const inner = el('div', 'app-notice-in');
     inner.append(el('b', 'app-notice-q', s.title));
     if (s.sub) inner.append(el('small', 'app-notice-s', s.sub));
-    inner.append(s.body, askActs({ no: s.no || 'Отмена', onNo: () => card.close(s.onNo), yes: s.yes, onYes: () => card.run(s.onYes || (() => {})) }));
+    inner.append(s.body, askActs({ no: s.no ?? 'Отмена', onNo: () => card.close(s.onNo), yes: s.yes, onYes: () => card.run(s.onYes || (() => {})) }));
     card.replaceChildren(inner);
     if (h0) {
       // следующий шаг: окошко плавно меняет высоту, новое содержимое въезжает справа
