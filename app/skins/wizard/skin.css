@@ -234,7 +234,7 @@
   --m-field: transparent;
   --panel-art: none;
   --scene: url('../../skins/wizard/img/scene.webp');
-  --scene-top: .40;
+  --scene-fit: whole;
   --num-b-bg: none;
   --half-hi: rgb(104, 88, 56);
   --half-lo: rgb(54, 57, 64);
