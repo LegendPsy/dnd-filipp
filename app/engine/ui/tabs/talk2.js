@@ -27,8 +27,7 @@
 
 import { shadeTalk } from './shade.js';
 import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
-import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { raceTexts } from '../../../texts/ru/races/index.js';
+import { textsOf } from '../texts.js';
 import { el, say } from './parts.js';
 import { modeSwitch, modeShow } from '../modes.js';
 import { deedBtn, addBtn } from '../kit.js';
@@ -127,9 +126,9 @@ function whoStrip(ctx) {
   /** @type {{n: string, k: string, texts: string[]}[]} */
   const parts = [];
   /** @param {any} t */
-  const textOf = (t) => t?.f || t?.s || '';
-  if (race) parts.push({ k: 'race', n: raceOf(ctx.rules, b)?.n || race.n, texts: [textOf(raceTexts[b.race]), sub ? textOf(raceTexts[`${b.race}/${b.sub}`]) : ''] });
-  if (bg) parts.push({ k: 'bg', n: bg.n, texts: [textOf(backgroundTexts[b.bg])] });
+  const textOf = (t) => t?.f || t?.s || '', W = textsOf(ctx.rules);
+  if (race) parts.push({ k: 'race', n: raceOf(ctx.rules, b)?.n || race.n, texts: [textOf(W.race(b.race)), sub ? textOf(W.race(`${b.race}/${b.sub}`)) : ''] });
+  if (bg) parts.push({ k: 'bg', n: bg.n, texts: [textOf(W.bg(b.bg))] });
   if (al && ALIGN_WHY[al]) parts.push({ k: 'align', n: ALIGNMENTS[al], texts: [`${ALIGN_WHY[al]}\nМировоззрение подсказывает, как герой обычно поступает. Это не запрет: можно сыграть иначе, если есть причина.`] });
   if (!parts.length) return null;
   const { b: node, tags } = tagPlate('Кто я', () => ctx.drawer.show({

@@ -9,14 +9,15 @@ export const C = creator(rules2014(), { quick });
 
 /**
  * Герой 1 уровня нужного класса и подкласса; остальное — совет создания, а где совета нет, первое, что годится.
- * @param {string} cls @param {{sub?: string, house?: any, race?: string, name?: string}} [o] @returns {any}
+ * @param {string} cls @param {{sub?: string, house?: any, race?: string, name?: string, C?: any}} [o] @returns {any}
  */
 export function newHero(cls, o = {}) {
-  let d = C.start({ house: o.house || {} });
+  const K = o.C || C;
+  let d = K.start({ house: o.house || {} });
   for (let i = 0; i < 120; i++) {
-    const q = C.questions(d).find((x) => x.need && !x.done);
+    const q = K.questions(d).find((/** @type {any} */ x) => x.need && !x.done);
     if (!q) break;
-    const ok = q.options.filter((x) => x.ok);
+    const ok = q.options.filter((/** @type {any} */ x) => x.ok);
     /** @type {any} */
     let v;
     if (q.id === 'class') v = cls;
@@ -28,9 +29,9 @@ export function newHero(cls, o = {}) {
     else if (q.rec !== null && q.rec !== undefined) v = q.rec;
     else if (q.kind === 'plus') v = Object.fromEntries(ok.slice(0, q.n).map((x) => [x.id, 1]));
     else v = q.n > 1 ? ok.slice(0, q.n).map((x) => x.id) : ok[0]?.id;
-    d = C.answer(d, q.id, v);
+    d = K.answer(d, q.id, v);
   }
-  const { hero, problems } = C.finish(d);
+  const { hero, problems } = K.finish(d);
   if (problems.length) throw new Error(`герой не собрался: ${problems.join('; ')}`);
   return hero;
 }

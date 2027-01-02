@@ -13,6 +13,7 @@
 import { ammoPick } from './ammo.js';
 import { checkCommand } from '../format/messages.js';
 import { checkHero } from '../format/hero.js';
+import { tableOf } from '../format/allow.js';
 import { makeRules } from '../format/check.js';
 import { rollDie } from './dice.js';
 import { Ctx, Refuse, d20Total } from './ctx.js';
@@ -31,6 +32,7 @@ import { runeSet } from './runes.js';
 import { shadeDrop, shadeNote } from './shades.js';
 import { gmReset, gmSet } from './gm.js';
 import * as things from './things.js';
+import { tableSet } from './table.js';
 import * as surge from './surge.js';
 import { pickSet } from './repick.js';
 import * as foes from './foes.js';
@@ -346,6 +348,7 @@ const RUN = {
   'level.swap': things.levelSwap,
   'insp.set': things.inspSet,
   'house.set': things.houseSet,
+  'table.set': tableSet,
   'gm.set': gmSet,
   'gm.reset': gmReset,
   'store.set': artificer.storeSet,
@@ -380,9 +383,9 @@ const RUN = {
 
 /** Правила один раз собираются в индексы (makeRules); собранные отдаются как есть. @type {WeakMap<object, any>} */
 const built = new WeakMap();
-/** Собранные правила: makeRules один раз на набор. @param {any} rules */
-export function rulesOf(rules) {
-  if (rules?.classes instanceof Map) return rules;
+/** Собранные правила этого героя (у каждого стола свои); сырой набор собирается один раз. @param {any} rules @param {any} hero */
+export function rulesOf(rules, hero) {
+  if (rules?.classes instanceof Map) return tableOf(rules, hero);
   let r = built.get(rules);
   if (!r) {
     r = makeRules(rules);
@@ -400,7 +403,7 @@ export function rulesOf(rules) {
  * @returns {Result}
  */
 export function apply(hero, cmd, rulesIn, env = {}) {
-  const rules = rulesOf(rulesIn);
+  const rules = rulesOf(rulesIn, hero);
   const bad = checkCommand(cmd);
   // непонятная команда — наша ошибка: игроку служебные слова не показываем, они уходят в консоль
   if (bad.length) {
@@ -441,7 +444,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
   }
   // герой после команды не хуже, чем был: новая ошибка записи — отказ
   // (прежние ошибки нужны, только когда после команды ошибки есть: обычно их нет, и героя «до» заново не проверяем)
-  const errs = checkHero(c.h, rules);
+  const errs = checkHero(c.h, c.rules);
   if (errs.length) {
     const before = new Set(checkHero(hero, rules));
     const after = errs.filter((e) => !before.has(e));

@@ -47,7 +47,7 @@ let last = [];
 export const lately = (n) => last[n];
 
 /**
- * @param {HTMLElement} app @param {{free: () => boolean, rules: any, effects: Effect[]}} o
+ * @param {HTMLElement} app @param {{free: () => boolean, rules: () => any, effects: Effect[]}} o
  */
 export function mountLive(app, { free, rules, effects }) {
   /** @type {Shot | null} */
@@ -90,12 +90,12 @@ export function mountLive(app, { free, rules, effects }) {
 
   return {
     /** Команда сыграна. @param {any} cmd @param {boolean} [rolled] с броском кубиков */
-    did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules)); dice ||= !!rolled; },
+    did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules())); dice ||= !!rolled; },
     /** Сыграть своё: лист только что открыт, сравнивать ещё не с чем. @param {Effect} e */
     play(e) {
       if (!shown || !can()) return;
       drop();
-      const n = { a: shown, b: shown, cmds: [], tap: '', app, rules };
+      const n = { a: shown, b: shown, cmds: [], tap: '', app, rules: rules() };
       wait = { e, n, d: true, was: undefined, act: e.post(n, true, undefined) };
       app.dataset.live = e.id;
       start(wait);
@@ -119,7 +119,7 @@ export function mountLive(app, { free, rules, effects }) {
       cmds = [];
       const prev = /** @type {Wait | null} */ (wait);
       drop();
-      const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules }, back = list.some((c) => c.t === 'undo');
+      const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules: rules() }, back = list.some((c) => c.t === 'undo');
       const goes = !back && !!prev?.d?.keep && !!prev.e.own?.(n, prev.d);
       if (!goes) for (const e of effects) {
         if (back !== !!e.undo) continue;

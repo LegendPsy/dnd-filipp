@@ -13,7 +13,7 @@
 // Вид — level.css, проверка tests/ui/path.test.js.
 
 import { ABILITY_NAMES, optOn } from '../format/dict.js';
-import { featureText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { el, btn } from './tabs/parts.js';
 import { setPicked, settle, tray } from './picks.js';
 import { tileOf, tileEl } from './tile.js';
@@ -188,7 +188,7 @@ function stairSheet(ctx, x) {
         const rows = rowList();
         for (const f of x.feats) {
           const ref = featRef(f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] || f.from } : f);
-          rows.append(pickRow(f.n, featureText(/** @type {any} */ (f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] } : f))?.s || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
+          rows.append(pickRow(f.n, textsOf(ctx.rules).feature(f.kind === 'subclass' ? { ...f, from: ctx.sheet.subs?.[x.cls] } : f)?.s || '', () => descSheet(ctx, ref), { go: hasDesc(ctx, ref) }));
         }
         box.append(partHead(x.feats.length > 1 ? 'Новые умения' : 'Новое умение'), rows);
       }

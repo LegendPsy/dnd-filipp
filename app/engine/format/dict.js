@@ -702,6 +702,10 @@ export const ALTERS = {
   bead: 'заклинание не срабатывает, а ложится в бусину',
 };
 
+/** Решения стола (hero.house.mix): о чём — вид и id ('feat:lucky', 'book:tce/spell', 'cf:monk:focused-aim'), что решили — год, берём или нет. */
+export const TABLE_KEY = /^[a-z]+(:[a-z0-9/-]+)+$/i;
+export const TABLE_SAY = /^(\d{4}|yes|no)$/;
+
 /** Домашние правила мастера (hero.house.rules). Слово мастера выше книги (завет 13). @type {Record<string,string>} */
 export const HOUSE_RULES = {
   comp_no_gold: 'платный компонент нужен в сумке, золото не списывается; тратится, только если заклинание его расходует',
@@ -1093,6 +1097,9 @@ export const COMMANDS = {
   'store.set': { n: 'заклинание в хранящем предмете', f: { spell: 'id?', uid: 'str?' } },
   // флакон с полки ушёл к другу (выпьет он сам, ход героя не тратится); back — друг вернул
   'elixir.give': { n: 'отдать эликсир', f: { row: 'id', back: 'bool?' } },
+  // правила стола (rules/table.js): k — о чём, v — год, 'yes' или 'no' (нет v — как в основе); list — несколько решений одним шагом;
+  // k '*' — снять все. picks — ответы на вопросы, которые появились вместе с правилом: {уровень: {выбор: ответ}}
+  'table.set': { n: 'правила стола', f: { k: 'str?', v: 'str?', list: 'list?', picks: 'obj?' } },
   'house.set': { n: 'правило мастера', f: { opt: 'str?', rule: 'str?', on: 'bool' } },
   // «Мастер разрешил» (core/gm.js): как мастер решил для этого героя. k — skill, save, armor, weapon, tool, lang: v 0 нет,
   // 1 владеет, 2 компетентность; ab: v — какой должна стать характеристика; num (GM_NUMS): v — сколько прибавить;

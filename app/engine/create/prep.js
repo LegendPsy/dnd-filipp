@@ -3,25 +3,24 @@
 // Всегда подготовленные (домен, клятва, круг) в лимит не входят и показываются отдельно.
 // Сам выбор отдаётся ядру командой rest.long {prep: {класс: [id…]}}; правильность проверяет checkHero.
 
-import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, onClassList } from '../format/hero.js';
+import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared } from '../format/hero.js';
+import { mayTake, onList, tableOf } from '../format/allow.js';
 import { derive } from '../core/derive.js';
-import { campaignOf, campAllows } from './campaign.js';
 
 /** Отчёт, который ничего не хранит: нужен только обход героя. */
 const quiet = { add() {}, errs: [] };
 
 /**
  * Готовящие классы героя: сколько можно, что подготовлено, из чего выбирать.
- * @param {any} hero @param {any} rules собранные правила
+ * @param {any} hero @param {any} rulesIn собранные правила
  * @returns {Array<{cls: string, n: string, max: number, book: boolean, always: Array<{id: string, n: string, lvl: number}>,
  *   have: string[], options: Array<{id: string, n: string, lvl: number, ritual: boolean}>}>}
  */
-export function prepPlan(hero, rules) {
+export function prepPlan(hero, rulesIn) {
+  const rules = tableOf(rulesIn, hero);
   const w = walkHero(hero, rules, /** @type {any} */ (quiet));
   const sh = derive(hero, rules);
   const st = hero.state || {};
-  const tce = hero.house?.opt?.tce === true;
-  const camp = campaignOf(rules, hero.camp);
   const out = [];
   for (const sc of sh.spellcasting || []) {
     if (!sc.prep) continue;
@@ -33,10 +32,9 @@ export function prepPlan(hero, rules) {
     const isBook = cast.kind === 'book';
     const pool = isBook
       ? bookOf(w, sc.cls, st).map((id) => rules.spells.get(id)).filter(Boolean)
-      : [...rules.spells.values()].filter((s) => onClassList(s, cast.list, tce, sc.adds));
-    const books = Array.isArray(hero.books) ? hero.books : null;
+      : [...rules.spells.values()].filter((s) => onList(hero, s, cast.list, sc.adds));
     const options = pool
-      .filter((/** @type {any} */ s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || ((!books || !s.book || books.includes(s.book)) && campAllows(camp, s))))
+      .filter((/** @type {any} */ s) => s.lvl >= 1 && s.lvl <= top && !always.has(s.id) && (isBook || mayTake(hero, rules, s)))
       .sort((/** @type {any} */ a, /** @type {any} */ b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
       .map((/** @type {any} */ s) => ({ id: s.id, n: s.n, lvl: s.lvl, ritual: !!s.ritual }));
     const ids = new Set(options.map((o) => o.id));

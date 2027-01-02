@@ -137,13 +137,14 @@ const numsIn = (note, text) => {
  * Что делает именно эта кнопка: её пояснение из правил (note). Нужно окну, когда описание одно на несколько кнопок («Посох силы»)
  * или в описании нет числа, которое стоит в пояснении. В остальном описание полнее, и повторять за ним нечего: пустая строка.
  * @param {any} a умение листа @param {string|undefined} note его пояснение в правилах @param {any[]} acts умения того же листа
+ * @param {(a: any) => Text|undefined} [textOf] откуда описание: у записи набора бывают свои слова (engine/ui/texts.js)
  * @returns {string}
  */
-export const actLine = (a, note, acts) => {
+export const actLine = (a, note, acts, textOf = actText) => {
   if (!note || a.spell) return '';
-  const all = (/** @type {any} */ x) => { const t = actText(x); return t?.f || t?.s || ''; }, text = all(a);
+  const all = (/** @type {any} */ x) => { const t = textOf(x); return t?.f || t?.s || ''; }, text = all(a);
   const kin = acts.some((x) => x.id !== a.id && !x.spell && x.src?.kind === a.src?.kind && x.src?.id === a.src?.id && all(x) === text);
-  if (text === note || (text && !kin && numsIn(note, `${text} ${actText(a)?.up || ''}`))) return '';
+  if (text === note || (text && !kin && numsIn(note, `${text} ${textOf(a)?.up || ''}`))) return '';
   return `${note[0].toUpperCase()}${note.slice(1)}${/[.!?]$/.test(note) ? '' : '.'}`;
 };
 

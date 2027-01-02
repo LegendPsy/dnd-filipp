@@ -17,7 +17,7 @@ import { ownEff } from '../core/onme.js';
 export { effMods, helpsOwnRoll, ownEff, rollActs };
 import { formNow, heroCtx, offSheet } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';
-import { ruleTips } from '../../texts/ru/rules.js';
+import { textsOf } from './texts.js';
 import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
@@ -300,7 +300,7 @@ export function mountSide(app, ctx) {
       title: 'Инициатива', sub: 'число героя',
       body: (box) => {
         box.append(numTop({ n: 'Инициатива', v: signed(init) }, fromRoll(s, { kind: 'init' }, init)));
-        for (const t of ruleTips.init.f.split('\n')) box.append(el('p', 'drawer-text', t));
+        for (const t of (textsOf(ctx.rules).rule('init')?.f || '').split('\n')) box.append(el('p', 'drawer-text', t));
         box.append(infoRow('Бросить инициативу', '', initB, undefined, true));
       },
     });
@@ -308,7 +308,7 @@ export function mountSide(app, ctx) {
     body.append(top);
     if (blocks && f) body.append(blocksNote(`в облике «${f.n}»`));
     /** Плитки по видам броска и строки окна «Что это?». @type {{chk: HTMLElement[], sv: HTMLElement[], sk: HTMLElement[], help: {n: string, sub: string, open: () => void}[]}} */
-    const all2 = { chk: [], sv: [], sk: [], help: [{ n: 'Инициатива', sub: ruleTips.init.s, open: initInfo }] };
+    const all2 = { chk: [], sv: [], sk: [], help: [{ n: 'Инициатива', sub: textsOf(ctx.rules).rule('init')?.s || '', open: initInfo }] };
 
     for (const ab of ABILITIES) {
       const check = f ? f.mod[ab] + ((s.checks?.[ab] ?? s.mod[ab]) - s.mod[ab]) : s.checks?.[ab] ?? s.mod[ab];
@@ -339,7 +339,7 @@ export function mountSide(app, ctx) {
             const id = /** @type {string} */ (b.dataset.skill);
             sb.append(infoRow(SKILLS[id].n, skillTexts[id], b, n.skills[id].prof));
           }
-          if (f && ab === 'dex') sb.append(infoRow('Инициатива', ruleTips.init.s, initB));
+          if (f && ab === 'dex') sb.append(infoRow('Инициатива', textsOf(ctx.rules).rule('init')?.s || '', initB));
           sb.append(el('p', 'si-foot', ROLLS_FOOT));
         },
       });

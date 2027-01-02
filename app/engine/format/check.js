@@ -57,7 +57,7 @@ export function eachFeature(b, fn) {
  * Все выборы в правилах с хозяином: id → {c, owner}.
  * @param {any} b
  */
-function collectChoices(b) {
+export function collectChoices(b) {
   /** @type {Map<string, {c:any, owner:any}>} */
   const out = new Map();
   /** @type {string[]} */
@@ -181,6 +181,8 @@ export function makeRules(b) {
     xvars,
     groups,
     tables,
+    // справочник столов (rules/table.js): у наборов, собранных без него, герой играет по этому же набору
+    table: /** @type {import('./allow.js').Tables | undefined} */ (undefined),
   };
 }
 
@@ -1313,7 +1315,18 @@ function prereq(r, path, p, ctx) {
   }
 }
 
-const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note', 'archive'];
+const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note', 'archive', 'year', 'off', 'text'];
+
+/** Год издания правил. Какие бывают, знает сборщик набора (rules/table.js). */
+export const YEAR = /^\d{4}$/;
+/**
+ * Свои слова записи: s — одна строка на карточке, f — описание целиком. У записей 2014 года они лежат в texts/ru по id.
+ * @param {Report} r @param {string} path @param {any} t
+ */
+function words(r, path, t) {
+  if (t === undefined) return;
+  if (shape(r, path + '.text', t, ['s'], ['f', 'about'])) for (const [k, v] of Object.entries(t)) if (typeof v !== 'string' || !v.trim()) r.add(`${path}.text.${k}`, 'слова строкой');
+}
 
 /**
  * Общие поля.
@@ -1329,11 +1342,14 @@ function base(r, path, o, want = {}) {
   if (o.srd !== undefined && typeof o.srd !== 'boolean') r.add(path + '.srd', 'да/нет');
   if (o.archive !== undefined && (typeof o.archive !== 'string' || !o.archive.trim())) r.add(path + '.archive', 'причина, почему в архиве, словами');
   if (o.opt !== undefined) oneOf(r, path + '.opt', o.opt, D.OPTIONAL, 'необязательное правило');
+  if (o.year !== undefined && !YEAR.test(o.year)) r.add(path + '.year', 'год издания четырьмя цифрами');
+  if (o.off !== undefined) oneOf(r, path + '.off', o.off, { new: 1, all: 1 }, 'решение стола');
+  words(r, path, o.text);
   tags(r, path, o.tags);
   if (o.fx !== undefined && !ID.test(o.fx)) r.add(path + '.fx', 'id эффекта');
 }
 
-const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies', 'lifts'];
+const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'say', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies', 'lifts'];
 
 /**
  * Умение, черта, вариант, состояние.
@@ -1378,6 +1394,10 @@ function feature(r, path, f, ctx, want = {}) {
     for (const a of f.asi.from) oneOf(r, path + '.asi.from', a, D.ABILITY_NAMES, 'характеристика');
   }
   if (f.steps !== undefined) f.steps.forEach((/** @type {any} */ s, /** @type {number} */ i) => mods(r, `${path}.steps[${i}]`, s, ctx));
+  // say — ступени состояния словами, когда они не складываются из прежних: steps[n−1] — всё, что на ступени n; rest — чем снимается
+  if (f.say !== undefined && shape(r, path + '.say', f.say, ['steps', 'rest'], [])) {
+    if (!Array.isArray(f.say.steps) || f.say.steps.length !== f.steps?.length || [...f.say.steps, f.say.rest].some((x) => typeof x !== 'string' || !x.trim())) r.add(path + '.say', 'слова на каждую ступень steps и строка rest');
+  }
   for (const c of f.implies || []) oneOf(r, path + '.implies', c, D.CONDITIONS, 'состояние');
   if (f.hook !== undefined) oneOf(r, path + '.hook', f.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
   if (f.again !== undefined && f.again !== true) r.add(path + '.again', 'только true');
@@ -1678,7 +1698,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1762,6 +1782,7 @@ function spellRec(r, s, ctx) {
   if (!Array.isArray(s.lists)) r.add(path + '.lists', 'ждал список классов');
   else for (const l of s.lists) oneOf(r, path + '.lists', l, D.CLASS_IDS, 'класс');
   for (const l of s.listsOpt || []) oneOf(r, path + '.listsOpt', l, D.CLASS_IDS, 'класс');
+  for (const l of s.listsWas || []) oneOf(r, path + '.listsWas', l, D.CLASS_IDS, 'класс');
   for (const w of s.where || []) oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
   doPart(r, path, s, ctx);
   if (s.on !== undefined) onMeRec(r, path + '.on', s.on, ctx);
@@ -2165,7 +2186,7 @@ export function checkRules(bundle) {
   const r = new Report();
   const rules = makeRules(bundle);
   const ctx = new Ctx(rules);
-  if (bundle.edition !== '2014') r.add('rules', 'редакция только 2014');
+  if (!YEAR.test(bundle.edition)) r.add('rules', 'edition — год основы');
   playRec(r, bundle.play);
   formsRec(r, bundle.forms, rules);
   for (const id of rules.choiceDup) r.add('rules', `выбор «${id}» объявлен дважды (id выбора уникален во всех правилах)`);

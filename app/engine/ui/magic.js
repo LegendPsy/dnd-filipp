@@ -18,11 +18,10 @@ import { FACE, WAKE, hasAstral } from './astral.js';
 import { isFoeFeat, foeFeats } from './foes-lands.js';
 import { foeSheet } from './tabs/foes.js';
 import { resClass } from './res.js';
-import { featureText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { nameOf } from './tabs/bag.js';
 import { wornAct } from '../core/forms.js';
 import { PACT_RES } from '../core/derive.js';
-import { spellTexts } from '../../texts/ru/spells/index.js';
 import { originBox } from './desc.js';
 import { actsOf } from './drawer.js';
 import { originOfFeat } from './origin.js';
@@ -184,7 +183,7 @@ export function bookSheet(ctx, rec) {
   // ритуал проводится прямо из книги: то же окно заклинания, с кнопкой «Использовать»
   if (castWays(ctx.sheet, ctx.rules, rec.id).length) { spellSheet(ctx, { rec, sp: null }, { book: true }); return; }
   const f = spellFacts(rec);
-  const t = spellTexts[rec.id];
+  const t = textsOf(ctx.rules).spell(rec.id);
   ctx.drawer.show({
     // запись книги — плитка со знаком концентрации (magic2.js), и шапка описания называет его тоже
     title: rec.n, sub: [`${roman(rec.lvl)} круг`, 'в книге, не подготовлено', rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
@@ -216,7 +215,7 @@ function bookDoor(ctx, f, box) {
 export function featSheet(ctx, f, act) {
   // избранные враги и земли следопыта — своё окно
   if (!act && isFoeFeat(ctx.sheet, f)) { foeSheet(ctx); return; }
-  const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
+  const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : textsOf(ctx.rules).feature(f);
   // откуда это у героя: вид, цепочка «Фирболг → …», когда получено (облик зверя — своё, у зверя)
   const og = f.beast ? null : originOfFeat(ctx, f);
   // у особенности есть кнопка (канал божества, «Боевой заклинатель»): сказать правду и отвести к ней

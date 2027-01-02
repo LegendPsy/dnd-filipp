@@ -25,12 +25,12 @@
 //
 // Вид — level.css, знак — level-sign.js. Проверка: tests/ui/level.test.js.
 
-import { leveler } from '../create/levelup.js';
+import { tableLeveler } from '../create/levelup.js';
 import { asideEntry } from '../core/level-fit.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS, optOn } from '../format/dict.js';
-import { pickText, featureText, sayLines } from '../../texts/ru/describe.js';
-import { spellTexts } from '../../texts/ru/spells/index.js';
+import { sayLines } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { classHints } from '../../texts/ru/create.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
@@ -53,14 +53,8 @@ import { pickRow, rowList } from './rows.js';
 import { edgeMelt } from './melt.js';
 import { sureAsk } from './ask-box.js';
 
-/** Механика повышения одна на правила: она помнит посчитанное. @type {WeakMap<object, ReturnType<typeof leveler>>} */
-const mech = new WeakMap();
-/** @param {any} rules */
-export function levelerOf(rules) {
-  let L = mech.get(rules);
-  if (!L) mech.set(rules, (L = leveler(rules)));
-  return L;
-}
+/** Механика повышения одна на правила: она помнит посчитанное. @param {any} rules */
+export const levelerOf = (rules) => tableLeveler(rules);
 
 /** @typedef {import('../create/levelup.js').Question} Question */
 /** @typedef {import('../create/levelup.js').LevelDraft} LevelDraft */
@@ -148,7 +142,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Открыли кнопкой «Пути героя»: закрыл, не взяв уровень, — карточка снова на месте. */
   let card = false;
   let busy = false;
-  /** Замены на уровне, который уже взят (кнопка ступени в «Пути героя»). @type {ReturnType<ReturnType<typeof leveler>['past']> | null} */
+  /** Замены на уровне, который уже взят (кнопка ступени в «Пути героя»). @type {ReturnType<ReturnType<typeof tableLeveler>['past']> | null} */
   let past = null;
 
   const key = id ? KEY.grow(id) : '';
@@ -518,10 +512,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Короткий и полный текст варианта. @param {Question} q @param {string} oid @returns {{s?: string, f?: string} | undefined} */
   function textOf(q, oid) {
     const f = q.data?.from || {};
-    if (q.kind === 'sub') { const r = ctx.rules.subclasses.get(oid); return featureText(/** @type {any} */ ({ id: oid, cls: r?.cls })) || pickText('sub', { id: oid }); }
-    if (f.spells) return spellTexts[oid];
-    if (q.kind === 'asi' || f.feats) return featureText(/** @type {any} */ ({ id: oid, kind: 'feat' }));
-    return pickText(q.data?.id || q.id, { id: oid }, f);
+    if (q.kind === 'sub') { const r = ctx.rules.subclasses.get(oid); const W = textsOf(ctx.rules); return W.feature({ id: oid, cls: r?.cls }) || W.pick('sub', { id: oid }); }
+    if (f.spells) return textsOf(ctx.rules).spell(oid);
+    if (q.kind === 'asi' || f.feats) return textsOf(ctx.rules).feature({ id: oid, kind: 'feat' });
+    return textsOf(ctx.rules).pick(q.data?.id || q.id, { id: oid }, f);
   }
   /** Ссылка на описание варианта. @param {Question} q @param {string} oid */
   const refOf = (q, oid) => (q.kind === 'sub' ? 'sub:' + oid : q.kind === 'asi' ? 'feat:' + oid : optionRef(q.data?.from, oid));
@@ -688,7 +682,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const names = (/** @type {string[]} */ ids) => ids.map((fid) => (rec.feats || []).find((/** @type {any} */ f) => f.id === fid) || ctx.rules.features.get(fid)?.f).filter((/** @type {any} */ f) => f?.n);
         for (const [k, ids] of Object.entries(rec?.levels || {})) {
           for (const f of names(/** @type {string[]} */ (ids))) {
-            const ft = featureText(/** @type {any} */ ({ id: f.id, kind: 'subclass', from: sid, cls: rec.cls }));
+            const ft = textsOf(ctx.rules).feature({ id: f.id, kind: 'subclass', from: sid, cls: rec.cls });
             const ref = `cf:${sid}:${f.id}`;
             list.append(pickRow(f.n, ft?.s || '', () => descSheet(ctx, ref), { side: `${k} уровень`, go: true }));
           }
