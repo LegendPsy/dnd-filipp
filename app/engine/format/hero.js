@@ -415,6 +415,17 @@ function walkRaw(hero, rules, r) {
    * @param {string} id
    */
   const rests = (id) => !!rules.table?.asked(id);
+  /**
+   * Ответы, на которые в этом месте нет вопроса: спящие проходят, остальные — ошибка. Замена повтора («Навык взамен повторного») спит
+   * вместе с тем владением, которое её вызвало: уснул ответ на этом или прежнем уровне — уснула и она.
+   * @param {string} at @param {Record<string, any>} picks @param {Set<string>} used @param {string} say
+   */
+  const spare = (at, picks, used, say) => {
+    const left = Object.keys(picks).filter((k) => !used.has(k));
+    if (left.some(rests)) asleep = true;
+    for (const k of left) if (!rests(k) && !(asleep && Object.hasOwn(D.DUP_CHOICES, k))) r.add(`${at}.${k}`, say);
+  };
+  let asleep = false;
 
   /** @type {Record<string, number>} */
   const scores = {};
@@ -991,6 +1002,7 @@ function walkRaw(hero, rules, r) {
   }
   preLater = [];
   for (const id of resolve('build.picks', q0, picks0, { k: 1, kind: 'build' })) used0.add(id);
+  asleep = Object.keys(picks0).some((k) => !used0.has(k) && rests(k));
   plan.push(q0);
 
   /**
@@ -1230,7 +1242,7 @@ function walkRaw(hero, rules, r) {
       if (picks[id] !== undefined) swapsFit(`${path}.picks.${id}`, kind, [].concat(picks[id]), have);
       q.push(d);
     }
-    for (const key of Object.keys(picks)) if (!used.has(key) && !rests(key)) r.add(`${path}.picks.${key}`, 'лишний ответ: такого выбора на этом уровне нет');
+    spare(path + '.picks', picks, used, 'лишний ответ: такого выбора на этом уровне нет');
     gmStep((at) => at === charLvl);
     look();
   });
@@ -1286,7 +1298,7 @@ function walkRaw(hero, rules, r) {
     const list = [].concat(picks0[`dup-${kind}`] ?? []), max = Math.max(dups[kind], again(profAll(kind)).length);
     if (list.length > max) r.add(`build.picks.dup-${kind}`, `повторов владения ${kind === 'skill' ? 'навыками' : 'инструментами'} ${max}, а замен ${list.length}`);
   }
-  for (const key of Object.keys(picks0)) if (!used0.has(key) && !rests(key)) r.add(`build.picks.${key}`, 'лишний ответ: такого выбора при создании нет');
+  spare('build.picks', picks0, used0, 'лишний ответ: такого выбора при создании нет');
 
   // мастер забрал то, на чём держалась черта: «требование черты больше не выполнено — пользоваться ею нельзя, пока не
   // выполнено снова» (PHB, гл. 6, «Черты»). Герой остаётся верным, об этом говорит окно «Мастер разрешил»

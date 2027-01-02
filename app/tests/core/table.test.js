@@ -241,6 +241,23 @@ test('новое умение с вопросом: отказ говорит, ч
   assert.ok(derive(g, R).feats.some((/** @type {any} */ f) => f.id === 'primal-knowledge'));
 });
 
+test('«Навык взамен повторного» спит вместе с умением, которое дало повтор: правило выключают и возвращают без вопросов', () => {
+  const h = made('barbarian', 5), on = { t: 'table.set', k: 'book:tce', v: 'yes' };
+  const own = derive(h, R), has = Object.keys(own.skills).find((id) => own.skills[id].prof && R.backgrounds.get(h.build.bg)?.skills?.includes(id));
+  const free = Object.keys(own.skills).filter((id) => !own.skills[id].prof);
+  // варвар «узнал» то, что уже знает от предыстории, и взял взамен другой навык
+  const g = done(h, { ...on, picks: { 3: { 'primal-knowledge-skill': has, 'dup-skill': free[0] } } });
+  assert.ok(derive(g, R).skills[free[0]].prof);
+  const off = done(g, { t: 'table.set', k: 'book:tce' });
+  assert.deepEqual(off.build, g.build, 'ответы остались в записи');
+  assert.ok(!derive(off, R).skills[free[0]].prof, 'замена повтора без книги не действует');
+  assert.ok(derive(done(off, on), R).skills[free[0]].prof, 'вернули книгу: вопросов нет, навык снова с ним');
+  // замена, которой ничто не вызвало, по-прежнему ошибка
+  const bad = structuredClone(h);
+  bad.build.lv[2].picks = { ...bad.build.lv[2].picks, 'dup-skill': free[0] };
+  assert.ok(checkHero(bad, T.of(bad)).some((/** @type {string} */ e) => e.includes('dup-skill')));
+});
+
 /** Решение вместе с ответами: say — что выбрать на вопрос (по умолчанию первое годное). @param {any} h @param {any} cmd @param {(q: any) => string[] | undefined} [say] */
 function decided(h, cmd, say = () => undefined) {
   /** @type {Record<string, any>} */
