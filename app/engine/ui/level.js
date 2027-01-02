@@ -731,7 +731,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     for (const o of q.options) {
       const v = Number(o.v), up = add[o.id] || 0;
       const grew = mod(v + up) > mod(v);
-      const b = numTile({ n: o.n, v: el('b', `num-n${up ? ' is-up' : ''}`, String(v + up)), mod: signed(mod(v + up)), note: up ? `было ${v}, +${up}` : main.has(o.id) ? 'главная' : ' ', ab: true }, () => bump(o.id), 'lv-ab');
+      const b = numTile({ n: o.n, v: el('b', `num-n${up ? ' is-up' : ''}`, String(v + up)), mod: signed(mod(v + up)), note: up ? `было ${v}, +${up}` : main.has(o.id) ? 'главная' : '', ab: true }, () => bump(o.id), 'lv-ab');
       b.dataset.ab = o.id;
       b.classList.toggle('is-on', up > 0);
       b.classList.toggle('is-full', !o.ok);

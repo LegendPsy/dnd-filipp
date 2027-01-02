@@ -12,12 +12,19 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startServer } from '../helpers/server.js';
 import { launch, waitReady } from '../helpers/browser.js';
+import { walk } from '../rules/helpers.js';
+import { rules2014 } from '../../rules/2014/index.js';
+import { openLevel, walkLevel } from '../helpers/level.js';
 import { crooked, scanSeats } from '../helpers/frame-safe.js';
 import { CLASS_SKINS } from '../../engine/ui/skin.js';
 
 /** @param {string} f */
 const read = (f) => readFileSync(fileURLToPath(new URL(`../../${f}`, import.meta.url)), 'utf8');
 const DRAWN = CLASS_SKINS.filter((s) => /--p-card:\s*url/.test(read(`skins/${s}/skin.css`)));
+
+/** Чародей перед 4 уровнем: в окне уровня и заклинания, и характеристики. @type {any} */ let HERO = null;
+walk('wild-magic', rules2014(), (l, x) => { if (l === 3) HERO = structuredClone(x); }, 'sorcerer');
+HERO.who = { name: 'Проба' };
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -69,5 +76,33 @@ for (const skin of DRAWN) {
       }, '.r2-total'),
     ]);
     assert.deepEqual([...new Set(bad)], []);
+  });
+
+  // робот нашёл то, куда проверка не заходила (2027-01-02): в «Характеристиках» окна уровня пустая третья строка толкала слова вверх
+  test(`окно уровня, каждый шаг посередине: ${skin}`, async () => {
+    /** @type {string[]} */ const bad = [], tall = [], pale = [];
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: 'reduce' });
+    await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, HERO);
+    const page = await ctx.newPage();
+    await page.goto(`${server.appUrl}stand/sheet/?tab=char&skin=${skin}`);
+    await waitReady(page);
+    await page.evaluate(() => document.fonts.ready);
+    await openLevel(page);
+    const was = await walkLevel(page, { keep: true, each: async (at, how) => {
+      const got = await page.evaluate(scanSeats);
+      bad.push(...crooked(got.seats).map((t) => `${at.id || at.kind} ${how}: ${t}`));
+      if (at.id === 'asi') pale.push(...await page.evaluate(() => [...document.querySelectorAll('.lv-ab .is-up')].filter((e) => {
+        const t = document.createElement('i'); t.style.color = 'var(--c-ab-adv, var(--mk-adv))'; e.parentElement?.append(t);
+        const want = getComputedStyle(t).color; t.remove();
+        return getComputedStyle(e).color !== want;
+      }).map((e) => e.textContent || '')));
+      if (at.id === 'asi') tall.push(await page.evaluate(() => [...document.querySelectorAll('.lv-ab')].map((e) => Math.round(/** @type {HTMLElement} */ (e).offsetHeight)).join(' ')));
+    } });
+    assert.equal(was.no, '');
+    assert.ok(tall.length > 1, `шага с характеристиками не было: ${was.path}`);
+    assert.deepEqual([...new Set(bad)], []);
+    assert.equal(new Set(tall.join(' ').split(' ')).size, 1, `плитки характеристик меняют высоту от третьей строки: ${tall.join(' | ')}`);
+    assert.deepEqual(pale, [], 'выросшее число не своего зелёного: на светлой плитке его не прочесть');
+    await ctx.close();
   });
 }
