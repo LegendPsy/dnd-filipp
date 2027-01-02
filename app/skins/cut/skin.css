@@ -237,7 +237,7 @@
   --c-ab-adv: var(--mk-adv); --c-ab-dis: var(--mk-dis); --ab-light: var(--num-light); --m-ab-on: var(--m-tile-rolled); /* характеристика: выше обычного, ниже обычного, свет по кромке, выбранная */
   --m-field: transparent; /* дно поля «Боя» под подкраской цены хода */
   --panel-art: none;
-  --scene: none; --scene-fit: width; /* рисунок на пустом месте любого листа (scene.js); width во всю ширину, whole целиком под высоту пустого места */ /* рисунок на пустом месте «Персонажа»; там, где плитки стоят плотно, его нет */
+  --scene: none; --scene-fit: width; --scene-tall: 1.18; --scene-top: .3; /* рисунок на пустом месте любого листа (scene.js); width во всю ширину, whole целиком под высоту пустого места; tall высота картинки к ширине, top где в ней начинается главное */ /* рисунок на пустом месте «Персонажа»; там, где плитки стоят плотно, его нет */
   --num-b-bg: linear-gradient(180deg, rgb(98, 82, 74), rgb(66, 54, 52) 48%, rgb(50, 41, 44)); /* кнопка-число в строке */
   --st-line: rgba(var(--l-white), .2);
   --st-bg: linear-gradient(180deg, rgba(var(--s-white), .13), rgba(var(--s-white), .05));

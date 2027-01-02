@@ -13,6 +13,8 @@ const INK = 'button, a, input, textarea, img, svg, canvas, hr, .ft-field, .ft-cl
 const FOOT = '.foot-row, .p2-now, .rl-nav';
 /** Пустого места меньше: рисунка нет. Фигуре целиком (--scene-fit: whole) нужно больше. Полная сила через FADE точек: бледная тень рисунка тоже грязь. */
 const FROM = 100, FROM_WHOLE = 150, FADE = 24;
+/** На сколько ниже начала рисунка стоит его главное: верхний край тает. */
+const LOOK = 56;
 /** Пустая полоска между последней плиткой и началом рисунка. */
 const GAP = 6;
 
@@ -55,6 +57,7 @@ export function mountScene(app) {
     const spots = panes.map((p) => ({ box: p.getBoundingClientRect(), ...freeSpace(p) })), one = spots.length > 1 && spots.every((q) => Math.abs(q.box.top - spots[0].box.top) < 4);
     const list = one ? [{ box: span(spots.map((q) => q.box)), top: Math.max(...spots.map((q) => q.top)), floor: Math.min(...spots.map((q) => q.floor)) }] : spots;
     while (layers.length > list.length) layers.pop()?.remove();
+    const num = (/** @type {string} */ n, /** @type {number} */ or) => parseFloat(look.getPropertyValue(n)) || or;
     const home = app.getBoundingClientRect(), from = whole ? FROM_WHOLE : FROM;
     list.forEach(({ box, top, floor }, i) => {
       let l = layers[i];
@@ -70,6 +73,12 @@ export function mountScene(app) {
       l.style.width = px(full ? home.width : box.width);
       l.style.top = px(top + GAP - home.top);
       l.style.bottom = px(full ? 0 : home.bottom - box.bottom);
+      if (!whole) {
+        // пейзаж на полную ширину: главное (--scene-top, доля высоты картинки) поднято в пустое место, а не спрятано под нижним рядом;
+        // низ картинки уходит за экран, но никогда не кончается раньше него
+        const w = full ? home.width : box.width, h = (full ? home.bottom : box.bottom) - top - GAP, tall = w * num('--scene-tall', 1.18);
+        l.style.setProperty('--at', px(Math.max(h - tall, LOOK - num('--scene-top', .3) * tall)));
+      }
       l.style.setProperty('--room', px(room));
       l.style.setProperty('--under', px((full ? home.bottom : box.bottom) - floor));
     });

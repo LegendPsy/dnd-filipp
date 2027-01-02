@@ -105,7 +105,7 @@
 /* РИСУНОК НА ПУСТОМ МЕСТЕ (scene.js): под плитками страница ровная, рисунок виден от низа последней плитки до низа экрана.
    Место, силу и --room (сколько пусто), --under (сколько до низа под пустым местом) ставит scene.js, рисунок даёт скин: --scene */
 .skin-on.has-scene { isolation: isolate; }
-.scene { position: absolute; z-index: -1; opacity: 0; pointer-events: none; background: var(--scene) 50% 100% / 100% auto no-repeat; transition: opacity .35s ease;
+.scene { position: absolute; z-index: -1; opacity: 0; pointer-events: none; background: var(--scene) 50% var(--at, 100%) / 100% auto no-repeat; transition: opacity .35s ease;
   -webkit-mask: linear-gradient(transparent, #000 min(96px, 60%)); mask: linear-gradient(transparent, #000 min(96px, 60%)); }
 .scene.is-col { border-radius: 0 0 18px 18px; -webkit-mask: linear-gradient(transparent, #000 min(96px, 60%)), linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 min(96px, 60%)) intersect, linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
 /* рисунок с фигурой не режется, а ужимается под пустое место целиком (--scene-fit: whole) */
