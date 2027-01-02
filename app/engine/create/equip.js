@@ -5,7 +5,7 @@
 import { evaluate } from '../format/formula.js';
 import { rollDice, cryptoSource } from '../core/dice.js';
 import { isUse } from '../core/ready.js';
-import { offered } from '../format/hero.js';
+import { offered } from '../format/allow.js';
 
 /** Инструменты шарлатана («Книга игрока»): вещи без записи в правилах, своими словами. */
 export const CON_TOOLS = [

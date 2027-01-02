@@ -2,7 +2,8 @@
 //  — пока не взят последний, листа не видно нигде: ни на телефоне, ни на широком экране (Алексей 2026-12-27: «я нажал с
 //    3-го уровня, а мне открылся 1-го»); рядом на широком «Ваш герой»; лист открывается сразу на выбранном уровне;
 //  — перезагрузка посреди уровней открывает то же место; «Назад» ведёт по уровням до самого создания; кость хитов бросают;
-//  — готовящий заклинания выбирает их в конце под новый уровень.
+//  — готовящий заклинания выбирает их в конце под новый уровень;
+//  — второй класс, который мастер разрешил и без 13, на месте и после нового ответа в создании.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -144,6 +145,39 @@ test('перезагрузка, «Назад» и новый ответ в со�
   // меньше уровней: последний ждёт нажатия со своими выборами
   await page.locator('.lv-go').click();
   await page.waitForFunction(() => document.querySelector('.lv')?.getAttribute('aria-label') === '3 уровень');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('второй класс без 13: мастер разрешил, в создании сменили имя — и класс, и разрешение на месте', async () => {
+  const { ctx, page, errors } = await open(SMALL, { d: draft('fighter', 3), cur: 'done' });
+  const next = page.locator('.mk-next');
+  await next.click();
+  await page.locator('.lv-link[data-allow="multi"]').click();
+  await page.locator('.lv-page [data-id="sorcerer"]').click({ force: true });
+  assert.match(await page.locator('.lv-dock').innerText(), /Чародей\.\s*Нужно: Харизма 13/);
+  await page.locator('.lv-link[data-allow="cls"]').click();
+  await answer(page, []);
+  await take(page);
+  assert.equal(await title(page), 'Чей 3 уровень?');
+  for (let i = 0; i < 20 && await page.locator('.lv').count(); i++) await page.locator('.lv-back').click();
+  await page.locator('.mk-step[data-step="name"]').click();
+  await page.locator('input:visible').first().fill('Другое имя');
+  for (let i = 0; i < 12 && await next.innerText() !== 'Дальше: 2 уровень'; i++) await next.click();
+  await next.click();
+  assert.equal(await title(page), 'Итог: 2 уровень');
+  assert.match(await page.locator('.lv-title').innerText(), /Чародей.*: 1 уровень класса/);
+  await take(page);
+  const h = await page.evaluate(() => JSON.parse(localStorage.getItem('app-create-draft') || '').up.hero);
+  assert.deepEqual([h.who.name, h.build.lv.map((/** @type {any} */ e) => e.cls)], ['Другое имя', ['fighter', 'sorcerer']]);
+  assert.deepEqual(h.build.gm, [{ k: 'cls', id: 'sorcerer', v: 1, at: 1 }]);
+  await answer(page, []);
+  await page.locator('.lv-go').click();
+  await page.waitForFunction(() => document.documentElement.dataset.made === '1');
+  // у готового героя решение лежит там же, где все слова мастера
+  await page.locator('.hero-top .ft-gear').click();
+  await page.locator('.lr-door[data-door="gm"]').click();
+  assert.match(await page.locator('.pk-row[data-gm="cls"]').innerText(), /Второй класс\s*Разрешил: Чародей/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

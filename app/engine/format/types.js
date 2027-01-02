@@ -28,6 +28,9 @@ export {};
  * @property {string[]} [tags]   слова из dict.TAGS
  * @property {string} [fx]       id авторского эффекта (этап G); пока нет — общий ответ панели
  * @property {string} [note]     заметка для разработчика
+ * @property {string} [year]     год издания, если запись не из основы стола (ставит сборщик rules/table.js)
+ * @property {'new'|'all'} [off]  решение стола «не берём» (ставит сборщик): 'new' — новым не предлагать, взятое остаётся; 'all' — умения у героя нет
+ * @property {{s: string, f?: string}} [text]  свои слова записи: строка на карточке и описание. У записей 2014 года они лежат в texts/ru по id
  * @property {string} [archive]  запись в архиве, здесь причина («черновик Unearthed Arcana»): новым героям и в поиске
  *   не предлагается, у готового героя работает как прежде; вернуть — убрать поле (Алексей 2026-12-25: «неофициальное в архив»)
  */
@@ -469,7 +472,7 @@ export {};
  *   time: Time, when?: string,
  *   comp: string, mat?: {gp?:number, eat?:boolean, what?:string}, royal?: number|string,
  *   dur: Dur, conc?: boolean,
- *   lists: Id[], listsOpt?: Id[],
+ *   lists: Id[], listsOpt?: Id[], listsWas?: Id[],
  *   where?: Array<'fight'|'talk'|'road'>,
  *   zone?: true|'cast',
  *   grant?: {n:number, only:string},
@@ -616,7 +619,8 @@ export {};
  * @property {HeroState} state
  * @property {{items: BagItem[], money: Record<string, number>}} bag
  * @property {Record<string, any>} [prefs]     привычки игрока: плитки «Боя», закреплённое, loved — любимые звери Дикого облика
- * @property {{opt?: Record<string, boolean>, rules?: Record<string, any>}} [house]
+ * @property {{opt?: Record<string, boolean>, rules?: Record<string, any>, mix?: Record<string, string>}} [house]  mix — правила стола:
+ *   исключения из основы (edition), ключ 'feat:lucky' → '2024' | '2014' | 'yes' | 'no' (rules/table.js)
  * @property {Array<Mod & {note?:string}>} [over]
  * @property {any[]} [log]
  */

@@ -152,3 +152,23 @@ test('правило мастера, включённое уже на уровн
   // сменили сам класс: уровни уже не те, а разрешение мастера осталось
   assert.equal(raised(newHero('bard'), was, R, 5).house.opt.multi, true);
 });
+
+test('класс, который мастер разрешил и без 13, переживает смену ответа в создании', () => {
+  const plain = newHero('sorcerer');
+  const start = { ...plain, build: { ...plain.build, gen: 'manual', base: { str: 15, dex: 15, con: 15, int: 8, wis: 15, cha: 15 } } };
+  const multi = apply(start, { t: 'house.set', opt: 'multi', on: true }, R).hero;
+  const two = climb(multi, 2), yes = apply(two, { t: 'gm.set', k: 'cls', id: 'wizard', v: 1 }, R).hero;
+  const { entry, no } = nextLevel(L, yes, { id: 'school-of-evocation', cls: 'wizard' });
+  assert.ok(entry, no);
+  const mix = apply(yes, { t: 'level.up', entry }, R).hero;
+  const was = JSON.parse(JSON.stringify(pack(start, mix)));
+  // ответ тот же — герой как был; сменили имя — уровни собраны заново, и слово мастера в силе с самого начала
+  assert.deepEqual(raised(start, was, R, 5).build, mix.build);
+  const h = raised({ ...start, who: { ...start.who, name: 'Другое имя' } }, was, R, 5);
+  assert.deepEqual(h.build.lv.map((/** @type {any} */ e) => e.cls), ['sorcerer', 'sorcerer', 'wizard']);
+  assert.deepEqual(h.build.gm, [{ k: 'cls', id: 'wizard', v: 1, at: 1 }]);
+  assert.deepEqual(was.hero.build.gm, [{ k: 'cls', id: 'wizard', v: 1, at: 2 }], 'прежний черновик не тронут');
+  assert.deepEqual(checkHero(h, R), []);
+  // сменили сам класс: разрешение остаётся и тут
+  assert.deepEqual(raised(newHero('bard'), was, R, 5).build.gm, h.build.gm);
+});

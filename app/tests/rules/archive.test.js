@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rules, hero, D } from './final-kit.js';
-import { checkHero, offered } from '../../engine/format/hero.js';
+import { checkHero } from '../../engine/format/hero.js';
+import { offered } from '../../engine/format/allow.js';
 import { creator } from '../../engine/create/create.js';
 import { leveler } from '../../engine/create/levelup.js';
 import { findExact } from '../../engine/ui/tabs/bag.js';

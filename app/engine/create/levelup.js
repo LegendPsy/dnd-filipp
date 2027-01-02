@@ -19,11 +19,12 @@
 
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
-import { walkHero, checkHero, slotTop, sharedSwap, grpFits, offered } from '../format/hero.js';
+import { gmNow } from '../format/gm.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits } from '../format/hero.js';
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
-import { campaignOf, campAllows } from './campaign.js';
+import { mayTake, offered, onList, tableOf } from '../format/allow.js';
 import { grown } from './grown.js';
 import { uselessOf, wantsProf } from './useless.js';
 
@@ -41,8 +42,9 @@ class Sink {
 
 /**
  * Вариант: ok — можно взять; why — почему нельзя (или что сейчас); lvl — круг заклинания; v — число сейчас;
- * lack — то же «почему» двумя словами, на плитку («Мудрость 13, у вас 10»).
- * @typedef {{id: string, n: string, ok: boolean, why?: string, lack?: string, lvl?: number, v?: number}} Option
+ * lack — то же «почему» двумя словами, на плитку («Мудрость 13, у вас 10»); gm — характеристик не хватает, но мастер
+ * может разрешить класс и так ('may') или уже разрешил ('gave', решение cls в build.gm).
+ * @typedef {{id: string, n: string, ok: boolean, why?: string, lack?: string, gm?: 'may'|'gave', lvl?: number, v?: number}} Option
  * Чего не хватает до требования: характеристика словами, сколько нужно, сколько есть (у «Сила или Ловкость» — обе).
  * @typedef {{n: string, v: number, has: number[]}} Lack
  * Вопрос. src — умение, которое задаёт этот вопрос (его имя и описание экран ставит под заголовок); bad — прежний ответ
@@ -85,13 +87,7 @@ export function leveler(rules) {
   };
 
   /** Запись включена: книга, необязательное правило, мир героя (hero.camp). @param {any} hero @param {any} rec @param {string} [inherit] */
-  const allowed = (hero, rec, inherit) => {
-    if (!campAllows(campaignOf(R, hero.camp), rec, { inherit })) return false;
-    const bk = rec?.book || inherit;
-    if (Array.isArray(hero.books) && bk && !hero.books.includes(bk)) return false;
-    if (rec?.opt && !D.optOn(hero.house, rec.opt)) return false;
-    return true;
-  };
+  const allowed = (hero, rec, inherit) => mayTake(hero, R, rec, { inherit });
   /** @param {any} hero @param {string} o */
   const opt = (hero, o) => D.optOn(hero.house, o);
 
@@ -167,13 +163,14 @@ export function leveler(rules) {
   };
   /** «Ловкость 13 (у вас 10) и Мудрость 13 (у вас 12)». @param {Lack[]} list */
   const lackWords = (list) => list.map((x) => `${x.n} ${x.v} (у вас ${x.has.join(' и ')})`).join(', ');
-  /** То же на плитку: одна характеристика — и сколько есть, несколько — только что нужно. @param {Lack[]} list */
-  const lackShort = (list) => (list.length === 1 && list[0].has.length === 1 ? `${list[0].n} ${list[0].v}, у вас ${list[0].has[0]}` : list.map((x) => `${x.n} ${x.v}`).join(' и '));
+  /** То же на плитку: одна характеристика — и сколько есть, несколько — только что нужно. Число одно на новую строку не падает. @param {Lack[]} list */
+  const lackShort = (list) => (list.length === 1 && list[0].has.length === 1 ? `${list[0].n} ${list[0].v}, у\u00a0вас\u00a0${list[0].has[0]}` : list.map((x) => `${x.n}\u00a0${x.v}`).join(' и '));
 
   /**
    * Какие классы можно взять новым уровнем. Свои классы — всегда; другой — если мастер разрешил второй класс и
-   * характеристик хватает и новому, и каждому прежнему. Почему нельзя, сказано у каждого (why), а общее для всех —
-   * у списка: off 'rule' — мастер ещё не разрешил, 'own' — свой же класс не дотягивает до 13 (ownWhy), 'max' — 20 уровней.
+   * характеристик хватает и новому, и каждому прежнему (или мастер разрешил этот класс и так: «Мастер разрешил», cls).
+   * Почему нельзя, сказано у каждого (why), а общее для всех — у списка: off 'rule' — мастер ещё не разрешил,
+   * 'own' — свой же класс не дотягивает до 13 (ownWhy), 'max' — 20 уровней.
    * @param {any} hero
    * @returns {Option[] & {off?: 'rule'|'own'|'max', ownWhy?: string}}
    */
@@ -186,22 +183,27 @@ export function leveler(rules) {
       if (c) out.push({ id, n: c.n, ok: true, v: nextK(hero, id) });
     }
     const { scores } = scoresNow(hero);
-    const short = own.map((id) => ({ c: R.classes.get(id), lack: lackOf(scores, R.classes.get(id)?.multi?.need) })).filter((x) => x.lack.length);
+    const said = gmNow(hero.build.gm);
+    /** Мастер разрешил этот класс, сколько бы ни было характеристик. @param {string} id */
+    const free = (id) => (said.get(`cls.${id}`)?.v ?? 0) > 0;
+    const short = own.filter((id) => !free(id)).map((id) => ({ c: R.classes.get(id), lack: lackOf(scores, R.classes.get(id)?.multi?.need) })).filter((x) => x.lack.length);
     const ownNeed = short.map((x) => `«${x.c.n}»: ${lackWords(x.lack)}`).join('; ');
-    if (ownNeed) out.ownWhy = `Второй класс пока нельзя: требование есть и у своего класса. ${ownNeed}.`;
+    if (ownNeed) out.ownWhy = `Требование есть и у своего класса. ${ownNeed}.`;
     if (hero.build.lv.length >= 20) out.off = 'max';
     else if (!opt(hero, 'multi')) out.off = 'rule';
     else if (short.length) out.off = 'own';
     for (const c of R.classes.values()) {
       if (own.includes(c.id) || !allowed(hero, c)) continue;
       const lack = lackOf(scores, c.multi?.need);
+      const closed = out.off === 'max' || out.off === 'rule', few = lack.length > 0 || short.length > 0;
       /** @type {Option} */
-      const o = { id: c.id, n: c.n, ok: !out.off && !lack.length, v: 1 };
+      const o = { id: c.id, n: c.n, ok: !closed && (!few || free(c.id)), v: 1, ...(few && !closed ? { gm: free(c.id) ? 'gave' : 'may' } : {}) };
+      if (o.ok) { out.push(o); continue; }
       if (out.off === 'max') o.why = 'Уже 20 уровень: выше герой не растёт.';
       else if (out.off === 'rule') o.why = 'Второй класс берут, только если мастер разрешил.';
       // не хватает и новому, и своему: сказать про оба, иначе поднял бы одно, а класс не открылся
       else if (lack.length) { o.why = `Нужно: ${lackWords(lack)}${ownNeed ? `, а ещё требование своего класса. ${ownNeed}` : ''}.`; o.lack = lackShort(lack); }
-      else if (out.off) o.why = out.ownWhy;
+      else o.why = out.ownWhy;
       out.push(o);
     }
     return out;
@@ -289,7 +291,6 @@ export function leveler(rules) {
         lvls = Array.from({ length: max }, (_, i) => i + 1);
         if (sp.lvl === 'slot+0') lvls.unshift(0);
       }
-      const tce = opt(hero, 'tce');
       // список класса бывает шире написанного в выборе: умение добавляет к нему другой список (Божественная магия: список
       // жреца) или отдельные заклинания (покровитель колдуна, предыстория из академии)
       const { owned } = walk(hero, dr).w;
@@ -302,7 +303,7 @@ export function leveler(rules) {
       return [...R.spells.values()]
         .filter((s) => (!lvls || lvls.includes(s.lvl)) && allowed(hero, s))
         .filter((s) => !sp.ids || sp.ids.includes(s.id))
-        .filter((s) => !sp.lists || more.has(s.id) || s.lists?.some((/** @type {string} */ l) => lists.has(l)) || (tce && s.listsOpt?.some((/** @type {string} */ l) => lists.has(l))))
+        .filter((s) => !sp.lists || onList(hero, s, lists, more))
         .filter((s) => !sp.school || sp.school.includes(s.school))
         .filter((s) => (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
@@ -644,12 +645,11 @@ export function leveler(rules) {
             .filter((/** @type {any} */ c) => !now.includes(c.id)).map((/** @type {any} */ c) => ({ ...c, ok: !know.has(c.id), ...(know.has(c.id) ? { why: 'уже знаете' } : {}) }));
         }
         const lvl = R.spells.get(outId)?.lvl;
-        const tce = opt(hero, 'tce');
         const know = new Set(before(hero).spells.map((/** @type {any} */ s) => s.id));
         return [...R.spells.values()]
           .filter((s) => s.lvl === lvl && allowed(hero, s) && !now.includes(s.id))
           .filter((s) => !g.swap.schools || g.swap.schools.includes(s.school))
-          .filter((s) => !g.swap.lists || g.swap.lists.some((/** @type {string} */ l) => s.lists?.includes(l) || (tce && s.listsOpt?.includes(l))))
+          .filter((s) => !g.swap.lists || onList(hero, s, g.swap.lists))
           .sort((a, b) => String(a.n).localeCompare(String(b.n), 'ru'))
           .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl, ok: !know.has(s.id), ...(know.has(s.id) ? { why: 'уже знаете' } : {}) }));
       });
@@ -974,5 +974,36 @@ export function leveler(rules) {
     }), raw: errs };
   });
 
-  return { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, nameOf, nextK };
+  /**
+   * Вопросы уже взятых уровней, на которые ответа ещё нет: правила стола поменялись, и умение с прежнего уровня теперь просит
+   * выбрать («Первобытное знание»: навык). Ответы отдают вместе с решением: table.set {…, picks: {уровень: {выбор: ответ}}}.
+   * @param {any} hero герой, каким он станет @returns {Array<{lvl: number, qs: Question[]}>}
+   */
+  const late = (hero) => hero.build.lv.flatMap((/** @type {any} */ e, /** @type {number} */ i) => {
+    if (!i) return [];
+    const then = { ...hero, build: { ...hero.build, lv: hero.build.lv.slice(0, i) } };
+    const qs = questions(then, start(then, e.cls, e)).filter((q) => q.need && !q.done && q.kind === 'pick');
+    return qs.length ? [{ lvl: i + 1, qs }] : [];
+  });
+
+  /** @type {{rules: any, classes: typeof classes, start: typeof start, questions: typeof questions, answer: typeof answer, rollHp: typeof rollHp, rolled: typeof rolled, gains: typeof gains, diff: typeof diff, hpParts: typeof hpParts, effect: typeof effect, before: typeof before, after: typeof after, finish: typeof finish, offer: typeof offer, past: typeof past, late: typeof late, nameOf: typeof nameOf, nextK: typeof nextK}} */
+  const L = { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, late, nameOf, nextK };
+  // у героя может быть свой стол (правила 2024 года у одной вещи, книга, которую не берут): уровень считают по его набору
+  if (R.table) for (const [k, f] of Object.entries(L)) {
+    if (typeof f !== 'function' || k === 'nameOf') continue;
+    /** @type {any} */ (L)[k] = (/** @type {any} */ hero, /** @type {any[]} */ ...a) => {
+      const own = tableOf(R, hero);
+      return own === R ? /** @type {any} */ (f)(hero, ...a) : /** @type {any} */ (tableLeveler(own))[k](hero, ...a);
+    };
+  }
+  return L;
+}
+
+/** Механика уровня каждого стола: она помнит посчитанное. @type {WeakMap<object, any>} */
+const byTable = new WeakMap();
+/** @param {any} rules @returns {ReturnType<typeof leveler>} */
+export function tableLeveler(rules) {
+  let L = byTable.get(rules);
+  if (!L) byTable.set(rules, (L = leveler(rules)));
+  return L;
 }

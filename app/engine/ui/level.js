@@ -25,12 +25,12 @@
 //
 // Вид — level.css, знак — level-sign.js. Проверка: tests/ui/level.test.js.
 
-import { leveler } from '../create/levelup.js';
+import { tableLeveler } from '../create/levelup.js';
 import { asideEntry } from '../core/level-fit.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS, optOn } from '../format/dict.js';
-import { pickText, featureText, sayLines } from '../../texts/ru/describe.js';
-import { spellTexts } from '../../texts/ru/spells/index.js';
+import { sayLines } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { classHints } from '../../texts/ru/create.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
@@ -53,14 +53,8 @@ import { pickRow, rowList } from './rows.js';
 import { edgeMelt } from './melt.js';
 import { sureAsk } from './ask-box.js';
 
-/** Механика повышения одна на правила: она помнит посчитанное. @type {WeakMap<object, ReturnType<typeof leveler>>} */
-const mech = new WeakMap();
-/** @param {any} rules */
-export function levelerOf(rules) {
-  let L = mech.get(rules);
-  if (!L) mech.set(rules, (L = leveler(rules)));
-  return L;
-}
+/** Механика повышения одна на правила: она помнит посчитанное. @param {any} rules */
+export const levelerOf = (rules) => tableLeveler(rules);
 
 /** @typedef {import('../create/levelup.js').Question} Question */
 /** @typedef {import('../create/levelup.js').LevelDraft} LevelDraft */
@@ -148,7 +142,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Открыли кнопкой «Пути героя»: закрыл, не взяв уровень, — карточка снова на месте. */
   let card = false;
   let busy = false;
-  /** Замены на уровне, который уже взят (кнопка ступени в «Пути героя»). @type {ReturnType<ReturnType<typeof leveler>['past']> | null} */
+  /** Замены на уровне, который уже взят (кнопка ступени в «Пути героя»). @type {ReturnType<ReturnType<typeof tableLeveler>['past']> | null} */
   let past = null;
 
   const key = id ? KEY.grow(id) : '';
@@ -451,7 +445,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const list = opts.filter((o) => own(o) || opts.off !== 'rule');
     const picks = list.map((o) => {
       const mine = own(o);
-      const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || classHints[/** @type {keyof typeof classHints} */ (o.id)] || '';
+      const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || (o.gm === 'gave' ? 'мастер разрешил' : classHints[/** @type {keyof typeof classHints} */ (o.id)] || '');
       const b = tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist }), () => pickClass(o), { lit: true });
       b.dataset.id = o.id;
       b.classList.toggle('is-off', !o.ok);
@@ -481,6 +475,21 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }
     drawDock();
   }
+  /**
+   * Характеристик меньше, чем просит книга, а мастер не против: его слово записывают прямо здесь, как и прочие разрешения
+   * на листах уровня. Где оно лежит и где его забрать — «Мастер разрешил» в «Настройках» (ui/gm.js). @param {Option} o
+   */
+  function allowClass(o) {
+    const b = linkBtn('Мастер разрешает и так? Взять класс', () => {
+      if (ctx.play({ t: 'gm.set', k: 'cls', id: o.id, v: 1 }).no) return;
+      ctx.redraw();
+      pickClass({ ...o, ok: true });
+      // класс переехал из «Пока нельзя» в «Начать новый», выше по листу: он должен остаться перед глазами
+      body.querySelector(`[data-id="${o.id}"]`)?.scrollIntoView({ block: 'nearest' });
+    }, 'lv-link');
+    b.dataset.allow = 'cls';
+    return b;
+  }
   /** Что даст уровень этого класса, а если его пока нельзя — чего не хватает и что с этим делать. */
   function classDock() {
     const opts = L.classes(hero());
@@ -488,7 +497,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (!o) return;
     const ref = 'cls:' + o.id;
     const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
-    if (!o.ok) { dock.append(sayCard({ n: o.n, s: `${o.why === opts.ownWhy ? '' : 'Пока нельзя. '}${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap })); return; }
+    if (!o.ok) {
+      dock.append(sayCard({ n: o.n, s: `${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap }));
+      if (o.gm === 'may') dock.append(allowClass(o));
+      return;
+    }
     // «Увеличение характеристик» тоже: из-за него часто и решают, чьим уровень взять
     const feats = (L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))?.feats || []).map((f) => f.n);
     dock.append(sayCard({ n: o.n, facts: `${o.v} уровень класса · кость хитов к${ctx.rules.classes.get(o.id).hd}`,
@@ -499,10 +512,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Короткий и полный текст варианта. @param {Question} q @param {string} oid @returns {{s?: string, f?: string} | undefined} */
   function textOf(q, oid) {
     const f = q.data?.from || {};
-    if (q.kind === 'sub') { const r = ctx.rules.subclasses.get(oid); return featureText(/** @type {any} */ ({ id: oid, cls: r?.cls })) || pickText('sub', { id: oid }); }
-    if (f.spells) return spellTexts[oid];
-    if (q.kind === 'asi' || f.feats) return featureText(/** @type {any} */ ({ id: oid, kind: 'feat' }));
-    return pickText(q.data?.id || q.id, { id: oid }, f);
+    if (q.kind === 'sub') { const r = ctx.rules.subclasses.get(oid); const W = textsOf(ctx.rules); return W.feature({ id: oid, cls: r?.cls }) || W.pick('sub', { id: oid }); }
+    if (f.spells) return textsOf(ctx.rules).spell(oid);
+    if (q.kind === 'asi' || f.feats) return textsOf(ctx.rules).feature({ id: oid, kind: 'feat' });
+    return textsOf(ctx.rules).pick(q.data?.id || q.id, { id: oid }, f);
   }
   /** Ссылка на описание варианта. @param {Question} q @param {string} oid */
   const refOf = (q, oid) => (q.kind === 'sub' ? 'sub:' + oid : q.kind === 'asi' ? 'feat:' + oid : optionRef(q.data?.from, oid));
@@ -669,7 +682,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const names = (/** @type {string[]} */ ids) => ids.map((fid) => (rec.feats || []).find((/** @type {any} */ f) => f.id === fid) || ctx.rules.features.get(fid)?.f).filter((/** @type {any} */ f) => f?.n);
         for (const [k, ids] of Object.entries(rec?.levels || {})) {
           for (const f of names(/** @type {string[]} */ (ids))) {
-            const ft = featureText(/** @type {any} */ ({ id: f.id, kind: 'subclass', from: sid, cls: rec.cls }));
+            const ft = textsOf(ctx.rules).feature({ id: f.id, kind: 'subclass', from: sid, cls: rec.cls });
             const ref = `cf:${sid}:${f.id}`;
             list.append(pickRow(f.n, ft?.s || '', () => descSheet(ctx, ref), { side: `${k} уровень`, go: true }));
           }
@@ -1188,8 +1201,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       return;
     }
     const own = Object.keys(ctx.sheet.levels || {});
-    const was = saved();
-    askCls = own.length > 1 || !!was?.cls;
+    const begun = saved(), was = begun && fits(begun.dr.cls) ? begun : null;
+    askCls = own.length > 1 || !!was?.cls || !!(begun && !was);
     const last = hero().build.lv[hero().build.lv.length - 1]?.cls;
     kept.clear();
     dr = draft(was?.dr.cls || last || own[0], was?.dr);
@@ -1202,7 +1215,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const s = now();
     look = answerOf(s)[0] || null;
     byFeat = s.kind === 'asi' && !!s.q?.value?.feat;
+    // начатый класс больше не годится: лист спрашивает заново и говорит о нём, а ответы ждут, если его снова откроют
+    if (begun && !was) { look = begun.dr.cls; kept.set(begun.dr.cls, begun.dr); }
   }
+  /** Можно ли ещё взять уровень этого класса: мастер мог передумать, а характеристики упасть. @param {string} cls */
+  const fits = (cls) => L.classes(hero()).some((o) => o.id === cls && o.ok);
   /** Уровни подряд, «Назад» с первого шага: прошлый уровень снова не взят и стоит на своём итоге; раньше второго — создание. */
   function prev() {
     if (!raise || busy) return;
@@ -1248,6 +1265,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       past = L.past(ctx.hero, lvl);
     }
     if (need() !== lvl) { open = false; layer.hidden = true; return; }
+    if (!past && !fits(dr.cls)) { save(); begin(); render(); return; }
     dr = L.start(hero(), dr.cls, dr);
     steps = stepsNow();
     save();

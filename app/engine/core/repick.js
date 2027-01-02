@@ -12,7 +12,7 @@
 
 import * as D from '../format/dict.js';
 import { walkHero } from '../format/hero.js';
-import { campaignOf, campAllows } from '../create/campaign.js';
+import { shown, tableOf } from '../format/allow.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 /**
@@ -63,9 +63,10 @@ const picksAt = (build, at) => (at ? build.lv[at - 1].picks : build.picks) || {}
 
 /**
  * Что герой может выбрать заново после отдыха и чего ещё не выбрал.
- * @param {any} hero @param {any} rules @returns {RestPick[]}
+ * @param {any} hero @param {any} rulesIn @returns {RestPick[]}
  */
-export function restPicks(hero, rules) {
+export function restPicks(hero, rulesIn) {
+  const rules = tableOf(rulesIn, hero);
   const { w } = walk(hero, rules);
   const open = hero.state?.pickOpen || [];
   /** @type {RestPick[]} */
@@ -101,8 +102,7 @@ export function restPicks(hero, rules) {
 
 /** Все записи, откуда вообще можно выбирать: негодное отсеет формат. @param {any} hero @param {any} rules @param {any} f from выбора @returns {string[]} */
 function pool(hero, rules, f) {
-  const camp = campaignOf(rules, hero.camp);
-  const ok = (/** @type {any} */ x) => campAllows(camp, x);
+  const ok = (/** @type {any} */ x) => shown(hero, rules, x);
   if (f.opts) return f.opts.filter(ok).map((/** @type {any} */ x) => x.id);
   if (f.grp) return [...rules.options.values()].filter((x) => x.grp === f.grp && ok(x)).map((x) => x.id);
   if (f.spells) return [...rules.spells.values()].filter((x) => ok(x) && !(Array.isArray(f.spells.lvl) && !f.spells.lvl.includes(x.lvl))).sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru')).map((x) => x.id);

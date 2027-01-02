@@ -58,7 +58,7 @@ export function lineOf(e, rules, name = '', active = []) {
   const id = String(e.of || ''), sp = rules?.spells?.get?.(id), act = rules?.acts?.get?.(id)?.a;
   let m = e.kind === 'heal' || e.kind === 'hd' ? 'heal' : (e.tags || []).find((/** @type {string} */ t) => /^(fire|cold|elec|acid|poi|snd|force|necro|rad|psy|slash|pierce|blunt)$/.test(t)) || 'blunt';
   /** То же умение в другом издании рисуется так же. @param {string} x */
-  const plain = (x) => x.replace(/-(2022|2024)$/, ''), base = plain(id);
+  const plain = (x) => x.replace(/-20\d\d$/, ''), base = plain(id);
   // безоружный удар бьёт тем, что дало кость: когтями «Драконьей шкуры», а не кулаком
   const own = id === 'unarmed' ? active.find((x) => x.startsWith('body:'))?.slice(5) || '' : '';
   /** @type {Line | null} */

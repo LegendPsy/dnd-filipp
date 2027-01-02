@@ -12,7 +12,7 @@ import { prepSheet } from '../prep.js';
 import { setPicked } from '../picks.js';
 import { roman } from '../words.js';
 import { copyable, costOf, hasQuill } from '../book.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { openPinned } from './fight.js';
 import { el, btn, useBtn, softBtn, svg, p, note, foot, head, win, go, row, rows, pips, acts, actOf, lvlOf, relabel } from './own-kit.js';
 
@@ -226,7 +226,7 @@ function copyPage(ctx, cls, lvl) {
     const draw = () => {
       const f = can.filter((s) => (q ? s.n.toLowerCase().includes(q) : s.lvl === c));
       list.replaceChildren(rows(f.map((s) => {
-        const x = row(s.n, `${costOf(ctx, s, cls).gp} зм`, /** @type {any} */ (spellTexts)[s.id]?.s || '', () => { pick = pick === s ? null : s; draw(); }, pick === s ? 'is-on' : '');
+        const x = row(s.n, `${costOf(ctx, s, cls).gp} зм`, textsOf(ctx.rules).spell(s.id)?.s || '', () => { pick = pick === s ? null : s; draw(); }, pick === s ? 'is-on' : '');
         x.dataset.spell = s.id;
         x.setAttribute('aria-pressed', String(pick === s));
         return x;
