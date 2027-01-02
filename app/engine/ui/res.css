@@ -2,12 +2,6 @@
    треугольник бонусное, молния реакция, кольцо свободно; знаки в sheet.css) и ЗАПАСЫ (.rs-*, смысл в engine/ui/res.js).
    У каждого запаса СВОЯ ФОРМА и СВОЙ ЦВЕТ, ромбом запас не бывает никогда (ромб — только действие).
    Потрачено — тот же знак тускло. Новый вид запаса: добавить в resKind (res.js) и сюда цвет с формой. */
-:root {
-  
-  
-  --rs-m-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 9.3 1.1 5.4A2.3 2.3 0 0 1 5 2.3a2.3 2.3 0 0 1 3.9 3.1Z'/%3E%3C/svg%3E");
-  --rs-m-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .3C6.6 2.8 8.6 4 8.6 6.4a3.6 3.6 0 0 1-7.2 0c0-1.5 1-2.5 1.7-3.5.4 1.2 1 1.7 1.5 1.7C4.2 3.2 4.4 1.7 5 .3Z'/%3E%3C/svg%3E");
-}
 /* ячейка (Алексей 2026-12-14 по своему образцу): бирюзовый квадратик со скруглёнными углами и ровным свечением
    (свет постоянный, не мигает); потрачена — тусклая, без свечения */
 .pip.rs-slot { clip-path: none; border-radius: var(--slot-form);
@@ -19,17 +13,11 @@
    месте и в любом облике видна сразу; форму, краску и размер берёт у обычной ячейки */
 .pip.rs-pact { position: relative; }
 .pip.rs-pact::after { content: ''; position: absolute; inset: 10% 40%; border-radius: 50%; background: rgb(var(--s-night-13)); pointer-events: none; }
-/* единицы чародейства — розовая четырёхлучевая звезда */
-.pip.rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); background: var(--m-rs-sorc); }
-/* Поток хаоса — розовая восьмилучевая звезда */
-.pip.rs-chaos { clip-path: polygon(50% 0%, 59% 28%, 85% 15%, 72% 41%, 100% 50%, 72% 59%, 85% 85%, 59% 72%, 50% 100%, 41% 72%, 15% 85%, 28% 59%, 0% 50%, 28% 41%, 15% 15%, 41% 28%); background: var(--m-rs-chaos); }
-/* прочие запасы умений — светлый кружок */
-.pip.rs-pool { clip-path: none; border-radius: 50%; background: var(--m-rs-pool); }
-/* заряды вещей — зелёный шестиугольник. Облик с готовыми рисунками сердца и заряда форму не вырезает: --rs-cut: none */
-.pip.rs-charge { clip-path: var(--rs-cut, polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%)); background: var(--m-rs-charge); }
-/* кости хитов — красное сердце, вдохновение — белый огонёк */
-.pip.rs-hd { clip-path: none; background: var(--m-rs-hd); -webkit-mask: var(--rs-cut, var(--rs-m-heart) center / contain no-repeat); mask: var(--rs-cut, var(--rs-m-heart) center / contain no-repeat); }
-.pip.rs-insp { clip-path: none; background: var(--m-res-relief, none) 0 0 / 2200% 2400% no-repeat, var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
+/* без своего рисунка: прочий запас — светлый кружок, заряд вещи — зелёный шестиугольник, кость хитов — сердце */
+.pip.rs-pool { background: var(--m-rs-pool); }
+.pip.rs-charge { background: var(--m-rs-charge); }
+.pip.rs-hd { background: var(--m-rs-hd); }
+.pip:is(.rs-pool, .rs-charge, .rs-hd) { clip-path: none; border-radius: 0; }
 .pip.rs.is-spent { opacity: .26; }
 /* «можно ячейкой» на плитке заклинания — та же ячейка-квадратик (без гнезда, Алексей 2026-12-14); потрачено — тускло */
 /* круг заклинания (Алексей 2026-12-13): римская цифра — того же синего цвета и той же подачи, что ячейки:
@@ -66,15 +54,12 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .rs-cost { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; vertical-align: -1px; flex: none; }
 .rs-cost .pip { width: 9px; height: 9px; display: inline-block; }
 .rs-cost[data-per]::after { content: attr(data-per); font: 600 11px/1 var(--f-text); color: var(--c-ink-soft); margin-left: 3px; white-space: nowrap; }
-/* СВОЙ ЗНАЧОК У КАЖДОГО ЗАПАСА (Алексей 2026-12-15): ЗНАЧОК = КАКОЙ ЗАПАС, ЦВЕТ = ОТКУДА. Рисунок — маской (--rs-m),
-   цвет — круглый переход: середина --rs-a (подкласс или класс) к краю --rs-b. Рисунок и цвета ставит res.js (rs-k<номер>).
-   Облик меняет любой знак по имени запаса (res.js, ruleFor): --m-res-<запас> заливка, --i-res-<запас> рисунок.
-   Свечение не мигает; потрачено — тот же знак тускло. Рисунку нужен размер: камешек со значком не мельче 15 точек.
-   ОКАНТОВКА (Алексей 2027-01-02, «Каменный край»): в «Огранке» знаки нарисованы картинкой, --art-res, у каждого светлый скос
-   того же камня и тёмная кромка; цвета прежние. Рисунок маской остаётся запасному знаку, у которого клетки ещё нет. */
+/* СВОЙ ЗНАЧОК У КАЖДОГО ЗАПАСА (Алексей 2026-12-15): ЗНАЧОК = КАКОЙ ЗАПАС, ЦВЕТ = ОТКУДА. Рисунки «Каменный край» (Алексей
+   2027-01-02): у каждого светлый скос того же камня и тёмная кромка. Все на одной картинке --art-res, место ставит res.js
+   (rs-k<номер>). ОДНИ НА ВСЕ СКИНЫ: «одинаково в любых скинах, это не будет меняться», скин их не задаёт (skin-clean.test.js).
+   Свечение не мигает; потрачено — тот же знак тускло. Камешек со значком не мельче 15 точек. */
 .pip.rs.rs-ic { clip-path: none; border-radius: 0; box-shadow: none;
-  background: var(--rs-fill, var(--rs-3d, none), radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%));
-  -webkit-mask: var(--rs-m) center / contain no-repeat; mask: var(--rs-m) center / contain no-repeat;
+  background: var(--art-res) var(--sg-x) var(--sg-y) / 2300% 2200% no-repeat;
   width: 15px; height: 15px; }
 .rs-cost .pip.rs.rs-ic { width: 14px; height: 14px; }
 .char .pip.rs.rs-ic { width: 13px; height: 13px; }
@@ -84,9 +69,8 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .pip.rs:is(.rs-hd, .rs-charge, .rs-pool):where(:not(.rs-ic)) { width: 12px; height: 12px; }
 .p2-st .rs-left .pip.rs:not(.rs-ic):not(.rs-slot) { height: auto; }
 /* КОСТЬ ПСИОНИКИ (Алексей 2026-12-24): не общий камешек, а сама кость, которой бросают; форма по её размеру.
-   Горит — фиолетовая, потрачена — пустой контур, уйдёт сейчас — пунктир. Рисунок цветной, поэтому без маски,
-   и лежит целиком в облике: --i-psi-d<размер>-on, -off, -go. */
-.pip.rs.rs-ic.rs-die { -webkit-mask: none; mask: none; background: var(--ps-on) center / contain no-repeat; }
+   Горит — фиолетовая, потрачена — пустой контур, уйдёт сейчас — пунктир. Рисунок тоже один на все скины: --i-psi-d<размер>-on, -off, -go. */
+.pip.rs.rs-ic.rs-die { background: var(--ps-on) center / contain no-repeat; }
 .pip.rs.rs-ic.rs-die.is-spent { opacity: 1; background-image: var(--ps-off); }
 .pip.rs.rs-ic.rs-die.is-go { background-image: var(--ps-go); }
 .rs-d6 { --ps-on: var(--i-psi-d6-on); --ps-off: var(--i-psi-d6-off); --ps-go: var(--i-psi-d6-go); }
@@ -120,3 +104,9 @@ html:root body .drawer-acts > .pk-row.way-tile:last-child { margin-bottom: 0; }
 .way-mark { flex: none; min-width: 30px; display: flex; justify-content: center; }
 .way-mark .rs-left { margin: 0; gap: 4px; } .way-mark .rs-left .pip.rs, .way-mark .rs-left .pip.rs.rs-ic { width: 22px; height: 22px; display: inline-block; }
 .way-inf { font: 600 20px/1 var(--f-num); font-style: normal; color: var(--c-ink-soft); }
+/* знаки на месте запаса, хотя счёта у них нет: раса (бесплатный раз), «Книга», «Облики», волна, метка, враги и земли (sign-art.js,
+   markSvg). Та же работа и тоже одна на все скины: --art-marks */
+svg[data-mk] { background: var(--art-marks) var(--mk-x) var(--mk-y) / 800% 700% no-repeat; }
+.tk-mk.tk-mk-race { filter: none; }
+.tk-mk-race > svg { opacity: .26; }
+.tk-mk-race.is-on > svg { opacity: 1; }

@@ -3,7 +3,7 @@
 // листают пальцем или стрелками, страницы одного роста, сверху поиск; у тонкой ни стрелок, ни поиска нет.
 // Книга ритуалов («Книга древних секретов» колдуна) открывается тем же окном: готовить её не нужно, на страницах всё подряд.
 // Что переписать и почём, считает ui/book.js, запись делает ядро (book.copy).
-import { withArt } from '../sign-art.js';
+import { markEl } from '../sign-art.js';
 import { bookRule } from '../../core/book.js';
 import { fromTo } from '../nums.js';
 import { findBox } from '../fields.js';
@@ -36,7 +36,7 @@ const ruleOf = (ctx, cls) => bookRule(ctx.sheet, ctx.rules, ctx.hero, cls);
 const isMain = (/** @type {any} */ ctx, /** @type {string} */ cls) => !ctx.sheet.tomes?.[cls];
 /** Как книга зовётся. @param {any} ctx @param {string} cls */
 export const bookWords = (ctx, cls) => ({ n: isMain(ctx, cls) ? 'Книга заклинаний' : cls === 'ritual-caster' ? 'Книга ритуалов' : ctx.rules.options.get(TOME)?.n || 'Книга ритуалов' });
-export const bookPic = () => withArt(svg('ow-ic', '0 0 24 24', '<path d="M12 6C9 4 6 3.5 2.5 4v14.5C6 18 9 18.5 12 20.5 15 18.5 18 18 21.5 18.5V4C18 3.5 15 4 12 6z"/><path d="M12 6v14.5M5 8c1.7 0 3 .3 4.5 1M5 11.5c1.7 0 3 .3 4.5 1M19 8c-1.7 0-3 .3-4.5 1M19 11.5c-1.7 0-3 .3-4.5 1"/>'), 'book');
+export const bookPic = () => markEl('book', 'ow-ic');
 
 /** Закладки кругов. @param {number} max @param {(lvl: number) => void} tap @returns {{el: HTMLElement, mark: (lvl: number | null) => void}} */
 function circles(max, tap) {

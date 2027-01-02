@@ -22,7 +22,7 @@ const COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(\s
 
 const BASE = `skins/${SKINS[0]}/skin.css`;
 /** Рисунки и эффекты: их краски часть картинки, а не обложки кнопок. Новый файл сюда — только если он рисует картинку. */
-const DRAWN = /^engine\/(body\/|shell\/loader\.js|ui\/(live|roll-fx)\/|ui\/home\/logo-|ui\/(insp-fx|level-fx|res-icons)\.js)/;
+const DRAWN = /^engine\/(body\/|shell\/loader\.js|ui\/(live|roll-fx)\/|ui\/home\/logo-|ui\/(insp-fx|level-fx)\.js)/;
 
 test('в общих стилях нет вписанных цветов', () => {
   /** @type {string[]} */ const bad = [];
@@ -97,11 +97,12 @@ test('скин класса: только имена «Огранки» и св�
   }
 });
 
-test('скин класса не трогает запасы: они у всех одни', () => {
-  for (const s of CLASS_SKINS) {
-    if (s === 'carnival') continue; // у него запасы нарисованы свои, одобрено отдельно
-    assert.doesNotMatch(bare(read(`skins/${s}/skin.css`)), /--(art-res|art-rest|res-mask|[mi]-res-[\w-]+)\s*:/, s);
-  }
+test('запасы у всех скинов одни (Алексей 2027-01-02: «одинаково в любых скинах, это не будет меняться»)', () => {
+  // ячейки заклинаний (--m-slot, --slot-form) у скина свои, остальные запасы и знаки на их месте он не называет
+  const OURS = /--(?:art-res|art-marks|m-rs-[\w-]+|[mi]-res-[\w-]+|i-psi-[\w-]+)\s*:/g;
+  for (const s of CLASS_SKINS) assert.deepEqual(bare(read(`skins/${s}/skin.css`)).match(OURS) || [], [], s);
+  const own = bare(read(BASE)).match(OURS) || [];
+  assert.equal(own.length, 2 + 3 + 12, 'в «Огранке» стоят все');
 });
 
 test('вид надевается целиком, чужие имена становятся «Огранкой», прежняя запись по частям читается', () => {
@@ -129,5 +130,5 @@ test('у каждого имени есть значение, и каждое и
   const used = new Set([...(code + skin).matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
   const base = read('skins/base/skin.css');
   assert.deepEqual([...used].filter((n) => /^--[tlsgmi]-[a-z]/.test(n) && !has.has(n) && !base.includes(n + ':')), [], 'имя без значения');
-  assert.deepEqual([...has].filter((n) => !used.has(n) && !code.includes(n) && !/^--[mi]-res-/.test(n)), [], 'имя, которое никто не берёт'); // знаки запасов берут имя по запасу: res-icons.test.js
+  assert.deepEqual([...has].filter((n) => !used.has(n) && !code.includes(n)), [], 'имя, которое никто не берёт');
 });

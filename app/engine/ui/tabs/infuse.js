@@ -1,7 +1,7 @@
 // ВЛИВАНИЯ (изобретатель): мастерская (показ одобрен Алексеем 2026-12-25). Слева выученное, справа вещи, в которых оно
 // лежит, и свободные места. У Бронника с 9 уровня мистический доспех считается четырьмя вещами: его части стоят своим
 // разделом, в том же виде. Сколько мест, куда что ложится и что уйдёт, считает ядро (core/artificer.js).
-import { withArt } from '../sign-art.js';
+import { markEl } from '../sign-art.js';
 import { ARMOR_PARTS } from '../../format/dict.js';
 import { goesOut, infusions, seatName, seats, suitParts, wornArmor } from '../../core/artificer.js';
 import { partHead } from '../heads.js';
@@ -35,7 +35,7 @@ const made = (o) => !!deedOf(o)?.eff.gives || o.id === HOMUNCULUS;
 const shortN = (/** @type {any} */ o) => o.n.replace(/^Копия: /, '');
 
 /** Наковальня с искрой: рисунок плитки «Запасов». */
-export const forgePic = () => withArt(svg('ow-ic', '0 0 24 24', '<path d="M3 7h13c0 3-2 5-5 5.500V16h3v3H5v-3h3v-3.500C5 12 3 10 3 7z"/><path d="M19 4l.8 2.200L22 7l-2.200.8L19 10l-.8-2.200L16 7l2.200-.8z"/>'), 'forge');
+export const forgePic = () => markEl('forge', 'ow-ic');
 /** Место под вливание: гнездо с камнем, пустое или занятое. @param {boolean} on */
 export const seatPic = (on) => svg('ow-seat' + (on ? ' is-on' : ''), '0 0 28 28', '<path d="M14 2l10 6v12l-10 6-10-6V8z"/><path class="i" d="M14 8l5 3v6l-5 3-5-3v-6z"/>');
 

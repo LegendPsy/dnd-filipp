@@ -227,7 +227,7 @@ test('цена в запасе знаками: «тратит 2» — две з�
   await ctx.close();
 });
 
-test('облик меняет любой знак запаса: заливка и рисунок по имени доходят до знака на всех экранах', async () => {
+test('знак запаса один в любом скине: своя клетка общей картинки у каждого', async () => {
   // 12-26 гранёная звезда лежала в облике, а на листе стояла плоская: общий вид значков закрашивал её сверху
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, sorcHero(10));
@@ -235,13 +235,13 @@ test('облик меняет любой знак запаса: заливка �
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=auto');
   await waitReady(page);
   const star = await page.evaluate(async (base) => {
-    const { ICON } = await import(base + 'engine/ui/res-icons.js'), { resLook, skinName } = await import(base + 'engine/ui/res.js');
+    const { ICON } = await import(base + 'engine/ui/res-icons.js'), { resLook } = await import(base + 'engine/ui/res.js');
     const box = document.createElement('div'), keys = Object.keys(ICON);
     box.id = 'all-res';
     for (const k of keys) {
       const p = document.createElement('i'), [id, src] = k.split('|');
       p.className = `pip ${resLook(id === '*' ? 'x' : id, src ? { id: src } : undefined)}`;
-      p.dataset.k = skinName(k);
+      p.dataset.k = k;
       box.append(p);
     }
     /** @type {Element} */ (document.querySelector('.skin-on .sheet-pane, .skin-on')).append(box);
@@ -260,22 +260,20 @@ test('облик меняет любой знак запаса: заливка �
   });
   assert.ok(flat.n > 500 && flat.cells, JSON.stringify(flat));
   assert.deepEqual(flat.flat, [], 'знак остался без своей клетки');
-  const dull = await page.evaluate(() => {
-    const st = document.createElement('style'), pips = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#all-res .rs-ic:not(.rs-die)')]);
-    st.textContent = `.skin-cut{${pips.map((p) => `--m-res-${p.dataset.k}:linear-gradient(rgb(1,2,3),rgb(3,2,1));--i-res-${p.dataset.k}:url("data:image/svg+xml,new")`).join(';')}}`;
-    document.head.append(st);
-    const out = { n: pips.length, bad: pips.filter((p) => { const c = getComputedStyle(p); return !c.backgroundImage.includes('rgb(1, 2, 3)') || !(c.maskImage || c.webkitMaskImage).includes('new'); }).map((p) => p.dataset.k) };
-    document.getElementById('all-res')?.remove();
-    return out;
-  });
-  assert.ok(dull.n > 500, `знаков ${dull.n}`);
-  assert.deepEqual(dull.bad, [], 'знак не слушает облик');
-  // и там, где знак стоит на листе: окно обмена со всеми его звёздами
-  await page.locator('.ft-card[data-act="slot-to-points"]').last().tap();
-  await page.locator('.drawer.is-in .sb-field').waitFor();
-  const left = await page.$$eval('.drawer.is-in .rs-ic', (l) => ({ n: l.length, bad: l.filter((p) => !getComputedStyle(p).backgroundImage.includes('rgb(1, 2, 3)')).map((p) => p.parentElement?.className) }));
-  assert.ok(left.n > 10);
-  assert.deepEqual(left.bad, []);
+  // надели «Карнавал» и чародея: знаки те же самые (Алексей 2027-01-02)
+  const same = await page.evaluate(async (base) => {
+    const { wearLook } = await import(base + 'engine/ui/skin.js'), { raceSign } = await import(base + 'engine/ui/tile.js'), box = /** @type {Element} */ (document.getElementById('all-res'));
+    for (const c of ['rs rs-hd', 'rs rs-charge', 'rs rs-pool', 'rs rs-pool rs-ic rs-die rs-d8', 'rs rs-pool rs-ic rs-die rs-d8 is-spent']) { const p = document.createElement('i'); p.className = `pip ${c}`; p.dataset.k = c; box.append(p); }
+    const race = raceSign('tiefling', true); race.dataset.k = 'раса'; box.append(race);
+    const look = () => [...box.children].filter((p) => !p.matches('.rs-slot')).map((p) => { const c = getComputedStyle(p.matches('.pip') ? p : /** @type {Element} */ (p.firstElementChild)); return [/** @type {HTMLElement} */ (p).dataset.k, c.backgroundImage, c.backgroundPosition, c.maskImage, c.clipPath, c.width, c.opacity, c.filter].join(' '); });
+    const was = look(), bad = [];
+    for (const skin of ['carnival', 'sorcerer', 'wizard']) { await wearLook(skin); bad.push(...look().filter((x, i) => x !== was[i]).map((x) => `${skin}: ${x}`)); }
+    await wearLook('cut');
+    box.remove();
+    return { n: was.length, bad: bad.slice(0, 5), race: was[was.length - 1].includes('marks.webp') };
+  }, server.appUrl);
+  assert.ok(same.n > 500 && same.race);
+  assert.deepEqual(same.bad, [], 'скин перекрасил знак запаса');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

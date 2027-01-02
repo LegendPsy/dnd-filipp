@@ -11,11 +11,10 @@
 //   rs-hd     кости хитов
 //   rs-insp   вдохновение
 // СВОЙ ЗНАЧОК У КАЖДОГО ЗАПАСА (Алексей 2026-12-15): ЗНАЧОК = КАКОЙ ЗАПАС, ЦВЕТ = ОТКУДА. Таблица — res-icons.js,
-// камешек получает класс rs-ic и rs-k<номер>: рисунок маской, цвет — круглый переход от середины к краю.
+// камешек получает класс rs-ic и rs-k<номер>: место знака на общей картинке skins/cut/img/res.webp. Она одна на все скины.
 // Ячейки (бирюзовые квадратики, у договора с прорезью), кости хитов (сердце) и заряды вещей (шестиугольник) остаются своими знаками.
 
-import { ICON, COLORS } from './res-icons.js';
-import { glyphSvg, reliefAt } from './res-relief.js';
+import { ICON } from './res-icons.js';
 import { resArt } from './sign-art.js';
 import { PSI_POOLS } from '../core/places.js';
 import { roman } from './words.js';
@@ -95,29 +94,18 @@ const made = new Set();
 /** @type {CSSStyleSheet|null} */
 let sheet = null;
 
-/** Имя запаса в облике: «shield|githzerai-psionics-2022» → shield_githzerai-psionics-2022. @param {string} key */
-export const skinName = (key) => key.replace('*', 'any').replace('|', '_');
-
-/**
- * Правило CSS значка (рисунок и цвета) — в общий лист стилей, один раз на значок.
- * Главный тут облик: есть у него заливка --m-res-<запас> или рисунок --i-res-<запас>, знак берёт их и меняется
- * сразу везде; нет — рисунок и два цвета из таблицы res-icons.js. Облик, где нарисованы все знаки разом (--art-res),
- * берёт клетку этого запаса (--sg-x, --sg-y).
- * @param {string} key
- */
+/** Класс с местом знака на общей картинке (res.css, --art-res): правило в общий лист стилей, одно на знак. @param {string} key */
 function ruleFor(key) {
   const i = /** @type {number} */ (IDX.get(key));
   if (made.has(i) || typeof document === 'undefined') return `rs-k${i}`;
   made.add(i);
-  const [g, a, b] = ICON[key];
   if (!sheet) {
     const st = document.createElement('style');
     st.id = 'rs-icons';
     document.head.append(st);
     sheet = st.sheet;
   }
-  const fill = `--m-res-${skinName(key)}`, pic = `--i-res-${skinName(key)}`;
-  sheet?.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g))}"));--rs-own:var(${pic}) center / contain no-repeat;--rs-3d:var(--m-res-relief,none) ${reliefAt(g)} no-repeat;--rs-a:${COLORS[a]};--rs-b:${COLORS[b]};${resArt(ICON[key])}}`, sheet.cssRules.length);
+  sheet?.insertRule(`.rs-k${i}{${resArt(ICON[key])}}`);
   return `rs-k${i}`;
 }
 
@@ -135,7 +123,7 @@ export function resLook(id = '', src) {
   // вещь и так подписана своим именем
   if (/** @type {any} */ (src)?.kind === 'item') return resClass('charge');
   const key = iconKey(id, src);
-  return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}${resArt(ICON[key]) ? ' rs-art' : ''}`;
+  return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}`;
 }
 
 /** Классы камешка запаса. @param {string} kind */

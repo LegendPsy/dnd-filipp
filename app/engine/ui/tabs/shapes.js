@@ -1,8 +1,7 @@
 // ОБЛИКИ (Дикий облик): плитка «Облики» в «Запасах» (показ одобрен Алексеем 2026-12-25). Здесь о зверях читают и отмечают
 // любимых, облик от этого не тратится; превращаются по-прежнему умением «Дикий облик». Каких зверей можно, решает ядро
 // (formBeasts), звезда — loved.js.
-import { beingGlyph } from '../being-signs.js';
-import { withArt } from '../sign-art.js';
+import { markEl } from '../sign-art.js';
 import { formBeasts } from '../../core/actions.js';
 import { signed, MOVE_WORDS } from '../words.js';
 import { dice } from '../level-words.js';
@@ -20,7 +19,7 @@ const plain = (t) => t.toLowerCase().replace(/ё/g, 'е');
 const AB = { str: 'Сила', dex: 'Ловкость', con: 'Телосложение' };
 
 /** Голова зверя: рисунок плитки «Запасов». Не лапа: лапой отмечен сам запас «Дикий облик», они стоят рядом. */
-export const beastPic = () => withArt(svg('ow-ic is-full', '0 0 512 512', beingGlyph('wolf').replace(/^<svg[^>]*>|<\/svg>$/g, '')), 'beasts');
+export const beastPic = () => markEl('beasts', 'ow-ic');
 /** Есть ли у героя Дикий облик (и в самом облике тоже: читать о зверях можно всегда). @param {any} ctx */
 export const hasShapes = (ctx) => (ctx.sheet.feats || []).some((/** @type {any} */ f) => f.id === SHAPE);
 

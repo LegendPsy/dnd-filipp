@@ -1,7 +1,7 @@
 // СВОИ МЕХАНИКИ: где открывается окно каждой (показ одобрен Алексеем 2026-12-25). Одно правило на все: что нужно в бою,
 // стоит полосой или плиткой на «Бое»; что читают и раскладывают заранее, стоит плиткой в «Запасах».
 // Новая механика: своё окно в своём файле и строка здесь. Чего нет отдельной плиткой, говорят правила (Act.spot).
-import { withArt } from '../sign-art.js';
+import { markEl } from '../sign-art.js';
 import { omenBar, omenSheet } from './omen.js';
 import { sorcerySheet } from './sorcery.js';
 import { moonBar, moonSheet } from './moon.js';
@@ -63,7 +63,7 @@ const STOCK = {
 export const stockOpen = (id) => (Object.hasOwn(STOCK, id) ? STOCK[id] : undefined);
 
 /** Волна: к20, вокруг которого пошли круги. */
-const wavePic = () => withArt(svg('ow-ic', '0 0 24 24', '<path d="M12 6l5 3v6l-5 3-5-3V9z"/><path d="M12 6l-3 7h6zM9 13l3 5 3-5"/><path d="M4 6.5c-2 3.4-2 7.6 0 11M20 6.5c2 3.4 2 7.6 0 11"/>'), 'wave');
+const wavePic = () => markEl('wave', 'ow-ic');
 /** Плитка волны; прошлая не доиграна (единица выпала, а к100 не бросили) — знак «i», как на луне отдыха. @param {any} ctx */
 const waveSigns = (ctx) => [wavePic(), ...(ctx.hero.state?.surge ? [infoEl({ must: true, in: true })] : [])];
 

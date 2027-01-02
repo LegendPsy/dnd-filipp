@@ -251,22 +251,9 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on svg[data-art='signs'], .skin-on .bg-ic[data-art='signs'] { background-image: var(--art-signs); background-size: 1600% 1600%; }
 .skin-on svg[data-art='figures'] { background-image: var(--art-figures); background-size: 1000% 1000%; }
 .skin-on svg[data-art] > * { opacity: var(--vec-art); }
-/* знаки на месте запаса (раса, «Книга», «Облики», волна, враги и земли): свой рисунок в одном стиле с запасами, --art-marks.
-   Скин, у которого расы и враги нарисованы по-своему, снимает общие (--mk-stone: none) и называет свои картинки: --mk-figures, --mk-signs */
-.skin-on svg[data-mk] { background: var(--art-marks) var(--mk-x) var(--mk-y) / 800% 700% no-repeat; }
-.skin-on svg[data-mk][data-art='figures'] { background: var(--mk-stone, var(--art-marks)) var(--mk-x) var(--mk-y) / 800% 700% no-repeat, var(--mk-figures) var(--sg-x) var(--sg-y) / 1000% 1000% no-repeat; }
-.skin-on svg[data-mk][data-art='signs'] { background: var(--mk-stone, var(--art-marks)) var(--mk-x) var(--mk-y) / 800% 700% no-repeat, var(--mk-signs) var(--sg-x) var(--sg-y) / 1600% 1600% no-repeat; }
-.skin-on svg[data-mk] > * { opacity: var(--vec-mark); }
-.skin-on .tk-mk-race.is-on { filter: var(--mk-glow); }
-/* бесплатный раз от расы: рисунок не красится словом, поэтому «есть» и «потрачен» различает свет */
-.skin-on .tk-mk-race > svg[data-art] { opacity: var(--mk-out); }
-.skin-on .tk-mk-race.is-on > svg[data-art] { opacity: 1; filter: var(--mk-lit); }
 /* знак вещи красится маской: у нарисованного маски нет, иначе она обрежет рисунок по линиям кода */
 :where(.skin-on) .bg-ic[data-art] { background-color: var(--art-tint, var(--c-icon)); }
 .skin-on .bg-ic[data-art] { -webkit-mask-image: var(--art-mask, var(--ic-m)); mask-image: var(--art-mask, var(--ic-m)); }
-/* знаки запасов: та же клетка вместо маски и двух цветов */
-.skin-on .pip.rs.rs-ic.rs-art { background: var(--rs-fill, var(--art-res) var(--sg-x) var(--sg-y) / 2300% 2200% no-repeat, var(--art-rest, var(--rs-3d, none), radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%)));
-  -webkit-mask: var(--rs-own, var(--res-mask, var(--rs-m) center / contain no-repeat)); mask: var(--rs-own, var(--res-mask, var(--rs-m) center / contain no-repeat)); }
 /* ── Знаки рисунком: один знак — один рисунок везде, где стоит (двери окон, поле поиска, нижний ряд) ── */
 .skin-on svg[data-ic='by-dm'] { --art-ic: var(--art-ic-dm); }
 .skin-on svg[data-ic='rolls'] { --art-ic: var(--art-ic-die); }
