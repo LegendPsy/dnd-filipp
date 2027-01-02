@@ -451,7 +451,7 @@ function mods(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function cost(r, path, c, ctx) {
-  if (!shape(r, path, c, [], ['res', 'slot', 'own', 'hp', 'hd', 'charges', 'item', 'gp', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain', 'lvl'])) return;
+  if (!shape(r, path, c, [], ['res', 'slot', 'own', 'hp', 'hd', 'charges', 'item', 'gp', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain', 'lvl', 'as'])) return;
   const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'gp'].filter((k) => c[k] !== undefined);
   if (kinds.length !== 1) r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item, gp');
   if (c.gp !== undefined && !(isInt(c.gp) && c.gp > 0)) r.add(path + '.gp', 'сколько золотых уходит из кошелька: целое от 1');
@@ -460,9 +460,10 @@ function cost(r, path, c, ctx) {
     const ids = Array.isArray(c.res) ? c.res : [c.res];
     if (!ids.length || ids.some((x) => typeof x !== 'string')) r.add(path + '.res', 'ресурс: id или список id');
     // у списка хватает одного запаса из набора: остальные дают черты и стили, которых в наборе может не быть
+    // запас-ячейка (as) приходит с другой чертой, на этом столе её может не быть: тогда нет и способа
     ctx.later(() => {
       const miss = ids.filter((id) => !ctx.rules.resources.has(id));
-      if (miss.length === ids.length) r.add(path, `ресурса «${miss.join('», «')}» нет`);
+      if (miss.length === ids.length && c.as === undefined) r.add(path, `ресурса «${miss.join('», «')}» нет`);
     });
   }
   if (c.slot !== undefined && c.slot !== 'any' && !(isInt(c.slot) && c.slot >= 1 && c.slot <= 9)) r.add(path, 'ячейка: круг 1–9 или any');
@@ -471,6 +472,8 @@ function cost(r, path, c, ctx) {
   for (const k of ['hp', 'charges', 'n']) if (c[k] !== undefined && c[k] !== 'n' && !(k === 'n' && c.n === 'all')) num(r, `${path}.${k}`, c[k], ctx);
   if (c.hd !== undefined && c.hd !== 'n' && !(isInt(c.hd) && c.hd > 0)) r.add(path, "кости хитов числом или 'n': сколько решит игрок");
   if (c.lvl !== undefined && !(c.lvl === true && (c.hd === 'n' || c.n === 'n'))) r.add(path + '.lvl', "только true и только при 'n': столько, каков круг заклинания");
+  // as — запас идёт за ячейку такого круга: заклинание накладывается на нём («Могучая метка дракона»)
+  if (c.as !== undefined) { if (c.res === undefined) r.add(path + '.as', 'только у ресурса: круг, за который он идёт'); num(r, path + '.as', c.as, ctx); }
   if (c.own !== undefined && !(c.own === true && c.slot !== undefined)) r.add(path + '.own', 'только true и только у ячейки');
   if (c.soft !== undefined && !(c.soft === true && c.res !== undefined)) r.add(path + '.soft', 'только true и только у ресурса');
   if (c.keep !== undefined && !(c.keep === true && typeof c.res === 'string')) r.add(path + '.keep', 'только true и только у ресурса');
@@ -890,7 +893,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'rides', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', 'face', 'typeBy', 'unexh', ...DO_FIELDS, ...ATK_ROW_FIELDS, 'auto', 'restHd', 'takes', 'nock', 'rollAdv', 'usedOf', 'worn', 'sure'];
+const ACT_FIELDS = ['id', 'rides', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', 'face', 'typeBy', 'unexh', ...DO_FIELDS, ...ATK_ROW_FIELDS, 'auto', 'restHd', 'takes', 'nock', 'rollAdv', 'usedOf', 'worn', 'sure', 'thpPlus'];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'melee-held', 'ranged-weapon', 'thrown', 'monk'];
 
@@ -937,6 +940,7 @@ function act(r, path, a, ctx) {
   // exh — столько ступеней истощения умение стоит сразу (Вероятное будущее)
   if (a.unexh !== undefined && a.unexh !== 1) r.add(path + '.unexh', 'только 1: истощение на ступень меньше');
   if (a.exh !== undefined && !(isInt(a.exh) && a.exh > 0 && a.exh < 6)) r.add(path + '.exh', 'целое 1–5');
+  if (a.thpPlus !== undefined) { if (a.hook !== 'roll-temp') r.add(path + '.thpPlus', "только при hook 'roll-temp'"); num(r, path + '.thpPlus', a.thpPlus, ctx); }
   if (a.endSpell !== undefined && a.endSpell !== true) r.add(`${path}.endSpell`, 'только true');
   if (a.healHalf !== undefined && !(a.healHalf === true && a.heal !== undefined)) r.add(`${path}.healHalf`, 'только true, вместе с heal');
   if (a.healMin !== undefined && !(Number.isInteger(a.healMin) && a.heal !== undefined)) r.add(`${path}.healMin`, 'целое, только вместе с heal');
@@ -1165,7 +1169,7 @@ function actList(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} g @param {Ctx} ctx */
 function grant(r, path, g, ctx) {
-  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self', 'time', 'range', 'cr', 'ends', 'way', 'say'])) return;
+  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self', 'time', 'range', 'cr', 'ends', 'way', 'say', 'have'])) return;
   // way — дар даёт только этот вариант заклинания (дуэргар только увеличивается)
   if (g.way !== undefined) ctx.later(() => { if (!ctx.rules.spells.get(g.id)?.eff?.pick?.some((/** @type {any} */ x) => x.id === g.way)) r.add(path + '.way', `варианта «${g.way}» у заклинания нет`); });
   if (g.say !== undefined && (typeof g.say !== 'string' || !/[а-яё]/i.test(g.say) || g.say.endsWith('.'))) r.add(path + '.say', 'слова по-русски, без точки в конце');
@@ -1179,7 +1183,11 @@ function grant(r, path, g, ctx) {
   // book — записано в книгу заклинаний класса (волшебник): накладывается, только когда подготовлено (или ритуалом)
   oneOf(r, path + '.how', g.how, ['known', 'prepared', 'innate', 'list', 'book'], 'как получено');
   if (g.at !== undefined && !(isInt(g.at) && g.at >= 1 && g.at <= 20)) r.add(path + '.at', 'уровень 1–20');
-  if (g.cls !== undefined) oneOf(r, path + '.cls', g.cls, D.CLASS_IDS, 'класс');
+  // 'own' — класс, которым герой сейчас колдует сильнее всего: заклинание черты подготовлено у него и не в лимите
+  if (g.cls === 'own') { if (g.how !== 'prepared' || (g.if !== undefined && !/^own:[a-z0-9|-]+$/.test(g.if))) r.add(path + '.cls', "'own' — только у how 'prepared', а условие только own:…"); }
+  else if (g.cls !== undefined) oneOf(r, path + '.cls', g.cls, D.CLASS_IDS, 'класс');
+  // have — заклинание есть, только когда у героя есть ячейки его круга (адепты школ)
+  if (g.have !== undefined && !(g.have === 'slot' && g.cls === 'own')) r.add(path + '.have', "только 'slot' и вместе с cls 'own'");
   if (g.ab !== undefined) for (const a of ctx.expand(r, path + '.ab', g.ab)) oneOf(r, path + '.ab', a, D.ABILITY_NAMES, 'характеристика');
   if (g.how === 'innate' && g.ab === undefined && g.cls === undefined) r.add(path, 'врождённому заклинанию нужна характеристика ab');
   if (g.slot !== undefined && !(isInt(g.slot) && g.slot >= 1 && g.slot <= 9)) r.add(path + '.slot', 'круг 1–9');
@@ -1207,7 +1215,7 @@ function grant(r, path, g, ctx) {
 function choice(r, path, c, ctx) {
   // multi — сколько выбирают, если класс взят вторым (PHB гл. 6, таблица владений мультикласса): число, можно 0
   if (c?.multi !== undefined && !(isInt(c.multi) && c.multi >= 0 && isInt(c.count) && c.multi < c.count)) r.add(path + '.multi', 'целое от 0, меньше count');
-  if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'swapWith', 'swapFrom', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late', 'time', 'have', 'up'])) return;
+  if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'swapWith', 'swapFrom', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late', 'time', 'have', 'up', 'payAlt', 'alter'])) return;
   // time — выбранное заклинание накладывается за другое время («Туз в рукаве»: бонусным действием)
   if (c.time !== undefined) { oneOf(r, path + '.time', c.time, D.TIMES, 'время'); if (c.from?.spells === undefined) r.add(path, 'time — только у выбора заклинаний'); }
   if (c.late !== undefined && c.late !== true) r.add(path + '.late', 'только true');
@@ -1235,6 +1243,10 @@ function choice(r, path, c, ctx) {
   // ab у выбора из группы — характеристика заклинаний варианта, когда его класса у героя нет («Адепт таинств»)
   if ((c.ab !== undefined && c.from?.grp === undefined || c.use !== undefined) && c.from?.spells === undefined) r.add(path, 'ab и use — только у выбора заклинаний');
   if (c.use !== undefined) uses(r, path + '.use', c.use, ctx);
+  // payAlt — выбранное заклинание накладывается и другой ценой, как у Grant.payAlt
+  if (c.payAlt !== undefined) { costs(r, path + '.payAlt', c.payAlt, ctx); if (c.from?.spells === undefined) r.add(path, 'payAlt — только у выбора заклинаний'); }
+  // alter — как меняется выбранное заклинание, наложенное этим умением (Дар Сиберис: без компонентов)
+  if (c.alter !== undefined) { alters(r, path + '.alter', c.alter, ctx); if (c.from?.spells === undefined) r.add(path, 'alter — только у выбора заклинаний'); }
   // ritual 'only' — выбранные заклинания накладываются только ритуалом (черта «Ритуальный заклинатель»)
   // true — подготовленное выбором накладывается и ритуалом (та же черта 2024 года)
   if (c.ritual !== undefined && !((c.ritual === 'only' || (c.ritual === true && c.how === 'prepared')) && c.from?.spells?.ritual)) r.add(path + '.ritual', "'only' или true (вместе с how 'prepared') и только у выбора ритуалов");
@@ -1281,13 +1293,15 @@ function choice(r, path, c, ctx) {
   if (f.skills !== undefined && f.skills !== 'any') for (const s of f.skills) oneOf(r, p + '.skills', s, D.SKILLS, 'навык');
   if (f.langs !== undefined && f.langs !== 'any') for (const s of f.langs) oneOf(r, p + '.langs', s, D.LANGS, 'язык');
   if (f.tools !== undefined && !['any', 'artisan', 'gaming', 'music'].includes(f.tools)) for (const t of f.tools) ctx.needItem(r, p + '.tools', t, 'tool');
-  if (f.spells !== undefined && shape(r, p + '.spells', f.spells, [], ['lists', 'ids', 'lvl', 'school', 'ritual', 'atk', 'book', 'time'])) {
+  if (f.spells !== undefined && shape(r, p + '.spells', f.spells, [], ['lists', 'ids', 'also', 'lvl', 'school', 'ritual', 'atk', 'book', 'time'])) {
     // book — только из книги заклинаний класса (что записано выбором how: 'book', подарком how: 'book' и state.book)
     if (f.spells.book !== undefined && f.spells.book !== true) r.add(p + '.spells.book', 'только true');
     // lists — списки классов; ids — названные заклинания (черта даёт выбор из четырёх); ritual — только ритуалы
     if (f.spells.lists === undefined && f.spells.ids === undefined) r.add(p + '.spells', 'откуда заклинания: lists или ids');
     for (const l of f.spells.lists || []) oneOf(r, p + '.spells.lists', l, D.CLASS_IDS, 'список класса');
     for (const id of f.spells.ids || []) ctx.needSpell(r, p + '.spells.ids', id);
+    // also — и эти заклинания сверх списков и кругов
+    for (const id of f.spells.also || []) ctx.needSpell(r, p + '.spells.also', id);
     if (f.spells.ritual !== undefined && f.spells.ritual !== true) r.add(p + '.spells.ritual', 'только true');
     if (f.spells.time !== undefined) oneOf(r, p + '.spells.time', f.spells.time, D.TIMES, 'время накладывания');
     if (f.spells.atk !== undefined && f.spells.atk !== true) r.add(p + '.spells.atk', 'только true');
@@ -1328,7 +1342,8 @@ function prereq(r, path, p, ctx) {
   };
   if (p.score !== undefined) scores(p.score, path + '.score');
   for (const s of p.any || []) scores(s, path + '.any');
-  if (p.cast !== undefined && p.cast !== true) r.add(path + '.cast', 'только true');
+  // true — умеет накладывать хоть одно заклинание; 'class' — у него есть «Использование заклинаний» или «Магия договора» класса
+  if (p.cast !== undefined && p.cast !== true && p.cast !== 'class') r.add(path + '.cast', "true или 'class'");
   if (p.lvl !== undefined && !(isInt(p.lvl) && p.lvl >= 1 && p.lvl <= 20)) r.add(path + '.lvl', 'уровень персонажа 1–20');
   for (const s of p.size || []) oneOf(r, path + '.size', s, D.SIZES, 'размер');
   for (const c of p.cls || []) oneOf(r, path + '.cls', c, D.CLASS_IDS, 'класс');
@@ -1385,7 +1400,7 @@ function base(r, path, o, want = {}) {
   if (o.fx !== undefined && !ID.test(o.fx)) r.add(path + '.fx', 'id эффекта');
 }
 
-const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'say', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies', 'lifts', 'cat'];
+const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'say', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies', 'lifts', 'cat', 'solo'];
 
 /**
  * Умение, черта, вариант, состояние.
@@ -1426,12 +1441,22 @@ function feature(r, path, f, ctx, want = {}) {
       if (m.change !== undefined) act(r, p + '.change', m.change, ctx);
     });
   }
+  // solo — из черт с этим именем у героя может быть только одна (метки дракона)
+  if (f.solo !== undefined && !ID.test(f.solo)) r.add(path + '.solo', 'общее имя черт латиницей');
   // cat — откуда черту берут (происхождение, общая, эпический дар): dict.FEAT_CATS
   if (f.cat !== undefined) oneOf(r, path + '.cat', f.cat, D.FEAT_CATS, 'вид черты');
   // max — до скольких растёт характеристика: 30 у эпических даров, у остальных 20
-  if (f.asi !== undefined && shape(r, path + '.asi', f.asi, ['from', 'n'], ['flex', 'max'])) {
+  if (f.asi !== undefined && shape(r, path + '.asi', f.asi, ['from', 'n'], ['flex', 'max', 'like'])) {
     if (f.asi.max !== undefined && f.asi.max !== 30) r.add(path + '.asi.max', 'только 30: эпический дар');
     for (const a of f.asi.from) oneOf(r, path + '.asi.from', a, D.ABILITY_NAMES, 'характеристика');
+    // like — поднимается та характеристика, которую уже назвала другая черта героя: {черта: 'con' | '$выбор.ab'}
+    if (f.asi.like !== undefined) {
+      if (!isObj(f.asi.like) || !Object.keys(f.asi.like).length) r.add(path + '.asi.like', "ждал {id черты: 'con' или '$выбор.ab'}");
+      else ctx.later(() => { for (const [id, v] of Object.entries(f.asi.like)) {
+        if (!ctx.rules.feats.has(id)) r.add(path + '.asi.like', `черты «${id}» нет`);
+        for (const a of ctx.expand(r, path + '.asi.like', v)) if (!f.asi.from.includes(a)) r.add(path + '.asi.like', `«${a}» нет в from`);
+      } });
+    }
   }
   if (f.steps !== undefined) f.steps.forEach((/** @type {any} */ s, /** @type {number} */ i) => mods(r, `${path}.steps[${i}]`, s, ctx));
   // say — ступени состояния словами, когда они не складываются из прежних: steps[n−1] — всё, что на ступени n; rest — чем снимается

@@ -568,6 +568,13 @@ export const HOOK_RUN = {
       if (e && e.total % 2 === 0) tempBy(c, e.total);
     },
   },
+  // «получаете столько временных хитов, сколько выпало» (Большая искажённая метка): бросок уже есть, он же — урон соседу
+  'roll-temp': {
+    run(c, a, _opts, _paid, rolls) {
+      const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls?.at(-1));
+      if (e) tempBy(c, Math.max(0, e.total + (a.thpPlus === undefined ? 0 : c.num(a.thpPlus))));
+    },
+  },
   // Невероятное уклонение: делит урон в самой записи урона (hp.damage {dodge}), отдельным нажатием — подсказка
   'half-dmg': {
     check(c, a) {
@@ -1630,10 +1637,16 @@ export function cast(c, cmd) {
       case 'alt': {
         // другой способ наложить (Grant.payAlt): за единицы чародейства («Глаза тьмы», «Псионическое чародейство»), круг — свой
         entry = mine.find((/** @type {any} */ s) => s.payAlt);
-        if (!entry) c.no('no-alt', `«${rec.n}» за единицы чародейства не накладывается`, { go: 'slot' });
+        if (!entry) c.no('no-alt', `«${rec.n}» другой ценой не накладывается`, { go: 'slot' });
         const at = Math.max(0, ...entry.payAlt.map((/** @type {any} */ p) => p.at ?? 0));
         if ((sh.levels[entry.cls] ?? 0) < at) c.no('alt-later', `Так платить можно с ${at} уровня. Пока — ячейкой`, { go: 'slot' });
         slot = rec.lvl;
+        // запас идёт за ячейку своего круга («Могучая метка дракона»): заклинание выше него так не наложить
+        const as = entry.payAlt.find((/** @type {any} */ p) => p.as !== undefined)?.as;
+        if (as !== undefined) {
+          if (as < rec.lvl) c.no('low', `Это ячейка ${as} круга, а «${rec.n}» — ${rec.lvl}-го`, { go: 'slot' });
+          slot = as;
+        }
         break;
       }
       case 'ritual': {
@@ -1702,7 +1715,7 @@ export function cast(c, cmd) {
   }
   // заклинание с другой оплатой: как оно меняется (без компонентов, видит сквозь свою тьму)
   // или всегда («Подкрепление фей»: без материального компонента)
-  for (const al of entry?.alter || []) if (!al.if || (via === 'alt' && al.if === 'pay:alt')) alters.push({ k: al.k, v: al.v });
+  for (const al of entry?.alter || []) if (!al.if || (via === 'alt' && al.if === 'pay:alt') || (via === 'res' && al.if === 'pay:free')) alters.push({ k: al.k, v: al.v });
   // действующие эффекты меняют заклинания (волна: бонусным действием, по максимуму, с помехой на спасбросок)
   // эффект с изменением, которое к этому заклинанию не подошло (кристалл «Ускоренное» и заклинание бонусным действием),
   // на нём не кончается: ждёт подходящего
@@ -2101,7 +2114,7 @@ export function cast(c, cmd) {
     const sum = (/** @type {string} */ k) => sh.changes.get(k, hctx, sh.hpOk).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (die(x) ? 0 : x.v === undefined ? 1 : c.num(x.v, owner, { slot })), 0);
     const full = rollsHeal(rec.heal) ? fullFor(c, true) : null;
     const allMax = sh.changes.get('heal.max', hctx, sh.hpOk).length > 0 || (sh.healMax && opts.self && !allies.length) || (!!opts.full && !!full?.who.length);
-    const e = c.dice([rec.heal, ...sh.changes.get('heal.spell', hctx, sh.hpOk).filter(die).map((/** @type {any} */ x) => x.v)].join(' + '), { kind: 'heal', of: rec.id, owner, more: { slot }, plus: sum('heal.spell') || undefined, max: allMax || undefined, reroll: rerollLow(sh, () => true, hctx) });
+    const e = c.dice([rec.heal, ...sh.changes.get('heal.spell', hctx, sh.hpOk).filter(die).map((/** @type {any} */ x) => x.v)].join(' + '), { kind: 'heal', of: rec.id, owner, more: { slot }, plus: sum('heal.spell') || undefined, max: allMax || undefined, reroll: rerollLow(sh, () => true, hctx), min: healLow(sh, hctx) });
     rolls.push(e.id);
     const toAlly = healWho(c, e, full, allMax || oneTold(c, rec, opts, allies, owner, slot, twin));
     if (opts.self) healBy(c, mineHp ?? mineOf(sh, e));
@@ -2465,6 +2478,9 @@ function healWho(c, e, full, all) {
   if (full?.who.length && !all && top > e.total) c.out.healFull = { n: top, who: full.who };
   return (id) => (full?.allies.has(id) ? top : e.total);
 }
+
+/** Ниже какого числа кость лечения заклинанием не считается (heal.die.min); undefined — нет такого. @param {any} sh @param {any} ctx */
+const healLow = (sh, ctx) => Math.max(0, ...sh.changes.get('heal.die.min', ctx, sh.hpOk).map((/** @type {any} */ x) => sh.valueOf(x))) || undefined;
 
 /** До какого числа перебрасывается выпавшее на кости лечения (heal.reroll); undefined — не перебрасывается. @param {any} sh @param {(x: any) => boolean} mine чьё умение годится @param {any} [ctx] */
 const rerollLow = (sh, mine, ctx) => Math.max(0, ...sh.changes.get('heal.reroll', ctx, sh.hpOk).filter(mine).map((/** @type {any} */ x) => sh.valueOf(x))) || undefined;

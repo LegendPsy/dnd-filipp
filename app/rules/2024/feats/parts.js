@@ -13,31 +13,34 @@ const ARMOR = /** @type {Record<string, string>} */ ({ light: 'лёгкими д
 /** «Сила, Ловкость или Мудрость». @param {string[]} list */
 const orList = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} или ${list[list.length - 1]}`);
 
-/** Требование словами. @param {any} pre */
-export function needLine(pre) {
-  if (!pre) return '';
+/** Требование словами. @param {any} pre @param {string} [need] то, чего нет в pre словами («метка тени») */
+export function needLine(pre, need) {
   const out = [];
+  if (!pre) return need ? `Требуется: ${need}.` : '';
   if (pre.lvl) out.push(`${pre.lvl} уровень`);
   if (pre.score) out.push(...Object.entries(pre.score).map(([a, v]) => `${AB[a]} ${v}`));
   if (pre.any) out.push(`${orList(pre.any.map((/** @type {any} */ x) => AB[Object.keys(x)[0]]))} ${Object.values(pre.any[0])[0]}`);
   if (pre.prof) out.push(`владение ${pre.prof === 'weapon.martial' ? 'воинским оружием' : ARMOR[pre.prof.slice(6)]}`);
-  if (pre.cast) out.push('умение накладывать заклинания');
+  if (pre.cast) out.push(pre.cast === 'class' ? 'умение класса накладывать заклинания' : 'умение накладывать заклинания');
+  if (need) out.push(need);
   return out.length ? `Требуется: ${out.join(', ')}.` : '';
 }
 
 /** Прибавка к характеристике словами. @param {any} asi */
 export function asiLine(asi) {
   if (!asi) return '';
+  // какая именно, решает другая черта героя (asi.like)
+  if (asi.like) return `Характеристика заклинаний вашей метки +1 (не выше ${asi.max ?? 20}).`;
   const who = asi.from.length === AB6.length ? 'Любая характеристика' : orList(asi.from.map((/** @type {string} */ a) => AB[a]));
   return `${who} +1 (не выше ${asi.max ?? 20}).`;
 }
 
 /**
- * Запись черты. need — требование, которого нет в поле pre словами (метка дракона, боевой стиль).
+ * Запись черты. need — требование словами, которых в поле pre нет (метка дракона, боевой стиль); only — правило о самой черте, строкой перед описанием.
  * @param {any} head id, n, en, book, page @param {string} cat вид черты (dict.FEAT_CATS) @param {any} pre @param {any} body остальное и слова s, f
  */
-export function feat(head, cat, pre, { s, f, need, ...rest }) {
-  const line = [needLine(pre), need].filter(Boolean).join(' ');
+export function feat(head, cat, pre, { s, f, need, only, ...rest }) {
+  const line = [needLine(pre, need), only].filter(Boolean).join(' ');
   return { ...head, cat, ...(pre && Object.keys(pre).length ? { pre } : {}), ...rest, text: { s, f: [line, asiLine(rest.asi), f].filter(Boolean).join('\n') } };
 }
 

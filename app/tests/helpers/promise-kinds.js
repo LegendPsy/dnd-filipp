@@ -20,7 +20,7 @@ export const KINDS = [
   // спасброски, проверки, навыки
   [['save.<ab>', 'save.all', 'save.prof.<ab>', 'save.fail.<ab>'], 'левая шторка: спасброски', 'ui/side.js', '.saves'],
   [['check.<ab>', 'check.all', 'check.half', 'check.half.up.<ab>'], 'левая шторка: проверки характеристик', 'ui/side.js', '.checks'],
-  [['skill.<skill>', 'skill.prof.<skill>', 'skill.exp.<skill>', 'skill.or.<skill>', 'check.exp.<ab>', 'stealth.armor', 'stealth.armor.medium'], 'левая шторка: навыки', 'ui/side.js', '.skills'],
+  [['skill.<skill>', 'skill.prof.<skill>', 'skill.exp.<skill>', 'skill.or.<skill>', 'skill.up.<skill>', 'check.exp.<ab>', 'stealth.armor', 'stealth.armor.medium'], 'левая шторка: навыки', 'ui/side.js', '.skills'],
   [['init'], 'бросок инициативы', 'ui/side.js', 'init'],
   [['passive.<skill>'], '«Персонаж»: пассивные чувства', 'ui/tabs/character.js', '.passive'],
   [['check.fail'], 'окно броска: «без этого чувства — провал»', 'ui/tray-boost.js', 'check.fail'],
@@ -34,7 +34,7 @@ export const KINDS = [
   // атака и урон
   [['atk.<atk>', 'dmg.<atk>', 'dmg.dice.<atk>', 'weapon.ab', 'weapon.ab.ranged', 'weapon.finesse.<weapon>', 'weapon.prof', 'monk.weapon.<weapon>', 'improvised.prof', 'dmg.offhand.mod',
     'weapon.type.<dmg>', 'weapon.storm', 'weapon.die', 'weapon.dice.mul', 'martial.die', 'unarmed.die', 'unarmed.type.<dmg>', 'unarmed.ab.<ab>'], 'плитка и окно атаки: попадание и урон', 'ui/tabs/fight.js', '.dmg'],
-  [['attacks', 'twf.heavy', 'weapon.light'], 'бой: сколько атак и можно ли второй рукой', 'core/actions.js', '.attacks'],
+  [['attacks', 'twf.heavy', 'twf.off', 'weapon.light'], 'бой: сколько атак и можно ли второй рукой', 'core/actions.js', '.attacks'],
   [['atk.magic'], 'удар магический: сопротивление обычному оружию его не держит', 'core/actions.js', '.magic'],
   [['crit.range'], 'бросок атаки: с какого числа крит', 'core/rolls.js', '.crit'],
   [['crit.dice'], 'урон при критическом попадании: лишние кости', 'core/actions.js', 'critDice'],
@@ -52,7 +52,7 @@ export const KINDS = [
 
   // заклинания
   [['spell.dc', 'spell.atk'], '«Персонаж»: Сложность и атака заклинаний', 'ui/tabs/character.js', '.dc'],
-  [['spell.range', 'spell.range.mul'], 'окно заклинания: дистанция', 'ui/tabs/fight.js', '.range'],
+  [['spell.range', 'spell.range.mul', 'spell.range.add'], 'окно заклинания: дистанция', 'ui/tabs/fight.js', '.range'],
   [['conc.keep'], 'концентрация держится сама', 'core/life.js', 'conc.keep'],
   [['save.half.cantrip'], 'окно заговора: «при успехе половина»', 'ui/tabs/fight.js', '.half'],
   [['spell.two'], 'бой: второе заклинание в ход', 'core/actions.js', 'spell.two'],
@@ -67,12 +67,13 @@ export const KINDS = [
 
   // урон по герою и защита
   [['res.<dmg>', 'res.all', 'res.<dmg>.or', 'imm.<dmg>', 'vuln.<dmg>', 'vuln.all', 'cimm.<cond>', 'immune.<tag>'], '«Персонаж»: «Защита»', 'ui/tabs/character.js', '.vuln'],
+  [['thp.add'], 'сердце хитов: сколько временных хитов пришло', 'core/life.js', 'thp.add'],
   [['dmg.taken'], 'окно раны: сколько вычесть', 'ui/tabs/fight.js', 'dmg.taken'],
   [['dmg.void.<dmg>'], 'рана: урон уходит в оболочку', 'core/life.js', 'dmg.void.'],
   [['crit.taken.near'], 'рана вплотную: критическая', 'core/life.js', 'critTakenNear'],
 
   // хиты, отдых, смерть
-  [['heal.spell', 'heal.back', 'heal.max', 'heal.mine.max'], 'лечение: сколько хитов', 'core/actions.js', 'heal.back'],
+  [['heal.spell', 'heal.back', 'heal.max', 'heal.mine.max', 'heal.reroll', 'heal.die.min', 'heal.more'], 'лечение: сколько хитов', 'core/actions.js', 'heal.back'],
   [['hd.heal.min', 'hd.reroll', 'hd.max', 'hd.heal.add', 'hd.heal.mul', 'exh.short'], 'отдых: кости хитов и истощение', 'core/time.js', 'hdHealAdd'],
   [['rest.long.h'], 'окно «Отдых»: сколько часов', 'ui/rest.js', 'rest.long.h'],
   [['zero.awake', 'zero.hold'], 'на нуле хитов', 'core/life.js', 'zeroHold'],

@@ -1091,11 +1091,20 @@ export function derive(hero, rulesIn, opt = {}) {
     const c = o.kind === 'option' && g.cls && !w.levels[g.cls] ? rules.choices.get(o.ch)?.c : undefined;
     return c?.ab !== undefined ? subst(c.ab) ?? undefined : undefined;
   };
+  /**
+   * Другая цена заклинания черты: запас может идти за ячейку своего круга (Cost.as). Запаса у героя нет — и способа нет.
+   * @param {any[]|undefined} list @param {Owner} ow
+   */
+  const altOf = (list, ow) => {
+    if (!list || list.some((p) => p.as !== undefined && !owned.some((o) => (o.f.res || []).some((/** @type {any} */ r) => r.id === p.res)))) return undefined;
+    return list.map((p) => (p.as === undefined ? p : { ...p, as: calc(p.as, ow) ?? 0 }));
+  };
   for (const o of owned) {
     for (const ch of o.f.choose || []) {
       if (!ch.from?.spells) continue;
       // у выбора черты или расы своя характеристика (ab) и накладывание без ячейки (use)
       const ab = ch.ab !== undefined ? subst(ch.ab) ?? undefined : undefined;
+      const payAlt = altOf(ch.payAlt, ownerOf(o));
       // в книгу заклинаний (волшебник): накладывается, только когда подготовлено (sheet.book)
       if (ch.how === 'book') continue;
       for (const id of w.picked.get(ch.id) || []) {
@@ -1107,17 +1116,17 @@ export function derive(hero, rulesIn, opt = {}) {
         const innate = !lvl0 && (ch.use || ch.how === 'innate');
         // «Мастерство заклинателя» (PHB, волшебник 18): без ячейки, только пока заклинание подготовлено
         if (innate && !ch.use && !(o.cls && ((st.prep?.[o.cls] || []).includes(id) || alwaysPrepared(w, o.cls).includes(id)))) continue;
-        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.up && !lvl0 ? { slot: (rules.spells.get(id)?.lvl ?? 0) + ch.up } : {}), ...(ch.slots && !lvl0 && (ch.slots !== 'cls' || (ch.from.spells.lists || []).some((/** @type {string} */ l) => w.levels[l])) ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}), ...(ch.time ? { time: ch.time } : {}) });
+        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(payAlt && !lvl0 ? { payAlt } : {}), ...(ch.alter && !lvl0 ? { alter: ch.alter, src: { kind: o.kind, id: o.f.id, n: o.f.n } } : {}), ...(ch.up && !lvl0 ? { slot: (rules.spells.get(id)?.lvl ?? 0) + ch.up } : {}), ...(ch.slots && !lvl0 && (ch.slots !== 'cls' || (ch.from.spells.lists || []).some((/** @type {string} */ l) => w.levels[l])) ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}), ...(ch.time ? { time: ch.time } : {}) });
       }
     }
     const ow = ownerOf(o);
     for (const g of o.f.spells || []) {
       if (g.at && ownerLvl(ow) < g.at) continue;
       if (g.how === 'book') continue;
-      if (g.if && !splitIf(g.if, sctx, subst)) continue;
+      if (g.cls === 'own' ? !w.gifts.includes(g) : g.if && !splitIf(g.if, sctx, subst)) continue;
       const id = w.gswap.get(o.f.id)?.get(g.id) ?? g.id;
       /** @type {any} */
-      const info = { cls: g.cls ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? subst(g.ab) ?? undefined : optAb(o, g), slot: g.slot, res: g.use ? useKey(g.id, o.f.id) : undefined, from: o.kind };
+      const info = { cls: (g.cls === 'own' ? w.main : g.cls) ?? (o.kind === 'class' || o.kind === 'subclass' ? o.cls : undefined), how: g.how, by: o.f.id, ab: g.ab !== undefined ? subst(g.ab) ?? undefined : optAb(o, g), slot: g.slot, res: g.use ? useKey(g.id, o.f.id) : undefined, from: o.kind };
       if (g.pact) info.pact = true;
       // по книге можно и ячейками героя («Затронутый феями»): кроме бесплатного раза
       if (g.slots) info.slots = true;
@@ -1131,7 +1140,8 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.time) info.time = g.time;
       if (g.range) info.range = g.range;
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
-      if (g.payAlt) info.payAlt = g.payAlt;
+      const alt = altOf(g.payAlt, ow);
+      if (alt) info.payAlt = alt;
       if (g.alter) info.alter = g.alter;
       // особые условия, на которых заклинание даёт именно это умение («рука невидима», «только на змей»): карточка их говорит
       if (g.say) info.say = g.say;

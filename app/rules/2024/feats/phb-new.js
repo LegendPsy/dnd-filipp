@@ -119,7 +119,7 @@ export const phbNew = Object.fromEntries([
     acts: [{ id: 'boon-of-spell-recall', cost: 'auto', when: 'cast', hook: 'slot-keep', roll: '1d4', note: 'заклинание ячейкой 1–4 круга: выпал круг ячейки — она не потрачена' }],
     s: 'Накладывая заклинание ячейкой до 4 круга, можете её сохранить: решает к4.',
     f: 'Накладывая заклинание ячейкой 1–4 круга, бросьте {d:dmg|1к4}. Выпало число, равное кругу ячейки: она не потрачена.',
-  }, MENTAL, { cast: true }),
+  }, MENTAL, { cast: 'class' }),
   boon('boon-of-the-night-spirit', 'Дар ночного духа', 'Boon of the Night Spirit', P, 211, {
     srd: true,
     mods: SHADOW.map((t) => ({ k: `res.${t}`, if: 'light:dim|dark' })),

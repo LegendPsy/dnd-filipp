@@ -952,6 +952,12 @@ export function tempBy(c, n, from, keep, force) {
     c.out.kept = st.form.hp.cur;
     return;
   }
+  // «получая временные хиты, получаете на 5 больше» (Дар щедрого здоровья)
+  if (n > 0) for (const x of c.sheet().changes.get('thp.add', undefined, c.sheet().hpOk)) {
+    const more = c.sheet().valueOf(x);
+    n += more;
+    c.out.say = [...(c.out.say || []), { n: x.src.n, v: `временных хитов на ${more} больше` }];
+  }
   const hp = st.form ? st.form.hp : st.hp;
   if (n > hp.temp || (force && n > 0)) {
     // прежние временные хиты заменены новыми: то, что держалось на них (Доспех Агатиса), кончается (Советы мудреца)

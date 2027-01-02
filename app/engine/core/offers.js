@@ -430,7 +430,7 @@ function castCtx(rec, sh, ev) {
   const entry = ownersOf(sh, rec.id).find((x) => x.cls === ev.cls) || sh.spells.find((/** @type {any} */ x) => x.id === rec.id);
   const types = (rec.dmg || []).flatMap((/** @type {any} */ d) => [].concat(d.t)).filter((/** @type {any} */ t) => typeof t === 'string' && D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)]);
   return {
-    full: true, spell: true, spellId: rec.id, cls: entry?.cls, lvl: ev.slot ?? rec.lvl, school: rec.school, has: spellHas(rec), time: rec.time,
+    full: true, spell: true, spellId: rec.id, cls: entry?.cls, lvl: ev.slot ?? rec.lvl, school: rec.school, has: spellHas(rec), time: rec.time, ...(ev.via === 'res' ? { gratis: true } : {}),
     type: ev.type ? [ev.type] : types, atk: new Set(rec.atk ? ['spell', rec.atk.startsWith('melee') ? 'melee' : 'ranged'] : []), weapon: new Set(),
   };
 }

@@ -20,7 +20,7 @@
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
 import { gmNow } from '../format/gm.js';
-import { walkHero, checkHero, slotTop, sharedSwap, grpFits } from '../format/hero.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits, asiFrom } from '../format/hero.js';
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
@@ -305,11 +305,11 @@ export function leveler(rules) {
         for (const g of o.f.spells || []) if (g.how === 'list' && (!g.cls || lists.has(g.cls))) more.add(g.id);
       }
       return [...R.spells.values()]
-        .filter((s) => (!lvls || lvls.includes(s.lvl)) && allowed(hero, s, even))
-        .filter((s) => !sp.ids || sp.ids.includes(s.id))
-        .filter((s) => !sp.lists || onList(hero, s, lists, more))
-        .filter((s) => !sp.school || sp.school.includes(s.school))
-        .filter((s) => (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time))
+        .filter((s) => allowed(hero, s, even) && (sp.also?.includes(s.id) || ((!lvls || lvls.includes(s.lvl))
+          && (!sp.ids || sp.ids.includes(s.id))
+          && (!sp.lists || onList(hero, s, lists, more))
+          && (!sp.school || sp.school.includes(s.school))
+          && (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time))))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
         .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl }));
     }
@@ -419,8 +419,9 @@ export function leveler(rules) {
   /** Первая прибавка полуторной черты, которая не упирается в 20 (проба «годится ли черта»). @param {any} hero @param {any} rec */
   const plusFirst = (hero, rec) => {
     const { scores, cap } = scoresNow(hero, rec.asi.max);
-    const free = rec.asi.from.filter((/** @type {string} */ a) => scores[a] < cap[a]);
-    return Object.fromEntries((free.length >= rec.asi.n ? free : rec.asi.from).slice(0, rec.asi.n).map((/** @type {string} */ a) => [a, 1]));
+    const from = asiFrom(rec.asi, R, was(hero));
+    const free = from.filter((/** @type {string} */ a) => scores[a] < cap[a]);
+    return Object.fromEntries((free.length >= rec.asi.n ? free : from).slice(0, rec.asi.n).map((/** @type {string} */ a) => [a, 1]));
   };
 
   /** Что формат говорит о данном ответе: словами. @param {any} hero @param {LevelDraft} dr @param {any} d @param {{errs: string[], path: string}} wk */
@@ -541,7 +542,7 @@ export function leveler(rules) {
     return {
       id: `plus:${d.id}`, kind: 'plus', title: f.n, n: f.asi.n, value: v, rec: null, need: true, data: d,
       // характеристику 20 выбрать можно: прибавка пропадёт, но от выбранной зависит сама черта (Устойчивый, Затронутый феями)
-      options: f.asi.from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true, v: scores[a], ...(scores[a] >= cap[a] ? { why: `уже ${cap[a]}, не вырастет` } : {}) })),
+      options: asiFrom(f.asi, R, was(hero)).map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true, v: scores[a], ...(scores[a] >= cap[a] ? { why: `уже ${cap[a]}, не вырастет` } : {}) })),
       done, todo: done ? undefined : 'Выберите, что поднимает черта.',
     };
   };

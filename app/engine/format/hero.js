@@ -75,12 +75,38 @@ export function spellSlots(rules, levels, subs = {}) {
  * @returns {number}
  */
 export function slotTop(rules, d, levels, subs, k) {
-  if (rules.choices.get(d.id)?.owner?.kind === 'feat') {
-    const pact = Object.entries(levels).filter(([id]) => castOf(rules, id, subs[id])?.slots === 'pact').map(([id, n]) => maxSpellLvl(castOf(rules, id, subs[id]), rules.classes.get(id), n));
-    return Math.max(spellSlots(rules, levels, subs).length, ...pact);
-  }
+  if (rules.choices.get(d.id)?.owner?.kind === 'feat') return topSlot(rules, levels, subs);
   const cls = d.cls || '';
   return maxSpellLvl(castOf(rules, cls, subs[cls]), rules.classes.get(cls), k ?? levels[cls] ?? 0);
+}
+
+/** Высший круг ячеек героя, вместе с ячейками договора. @param {Rules} rules @param {Record<string, number>} levels @param {Record<string, string>} subs */
+function topSlot(rules, levels, subs) {
+  const pact = Object.entries(levels).filter(([id]) => castOf(rules, id, subs[id])?.slots === 'pact').map(([id, n]) => maxSpellLvl(castOf(rules, id, subs[id]), rules.classes.get(id), n));
+  return Math.max(spellSlots(rules, levels, subs).length, ...pact);
+}
+
+/**
+ * Класс, которым герой колдует сильнее всего (Grant.cls 'own'): у кого выше круг заклинаний, при равном у кого больше уровень.
+ * @param {Rules} rules @param {Record<string, number>} levels @param {Record<string, string>} subs @returns {string|undefined}
+ */
+function mainCaster(rules, levels, subs) {
+  return Object.entries(levels).filter(([id, k]) => { const c = castOf(rules, id, subs[id]); return c && k >= (c.from || 1); })
+    .map(([id, k]) => ({ id, k, top: maxSpellLvl(castOf(rules, id, subs[id]), rules.classes.get(id), k) }))
+    .sort((a, b) => b.top - a.top || b.k - a.k)[0]?.id;
+}
+
+/**
+ * Какие характеристики может поднять черта. like — только ту, которую уже назвала другая черта героя («Могучая метка дракона»
+ * поднимает характеристику заклинаний вашей метки).
+ * @param {any} asi @param {Rules} rules @param {{feats: string[], picked: Map<string, string[]>}} w @returns {string[]}
+ */
+export function asiFrom(asi, rules, w) {
+  const hit = Object.entries(asi.like || {}).find(([id]) => w.feats.includes(id))?.[1];
+  if (!hit) return asi.from;
+  const ch = /^\$([a-z0-9-]+)\.ab$/.exec(String(hit))?.[1];
+  const ab = ch ? rules.choices.get(ch)?.c.from?.opts?.find((/** @type {any} */ o) => o.id === w.picked.get(ch)?.[0])?.data?.ab : hit;
+  return ab ? [ab] : asi.from;
 }
 
 /**
@@ -177,12 +203,12 @@ export function prepLimit(rules, w, cid) {
 
 /**
  * Всегда подготовленные заклинания класса: не входят в лимит подготовки (Grant.how 'prepared'; выбор how 'prepared' — «Фирменные заклинания»).
- * @param {{owned:Owned[], picked:Map<string,string[]>}} w @param {string} cls
+ * @param {{owned:Owned[], picked:Map<string,string[]>, main?:string, gifts?:any[]}} w @param {string} cls
  * @returns {string[]}
  */
 export function alwaysPrepared(w, cls) {
   /** @type {string[]} */
-  const out = [];
+  const out = w.main === cls ? (w.gifts || []).map((g) => g.id) : [];
   for (const o of w.owned) {
     if (o.cls !== cls) continue;
     for (const g of o.f.spells || []) if (g.how === 'prepared') out.push(g.id);
@@ -326,6 +352,8 @@ function copyWalk(w) {
     dups: { ...w.dups },
     lost: [...w.lost],
     unfit: [...w.unfit],
+    main: w.main,
+    gifts: [...w.gifts],
   };
 }
 
@@ -568,7 +596,7 @@ function walkRaw(hero, rules, r) {
     if (p.cls && !p.cls.some((/** @type {string} */ c) => levels[c] > 0)) return false;
     if (p.lvl && Math.max(1, charLvl) < p.lvl) return false;
     if (p.has && !p.has.some((/** @type {string} */ id) => feats.includes(id) || owned.some((o) => o.id === id))) return false;
-    if (p.cast && !canCast()) return false;
+    if (p.cast && !(p.cast === 'class' ? classCasts() : canCast())) return false;
     if (p.prof && !hasProf(p.prof)) return false;
     if (p.spell && !p.spell.some((/** @type {string} */ id) => knowsSpell(id))) return false;
     if (p.or && !p.or.some((/** @type {any} */ x) => meets(x))) return false;
@@ -583,6 +611,7 @@ function walkRaw(hero, rules, r) {
   let preLater = null;
   /** @param {string} path @param {any} f */
   const checkPre = (path, f) => {
+    if (f.solo && feats.some((id) => id !== f.id && rules.feats.get(id)?.solo === f.solo)) r.add(path, `черта «${f.id}»: похожая у героя уже есть, вторую взять нельзя`);
     if (preLater) preLater.push([path, f]);
     else if (!meets(f.pre)) r.add(path, `черта «${f.id}»: не выполнено требование`);
   };
@@ -594,11 +623,12 @@ function walkRaw(hero, rules, r) {
   /** Знает ли герой заклинание: выбрано на уровнях или дано умением (не «в список»). @param {string} id */
   const knowsSpell = (id) => [...picked.values()].some((l) => l.includes(id)) ||
     owned.some((o) => (o.f.spells || []).some((/** @type {any} */ g) => g.id === id && g.how !== 'list' && g.how !== 'book'));
-  const canCast = () =>
+  const classCasts = () =>
     Object.entries(levels).some(([id, k]) => {
       const cast = castOf(rules, id, subs[id]);
       return cast && k >= (cast.from || 1);
-    }) || owned.some((o) => o.f.spells?.length);
+    });
+  const canCast = () => classCasts() || owned.some((o) => o.f.spells?.length);
   /** @param {string} p 'armor.medium' */
   const hasProf = (p) => {
     if (gave(p)) return true;
@@ -703,6 +733,7 @@ function walkRaw(hero, rules, r) {
       const s = rules.spells.get(x);
       if (!s) return bad('— нет такого заклинания');
       useRec(path, s);
+      if (f.spells.also?.includes(x)) return true;
       if (f.spells.ids && !f.spells.ids.includes(x)) return bad('— не из названных заклинаний');
       if (f.spells.lists) {
         const lists = new Set(f.spells.lists);
@@ -780,7 +811,7 @@ function walkRaw(hero, rules, r) {
     }
     if (f.asi && !isObj(a)) {
       // без «»: создание пробует варианты по одному и не должно прятать полуторную черту из-за ещё не выбранной прибавки
-      r.add(path, `черта ${id}: ещё нужно выбрать +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
+      r.add(path, `черта ${id}: ещё нужно выбрать +1 к ${f.asi.n} из ${asiFrom(f.asi, rules, { feats, picked }).join(', ')} (ab)`);
       useRec(path, f);
       feats.push(f.id);
       checkPre(path, f);
@@ -798,7 +829,8 @@ function walkRaw(hero, rules, r) {
     feats.push(f.id);
     if (f.asi) {
       const keys = Object.keys(ab || {});
-      if (keys.length !== f.asi.n || !keys.every((k) => f.asi.from.includes(k) && ab[k] === 1)) r.add(path, `черта «${f.id}»: +1 к ${f.asi.n} из ${f.asi.from.join(', ')} (ab)`);
+      const from = asiFrom(f.asi, rules, { feats, picked });
+      if (keys.length !== f.asi.n || !keys.every((k) => from.includes(k) && ab[k] === 1)) r.add(path, `черта «${f.id}»: +1 к ${f.asi.n} из ${from.join(', ')} (ab)`);
       else {
         // «на 1, но не выше 20» (у эпического дара — 30): черту берут и с характеристикой 20, просто прибавка пропадает
         addScores(path, ab, f.asi.max ?? 20, true);
@@ -1228,7 +1260,12 @@ function walkRaw(hero, rules, r) {
   // тут же выбрать другое. Запись от этого не портится: правило проверяют, когда вариант берут
   const unfit = owned.filter((o) => o.kind === 'option' && o.ch && o.f.pre && !meets(o.f.pre)).map((o) => ({ ch: String(o.ch), id: o.id }));
 
-  return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups, lost, unfit };
+  // заклинания черт, подготовленные у класса героя (Grant.cls 'own'): чьи они и какие сейчас есть
+  const main = mainCaster(rules, levels, subs), top = topSlot(rules, levels, subs);
+  const gifts = !main ? [] : owned.flatMap((o) => (o.f.spells || []).filter((/** @type {any} */ g) => g.cls === 'own' && charLvl >= (g.at ?? 1) &&
+    (g.have !== 'slot' || (rules.spells.get(g.id)?.lvl ?? 9) <= top) && (!g.if || g.if.slice(4).split('|').some((/** @type {string} */ id) => owned.some((x) => x.f.id === id)))));
+
+  return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups, lost, unfit, main, gifts };
 }
 
 /**

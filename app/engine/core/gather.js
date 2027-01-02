@@ -103,7 +103,9 @@ export function castWays(sh, rules, id, cls) {
       const r = p.res ? sh.res?.[p.res] : null;
       // цена числом или «по кругу заклинания» (n: 'slot' — Псионическое чародейство: столько единиц, какой круг)
       const price = typeof p.n === 'number' ? p.n : p.n === 'slot' ? rec.lvl : undefined;
-      out.push({ via: 'alt', n: r?.n ? `за ${String(r.n).toLowerCase()}` : 'другой ценой', from: fromName(sh, alt), res: p.res, price, at: at || undefined,
+      // запас за ячейку своего круга (Cost.as): круг заклинания — её, а цены «столько-то» нет, это одна ячейка
+      const as = p.as;
+      if (as === undefined || as >= rec.lvl) out.push({ via: 'alt', n: as !== undefined ? 'отдельной ячейкой' : r?.n ? `за ${String(r.n).toLowerCase()}` : 'другой ценой', from: fromName(sh, alt), res: p.res, price: as === undefined ? price : undefined, ...(as === undefined ? {} : { lvl: as }), at: at || undefined,
         left: r?.left, max: r?.max, cmd: { t: 'cast', spell: id, via: 'alt', ...whoOf(alt) }, ok: (sh.levels?.[alt.cls] ?? 0) >= at && (!r || r.left >= (price ?? 1)) });
     }
   }

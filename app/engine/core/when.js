@@ -26,6 +26,7 @@ export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
  * @property {string} [spell]     (cast) какое заклинание герой только что наложил
  * @property {string} [cls]       (cast, my-hit, miss) чьё это заклинание, если его знают два класса (whose.js)
  * @property {number} [slot]      (cast, my-dmg, my-heal) какой ячейкой
+ * @property {string} [via]       (cast) каким способом: 'res' — бесплатным разом (условие pay:free)
  * @property {string[]} [rolls]   (my-dmg, my-heal) броски урона или лечения в журнале, к которым ищут умения
  */
 

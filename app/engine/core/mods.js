@@ -224,6 +224,7 @@ export function stateToken(t, s) {
  * @property {boolean} [bonus]        у самого оружия есть своя прибавка к атаке или урону
  * @property {Record<string, boolean>} [item]  слова item:, о которых ядро знает само (pact — это оружие договора)
  * @property {boolean} [alt]          оплачено другим способом
+ * @property {boolean} [gratis]       заклинание наложено бесплатным разом
  * @property {string} [uid]           какое оружие из сумки: эффект на одном оружии (eff.weapon)
  * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
  * @property {string} [base]          основа волшебного оружия (with:longbow подходит и к «Оружию +1: длинный лук»)
@@ -253,7 +254,7 @@ export function rollToken(t, c) {
     case 'prof': ok = !!c.prof; break;
     case 'has': ok = !!c.has && t.vals.some((v) => c.has?.has(v)); break;
     case 'time': ok = !!c.time && t.vals.includes(c.time); break;
-    case 'pay': ok = !!c.alt; break;
+    case 'pay': ok = (t.vals.includes('alt') && !!c.alt) || (t.vals.includes('free') && !!c.gratis); break;
     case 'magic': ok = !!c.magic; break;
     case 'bonus': ok = !!c.bonus; break;
     case 'with': ok = (!!c.with && t.vals.includes(c.with)) || (!!c.base && t.vals.includes(c.base)); break;
