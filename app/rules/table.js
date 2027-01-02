@@ -19,6 +19,7 @@
 import { makeRules, collectChoices } from '../engine/format/check.js';
 import { rules2014 } from './2014/index.js';
 import { R24, TIED } from './2024/index.js';
+import { creatures24 } from './2024/creatures.js';
 import { LISTS } from './2024/spells/lists.js';
 
 const BASE = '2014', NEXT = '2024';
@@ -202,6 +203,7 @@ export function tableRules(hero = {}) {
   const b = rules2014();
   const mix = mixOf(hero), base = hero.edition || BASE;
   const plain = base === BASE && !Object.keys(mix).length;
+  b.creatures = [...b.creatures, ...creatures24];
   for (const [kind, list] of Object.entries(KINDS)) if (FRESH[kind].on.length) b[list] = [...b[list], ...FRESH[kind][plain ? 'off' : 'on']];
   if (plain) return b;
   for (const [kind, list] of Object.entries(KINDS)) {

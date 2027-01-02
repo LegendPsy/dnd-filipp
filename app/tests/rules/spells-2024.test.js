@@ -36,7 +36,7 @@ test('слова: коротко и целиком, кости те же, что
 });
 
 /** Провал значит только урон (или ничего, кроме состояния, которое лист говорит сам). */
-const ONLY_DMG = new Set(['acid-splash', 'inflict-wounds']);
+const ONLY_DMG = new Set(['acid-splash', 'inflict-wounds', 'circle-of-death', 'otilukes-freezing-sphere', 'blade-barrier', 'conjure-celestial']);
 test('после броска: лист знает, что при провале; фраза без точки, попадание с точкой', () => {
   for (const s of all) {
     const t = W.after(s.id) || {};
@@ -57,7 +57,7 @@ test('плитка: подпись не длиннее 16 знаков, длин
 });
 
 test('атака со сроком: сказано, что с заклинанием после промаха', () => {
-  const fine = new Set(['produce-flame', 'starry-wisp', 'melfs-acid-arrow', 'spiritual-weapon', 'witch-bolt']);
+  const fine = new Set(['produce-flame', 'starry-wisp', 'melfs-acid-arrow', 'spiritual-weapon', 'witch-bolt', 'conjure-fey', 'mordenkainens-sword']);
   for (const s of all) {
     if (!s.atk || (s.dur === 'inst' && !s.eff?.dur) || fine.has(s.id)) continue;
     assert.ok([].concat(s.eff?.endBy ?? []).includes(/** @type {never} */ ('miss')), `${s.id}: впишите eff.endBy: 'miss' или добавьте в список повторяемых`);
@@ -91,13 +91,17 @@ function ask(h, cmd, id) {
   throw new Error(`${id}: вопросы не кончаются`);
 }
 
+/** Ответ, который игрок пишет словами, и заклинание, без которого это не накладывается. @type {Record<string, {opts: any, also: string[]}>} */
+const WORDS = { contingency: { opts: { when: 'у меня 0 хитов' }, also: ['haste'] } };
+
 test('каждое накладывается своей и старшей ячейкой, и каждая его кнопка нажимается', () => {
   let n = 0;
   for (const s of all) {
-    const cls = s.lists.find((/** @type {string} */ x) => x !== 'artificer') || 'artificer';
+    // колдун последним: старшие круги у него таинственным арканумом, а не ячейкой
+    const cls = [...s.lists].sort((a, b) => Number(a === 'warlock') - Number(b === 'warlock')).find((/** @type {string} */ x) => x !== 'artificer') || 'artificer';
     for (const slot of s.lvl ? [s.lvl, Math.min(9, s.lvl + 1)] : [0]) {
       const calm = !['action', 'bonus', 'reaction'].includes(s.time);
-      let h = caster(cls, 20, [s.id], { items: [['quarterstaff', 'main'], ['emblem']] });
+      let h = caster(cls, 20, [s.id, ...(WORDS[s.id]?.also || [])], { items: [['quarterstaff', 'main'], ['emblem']] });
       h.state.slots = { used: {} };
       const sh0 = /** @type {any} */ (derive(h, R14));
       const cell = s.lvl && sh0.slots.some((/** @type {any} */ x) => x.lvl === slot && x.max) ? { slot } : {};
@@ -108,12 +112,12 @@ test('каждое накладывается своей и старшей яч�
         const o = offers(h, { t: 'my-hit', with: 'w0' }, R14).list.filter((x) => x.kind === 'spell' && x.id.split(':')[0] === s.id);
         assert.ok(o.length && o.every((x) => x.can), `${s.id}: после попадания не предлагается`);
         h = go(h, { t: 'attack', with: 'w0', mode: 'dmg', add: [{ ...o[0].cmd, ...cell }] }).hero;
-      } else h = ask(h, { ...cast(s.id), ...cell }, s.id).hero;
+      } else h = ask(h, { ...cast(s.id), ...cell, ...(WORDS[s.id] && { opts: WORDS[s.id].opts }) }, s.id).hero;
       n++;
       if (!calm) for (const c of NEXT) h = go(h, c).hero;
       const sh = /** @type {any} */ (derive(h, R14));
       for (const a of s.eff?.acts || []) {
-        if (a.next || a.cost === 'auto' || a.less || !sh.acts.some((/** @type {any} */ x) => x.id === a.id)) continue;
+        if (a.next || a.cost === 'auto' || a.less || a.hook === 'res-dmg' || !sh.acts.some((/** @type {any} */ x) => x.id === a.id)) continue;
         ask(h, { t: 'use', act: a.id }, a.id);
       }
     }

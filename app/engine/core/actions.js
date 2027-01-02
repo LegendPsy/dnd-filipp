@@ -588,7 +588,7 @@ export const HOOK_RUN = {
   // сопротивление одному урону: себе — вместе с уроном; союзнику или дрейку («Рефлективное сопротивление») — кнопкой
   'res-dmg': {
     check(c, a) {
-      if (!/** @type {string[]} */ ([]).concat(a.when ?? []).includes('ally-damage')) c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
+      if (!c.inDmg && !/** @type {string[]} */ ([]).concat(a.when ?? []).includes('ally-damage')) c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
     },
   },
   // Всплеск действий: ещё одно действие в этот ход, не больше раза за ход
@@ -792,6 +792,8 @@ export const HOOK_RUN = {
   give: {
     check(c, a, opts) {
       const { from } = a.give;
+      // один вид на всё время (Бурлящий котёл): что достали первым, то и в котле
+      if (a.give.same) opts.give = giveHome(c, a)?.opts?.give ?? opts.give;
       if (from.length > 1 && !from.includes(opts.give)) c.no('need', a.give.ask ?? 'Что сделать?', { need: { field: 'give', n: 'Что сделать', from, words: Object.fromEntries(from.map((/** @type {string} */ id) => [id, c.rules.items.get(id)?.n ?? id])) } });
       const on = giveOn(c, a, opts);
       if (!on) return;
@@ -805,6 +807,8 @@ export const HOOK_RUN = {
       const on = giveOn(c, a, opts);
       const id = a.give.from.length > 1 ? opts.give : a.give.from[0];
       const n = a.give.n ?? 1;
+      const home = a.give.same ? giveHome(c, a) : undefined;
+      if (home) home.opts = { ...home.opts, give: id };
       const thing = on?.list.find((/** @type {any} */ x) => x.uid === opts.onto) ?? on?.list[0];
       // обычная вещь стала волшебной: одна штука уходит, новая помнит, из чего она сделана
       if (thing) itemDrop(c, { uid: thing.uid, n: 1 });
@@ -1409,7 +1413,7 @@ function sidePick(rec) {
 }
 
 /** Особые механики заклинаний, которые ядро умеет: вид урона по броску (Снаряд хаоса), Поглощение стихий. */
-const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements', 'contingency']);
+const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements', 'contingency', 'reroll-fail', 'roll-twenty']);
 
 // ——— заклинание ———
 
@@ -1767,8 +1771,8 @@ export function cast(c, cmd) {
     mayDo(c, () => cast(c, { ...cmd, opts: { ...opts, self: false, by: undefined } })); // by: фамильяр уже отдал реакцию в этом черновике
     c.no('need', whomAsk(rec) || 'На кого накладываете?', need);
   }
-  // общий запас хитов на всех (Множественное исцеление): сколько из него себе — до оплаты
-  const mineHp = rec.heal && rec.tgt?.share && !surge && !wait ? shareMine(c, rec, opts, c.num(rec.heal, owner, { slot }), selfRoom(c), `${askIn}mine`, (n) => cast(c, { ...cmd, opts: { ...opts, mine: n } })) : undefined;
+  // общий запас хитов на всех (Множественное исцеление) или временных (Слово силы: укрепление): сколько из него себе — до оплаты
+  const mineHp = (rec.heal || rec.thp) && rec.tgt?.share && !surge && !wait ? shareMine(c, rec, opts, c.num(rec.heal ?? rec.thp, owner, { slot }), rec.heal ? selfRoom(c) : Infinity, `${askIn}mine`, (n) => cast(c, { ...cmd, opts: { ...opts, mine: n } })) : undefined;
   // «кончается, если наденет доспех» (Доспехи мага): на того, кто уже в доспехе, не ложится, ячейка не тратится
   if (!surge && !wait && (opts.self === true || entry?.self) && [].concat(rec.eff?.end ?? []).includes(/** @type {never} */ ('don-armor')) && (c.h.bag?.items || []).some((/** @type {any} */ x) => x.eq === 'armor')) c.no('armor', `«${rec.n}» ложится только на того, кто без доспеха. Снимите доспех или наложите на другого`, { go: 'item.off' });
   const formSelf = !!rec.form && !surge && !wait && (rec.range === 'self' || opts.self === true);
@@ -1860,6 +1864,11 @@ export function cast(c, cmd) {
   if (via === 'alt') pay(c, entry.payAlt, { owner, opts: { slot }, name: rec.id });
 
   const inner = rec.hook === 'contingency' ? innerSpell(c, opts) : null;
+  // к20 своего неудачного броска считается 20 (Миг предвидения): какой бросок — opts.roll; без него дело не в броске героя
+  if (rec.hook === 'roll-twenty' && opts.roll !== undefined) {
+    HOOK_RUN['roll-twenty'].check?.(c, rec, opts);
+    HOOK_RUN['roll-twenty'].run?.(c, rec, opts, {}, []);
+  }
 
   // подготовлено: ячейка потрачена, заклинание держится концентрацией (прежняя прерывается) до начала следующего хода
   if (ready) {
@@ -2096,11 +2105,12 @@ export function cast(c, cmd) {
       // Ради самого эффекта (холод Доспеха Агатиса) берут и меньшие
       const onTemp = [].concat(rec.eff?.end ?? []).includes(/** @type {never} */ ('temp-out'));
       const kept0 = c.out.kept;
-      tempBy(c, e.total, rec.eff?.temp ? rec.id : undefined, rec.id, onTemp && !!(rec.eff.acts || rec.eff.mods));
+      tempBy(c, mineHp ?? e.total, rec.eff?.temp ? rec.id : undefined, rec.id, onTemp && !!(rec.eff.acts || rec.eff.mods));
       const mine0 = onTemp && c.out.kept !== undefined && c.out.kept !== kept0 ? (st.act || []).find((/** @type {any} */ a) => a.id === rec.id && a.src === 'spell') : undefined;
       if (mine0) st.act = st.act.filter((/** @type {any} */ a) => a !== mine0);
     }
-    for (const id of allies) tempAlly(c, id, e.total);
+    if (rec.tgt?.share) shareOut(c, rec, allies, e.total, mineHp);
+    else for (const id of allies) tempAlly(c, id, e.total);
   }
   // снимает состояния (Малое восстановление): с себя или с союзников
   if (rec.cure) {
@@ -2593,6 +2603,9 @@ function copyIn(c, rec, base) {
   if (c.rules.items.get(it.id)?.magic?.attune && attunedCount(c.h, c.rules) < Math.max(3, c.sheet().x?.attune ?? 0)) it.att = true;
   c.dirty();
 }
+
+/** Заклинание, из которого достают вещь (give.same): оно помнит, какую выбрали первой. @param {Ctx} c @param {any} a */
+const giveHome = (c, a) => (c.st.act || []).find((/** @type {any} */ x) => actRec(c.rules, x)?.eff?.acts?.some((/** @type {any} */ y) => y.id === a.id));
 
 /**
  * На какие обычные вещи сумки может лечь сила (give.onto): только если у новой вещи есть основа (оружие, доспех, щит);
@@ -4005,7 +4018,7 @@ const REROLL_KINDS = /** @type {Record<string, string[]>} */ ({
  * @returns {string|null}
  */
 export function rerollFits(c, id, e) {
-  const raw = c.rules.acts.get(id)?.a;
+  const raw = c.rules.acts.get(id)?.a ?? c.rules.spells.get(id);
   if (!raw) return null;
   const whens = /** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => w.split(','));
   const name = raw.n || c.sheet().acts.find((/** @type {any} */ x) => x.id === id)?.src?.n || id;

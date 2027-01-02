@@ -248,7 +248,7 @@ export {};
  * @property {{n:string, ask:string, from:Record<string,string>}} [kins]  при hook 'kin': вопрос игроку и виды вещи
  * @property {true} [noCrit]  при hook relentless: не спасает от критического попадания (Сила могилы)
  * @property {string} [kin]  кнопка вещи только этого вида (вид назван кнопкой с hook 'kin', лежит у вещи в сумке)
- * @property {{from:Id[], n?:number, ask?:string, onto?:true|'two-handed'}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку; onto — новая вещь с основой делается из обычной вещи сумки (two-handed: оружие только двуручное рукопашное)
+ * @property {{from:Id[], n?:number, ask?:string, same?:true, onto?:true|'two-handed'}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку; same — пока эффект держится, вещь всегда та, что выбрана первой; onto — новая вещь с основой делается из обычной вещи сумки (two-handed: оружие только двуручное рукопашное)
  * @property {Id} [pick]          при hook 'pick-spell': какой выбор (swap 'act') делает умение
  * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
  * @property {true} [nock]  боеприпас на тетиву: цену взяла кнопка, следующая атака своего уже не тратит (core/ammo.js)

@@ -64,6 +64,16 @@ export function attackRow(sh, st, id, cls) {
 /** Умения, которые меняют уже сделанный бросок из журнала (opts.roll): кость, ещё к20, успех, 20 на к20. */
 export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-twenty']);
 
+/**
+ * Чем пункт меняет уже сделанный свой бросок: запись умения или заклинания-реакции с таким же крючком (Переплести судьбу,
+ * Миг предвидения). Остальные заклинания броска не трогают — пусто. @param {any} rules @param {{kind: string, id: string}} o
+ */
+export function fixOf(rules, o) {
+  if (o.kind !== 'spell') return rules.acts?.get?.(o.id)?.a;
+  const rec = rules.spells?.get?.(o.id);
+  return rec && (rec.hook === 'reroll-fail' || AFTER_ROLL.has(rec.hook)) ? rec : undefined;
+}
+
 /** Своя атака героя в событии (my-hit, attack, miss). @param {string} t */
 const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss' || t === 'nat1';
 
@@ -204,6 +214,11 @@ export function offers(hero, ev, rulesIn) {
     if ((AFTER_ROLL.has(raw.hook) || raw.ride) && ev.roll) opts.roll = ev.roll;
     // круг наложенного прорицания: ячейка возвращается ниже него
     if (raw.hook === 'divination-slot' && castRec) opts.lvl = Math.max(castRec.lvl, ev.slot ?? 0);
+    // кости хитов по кругу ячейки наложенного заклинания (Целебная магия): без ячейки (заговор, бесплатный раз) не к месту
+    if (castRec && ev.t === 'cast' && (raw.pay || []).some((/** @type {any} */ p) => p.lvl)) {
+      if (!ev.slot || !castRec.lvl) continue;
+      opts.lvl = ev.slot;
+    }
     // после броска урона или лечения: броски события, заклинание и круг — умению (какой бросок менять, решает его код)
     if (after) Object.assign(opts, afterOpts(raw, ev, rolled, castRec?.lvl));
     sayDice(o, raw, opts, sh);
@@ -310,8 +325,12 @@ export function offers(hero, ev, rulesIn) {
     const pay = payWith(sh, rules, rec);
     if (pay.slots) o.slots = pay.slots;
     Object.assign(cmd, pay.cmd);
-    judge(o, dry((c) => cast(c, cmd)));
-    o.cmd = cmd;
+    // заклинание меняет сам бросок события: какой, ядро знает; переброс идёт своей командой, как у умений
+    const fix = ev.roll !== undefined && fixOf(rules, o);
+    if (fix && evRoll?.sum) continue;
+    if (fix) cmd.opts = { ...cmd.opts, roll: ev.roll };
+    judge(o, dry((c) => { c.viaReroll = fix?.hook === 'reroll-fail'; return cast(c, cmd); }));
+    o.cmd = fix?.hook === 'reroll-fail' ? { t: 'reroll', roll: ev.roll, via: s.id, ...(Object.keys(pay.cmd || {}).length ? { cast: pay.cmd } : {}) } : cmd;
     list.push(o);
   }
 

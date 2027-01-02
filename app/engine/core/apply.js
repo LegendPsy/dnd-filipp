@@ -123,7 +123,8 @@ function rollFree(c, cmd) {
 /**
  * reroll {roll, die?, via}: перебросить кубик из журнала бросков.
  * via 'insp' — вдохновение-переброс (правило мастера insp_any или набор правил, act.inspReroll): один любой кубик любого броска;
- * via <id умения> — умение с переброском (Упорный, Волшебное указание): цена умения, кубик к20.
+ * via <id умения> — умение с переброском (Упорный, Волшебное указание): цена умения, кубик к20; via <id заклинания> — заклинание
+ * (Переплести судьбу), cast — чем за него платят ({slot} или {via}), как у команды cast.
  * Новое значение берётся всегда, даже если хуже. Бросок с последствием (концентрация, спасбросок от смерти)
  * перебрасывается только сразу после него — последствие пересчитывается.
  * @param {C} c @param {any} cmd
@@ -135,6 +136,7 @@ function reroll(c, cmd) {
   if (!e.dice.length) c.no('auto', 'Этот бросок провален сам, кубика нет');
   if (e.then && log[log.length - 1] !== e) c.no('late', 'Этот бросок перебросить можно было только сразу после него');
   const isD20 = e.nat !== undefined;
+  const spell = c.rules.spells.get(cmd.via);
   let i = cmd.die;
   if (i === undefined) {
     if (isD20) i = e.dice.findIndex((/** @type {any} */ x) => !x.off);
@@ -154,16 +156,19 @@ function reroll(c, cmd) {
     c.emit('insp', { n: st.insp });
   } else {
     if (!isD20) c.no('bad', 'Умения перебрасывают только к20');
+    if (spell && spell.hook !== 'reroll-fail') c.no('not-this', `«${spell.n}» бросок не перебрасывает`);
     // к какому броску это умение: «Ищущее заклинание» — только к атаке заклинанием, «Упорный» — к спасброску
     const why = act.rerollFits(c, cmd.via, e);
     if (why) c.no('not-this', why);
     c.viaReroll = true;
-    act.use(c, { t: 'use', act: cmd.via });
+    // переброс бывает и заклинанием-реакцией (Переплести судьбу): чем за него платят — cast
+    if (spell) act.cast(c, { t: 'cast', spell: cmd.via, ...(cmd.cast || {}), opts: { ...(cmd.cast?.opts || {}), roll: cmd.roll } });
+    else act.use(c, { t: 'use', act: cmd.via });
     c.viaReroll = false;
   }
   const old = e.dice[i];
   // Мастер дуэлянт: переброс с преимуществом, берётся лучший из двух новых к20
-  const adv = isD20 && cmd.via !== 'insp' && c.rules.acts.get(cmd.via)?.a?.advReroll;
+  const adv = isD20 && cmd.via !== 'insp' && (c.rules.acts.get(cmd.via)?.a ?? spell)?.advReroll;
   const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
   e.dice[i] = { d: old.d, v: nv, was: old.v };
   delete e.take;

@@ -44,7 +44,7 @@ import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
 import { ONME_GROUPS, ONME_ICON, onMeShort, onMeGroup, onMeLayout } from '../onme-groups.js';
-import { offers, selfCare, AFTER_ROLL, slotTo, zoneWhen } from '../../core/offers.js';
+import { offers, selfCare, fixOf, AFTER_ROLL, slotTo, zoneWhen } from '../../core/offers.js';
 import { thingName } from '../../core/spend.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems, inspItems, slotSwitch } from '../tray-boost.js';
@@ -3077,7 +3077,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     ctx.trayMean?.('Мимо');
     // после промаха, пока ход не пошёл дальше: переброс («Ищущее заклинание» — только атака заклинанием, «Безошибочная
     // точность») и прибавка к этому броску (Удача, Сосредоточенное прицеливание, Любимчик богов)
-    const hookOf = (/** @type {any} */ x) => ctx.rules.acts.get(x.id)?.a?.hook;
+    const hookOf = (/** @type {any} */ x) => fixOf(ctx.rules, x)?.hook;
     const again = roll && !afterMiss ? missOffers.list.filter((x) => !x.auto && x.can && (hookOf(x) === 'reroll-fail' || hookOf(x) === 'new-attack' || (AFTER_ROLL.has(hookOf(x)) && x.cmd?.opts?.roll === roll.id))) : [];
     // лоток ещё открыт с этим броском (нажали «Мимо» в нём): умения «после промаха» там же, лоток не уходит
     const inTray = again.length > 0 && !!ctx.trayMore?.(roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
@@ -3106,7 +3106,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
             hitResult(ctx, flow, a, base, logOf(ctx, roll.id), true);
             flow.prepend(el('p', 'ft-note', re ? `${o.n}: к20 брошен заново, берётся новый бросок.` : `${o.n}: бросок изменён.`));
           };
-          send(re ? { t: 'reroll', roll: roll.id, via: o.id } : { t: 'use', act: o.id, opts: o.cmd.opts });
+          send(o.kind === 'spell' ? o.cmd : re ? { t: 'reroll', roll: roll.id, via: o.id } : { t: 'use', act: o.id, opts: o.cmd.opts });
         }, { cls: 'ft-offer ft-add-o' });
         b.dataset.again = o.id;
         flow.append(b, no);

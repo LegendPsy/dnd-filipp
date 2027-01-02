@@ -452,6 +452,21 @@ function halved(c, sh, cmd) {
       c.voidHit = raw.back || 'none';
       continue;
     }
+    // сопротивление остаётся и после этого удара (Сияющие сферы: до начала вашего следующего хода): цена, запас и эффект — командой use
+    if (raw.hook === 'res-dmg' && raw.eff) {
+      if (!cmd.type) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: Object.keys(D.DAMAGE) } });
+      c.inDmg = true;
+      try {
+        use(c, { t: 'use', act: raw.id });
+      } finally {
+        c.inDmg = false;
+      }
+      const held = (c.st.act || []).find((/** @type {any} */ x) => x.id === (raw.eff.id || raw.id));
+      if (held) held.opts = { ...held.opts, res: [cmd.type] };
+      c.dirty();
+      c.resHit = true;
+      continue;
+    }
     if (raw.hook === 'soak-dmg') {
       c.inDmg = true;
       try {
