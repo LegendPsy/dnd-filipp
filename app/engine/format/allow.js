@@ -23,6 +23,8 @@ import { optOn } from './dict.js';
  * @property {(hero: {edition?: string, house?: any}) => any} of  собранные правила его стола
  * @property {(k: string, v: string) => boolean} can  есть ли такое решение: вещь или книга известна, год у неё есть
  * @property {(hero: any, cmd: {k?: any, v?: any, list?: Array<{k: string, v?: string}>}) => any} set  house после решения; сам герой не меняется
+ * @property {(hero: any, cmd: {k?: any, v?: any, list?: Array<{k: string, v?: string}>}) => {edition: string, house: any}} turn  то же, но среди решений может быть и смена основы {k: 'base', v: год}: взятое героем остаётся прежним
+ * @property {(hero: any) => Record<string, string>} kept  что у героя осталось от прежней основы: ключ → год
  * @property {(hero: any, k: string) => string} now  что действует: год, 'yes', 'no', у книги ещё 'part'
  * @property {() => {years: string[], fresh: string[], next: {n: string, books: string[]}, books: Record<string, Record<string, number>>}} list  у чего две версии; что появилось только во второй; вторая: её год и новые книги; все книги и сколько в них чего
  * @property {(hero: any) => string} base  основа стола: её год
@@ -43,6 +45,9 @@ import { optOn } from './dict.js';
 
 /** Собранные правила этого героя. У набора без справочника (проверки) правила у всех одни. @param {any} rules @param {any} hero @returns {any} */
 export const tableOf = (rules, hero) => (rules?.table ? rules.table.of(hero) : rules);
+
+/** Берут ли черты вместо увеличения характеристик: таково общее правило или согласен мастер (house.opt.feats). @param {any} hero @param {any} rules */
+export const featsOn = (hero, rules) => rules?.play?.feats === 'always' || optOn(hero?.house, 'feats');
 
 /** Герой или черновик создания: ответу нужны только его книги, правила стола и мир. @typedef {{books?: any, house?: any, camp?: string|null}} Who */
 /**

@@ -16,11 +16,11 @@ import { makeRules, eachFeature } from '../format/check.js';
 import { walkHero, heroPlan, checkHero, castOf, maxSpellLvl, raceLangs, grpFits } from '../format/hero.js';
 import { derive } from '../core/derive.js';
 import { cryptoSource } from '../core/dice.js';
-import { STEPS } from './steps.js';
+import { stepsOf } from './steps.js';
 import { enough, EVEN, mayTake, offered, shown, tableOf, campaignOf } from '../format/allow.js';
 import { beings } from '../format/kin.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
-import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
+import { gearQuestions, gearItems, hasCoins, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
 import { uselessOf, wantsProf, NEED_PROF } from './useless.js';
 
@@ -105,7 +105,10 @@ export function creator(from, opt = {}) {
 /** Создание по одному собранному набору. @param {any} rules @param {{quick?: Record<string, any>, desks?: Desk[]}} opt */
 function creating(rules, opt) {
   const bundle = rules.bundle;
-  const quick = opt.quick || {};
+  /** Советы класса: у записи другого года свои, остальным — общие (opt.quick). @param {string | null | undefined} cls @returns {any} */
+  const quickOf = (cls) => rules.classes.get(cls || '')?.quick || opt.quick?.[cls || ''];
+  /** Прибавки и черту даёт предыстория: о ней спрашивают раньше расы. */
+  const bgFirst = rules.play?.origin === 'bg';
 
   // ——— откуда каждый выбор: шаг и имя ———
   /** @type {Map<string, {c: any, step: import('./steps.js').StepId}>} */
@@ -278,7 +281,7 @@ function creating(rules, opt) {
     if (f.opts) return f.opts.filter((/** @type {any} */ o) => allowed(dr, o, undefined, even)).map((/** @type {any} */ o) => ({ id: o.id, n: o.n }));
     if (f.grp) return [...rules.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, dr.cls ? { [dr.cls]: 1 } : {}, o) && allowed(dr, o, undefined, even)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
-    if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
+    if (f.langs) return (f.langs === 'any' ? D.ANY_LANGS : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {
       return offered(rules.items, even)
         .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
@@ -348,7 +351,7 @@ function creating(rules, opt) {
 
   /** Порядок характеристик по важности для класса. @param {Draft} dr */
   const abOrder = (dr) => {
-    const q = dr.cls ? quick[dr.cls] : null;
+    const q = quickOf(dr.cls);
     if (q?.ab) return q.ab;
     const c = dr.cls ? rules.classes.get(dr.cls) : null;
     /** @type {string[]} */
@@ -367,7 +370,7 @@ function creating(rules, opt) {
     const f = d.from;
     const ok = opts.filter((o) => o.ok);
     if (f.spells) {
-      const own = quick[d.cls || ''];
+      const own = quickOf(d.cls);
       const want = [...(own?.spells || []), ...(own?.more || [])];
       // сначала то, чего у героя ещё нет (заговор «Свет» Домен света даёт сам)
       const pick = want.filter((/** @type {string} */ id) => ok.some((o) => o.id === id && !o.why));
@@ -375,7 +378,7 @@ function creating(rules, opt) {
     }
     if (f.skills || (d.cls && d.id === `${d.cls}-skills`)) {
       const order = abOrder(dr);
-      const want = quick[d.cls || '']?.skills || [];
+      const want = quickOf(d.cls)?.skills || [];
       const sorted = [...ok].sort((a, b) => {
         const wa = want.includes(a.id) ? 0 : 1, wb = want.includes(b.id) ? 0 : 1;
         if (wa !== wb) return wa - wb;
@@ -384,7 +387,7 @@ function creating(rules, opt) {
       return sorted.length >= d.n ? store(d, sorted.slice(0, d.n).map((o) => o.id)) : null;
     }
     if (wantsProf(f)) {
-      const order = abOrder(dr), want = quick[dr.cls || '']?.skills || [];
+      const order = abOrder(dr), want = quickOf(dr.cls)?.skills || [];
       /** @param {Option} o */
       const skill = (o) => /^skill\.exp\.(.+)$/.exec(f.opts.find((/** @type {any} */ x) => x.id === o.id)?.mods?.[0]?.k)?.[1] || '';
       /** @param {Option} o */
@@ -589,32 +592,53 @@ function creating(rules, opt) {
       });
       qs.push(...picksOf('source'));
     }
+    /** «+2 и +1 на выбор»: прибавки, которые раздаёт игрок. @param {any[]} feats умения расы или предыстории @param {import('./steps.js').StepId} step */
+    const pluses = (feats, step) => {
+      for (const f of feats) {
+        if (!f.asi) continue;
+        const v = dr.picks0[f.id];
+        const order = abOrder(dr);
+        const top = [...f.asi.from].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+        push({
+          id: `plus:${f.id}`, step, kind: 'plus', title: f.n, n: f.asi.n, value: v,
+          // предыстория поднимает главное сразу на 2: с ней это единственная прибавка к главной характеристике класса
+          rec: step === 'past' && f.asi.flex ? { [top[0]]: 2, [top[1]]: 1 } : Object.fromEntries(top.slice(0, f.asi.n).map((a) => [a, 1])), need: true,
+          options: f.asi.from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
+          flex: !!f.asi.flex,
+          done: !!v && (Object.keys(v).length === f.asi.n || (!!f.asi.flex && Object.keys(v).length === 2)),
+        });
+      }
+    };
     // 3 род
-    push({
-      id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
-      options: racesOf(dr).map((o) => noFeat(o, rules.races.get(o.id))),
-    });
-    if (race?.subs?.length) {
+    const askRace = () => {
       push({
-        id: 'race-sub', step: 'race', kind: 'race-sub', title: 'Разновидность', n: 1, value: dr.rsub, rec: null, need: true,
-        options: kinsOf(dr, race),
+        id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
+        options: racesOf(dr).map((o) => noFeat(o, rules.races.get(o.id))),
       });
-    }
-    const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
-    for (const f of [...(race?.feats || []), ...(rsub?.feats || [])]) {
-      if (!f.asi) continue;
-      const v = dr.picks0[f.id];
-      const order = abOrder(dr);
-      const recAb = [...f.asi.from].sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, f.asi.n);
+      if (race?.subs?.length) {
+        push({
+          id: 'race-sub', step: 'race', kind: 'race-sub', title: 'Разновидность', n: 1, value: dr.rsub, rec: null, need: true,
+          options: kinsOf(dr, race),
+        });
+      }
+      const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
+      pluses([...(race?.feats || []), ...(rsub?.feats || [])], 'race');
+      qs.push(...picksOf('race'));
+    };
+    // прошлое
+    const askPast = () => {
+      const qbg = quickOf(dr.cls)?.bg;
       push({
-        id: `plus:${f.id}`, step: 'race', kind: 'plus', title: f.n, n: f.asi.n, value: v,
-        rec: Object.fromEntries(recAb.map((a) => [a, 1])), need: true,
-        options: f.asi.from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true })),
-        flex: !!f.asi.flex,
-        done: !!v && (Object.keys(v).length === f.asi.n || (!!f.asi.flex && Object.keys(v).length === 2)),
+        id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
+        rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
+        options: bgsOf(dr).map((o) => noFeat(o, rules.backgrounds.get(o.id))),
       });
-    }
-    qs.push(...picksOf('race'));
+      pluses(bg?.feats || [], 'past');
+      qs.push(...picksOf('past'));
+    };
+    // откуда прибавки, о том и спрашивают раньше: предыстория или раса
+    if (bgFirst) askPast();
+    askRace();
     // 4 характеристики
     push({
       id: 'gen', step: 'abilities', kind: 'gen', title: 'Как получить характеристики', n: 1, value: dr.gen, rec: 'array', need: true,
@@ -632,13 +656,7 @@ function creating(rules, opt) {
       });
     }
     // 5 прошлое
-    const qbg = quick[dr.cls || '']?.bg;
-    push({
-      id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
-      rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
-      options: bgsOf(dr).map((o) => noFeat(o, rules.backgrounds.get(o.id))),
-    });
-    qs.push(...picksOf('past'));
+    if (!bgFirst) askPast();
     // 6 умения
     // компетентность — после всего, чем герой владеет: удвоить можно только своё
     qs.push(...picksOf('skills').filter((q) => !wantsProf(q.from)));
@@ -668,17 +686,18 @@ function creating(rules, opt) {
     }
     // 8 снаряжение
     if (cls) {
-      push({
+      // деньги — один из вариантов самого набора: отдельно о них не спрашивают
+      if (!hasCoins(cls.equip)) push({
         id: 'gear-mode', step: 'gear', kind: 'gear-mode', title: 'Снаряжение', n: 1, value: dr.gear.mode, rec: 'kit', need: true,
         options: [
           { id: 'kit', n: 'Набор класса и предыстории', ok: true },
           { id: 'gold', n: `Золото вместо набора (${cls.gold || '—'})`, ok: !!cls.gold },
         ],
       });
-      if (dr.gear.mode === 'kit') {
+      if (gearMode(dr) === 'kit') {
         if (bg?.kit) {
           const v = dr.gear.pick['gear:kit'];
-          const q0 = quick[dr.cls || '']?.bg;
+          const q0 = quickOf(dr.cls)?.bg;
           const from = kits(dr);
           push({
             id: 'gear:kit', step: 'gear', kind: 'bg', title: 'Снаряжение какой предыстории', n: 1, value: v,
@@ -687,7 +706,7 @@ function creating(rules, opt) {
         }
         const shut = shutGear(dr);
         for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls.equip || []], ['bg', kitOf(dr)?.equip || []]])) {
-          for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
+          for (const g of gearQuestions(src, list, dr.gear.pick, rules, dr.picks0)) {
             const v = dr.gear.pick[g.id];
             push({
               id: g.id, step: 'gear', kind: g.kind === 'or' ? 'gear-or' : 'gear-any', title: g.kind === 'or' ? 'Что из этого' : 'Какую вещь', n: 1,
@@ -698,7 +717,7 @@ function creating(rules, opt) {
           }
         }
       }
-      if (dr.gear.mode === 'gold') {
+      if (gearMode(dr) === 'gold') {
         push({
           id: 'gold', step: 'gear', kind: 'gold', title: 'Начальное золото', n: 1, value: dr.gear.gold, rec: null, need: true, options: [],
           todo: dr.gear.gold ? undefined : 'Бросьте кубики золота.',
@@ -755,6 +774,9 @@ function creating(rules, opt) {
     return out;
   };
 
+  /** Набор или золото вместо него. Деньги внутри набора — значит, набор. @param {Draft} dr */
+  const gearMode = (dr) => (hasCoins(dr.cls ? rules.classes.get(dr.cls)?.equip : []) ? 'kit' : dr.gear.mode);
+
   /** Совет для «любое оружие»: одноручное, которое идёт со щитом (иначе первым по алфавиту выходила алебарда). @param {any} g */
   const gearRec = (g) => {
     const ids = g.options.map((/** @type {any} */ o) => o.id);
@@ -775,7 +797,7 @@ function creating(rules, opt) {
   /** Совет: сначала заклинания из quick[класс].prep по порядку, недостающее — по списку. @param {any} p @param {number} n */
   const prepAdvice = (p, n) => {
     const ids = p.options.map((/** @type {any} */ o) => o.id);
-    const want = (quick[p.cls]?.prep || []).filter((/** @type {string} */ x) => ids.includes(x));
+    const want = (quickOf(p.cls)?.prep || []).filter((/** @type {string} */ x) => ids.includes(x));
     const rest = ids.filter((/** @type {string} */ x) => !want.includes(x));
     return [...want, ...rest].slice(0, n);
   };
@@ -806,7 +828,7 @@ function creating(rules, opt) {
       const { d0, d1 } = dues(dr);
       let changed = false;
       for (const [picks, list, extra] of /** @type {Array<[Record<string, any>, any[], string[]]>} */ ([
-        [dr.picks0, d0, raceAsiIds(dr).concat('dup-skill', 'dup-tool')],
+        [dr.picks0, d0, bornAsi(dr).map((f) => f.id).concat('dup-skill', 'dup-tool')],
         [dr.picks1, d1, []],
       ])) {
         for (const key of Object.keys(picks)) {
@@ -845,6 +867,13 @@ function creating(rules, opt) {
           }
         }
       }
+      // прибавки, которых новая предыстория не даёт: у неё свои три характеристики
+      for (const { id, asi } of bornAsi(dr)) {
+        const v = dr.picks0[id];
+        if (!v || Object.keys(v).every((a) => asi.from.includes(a))) continue;
+        delete dr.picks0[id];
+        changed = true;
+      }
       // замены повторов: столько, сколько повторов, и только то, чего у героя теперь нет из другого места
       for (const kind of /** @type {Array<'skill'|'tool'>} */ (['skill', 'tool'])) {
         const id = KINDS[kind].dup;
@@ -868,7 +897,7 @@ function creating(rules, opt) {
     if (dr.bg && rules.backgrounds.get(dr.bg)?.kit && kits(seen()).some((g) => g.id === dr.gear.pick['gear:kit'])) live.add('gear:kit');
     else delete dr.gear.pick['gear:kit'];
     for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls?.equip || []], ['bg', kitOf(dr)?.equip || []]])) {
-      for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
+      for (const g of gearQuestions(src, list, dr.gear.pick, rules, dr.picks0)) {
         if (dr.gear.pick[g.id] !== undefined && !g.options.some((o) => o.id === String(dr.gear.pick[g.id]))) delete dr.gear.pick[g.id];
         live.add(g.id);
       }
@@ -898,11 +927,11 @@ function creating(rules, opt) {
     return d ? { d, picks: d.lv ? dr.picks1 : dr.picks0 } : null;
   };
 
-  /** id умений расы с «+1 на выбор». @param {Draft} dr */
-  const raceAsiIds = (dr) => {
+  /** Умения расы и предыстории с прибавками на выбор: ответ лежит под их id. @param {Draft} dr @returns {any[]} */
+  const bornAsi = (dr) => {
     const race = dr.race ? rules.races.get(dr.race) : null;
     const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
-    return [...(race?.feats || []), ...(rsub?.feats || [])].filter((f) => f.asi).map((f) => f.id);
+    return [race, rsub, dr.bg ? rules.backgrounds.get(dr.bg) : null].flatMap((x) => x?.feats || []).filter((f) => f.asi);
   };
 
   /** Ответ, который сейчас лежит в черновике (нет ответа — undefined). @param {Draft} dr @param {string} id */
@@ -1045,7 +1074,7 @@ function creating(rules, opt) {
           picks[fid] = ab ? { feat: f.id, ab } : f.id;
         } else if (id.startsWith('plus:')) {
           const fid = id.slice(5);
-          if (!raceAsiIds(dr).includes(fid)) throw new Error(`вопроса «${id}» сейчас нет`);
+          if (!bornAsi(dr).some((f) => f.id === fid)) throw new Error(`вопроса «${id}» сейчас нет`);
           if (none) delete dr.picks0[fid];
           else if (!Array.isArray(value) && value && typeof value === 'object') dr.picks0[fid] = Object.fromEntries(Object.entries(value).map(([a, n]) => [a, n === 2 ? 2 : 1]));
           else dr.picks0[fid] = Object.fromEntries(asList(Array.isArray(value) ? value : Object.keys(value)).map((a) => [a, 1]));
@@ -1111,7 +1140,7 @@ function creating(rules, opt) {
   const status = (dr) => {
     const qs = questions(dr);
     const cls = dr.cls ? rules.classes.get(dr.cls) : null;
-    const steps = STEPS.map((s) => {
+    const steps = stepsOf(rules).map((s) => {
       const mine = qs.filter((q) => q.step === s.id);
       const skip = (s.id === 'world' && !hasCamps) || (!!cls && !mine.length && (s.id === 'source' || s.id === 'magic'));
       const left = mine.filter((q) => q.need && !q.done);
@@ -1141,10 +1170,11 @@ function creating(rules, opt) {
     const items = [];
     /** @type {Record<string, number>} */
     const money = {};
-    if (dr.gear.mode === 'gold') money.gp = /** @type {any} */ (dr.gear.gold).gp;
+    if (gearMode(dr) === 'gold') money.gp = /** @type {any} */ (dr.gear.gold).gp;
     else {
       for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls.equip || []], ['bg', bg?.equip || []]])) {
-        for (const it of gearItems(src, list, dr.gear.pick)) {
+        for (const it of gearItems(src, list, dr.gear.pick, dr.picks0)) {
+          if (it.gp) { money.gp = (money.gp || 0) + it.gp; continue; }
           /** @type {any} */
           const b = { uid: `g${items.length + 1}`, ...it };
           if (b.n === 1) delete b.n;

@@ -2,7 +2,7 @@
 // книгами. Такой же слой, как check-dmg.js, и поля те же (описаны там): только то, чего не хватало или что было неверно.
 // Числа — из книг, страницы у самих вещей.
 
-import { LANGS } from '../../../engine/format/dict.js';
+import { ANY_LANGS, LANGS } from '../../../engine/format/dict.js';
 import { SURGE_ROWS } from '../classes/sorcerer/wild-surge.js';
 
 /** @typedef {import('./check-dmg.js').Check} Check */
@@ -475,7 +475,7 @@ for (const [s, n] of /** @type {[string, number][]} */ ([['dormant', 1], ['awake
   add('infiltrators-key-exalted', 'Проём', 'bonus', 'коснитесь ключом пола, стены или потолка толщиной до 5 футов: проём до 10 на 10 футов держится, пока ключ не пройдёт сквозь него', { use: DAWN });
 }
 /** Какой язык дала вещь (выбирает мастер). */
-const langPick = () => Object.entries(LANGS).filter(([k]) => k !== 'common').map(([k, n]) => ({ id: k, n, mods: [{ k: `lang.${k}` }] }));
+const langPick = () => ANY_LANGS.filter((k) => k !== 'common').map((k) => ({ id: k, n: /** @type {Record<string, string>} */ (LANGS)[k], mods: [{ k: `lang.${k}` }] }));
 put('ioun-stone-language-knowledge', { when: 'worn' });
 add('ioun-stone-language-knowledge', 'Какой язык', 'special', 'язык называет мастер; кончилась настройка или камень убран — снимите эффект', { eff: { dur: 'disp', ask: 'Какой язык знает камень?', pick: langPick() } });
 put('jester-card', { when: 'held' });

@@ -88,7 +88,10 @@ export const LANGS = {
   // языки рас из других книг
   aarakocra: 'Ааракокр', gith: 'Гитский', grung: 'Грунг', leonin: 'Леонинский', loxodon: 'Локсодонов',
   minotaur: 'Минотавров', vedalken: 'Ведалкенский', quori: 'Квори',
+  sign: 'Язык жестов',
 };
+/** «Любой язык» на выбор. Язык жестов берут только там, где он назван. */
+export const ANY_LANGS = Object.keys(LANGS).filter((l) => l !== 'sign');
 
 /**
  * Книги редакции 2014. Мастер может выключать книги (поле hero.books).

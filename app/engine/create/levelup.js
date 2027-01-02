@@ -21,11 +21,11 @@ import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
 import { gmNow } from '../format/gm.js';
 import { withPicks } from '../core/table.js';
-import { walkHero, checkHero, slotTop, sharedSwap, grpFits, ownLists, asiFrom } from '../format/hero.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits, ownLists, asiFrom, plusFits } from '../format/hero.js';
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
-import { enough, EVEN, mayTake, offered, onList, tableOf, campaignOf } from '../format/allow.js';
+import { enough, EVEN, featsOn, mayTake, offered, onList, tableOf, campaignOf } from '../format/allow.js';
 import { beings } from '../format/kin.js';
 import { grown } from './grown.js';
 import { uselessOf, wantsProf } from './useless.js';
@@ -59,7 +59,7 @@ class Sink {
  *   id: string, kind: 'hp'|'sub'|'pick'|'asi'|'plus'|'swap', title: string, n: number,
  *   options: Option[], value: any, rec: any, need: boolean, done: boolean, todo?: string,
  *   from?: Option[], feats?: Option[], cap?: Record<string, number>, die?: number, roll?: number|null,
- *   instead?: string, about?: string, ofBook?: number[], src?: {id: string, n: string, owner: any}, bad?: string, auto?: boolean, data?: any, feat?: string
+ *   instead?: string, about?: string, ofBook?: number[], src?: {id: string, n: string, owner: any}, bad?: string, auto?: boolean, data?: any, feat?: string, flex?: boolean, boon?: boolean
  * }} Question
  * Черновик. hp: 'avg' — среднее, число — выпавшее (roll) или брошенное за столом (own).
  * @typedef {{
@@ -288,7 +288,7 @@ export function leveler(rules) {
     const lv = f.onlyNot ? walk(hero, dr).w.levels : {};
     if (f.grp) return [...R.options.values()].filter((o) => o.grp === f.grp && grpFits(f, o.id, lv, o) && allowed(hero, o, even)).map((o) => ({ id: o.id, n: o.n }));
     if (f.skills) return (f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills).map((/** @type {string} */ s) => ({ id: s, n: D.SKILLS[s]?.n || s }));
-    if (f.langs) return (f.langs === 'any' ? Object.keys(D.LANGS) : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
+    if (f.langs) return (f.langs === 'any' ? D.ANY_LANGS : f.langs).map((/** @type {string} */ s) => ({ id: s, n: D.LANGS[s] || s }));
     if (f.tools) {
       return offered(R.items, even)
         .filter((it) => it.cat === 'tool' && (Array.isArray(f.tools) ? f.tools.includes(it.id) : f.tools === 'any' || it.kind === f.tools))
@@ -529,19 +529,22 @@ export function leveler(rules) {
     const left = 2 - Object.values(v?.ab || {}).reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x, 0);
     /** @type {any} */
     const q = {
-      id: d.id, kind: 'asi', title: 'Увеличение характеристик', n: 2, value: v, rec: null, need: true, done,
+      id: d.id, kind: 'asi', title: R.common.get(d.of)?.n || 'Увеличение характеристик', n: 2, value: v, rec: null, need: true, done,
       options: D.ABILITIES.map((a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: scores[a] < cap[a], v: scores[a], why: scores[a] >= cap[a] ? `уже ${cap[a]}, выше нельзя` : undefined })),
-      cap, data: d, src: srcOf(d.id), ...(bad ? { bad } : {}),
-      todo: done ? undefined : bad || (left === 1 ? 'Осталось ещё +1.' : `Раздайте +2: одной характеристике +2 или двум по +1${opt(hero, 'feats') ? '. Или возьмите черту.' : '.'}`),
+      cap, data: d, src: srcOf(d.id), ...(bad ? { bad } : {}), ...(d.of && d.of !== 'asi' ? { boon: true } : {}),
+      todo: done ? undefined : bad || (left === 1 ? 'Осталось ещё +1.' : `Раздайте +2: одной характеристике +2 или двум по +1${featsOn(hero, R) ? '. Или возьмите черту.' : '.'}`),
     };
     return lazy(q, 'feats', () => {
-      if (!opt(hero, 'feats')) return [];
+      if (!featsOn(hero, R)) return [];
       const cands = [...R.feats.values()].filter((x) => allowed(hero, x)).map((x) => ({ id: x.id, n: x.n }));
       const no = rejectedOne(hero, dr, `.${d.id}`, cands, (t, c) => {
         const rec = R.feats.get(c.id);
         t.picks[d.id] = rec?.asi ? { feat: c.id, ab: plusFirst(hero, rec) } : { feat: c.id };
       });
-      return cands.filter((c) => !no.has(c.id)).map((c) => ({ ...c, ok: true }));
+      const fit = cands.filter((c) => !no.has(c.id)).map((c) => ({ ...c, ok: true }));
+      // уровень эпического дара: сначала сами дары, остальные черты тоже можно
+      const boon = (/** @type {any} */ c) => R.feats.get(c.id)?.cat === 'epic';
+      return d.of && d.of !== 'asi' ? [...fit.filter(boon).map((c) => ({ ...c, top: true })), ...fit.filter((c) => !boon(c))] : fit;
     });
   };
 
@@ -560,6 +563,21 @@ export function leveler(rules) {
       options: from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true, v: scores[a], ...(scores[a] >= cap[a] ? { why: `уже ${cap[a]}, не вырастет` } : {}) })),
       done, todo: done ? undefined : 'Выберите, что поднимает черта.',
     };
+  };
+
+  /** Умения расы и предыстории с прибавками к характеристикам: ответ о них лежит среди ответов создания. @param {any} hero @returns {any[]} */
+  const bornPlus = (hero) => {
+    const b = hero.build, race = R.races.get(b.race);
+    return [race, race?.subs?.find((/** @type {any} */ s) => s.id === b.sub), R.backgrounds.get(b.bg)].flatMap((x) => x?.feats || []).filter((f) => f.asi);
+  };
+  /** Прибавки создания, о которых ещё не сказано: их стала давать предыстория (или снова раса). Ответ — сколько к чему. @param {any} hero @returns {Question[]} */
+  const bornAsks = (hero) => {
+    const { scores, cap } = scoresNow(hero);
+    return bornPlus(hero).filter((f) => !plusFits(f.asi, hero.build.picks?.[f.id])).map((f) => ({
+      id: `plus:${f.id}`, kind: 'plus', title: f.n, n: f.asi.n, ...(f.asi.flex ? { flex: true } : {}), value: undefined, rec: null, need: true, done: false,
+      options: f.asi.from.map((/** @type {string} */ a) => ({ id: a, n: D.ABILITY_NAMES[a], ok: true, v: scores[a], ...(scores[a] >= cap[a] ? { why: `уже ${cap[a]}, не вырастет` } : {}) })),
+      todo: 'Выберите, что растёт.',
+    }));
   };
 
   /**
@@ -907,7 +925,7 @@ export function leveler(rules) {
     // ответ открывает новый выбор, а тот — следующий: пока есть что менять
     for (let i = 0; i < 6; i++) {
       const now = dues(hero, dr);
-      const ids = new Set(now.map((d) => d.id));
+      const ids = new Set([...now.map((d) => d.id), ...(dr.born ? bornPlus(hero).map((f) => f.id) : [])]);
       const gone = Object.keys(dr.picks).filter((key) => !ids.has(key));
       for (const key of gone) delete dr.picks[key];
       let put = false;
@@ -1034,7 +1052,7 @@ export function leveler(rules) {
     const then = lvl ? { ...hero, build: { ...hero.build, lv: hero.build.lv.slice(0, lvl - 1) } } : hero, was0 = (lvl ? e : hero.build).picks || {};
     const dr = lvl ? start(then, e.cls, e, true) : prune(hero, { v: 1, born: true, cls: '', hp: 'avg', roll: null, sub: null, picks: structuredClone(was0), swap: {} });
     // взятая черта остаётся, даже если её требование теперь другое: заново спрашивают не её, а только то, чего не хватает
-    const qs = (lvl ? questions(then, dr) : pickQuestions(hero, dr)).filter((q) => q.need && !q.done && (q.kind === 'plus' || (q.kind === 'pick' && !(q.data?.from?.feats && q.value))));
+    const qs = (lvl ? questions(then, dr) : [...bornAsks(hero), ...pickQuestions(hero, dr)]).filter((q) => q.need && !q.done && (q.kind === 'plus' || (q.kind === 'pick' && !(q.data?.from?.feats && q.value))));
     const set = Object.fromEntries(Object.entries(dr.picks).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was0[k])));
     return qs.length || Object.keys(set).length ? [{ lvl, qs, set }] : [];
   });
@@ -1058,14 +1076,14 @@ const byTable = new WeakMap();
  * Чего решение стола ещё просит: вопросы (late) и ответы, которые уже есть. Ответ открывает новый вопрос (другой список в
  * «Посвящённом в магию» — его заговоры), поэтому после каждого ответа спрашивают снова. Где выбирать не из чего, ответ встаёт сам.
  * Что герой не выбрал ещё до решения, сюда не входит: об этом спрашивают в других местах.
- * @param {any} rules @param {any} hero герой сейчас @param {any} house каким станет hero.house
+ * @param {any} rules @param {any} hero герой сейчас @param {{edition?: string, house?: any}} turn каким станет стол (Tables.turn)
  * @param {Record<string, any>} [picks] уже отвеченное {уровень: {выбор: ответ}}
  * @returns {{picks: Record<string, any>, late: Array<{lvl: number, qs: Question[]}>, then: any}}
  */
-export function tableAsks(rules, hero, house, picks = {}) {
+export function tableAsks(rules, hero, turn, picks = {}) {
   const L = tableLeveler(rules), had = new Set(L.late(hero).flatMap((x) => x.qs.map((q) => `${x.lvl} ${q.id} ${q.n}`)));
   for (let i = 0; ; i++) {
-    const then = withPicks({ ...hero, house }, picks), all = L.late(then);
+    const then = withPicks({ ...hero, ...turn }, picks), all = L.late(then);
     const own = all.filter((x) => Object.keys(x.set).length);
     if (!own.length || i > 5) return { picks, then, late: all.map((x) => ({ lvl: x.lvl, qs: x.qs.filter((q) => !had.has(`${x.lvl} ${q.id} ${q.n}`)) })).filter((x) => x.qs.length) };
     picks = { ...picks };
@@ -1074,10 +1092,17 @@ export function tableAsks(rules, hero, house, picks = {}) {
 }
 
 /**
- * Ответ на вопрос из late так, как он лежит в записи: [выбор, ответ]. У «+1 к чему» он живёт в самом выборе черты.
+ * Ответ на вопрос из late так, как он лежит в записи: [выбор, ответ]. У «+1 к чему» он живёт в самом выборе черты, у прибавок создания —
+ * сам по себе. Характеристика, названная дважды, растёт на 2.
  * @param {Question} q @param {string[]} v выбранное @returns {[string, any]}
  */
-export const lateAnswer = (q, v) => (q.kind === 'plus' ? [q.id.slice(5), { feat: q.feat, ab: Object.fromEntries(v.map((a) => [a, 1])) }] : [q.id, q.n === 1 ? v[0] : v]);
+export const lateAnswer = (q, v) => {
+  if (q.kind !== 'plus') return [q.id, q.n === 1 ? v[0] : v];
+  /** @type {Record<string, number>} */
+  const ab = {};
+  for (const a of v) ab[a] = (ab[a] || 0) + 1;
+  return [q.id.slice(5), q.feat ? { feat: q.feat, ab } : ab];
+};
 
 /** @param {any} rules @returns {ReturnType<typeof leveler>} */
 export function tableLeveler(rules) {

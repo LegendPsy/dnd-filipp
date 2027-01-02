@@ -265,7 +265,7 @@ function decided(h, cmd, say = () => undefined) {
   /** @type {string[]} */
   const asked = [];
   for (let i = 0; i < 9; i++) {
-    const due = tableAsks(R, h, T.set(h, cmd), picks);
+    const due = tableAsks(R, h, T.turn(h, cmd), picks);
     picks = due.picks;
     if (!due.late.length) break;
     const { lvl, qs: [q] } = due.late[0], [id, v] = lateAnswer(q, say(q) || q.options.filter((/** @type {any} */ o) => o.ok).slice(0, q.n).map((/** @type {any} */ o) => o.id));
@@ -315,7 +315,7 @@ test('«Посвящённый в магию» по списку, которог
   assert.ok(asked.length === 4 && asked.slice(1).every((x) => x.startsWith('4 magic-initiate-druid-')), asked.join(', '));
   assert.deepEqual(g.build.lv[3].picks['magic-initiate-bard-cantrips'], old['magic-initiate-bard-cantrips'], 'ответы прежнего списка спят');
   // «Барда» среди ответов 2024 года нет: окно говорит о нём словами, а не внутренним именем записи
-  const [first] = tableAsks(R, h, T.set(h, { k: 'feat:magic-initiate', v: YEAR })).late.flatMap((x) => x.qs);
+  const [first] = tableAsks(R, h, T.turn(h, { k: 'feat:magic-initiate', v: YEAR })).late.flatMap((x) => x.qs);
   assert.equal(first.todo, 'Прежний ответ сюда больше не подходит: выберите другой.');
 });
 

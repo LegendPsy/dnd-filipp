@@ -32,6 +32,7 @@ import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS, optOn } from '../format/dict.js';
+import { featsOn } from '../format/allow.js';
 import { sayLines } from '../../texts/ru/describe.js';
 import { textsOf } from './texts.js';
 import { classHints } from '../../texts/ru/create.js';
@@ -230,6 +231,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   const home = () => (past || steps.some((s) => s.id === 'end') ? 'end' : 'new');
   const ready = () => steps.every((s) => s.done);
 
+  /** С чего открыть «увеличение или черта»: что выбрано; на уровне эпического дара, пока не выбрано ничего, сразу черты. @param {Step} s */
+  const featFirst = (s) => s.kind === 'asi' && (!!s.q?.value?.feat || (!!s.q?.boon && !s.q.value?.ab));
   /** Перейти к шагу. @param {string} to */
   function go(to) {
     const order = (/** @type {string} */ x) => (x.startsWith('swap:') ? 99 : steps.findIndex((s) => s.id === x));
@@ -238,7 +241,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     sure = '';
     const s = now();
     look = s.kind === 'class' ? wish || null : s.q && s.kind !== 'new' ? listOf(answerOf(s))[0] || null : null;
-    byFeat = s.kind === 'asi' && !!s.q?.value?.feat;
+    byFeat = featFirst(s);
     save();
     render(dir);
   }
@@ -728,7 +731,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** @param {HTMLElement} box @param {Step} s */
   function asiPage(box, s) {
     const q = /** @type {Question} */ (s.q);
-    const feats = hero().house?.opt?.feats === true;
+    const feats = featsOn(hero(), ctx.rules);
     if (feats) {
       box.append(modeSwitch([{ v: false, n: 'Характеристики' }, { v: true, n: 'Черта' }], byFeat, (v) => {
         byFeat = v;
@@ -739,7 +742,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }
     if (byFeat && feats) {
       const opts = [...(q.feats || []), ...outOf(q, 'feats')].map((o) => ({ ...o, s: textOf(q, o.id)?.s }));
-      const pk = optionPicker(ctx, 'lv.feat', opts, answerOf(s), (oid) => { const r = take(now(), oid); mark(pk, r); });
+      const pk = optionPicker(ctx, 'lv.feat', opts, answerOf(s), (oid) => { const r = take(now(), oid); mark(pk, r); }, q.boon ? { first: 'Эпические дары', rest: 'Остальные черты' } : {});
       box.append(pk);
       return;
     }
@@ -1249,7 +1252,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     headKey = '';
     const s = now();
     look = s.kind === 'class' ? wish || null : answerOf(s)[0] || null;
-    byFeat = s.kind === 'asi' && !!s.q?.value?.feat;
+    byFeat = featFirst(s);
     // начатый класс больше не годится: лист спрашивает заново и говорит о нём, а ответы ждут, если его снова откроют
     if (begun && !was) kept.set(begun.dr.cls, begun.dr);
   }

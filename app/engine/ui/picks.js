@@ -352,14 +352,14 @@ export const lvlTitle = (lvl) => (lvl ? `${roman(lvl)} круг` : 'Загово
  * варианты — плитками с именем, варианты с описанием — строками. Нажатие зовёт onTap; если он вернул список,
  * отметки обновляются на месте.
  * @param {any} ctx @param {string} id имя места
- * @param {Array<{id: string, n: string, ok?: boolean, why?: string, lvl?: number, s?: string, say?: string, out?: boolean}>} options
+ * @param {Array<{id: string, n: string, ok?: boolean, why?: string, lvl?: number, s?: string, say?: string, out?: boolean, top?: boolean}>} options
  *   out — мир героя этого не предлагает: стоит в последней группе (OUT_GROUP); why — почему нельзя (или что сейчас); s — описание; say — слова окна вместо подписи («50 зм · 2 ч»)
  * @param {string[]} chosen @param {(id: string) => any} onTap
- * @param {{top?: string, high?: boolean}} [o] top — заголовок первой группы: уже отмеченное собрано в ней, а не теряется
+ * @param {{top?: string, high?: boolean, first?: string, rest?: string}} [o] first — заголовок для вариантов с пометкой top (эпические дары), rest — для остальных; top — заголовок первой группы: уже отмеченное собрано в ней, а не теряется
  *   среди остальных. Пока окно открыто, плитки не переезжают: снятая остаётся на месте, без галочки.
  *   high — круги заклинаний от старшего к младшему (новый уровень: сначала то, что только что открылось)
  */
-export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}) {
+export function optionPicker(ctx, id, options, chosen, onTap, { top, high, first, rest } = {}) {
   // одни виды урона — каждый своей плиткой со знаком и цветом вида
   const dmg = allDmg(options.map((o) => o.id));
   const words = (/** @type {typeof options[0]} */ o) => (o.ok === false ? o.why : o.s || o.why) || '';
@@ -385,16 +385,30 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}
     b.dataset.id = o.id;
     setPicked(b, chosen.includes(o.id));
     all.set(o.id, b);
-    return { el: b, n: o.n, g: top && chosen.includes(o.id) ? 'top' : o.out ? 'out' : spells ? String(o.lvl) : no && split ? 'no' : '' };
+    return { el: b, n: o.n, g: top && chosen.includes(o.id) ? 'top' : o.out ? 'out' : first && o.top ? 'first' : spells ? String(o.lvl) : no && split ? 'no' : '' };
   });
   const lvls = [...new Set(options.map((o) => o.lvl ?? 0))].sort((a, b) => (high ? b - a : a - b));
-  return pickList(id, picks, { rows, findCls: 'gr-find', groups: [...(top ? [{ key: 'top', title: top }] : []),
-    ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '' }, { key: 'no', title: 'Пока нельзя', fold: true }]), { ...OUT_GROUP, fold: !only }] });
+  return pickList(id, picks, { rows, findCls: 'gr-find', groups: [...(top ? [{ key: 'top', title: top }] : []), ...(first ? [{ key: 'first', title: first }] : []),
+    ...(spells ? lvls.map((l) => ({ key: String(l), title: lvlTitle(l) })) : [{ key: '', ...(rest ? { title: rest } : {}) }, { key: 'no', title: 'Пока нельзя', fold: true }]), { ...OUT_GROUP, fold: !only }] });
+}
+
+/**
+ * Нажали характеристику, когда прибавка «+2 к одной и +1 к другой или по +1 к трём»: +1, ещё раз +2, ещё раз снять. Лишнее уходит само,
+ * с самого раннего: поменять мысль можно, ничего не снимая руками.
+ * @param {string[]} have по одной записи на каждый +1 @param {string} id @param {number} n сколько +1 всего @returns {string[]}
+ */
+export function plusTurn(have, id, n) {
+  if (have.filter((x) => x === id).length > 1) return have.filter((x) => x !== id);
+  const next = [...have, id];
+  const fits = () => { const two = next.length - new Set(next).size; return next.length <= n && (!two || (two === 1 && new Set(next).size < n)); };
+  while (!fits()) next.splice(next.findIndex((x) => x !== id), 1);
+  return next;
 }
 
 /**
  * «+1 к чему» у черты: характеристики числами, выбранная сразу показывает, какой станет (новый уровень, смена правил стола).
- * @param {{n: number, options: Array<{id: string, n: string, ok?: boolean, v?: any, why?: string}>}} p why — почему не вырастет (уже 20)
+ * @param {{n: number, flex?: boolean, options: Array<{id: string, n: string, ok?: boolean, v?: any, why?: string}>}} p why — почему не вырастет (уже 20);
+ *   flex — можно +2 к одной и +1 к другой: тогда в выбранном по записи на каждый +1
  * @param {string[]} have выбранное @param {(next: string[]) => void} onPick @returns {HTMLElement}
  */
 export function plusRow(p, have, onPick) {
@@ -405,10 +419,11 @@ export function plusRow(p, have, onPick) {
     return row;
   }
   row.classList.toggle('is-many', p.options.length > 3);
-  row.append(el('span', 'lv-plus1-n', p.n > 1 ? `+1 к ${p.n} характеристикам на выбор` : '+1 к характеристике на выбор'));
+  row.append(el('span', 'lv-plus1-n', p.flex ? `+2 к одной и +1 к другой или +1 к ${p.n}. Ещё раз: +2` : p.n > 1 ? `+1 к ${p.n} характеристикам на выбор` : '+1 к характеристике на выбор'));
   for (const o of p.options) {
-    const b = numTile({ n: o.n, v: have.includes(o.id) && !o.why ? `${o.v} → ${Number(o.v) + 1}` : `${o.v}`, note: o.why ? 'не вырастет' : undefined, sm: true },
-      () => onPick(have.includes(o.id) ? have.filter((x) => x !== o.id) : p.n > 1 ? [...have, o.id].slice(-p.n) : [o.id]), 'lv-p1');
+    const up = have.filter((x) => x === o.id).length;
+    const b = numTile({ n: o.n, v: up && !o.why ? `${o.v} → ${Number(o.v) + up}` : `${o.v}`, note: o.why ? 'не вырастет' : undefined, sm: true },
+      () => onPick(p.flex ? plusTurn(have, o.id, p.n) : have.includes(o.id) ? have.filter((x) => x !== o.id) : p.n > 1 ? [...have, o.id].slice(-p.n) : [o.id]), 'lv-p1');
     b.dataset.ab = o.id;
     /** @type {HTMLButtonElement} */ (b).disabled = o.ok === false;
     setPicked(b, have.includes(o.id));

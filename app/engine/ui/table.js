@@ -140,8 +140,8 @@ function atSay(parts) {
  * @param {Ctx} ctx @param {any} cmd @param {Tell} tell
  */
 function askPage(ctx, cmd, tell) {
-  const house = T(ctx).set(ctx.hero, cmd);
-  const due = (/** @type {any} */ picks) => tableAsks(ctx.rules, ctx.hero, house, picks);
+  const turn = T(ctx).turn(ctx.hero, cmd);
+  const due = (/** @type {any} */ picks) => tableAsks(ctx.rules, ctx.hero, turn, picks);
   let now = due(cmd.picks);
   // выбирать не из чего («Актёр»: только Харизма): ответы встали сами, спрашивать не о чем
   if (!now.late.length) { if (cmd.picks !== now.picks) send(ctx, { ...cmd, picks: now.picks }, tell); return; }
@@ -166,7 +166,7 @@ function askPage(ctx, cmd, tell) {
         };
         list.replaceChildren();
         asks.forEach((a, i) => {
-          list.append(partHead(a.q.title, { note: `${atSay(a.parts)}${a.n > 1 ? `, выберите ${a.n}` : ''}` }));
+          list.append(partHead(a.q.title, { note: `${atSay(a.parts)}${a.n > 1 && !a.q.flex ? `, выберите ${a.n}` : ''}` }));
           if (a.q.kind === 'plus') {
             const row = el('div');
             const put = (/** @type {string[]} */ v) => { got[i] = v; row.replaceChildren(plusRow(a.q, v, put)); ready(); };
@@ -478,8 +478,10 @@ const HOUSE = [
 ];
 /** @param {Ctx} ctx @param {typeof HOUSE[0]} r */
 const isOn = (ctx, r) => (r.kind === 'opt' ? optOn(ctx.hero.house, r.k) : ctx.hero.house?.rules?.[r.k] === true);
-/** Что включено, через запятую. @param {{hero: any}} ctx */
-const houseOn = (ctx) => HOUSE.filter((r) => isOn(ctx, r)).map((r) => r.n.charAt(0).toLowerCase() + r.n.slice(1)).join(', ');
+/** Решает ли это мастер: черты в правилах 2024 года обязательны (play.feats). @param {Ctx} ctx @param {typeof HOUSE[0]} r */
+const asksHouse = (ctx, r) => r.k !== 'feats' || ctx.rules?.play?.feats !== 'always';
+/** Что включено, через запятую. @param {Ctx} ctx */
+const houseOn = (ctx) => HOUSE.filter((r) => asksHouse(ctx, r) && isOn(ctx, r)).map((r) => r.n.charAt(0).toLowerCase() + r.n.slice(1)).join(', ');
 
 /** Домашние правила: строка включается и выключается нажатием. @param {Ctx} ctx */
 function housePage(ctx) {
@@ -487,7 +489,8 @@ function housePage(ctx) {
     title: 'Домашние правила', sub: 'что разрешил мастер', self: true,
     body: (/** @type {HTMLElement} */ box) => {
       const line = answerLine();
-      box.append(el('p', 'drawer-text', 'Включайте то, что разрешил мастер. Уже взятые уровни от этого не изменятся.'), line.el, rowList(HOUSE.map((r) => {
+      // правило основы решило само (черты в книге 2024 года обязательны): включать нечего
+      box.append(el('p', 'drawer-text', 'Включайте то, что разрешил мастер. Уже взятые уровни от этого не изменятся.'), line.el, rowList(HOUSE.filter((r) => asksHouse(ctx, r)).map((r) => {
         const b = pickRow(r.n, r.s, () => {
           const wait = FIRST[ctx.unfinished];
           if (wait) { line.tell(wait, toFirst(ctx)); return; }
@@ -534,22 +537,43 @@ export function tableLink(ctx) {
   return keep(r, () => { if (s) s.textContent = tableSay(ctx); });
 }
 
+/**
+ * Основа: по каким правилам стол играет в целом. Готов один год — только слова; два — половинки, и смена спрашивает согласия.
+ * У готового героя класс, подкласс, раса и предыстория остаются, как созданы (rules.table.kept): о них строка ниже.
+ * @param {Ctx} ctx @param {Tell} tell @returns {Element[]}
+ */
+function baseBlock(ctx, tell) {
+  const years = T(ctx).ready, words = el('p', 'drawer-text');
+  if (years.length < 2) {
+    words.append('Основа: ', el('b', '', baseSay(ctx)), '. Всё, что не отмечено ниже, работает по ней.');
+    return [words];
+  }
+  const back = () => modeShow(sw, T(ctx).base(ctx.hero));
+  const sw = modeSwitch(years.map((y) => ({ v: y, n: `${y} год` })), T(ctx).base(ctx.hero), (v) => sureAsk(sw, {
+    title: `Перейти на правила ${v} года?`, yes: 'Перейти', no: 'Оставить', stop: back,
+    text: 'Поменяются общие правила и всё, что герой возьмёт дальше.\nКласс, подкласс, раса, предыстория и взятые черты останутся, как созданы. Вернуться можно здесь же.',
+    run: () => send(ctx, { k: 'base', v }, tell),
+  }), { label: 'Основа', hide: true, key: 'base' });
+  return [partHead('Основа', { s: true }), keep(sw, back), keep(words, () => {
+    const mine = Object.entries(T(ctx).kept(ctx.hero)), year = mine[0]?.[1], own = mine.filter(([k]) => !k.startsWith('rule:')).map(([k]) => nameOf(ctx, k));
+    words.textContent = `Всё, что не отмечено ниже, работает по ней.${own.length ? ` Ваш герой создан раньше: ${own.slice(0, 4).join(', ')}${own.length > 4 ? ` и ещё ${own.length - 4}` : ''} остаются по правилам ${year} года.` : ''}`;
+  })];
+}
+
 /** Окно «Правила стола». @param {Ctx} ctx */
 export function tableSheet(ctx) {
   ctx.drawer.push({
     title: 'Правила стола', sub: 'как играет ваша компания', self: true,
     body: (/** @type {HTMLElement} */ box) => {
       const own = el('div'), foot = el('div', 'gm-foot'), line = answerLine();
-      const base = el('p', 'drawer-text');
-      base.append('Основа: ', el('b', '', baseSay(ctx)), '. Всё, что не отмечено ниже, работает по ней.');
-      box.append(base, line.el, keep(own, () => {
+      box.append(...baseBlock(ctx, line.tell), line.el, keep(own, () => {
         const list = different(ctx);
         own.replaceChildren(...(list.length ? [partHead('Не как в основе', { count: list.length }), rowList(list.map((x) => { const r = pickRow(x.n, x.s, x.open, { go: true }); r.classList.add('is-on'); return r; }))] : []));
       }), partHead('Выбрать своё'), rowList([
         sectRow(ctx, 'books', 'Книги', () => { const n = Object.keys(T(ctx).list().books).filter((b) => !CORE.has(b) && bookSaid(ctx, b)); return n.length ? n.slice(0, 2).map((b) => `${BOOKS[b]?.n || b}: ${bookSay(ctx, b)}`).join(', ') : 'Взять всю, по частям или не брать'; }, () => booksPage(ctx)),
         sectRow(ctx, 'rule', 'Общие правила', () => sectSay(ctx, ['rule'], 'Бой, оружие, отдых, состояния'), () => rulesPage(ctx)),
         ...SECTS.map(([id, n, kinds]) => sectRow(ctx, id, n, () => sectSay(ctx, kinds, 'Всё как в основе'), () => sectPage(ctx, id, n, kinds))),
-        sectRow(ctx, 'house', 'Домашние правила', () => { const on = houseOn(ctx); return on ? `Включено: ${on}` : 'Черты, второй класс, хиты'; }, () => housePage(ctx)),
+        sectRow(ctx, 'house', 'Домашние правила', () => { const on = houseOn(ctx); return on ? `Включено: ${on}` : asksHouse(ctx, HOUSE[0]) ? 'Черты, второй класс, хиты' : 'Второй класс, хиты, замены'; }, () => housePage(ctx)),
       ]), keep(foot, () => {
         if (!Object.keys(said(ctx)).length) { foot.replaceChildren(); return; }
         if (foot.firstChild) return;

@@ -8,6 +8,9 @@
 //   'book:tce/spell': 'yes'     раздел книги берём             'cf:monk:focused-aim'  умение внутри класса, подкласса, расы, черты
 // Частное сильнее общего: вещь → раздел книги → книга → основа. Взятое раньше остаётся у героя, новым не предлагается.
 //
+// СМЕНА ОСНОВЫ у готового героя меняет общие правила и всё, что он возьмёт дальше; взятое остаётся того года, с каким он создан.
+// Это не решения стола, а память о герое, и лежит она отдельно: house.kept {'cls:sorcerer': '2014', 'rule:origin': '2014'} (turn).
+//
 // Записи 2024 года — rules/2024/index.js: только отличия, правкой записи 2014, а чего в 2014 не было — целиком. Как добавить: rules/README.md.
 // НОВАЯ ВЕЩЬ есть в наборе всегда: в основе 2014 она с меткой off, пока стол не взял её саму или её книгу ('yes'), — так взятое
 // остаётся у героя, даже если стол передумал.
@@ -23,6 +26,7 @@ import { creatures as beings14 } from './2014/creatures/index.js';
 import { rules2014 } from './2014/index.js';
 import { creatures, needs24, R24, SAME24, TIED } from './2024/index.js';
 import { secondBeings } from './2024/beings/index.js';
+import { BG_ASI, origins, RACE_ASI } from './2024/origin.js';
 import { LISTS } from './2024/spells/lists.js';
 
 const BASE = '2014', NEXT = '2024';
@@ -44,6 +48,9 @@ const BORN = [...Object.values(creatures).filter((r) => !r.by).map((r) => ({ ...
 /** Вторая версия стоит в списке сразу за первой: порядок в выборе тот же. @type {Map<string, any>} */
 const twins = new Map(SECOND.filter((r) => r.alt !== true).map((r) => [r.alt, r]));
 
+/** Запись с другим полем; поле то же — та же запись. @param {any} r @param {string} k @param {any} v */
+const field = (r, k, v) => (v === r[k] ? r : { ...r, [k]: v });
+
 /**
  * Призывает и превращает по правилам 2024 года — значит, и существа оттуда: названные поимённо меняются на свою вторую версию, а
  * выбор по виду получает метку alt (engine/format/kin.js). Ищем только там, где бывают призыв и облик.
@@ -61,15 +68,14 @@ function modern(x) {
     for (const k of ['by', 'more']) if (Array.isArray(s[k])) o[k] = s[k].map(call);
     return o;
   };
-  const put = (/** @type {any} */ r, /** @type {string} */ k, /** @type {any} */ v) => (v === r[k] ? r : { ...r, [k]: v });
   /** @param {any} r */
   const deep = (r) => {
     let o = r;
-    for (const k of ['summon', 'form']) if (r[k] && typeof r[k] === 'object') o = put(o, k, call(r[k]));
-    for (const k of ['acts', 'feats', 'choose']) if (Array.isArray(r[k])) o = put(o, k, each(r[k], (/** @type {any} */ y) => (y && typeof y === 'object' ? deep(y) : y)));
-    if (r.eff?.acts) o = put(o, 'eff', deep(r.eff));
-    if (r.from?.opts) o = put(o, 'from', put(r.from, 'opts', each(r.from.opts, deep)));
-    if (r.from?.creatures) o = put(o, 'from', { ...o.from, creatures: from(r.from.creatures) });
+    for (const k of ['summon', 'form']) if (r[k] && typeof r[k] === 'object') o = field(o, k, call(r[k]));
+    for (const k of ['acts', 'feats', 'choose']) if (Array.isArray(r[k])) o = field(o, k, each(r[k], (/** @type {any} */ y) => (y && typeof y === 'object' ? deep(y) : y)));
+    if (r.eff?.acts) o = field(o, 'eff', deep(r.eff));
+    if (r.from?.opts) o = field(o, 'from', field(r.from, 'opts', each(r.from.opts, deep)));
+    if (r.from?.creatures) o = field(o, 'from', { ...o.from, creatures: from(r.from.creatures) });
     return o;
   };
   return deep(x);
@@ -98,9 +104,13 @@ const PARTS = [...Object.keys(KINDS), 'cf'];
 
 /** @param {Who} hero @returns {Mix} */
 const mixOf = (hero) => hero.house?.mix || {};
+/** Что у героя осталось от прежней основы: ключ → год. @param {Who} hero @returns {Mix} */
+const keptOf = (hero) => hero.house?.kept || {};
+/** Год, о котором сказано у самой вещи: решение стола или память о прежней основе. @param {Who} hero @param {string} k */
+const saidYear = (hero, k) => [mixOf(hero)[k], keptOf(hero)[k]].find((y) => YEARS.includes(y));
 
 /** По чему узнать, что это тот же стол: порядок, в котором решения принимали, не важен. @param {Who} hero @returns {string} */
-export const tableKey = (hero) => `${hero.edition || BASE}|${Object.entries(mixOf(hero)).map(([k, v]) => `${k}=${v}`).sort().join('|')}`;
+export const tableKey = (hero) => [hero.edition || BASE, ...[mixOf(hero), keptOf(hero)].map((m) => Object.entries(m).map(([k, v]) => `${k}=${v}`).sort().join('|'))].join('|');
 
 /**
  * Берёт ли стол вещь: самое частное решение из тех, что приняты. undefined — о ней никто не говорил.
@@ -146,8 +156,7 @@ const OVER = new Map(Object.entries(R24.rule).flatMap(([id, x]) => (x.years ? [[
 function yearOf(hero, kind, id) {
   if (kind === 'rule' && Object.hasOwn(R24.rule, id) && !asked24(id)) return hero.edition || BASE; // мелочь идёт за основой
   if (!versions(kind, id)) return BASE;
-  const own = mixOf(hero)[`${kind}:${id}`];
-  return YEARS.includes(own) ? own : yearsBase(hero.edition, mixOf(hero), kind);
+  return saidYear(hero, `${kind}:${id}`) ?? yearsBase(hero.edition, mixOf(hero), kind);
 }
 /** Год вещи, о которой самой не решали. @param {string | undefined} edition @param {Mix} mix @param {string} kind */
 const yearsBase = (edition, mix, kind) => mix[OVER.get(kind) || ''] ?? edition ?? BASE;
@@ -232,14 +241,14 @@ function lists(mix, s, classes) {
 /**
  * Чьё заклинание: списки классов 2024 года другие, и у того, что играется по-прежнему, тоже. Решено о самом заклинании — список того
  * же года; нет — года класса; нет — основы. Чего в списке больше нет, класс помнит (listsWas): взятое раньше остаётся верным.
- * @param {Mix} mix @param {string} base @param {any} s
+ * @param {Who} hero @param {any} s
  */
-function lists24(mix, base, s) {
+function lists24(hero, s) {
   const next = LISTS[s.id];
   if (!next) return s;
-  const said = (/** @type {string} */ kind, /** @type {string} */ id) => (versions(kind, id) && YEARS.includes(mix[`${kind}:${id}`]) ? mix[`${kind}:${id}`] : undefined);
+  const said = (/** @type {string} */ kind, /** @type {string} */ id) => (versions(kind, id) ? saidYear(hero, `${kind}:${id}`) : undefined);
   const own = said('spell', s.id), was = s.lists || [], opt = s.listsOpt || [];
-  const moved = [...new Set([...was, ...opt, ...next])].filter((l) => (own ?? said('cls', l) ?? base) === NEXT);
+  const moved = [...new Set([...was, ...opt, ...next])].filter((l) => (own ?? said('cls', l) ?? hero.edition ?? BASE) === NEXT);
   if (!moved.length) return s;
   const { lists: _l, listsOpt: _o, ...rest } = s;
   const stay = (/** @type {string[]} */ l) => l.filter((x) => !moved.includes(x));
@@ -247,12 +256,28 @@ function lists24(mix, base, s) {
   return { ...rest, lists: [...stay(was), ...next.filter((l) => moved.includes(l))].sort(), ...(wait.length ? { listsOpt: wait } : {}), ...(gone.length ? { listsWas: gone } : {}) };
 }
 
-/** Подкласс другого года, чем класс: первые умения приходят тогда, когда этот класс берёт подкласс. @param {any} s @param {any} cls */
+/**
+ * Подкласс другого года, чем класс: первые умения приходят тогда, когда этот класс берёт подкласс, и всё, что подкласс давал раньше, — тогда
+ * же. Домен 2014 года даёт умения на 1 и 2 уровне, у жреца 2024 года они оба приходят на 3; школа магии 2024 года у волшебника 2014 — на 2.
+ * @param {any} s @param {any} cls
+ */
 function atClass(s, cls) {
-  const first = Object.keys(s.levels).map(Number).sort((a, b) => a - b)[0];
-  if (!cls || first === cls.sub.at) return s;
-  const { [first]: start, ...rest } = s.levels;
-  return { ...s, levels: { [cls.sub.at]: start, ...rest } };
+  const at = cls?.sub.at, own = Object.keys(s.levels).map(Number).sort((a, b) => a - b);
+  const moved = own[0] > at ? [own[0]] : own.filter((l) => l < at);
+  if (!cls || !moved.length) return s;
+  /** @type {Record<string, string[]>} */
+  const levels = {};
+  for (const l of own) { const to = moved.includes(l) ? at : l; levels[to] = [...(levels[to] || []), ...s.levels[l]]; }
+  const ids = new Set(levels[at]), edge = Math.max(at, ...moved);
+  // сколько выбирают на уровнях, которые пришли вместе
+  const feats = each(s.feats, (/** @type {any} */ f) => (!ids.has(f.id) ? f : field(f, 'choose', each(f.choose, (/** @type {any} */ c) => {
+    const early = typeof c.count === 'object' ? Object.entries(c.count).filter(([l]) => Number(l) !== at && Number(l) <= edge) : [];
+    if (!early.length) return c;
+    const count = { ...c.count };
+    for (const [l, n] of early) { delete count[l]; count[at] = (count[at] || 0) + Number(n); }
+    return { ...c, count };
+  }))));
+  return { ...s, levels, feats };
 }
 
 /** Слова правил: записанные заменяют прежние, правка (t) => t ложится поверх — и на слова основы, и на другую правку. @param {Record<string, any>|undefined} was @param {Record<string, any>} more */
@@ -272,6 +297,25 @@ function basics(list, fix) {
 }
 
 /**
+ * «Эпический дар» (19 уровень у классов 2024 года): черта, как на 4 уровне, только можно взять и дар. Выбор ТОТ ЖЕ, что у «Увеличения
+ * характеристик»: ответ остаётся верным, когда классу меняют год. @param {any} asi
+ */
+const epic = (asi) => ({
+  id: 'epic-boon', n: 'Эпический дар', en: 'Epic Boon', book: 'phb', srd: true, year: NEXT, choose: asi.choose,
+  text: {
+    s: 'Эпический дар или другая черта, для которой вы подходите.',
+    f: 'На 19 уровне вы берёте эпический дар: черту, которая раньше недоступна никому. Он даёт +1 к характеристике, и поднять её можно даже до 30, и ещё одно сильное умение.\nВместо дара можно взять и любую другую черту, для которой вы подходите, или +2 к характеристикам.',
+  },
+});
+
+/** Последнее в сборке: основа и чьи в ней прибавки. @param {any} b набор @param {string} base */
+function finish(b, base) {
+  b.edition = base;
+  origins(b, NEXT);
+  return b;
+}
+
+/**
  * Набор правил этого стола. Без исключений — точно rules2014(), а за ним новое из 2024 года с меткой off.
  * @param {Who} [hero] @returns {any}
  */
@@ -279,10 +323,10 @@ export function tableRules(hero = {}) {
   /** @type {any} */
   const b = rules2014();
   const mix = mixOf(hero), base = hero.edition || BASE;
-  const plain = base === BASE && !Object.keys(mix).length;
+  const plain = base === BASE && !Object.keys(mix).length && !Object.keys(keptOf(hero)).length;
   for (const [kind, list] of Object.entries(KINDS)) if (FRESH[kind].on.length) b[list] = [...b[list], ...FRESH[kind][plain ? 'off' : 'on']];
   b.creatures = [...b.creatures.flatMap((/** @type {any} */ c) => (twins.has(c.id) ? [c, twins.get(c.id)] : [c])), ...BORN];
-  if (plain) return b;
+  if (plain) return finish(b, base);
   for (const [kind, list] of Object.entries(KINDS)) {
     b[list] = each(b[list], (/** @type {any} */ r) => {
       const take = takesAt(hero, kind, r.id, bookFor(b, kind, base === NEXT ? late(kind, r) : r));
@@ -304,7 +348,7 @@ export function tableRules(hero = {}) {
     const at = classes.get(s.cls);
     return s.year || at?.year ? atClass(at?.year ? modern(s) : s, at) : s;
   });
-  b.spells = each(b.spells, (/** @type {any} */ s) => lists(mix, lists24(mix, base, s), classes));
+  b.spells = each(b.spells, (/** @type {any} */ s) => lists(mix, lists24(hero, s), classes));
   // дух, которого зовёт ровно одно заклинание: того же года, что и оно
   b.creatures = each(b.creatures, (/** @type {any} */ c) => {
     const x = creatures[c.id];
@@ -323,7 +367,8 @@ export function tableRules(hero = {}) {
     if (x.options) b.options = [...b.options, ...x.options(b.items).map((o) => ({ ...o, year: NEXT }))];
     if (x.text) b.words = wordsPlus(b.words, x.text);
   }
-  return b;
+  b.common = [...b.common, epic(b.common.find((/** @type {any} */ f) => f.id === 'asi'))];
+  return finish(b, base);
 }
 
 /** Сколько собранных столов держать: свой, стол друга по партии и тот, что примеряют в «Правилах стола». */
@@ -361,11 +406,15 @@ export function makeTables() {
     }
     const both = [b, tableRules({ edition: NEXT })];
     /** @type {Map<string, any[]>} */
-    const pres = new Map(Object.keys(R24.feat).filter((id) => b.feats.some((/** @type {any} */ f) => f.id === id)).map((id) => [id, both.map((s) => s.feats.find((/** @type {any} */ f) => f.id === id)?.pre)]));
+    // черта, перепечатанная в новой книге, тоже просит другого: у неё появился уровень
+    const pres = new Map([...new Set([...Object.keys(R24.feat), ...Object.keys(SAME24.feat || {})])].filter((id) => b.feats.some((/** @type {any} */ f) => f.id === id)).map((id) => [id, both.map((s) => s.feats.find((/** @type {any} */ f) => f.id === id)?.pre)]));
     for (const set of both) {
       for (const id of collectChoices(set).map.keys()) choices.add(id);
       for (const f of set.feats) if (f.asi) choices.add(`plus:${f.id}`);
+      // прибавки создания: умение расы или предыстории с asi, ответ лежит под его id
+      for (const r of [...set.races, ...set.races.flatMap((/** @type {any} */ x) => x.subs || []), ...set.backgrounds]) for (const f of r.feats || []) if (f.asi) choices.add(f.id);
     }
+    for (const id of [BG_ASI, RACE_ASI, 'race-lang']) choices.add(id);
     return (all = { kinds, choices, homes, now, owners, pres });
   };
 
@@ -387,6 +436,7 @@ export function makeTables() {
   /** @param {string} k @param {string} v @returns {boolean} */
   const can = (k, v) => {
     const [kind, ...more] = k.split(':'), id = more.join(':');
+    if (k === 'base') return YEARS.includes(v);
     if (kind === 'rule') return versions('rule', id) && YEARS.includes(v);
     if (kind === 'book') {
       const [book, part] = id.split('/');
@@ -412,7 +462,7 @@ export function makeTables() {
   /** Есть ли в книге (в её разделе) необязательное: без согласия стола оно не действует. @param {string} book @param {string | undefined} part @param {string} [edition] */
   const asks = (book, part, edition) => [...index().kinds].some(([p, m]) => (!part || p === part) && [...m].some(([x, r]) => bookOf(`${p}:${x}`, edition) === book && optAt(`${p}:${x}`, r, edition) === 'tce'));
 
-  /** Одно решение стола. @param {{edition?: string, mix: Mix, opt: Record<string, boolean>}} s @param {string} k @param {string | undefined} v */
+  /** Одно решение стола. @param {{edition?: string, kept: Mix, mix: Mix, opt: Record<string, boolean>}} s @param {string} k @param {string | undefined} v */
   const put = (s, k, v) => {
     const { mix, opt } = s;
     const kind = k.slice(0, k.indexOf(':'));
@@ -442,9 +492,46 @@ export function makeTables() {
     const [book, part] = kind === 'book' ? k.slice(5).split('/') : [bookOf(k, s.edition)];
     const over = (kind === 'book' ? (part ? mix[`book:${book}`] : undefined) : book && (mix[`book:${book}/${kind}`] ?? mix[`book:${book}`]))
       || (isFresh(k) && (s.edition || BASE) === BASE ? 'no' : undefined);
-    if (YEARS.includes(v) ? v === yearsBase(s.edition, mix, kind) && over !== 'no' : v === over) return;
+    if (YEARS.includes(v) ? v === (s.kept[k] ?? yearsBase(s.edition, mix, kind)) && over !== 'no' : v === over) return;
     if (v === 'yes' && !over && (kind === 'book' ? !asks(book || '', part, s.edition) : optAt(k, recOf(k), s.edition) !== 'tce')) return;
     mix[k] = v;
+  };
+
+  /** Что герой уже взял и у чего две версии: ключи. Ответы на выборы обходим целиком: черта и вариант лежат в них своим id. @param {any} hero @returns {string[]} */
+  const taken = (hero) => {
+    const b = hero.build;
+    if (!b) return [];
+    /** @type {Set<string>} */
+    const keys = new Set();
+    const add = (/** @type {string} */ kind, /** @type {any} */ id) => { if (typeof id === 'string' && versions(kind, id)) keys.add(`${kind}:${id}`); };
+    const deep = (/** @type {any} */ x) => { if (typeof x === 'string') { add('feat', x); add('opt', x); } else if (x && typeof x === 'object') Object.values(x).forEach(deep); };
+    add('race', b.race);
+    add('bg', b.bg);
+    for (const e of b.lv || []) { add('cls', e.cls); add('sub', e.sub); deep(e.picks); }
+    for (const g of b.gain || []) { add('feat', g.kind === 'feat' ? g.id : undefined); deep(g.picks); }
+    deep(b.picks);
+    // черты одной связки — про одно и то же: остаются вместе
+    for (const pair of TIED) if (pair.some((k) => keys.has(k))) for (const k of pair) if (!k.startsWith('rule:')) keys.add(k);
+    return [...keys, 'rule:origin'];
+  };
+
+  /** Тот же герой на другой основе: взятое помнит свой год, решения стола записаны заново, какие ещё что-то меняют. @param {any} hero @param {string} year */
+  const rebase = (hero, year) => {
+    const { mix, kept: _k, rules: r0, ...rest } = hero.house || {};
+    const kept = Object.fromEntries(taken(hero).map((k) => [k, yearOf(hero, k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1))]).filter(([, y]) => y !== year));
+    const s = { edition: year, kept, mix: /** @type {Mix} */ ({}), opt: { ...(rest.opt || {}) } };
+    // сначала общие решения: они снимают частные, принятые раньше
+    const rank = (/** @type {string} */ k) => (k.startsWith('rule:') ? 0 : !k.startsWith('book:') ? 3 : k.includes('/') ? 2 : 1);
+    for (const [k, v] of Object.entries(mix || {}).sort((a, b) => rank(a[0]) - rank(b[0]))) put(s, k, v);
+    const { insp_any, ...rules } = r0 || {};
+    if (insp_any && year === BASE) Object.assign(rules, { insp_any });
+    const { opt: _o, ...more } = rest;
+    return { edition: year, house: housed(more, { rules, opt: s.opt, mix: s.mix, kept }) };
+  };
+  /** Поле house без пустых частей. @param {any} rest @param {Record<string, any>} parts */
+  const housed = (rest, parts) => {
+    const house = { ...rest, ...Object.fromEntries(Object.entries(parts).filter(([, v]) => Object.keys(v).length)) };
+    return Object.keys(house).length ? house : undefined;
   };
 
   /** @type {import('../engine/format/allow.js').Tables} */
@@ -454,7 +541,7 @@ export function makeTables() {
     set: (hero, cmd) => {
       const { mix: m0, opt: o0, rules: r0, ...rest } = hero.house || {};
       const rules = { ...(r0 || {}) };
-      const s = { edition: hero.edition, mix: { ...(m0 || {}) }, opt: { ...(o0 || {}) } };
+      const s = { edition: hero.edition, kept: keptOf(hero), mix: { ...(m0 || {}) }, opt: { ...(o0 || {}) } };
       for (const x of cmd.list || [cmd]) {
         // решение о вдохновении заменяет прежнее домашнее правило о нём же
         if (x.k === '*' || x.k === INSP) delete rules.insp_any;
@@ -469,9 +556,14 @@ export function makeTables() {
         // связка: вещи, которые 2024 год поменял вместе, меняют год вместе
         if (YEARS.includes(x.v ?? '')) for (const pair of TIED) if (pair.includes(x.k)) for (const k of pair) if (k !== x.k && mixOf(hero)[k] !== 'no') put(s, k, x.v);
       }
-      const house = { ...rest, ...(Object.keys(rules).length ? { rules } : {}), ...(Object.keys(s.opt).length ? { opt: s.opt } : {}), ...(Object.keys(s.mix).length ? { mix: s.mix } : {}) };
-      return Object.keys(house).length ? house : undefined;
+      return housed(rest, { rules, opt: s.opt, mix: s.mix });
     },
+    turn: (hero, cmd) => {
+      const list = /** @type {any[]} */ (cmd.list || [cmd]), year = list.find((x) => x.k === 'base')?.v, more = list.filter((x) => x.k !== 'base');
+      const next = year && year !== (hero.edition || BASE) ? rebase(hero, year) : { edition: hero.edition, house: hero.house };
+      return more.length ? { ...next, house: tables.set({ ...hero, ...next }, { list: more }) } : next;
+    },
+    kept: (hero) => keptOf(hero),
     now: (hero, k) => {
       const mix = mixOf(hero), kind = k.slice(0, k.indexOf(':')), id = k.slice(kind.length + 1);
       if (kind === 'rule') return k === INSP && rerolls(hero) ? NEXT : yearOf(hero, 'rule', id);

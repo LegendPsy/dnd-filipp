@@ -29,6 +29,8 @@ function askWords(rules, err) {
   if (!m) return null;
   const at = m[1] ? `${Number(m[1]) + 1} уровень` : 'создание героя', plus = /^черта «?([\w-]+)»?: (?:ещё нужно выбрать )?\+1 к/.exec(m[3]);
   if (plus) return `«${rules.feats.get(plus[1])?.n || plus[1]}»: какая характеристика вырастет (${at})`;
+  const born = !m[1] && rules.features.get(m[2])?.f;
+  if (born?.asi) return `«${born.n}» (${at})`;
   const c = rules.choices.get(m[2]), f = c && [...rules.features.values()].find((/** @type {any} */ x) => x.f.choose?.includes(c.c));
   if (!/^не выбрано/.test(m[3]) && (!c || c.c.from?.feats || c.c.from?.asi)) return null;
   return `«${f?.f.n || c?.c.n || m[2]}» (${at})`;
@@ -52,7 +54,8 @@ function usedWords(rules, errs) {
 }
 
 /**
- * table.set {k, v?} или {list: [{k, v?}…]}: решение стола. v — год, 'yes', 'no'; без v — как в основе; k '*' — снять все решения.
+ * table.set {k, v?} или {list: [{k, v?}…]}: решение стола. v — год, 'yes', 'no'; без v — как в основе; k '*' — снять все решения;
+ * k 'base' — другая основа: меняются общие правила и то, что герой возьмёт дальше, а взятое остаётся прежним (house.kept).
  * picks {уровень: {выбор: ответ}} — ответы на вопросы, которые появляются вместе с правилом (L.late в create/levelup.js); 0 — создание.
  * @param {Ctx} c @param {any} cmd
  */
@@ -64,11 +67,11 @@ export function tableSet(c, cmd) {
     if (typeof x?.k !== 'string' || (x.k !== '*' && !['no', c.h.edition].some((v) => T.can(x.k, v)))) c.no('bad', 'Такой вещи в правилах нет');
     if (x.k !== '*' && x.v !== undefined && !T.can(x.k, x.v)) c.no('bad', 'Для этой вещи так решить нельзя');
   }
-  const was = c.h, house = T.set(was, { list });
-  if (['mix', 'opt', 'rules'].every((p) => JSON.stringify(house?.[p] ?? null) === JSON.stringify(was.house?.[p] ?? null))) c.no('same', 'У вашего стола уже так');
+  const was = c.h, { edition, house } = T.turn(was, { list });
+  if (edition === was.edition && ['mix', 'opt', 'rules'].every((p) => JSON.stringify(house?.[p] ?? null) === JSON.stringify(was.house?.[p] ?? null))) c.no('same', 'У вашего стола уже так');
   const { house: _h, ...rest } = was;
   if (Object.keys(cmd.picks || {}).some((lvl) => Number(lvl) !== 0 && !was.build.lv[Number(lvl) - 1])) c.no('bad', 'Такого уровня у героя нет');
-  const next = withPicks({ ...rest, ...(house ? { house } : {}) }, cmd.picks);
+  const next = withPicks({ ...rest, edition, ...(house ? { house } : {}) }, cmd.picks);
   const rules = tableOf(c.rules, next), before = new Set(wrong(was, c.rules));
   const errs = wrong(next, rules).filter((e) => !before.has(e));
   if (errs.length) {

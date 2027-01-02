@@ -109,7 +109,7 @@ function pool(hero, rules, f) {
   if (f.grp) return [...rules.options.values()].filter((x) => x.grp === f.grp && ok(x)).map((x) => x.id);
   if (f.spells) return [...rules.spells.values()].filter((x) => ok(x) && !(Array.isArray(f.spells.lvl) && !f.spells.lvl.includes(x.lvl))).sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru')).map((x) => x.id);
   if (f.skills) return f.skills === 'any' ? Object.keys(D.SKILLS) : f.skills;
-  if (f.langs) return f.langs === 'any' ? Object.keys(D.LANGS) : f.langs;
+  if (f.langs) return f.langs === 'any' ? D.ANY_LANGS : f.langs;
   if (f.tools) return [...rules.items.values()].filter((x) => x.cat === 'tool').map((x) => x.id);
   if (f.dmg) return f.dmg;
   if (f.creatures) return beings(rules, f.creatures).filter((x) => x.type === f.creatures.type).map((x) => x.id);

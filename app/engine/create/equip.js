@@ -47,8 +47,16 @@ export function anyName(any) {
   })[any] || any;
 }
 
-/** Имя вещи списка снаряжения словами. @param {any} e @param {any} rules */
-export function equipName(e, rules) {
+/**
+ * Вещь, которую уже выбрали среди владений ({same: 'soldier-gaming'} — игровой набор, которым солдат владеет): её id.
+ * @param {any} e @param {Record<string, any>} [picks] ответы создания @returns {string | undefined}
+ */
+const sameId = (e, picks) => { const v = picks?.[e.same]; return Array.isArray(v) ? v[0] : v; };
+
+/** Имя вещи списка снаряжения словами. @param {any} e @param {any} rules @param {Record<string, any>} [picks] ответы создания */
+export function equipName(e, rules, picks) {
+  if (e.gp) return `${e.gp} ${e.gp % 10 === 1 && e.gp % 100 !== 11 ? 'золотой' : 'золотых'}`;
+  if (e.same) return rules.items.get(sameId(e, picks) || '')?.n || `${rules.choices?.get(e.same)?.c.n || 'Инструмент'} из ваших владений`;
   const n = e.n && e.n > 1 ? ` ×${e.n}` : '';
   if (e.id) return (rules.items.get(e.id)?.n || e.id) + n;
   if (e.name) return e.name + n;
@@ -60,10 +68,10 @@ export function equipName(e, rules) {
  * Вопросы снаряжения одного источника (класс или предыстория).
  * Вопрос «or» — какой вариант; вопрос «any» — какую вещь (в том числе внутри выбранного варианта).
  * @param {string} src 'cls' | 'bg' @param {any[]} list @param {Record<string, any>} pick ответы
- * @param {any} rules
+ * @param {any} rules @param {Record<string, any>} [picks] ответы создания (владения)
  * @returns {Array<{id:string, kind:'or'|'any', options: Array<{id:string, n:string}>, any?: string}>}
  */
-export function gearQuestions(src, list, pick, rules) {
+export function gearQuestions(src, list, pick, rules, picks) {
   /** @type {any[]} */
   const out = [];
   const flat = (list || []).flatMap((e) => (Array.isArray(e) ? e : [e]));
@@ -73,7 +81,7 @@ export function gearQuestions(src, list, pick, rules) {
     if (!e.or) return;
     out.push({
       id: qid, kind: 'or',
-      options: e.or.map((/** @type {any[]} */ alt, /** @type {number} */ j) => ({ id: String(j), n: alt.map((x) => equipName(x, rules)).join(' + '), items: alt })),
+      options: e.or.map((/** @type {any[]} */ alt, /** @type {number} */ j) => ({ id: String(j), n: alt.map((x) => equipName(x, rules, picks)).join(' + '), items: alt.map((x) => (x.same && sameId(x, picks) ? { id: sameId(x, picks) } : x)) })),
     });
     const j = pick[qid];
     const alt = j !== undefined ? e.or[Number(j)] : null;
@@ -85,16 +93,18 @@ export function gearQuestions(src, list, pick, rules) {
 }
 
 /**
- * Вещи, которые получит герой: [{id|name, n}].
- * @param {string} src @param {any[]} list @param {Record<string, any>} pick
+ * Вещи, которые получит герой: [{id|name, n}], деньги набора — {gp}.
+ * @param {string} src @param {any[]} list @param {Record<string, any>} pick @param {Record<string, any>} [picks] ответы создания (владения)
  */
-export function gearItems(src, list, pick) {
-  /** @type {Array<{id?:string, name?:string, n:number}>} */
+export function gearItems(src, list, pick, picks) {
+  /** @type {Array<{id?:string, name?:string, n:number, gp?: number}>} */
   const out = [];
   /** @param {any} x @param {string} qid */
   const add = (x, qid) => {
     const n = x.n ?? 1;
-    if (x.id) out.push({ id: x.id, n });
+    if (x.gp) out.push({ gp: x.gp, n });
+    else if (x.same) { const id = sameId(x, picks); if (id) out.push({ id, n }); }
+    else if (x.id) out.push({ id: x.id, n });
     else if (x.name) out.push({ name: x.name, n });
     else if (x.any) {
       const v = pick[qid];
@@ -113,6 +123,9 @@ export function gearItems(src, list, pick) {
   });
   return out;
 }
+
+/** Есть ли среди вариантов набора деньги: тогда «золото вместо набора» выбирают тут же. @param {any[]|undefined} list */
+export const hasCoins = (list) => (list || []).flat().some((e) => e.or?.some((/** @type {any[]} */ alt) => alt.some((x) => x.gp)));
 
 /** «15 gp» → {gp: 15}. @param {string|undefined} s */
 export function parseMoney(s) {

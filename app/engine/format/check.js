@@ -1676,12 +1676,19 @@ function equipList(r, path, list, ctx) {
   /** @param {any} e @param {string} p */
   const one = (e, p) => {
     if (Array.isArray(e)) return e.forEach((x, i) => one(x, `${p}[${i}]`));
-    if (!isObj(e)) return r.add(p, 'ждал {id}, {name}, {or} или {any}');
+    if (!isObj(e)) return r.add(p, 'ждал {id}, {name}, {or}, {any}, {same} или {gp}');
     if (e.or !== undefined) {
       if (!shape(r, p, e, ['or'], [])) return;
       e.or.forEach((/** @type {any} */ x, /** @type {number} */ i) => one(x, `${p}.or[${i}]`));
     } else if (e.name !== undefined) {
       if (shape(r, p, e, ['name'], ['n']) && (typeof e.name !== 'string' || !e.name)) r.add(p, 'вещь без записи в правилах: имя строкой');
+    } else if (e.gp !== undefined) {
+      // деньги варианта: «набор и 8 золотых» или «50 золотых»
+      if (shape(r, p, e, ['gp'], []) && !(isInt(e.gp) && e.gp > 0)) r.add(p + '.gp', 'сколько золотых');
+    } else if (e.same !== undefined) {
+      // тот инструмент, которым герой владеет по этому выбору: игровой набор солдата
+      if (shape(r, p, e, ['same'], []) && typeof e.same !== 'string') r.add(p + '.same', 'id выбора владения');
+      ctx.later(() => { if (!ctx.rules.choices.get(e.same)?.c.from?.tools) r.add(p + '.same', `выбора инструмента «${e.same}» нет`); });
     } else if (e.any !== undefined) {
       if (!shape(r, p, e, ['any'], ['n'])) return;
       oneOf(r, p + '.any', e.any, ['simple', 'martial', 'simple-melee', 'martial-melee', 'arcane-focus', 'druid-focus', 'holy-symbol', 'gaming', 'artisan', 'music', 'con-tool'], 'любое из');
@@ -1695,11 +1702,25 @@ function equipList(r, path, list, ctx) {
 
 // ——— записи по видам ———
 
+/**
+ * Советы создания у самой записи класса (вид — rules/2014/create/quick.js): характеристики по важности, предыстория, заклинания, навыки.
+ * @param {Report} r @param {string} path @param {any} q @param {Ctx} ctx
+ */
+function quickRec(r, path, q, ctx) {
+  if (!shape(r, path, q, ['ab'], ['bg', 'spells', 'more', 'skills', 'prep'])) return;
+  if (!Array.isArray(q.ab) || new Set(q.ab).size !== 6 || q.ab.some((/** @type {string} */ a) => !(a in D.ABILITY_NAMES))) r.add(path + '.ab', 'все шесть характеристик по важности');
+  for (const s of q.skills || []) oneOf(r, path + '.skills', s, D.SKILLS, 'навык');
+  ctx.later(() => {
+    if (q.bg !== undefined && !ctx.rules.backgrounds.has(q.bg)) r.add(path + '.bg', `предыстории «${q.bg}» нет`);
+    for (const k of ['spells', 'more', 'prep']) for (const s of q[k] || []) if (!ctx.rules.spells.has(s)) r.add(`${path}.${k}`, `заклинания «${s}» нет`);
+  });
+}
+
 /** @param {Report} r @param {any} c @param {Ctx} ctx */
 function classRec(r, c, ctx) {
   const path = `class ${c.id}`;
   if (!shape(r, path, c, ['id', 'n', 'book', 'hd', 'saves', 'prof', 'skills', 'levels', 'feats', 'sub'],
-    [...BASE, 'multi', 'equip', 'gold', 'cast', 'cols'])) return;
+    [...BASE, 'multi', 'equip', 'gold', 'cast', 'cols', 'quick'])) return;
   base(r, path, c, { book: true });
   if (!(c.id in D.CLASS_IDS)) r.add(path, `класса «${c.id}» нет в dict.CLASS_IDS`);
   if (![6, 8, 10, 12].includes(c.hd)) r.add(path + '.hd', 'кость хитов 6, 8, 10 или 12');
@@ -1716,6 +1737,7 @@ function classRec(r, c, ctx) {
   if (c.multi !== undefined && shape(r, path + '.multi', c.multi, ['need'], ['prof', 'skills'])) prereq(r, path + '.multi.need', c.multi.need);
   if (c.equip !== undefined) equipList(r, path + '.equip', c.equip, ctx);
   if (c.gold !== undefined) formula(r, path + '.gold', c.gold, ctx);
+  if (c.quick !== undefined) quickRec(r, path + '.quick', c.quick, ctx);
   if (c.cast !== undefined) castRec(r, path + '.cast', c.cast);
   if (c.cols !== undefined) {
     for (const [k, v] of Object.entries(c.cols)) {
@@ -1821,12 +1843,14 @@ function raceRec(r, x, ctx) {
 /** @param {Report} r @param {any} x @param {Ctx} ctx */
 function backgroundRec(r, x, ctx) {
   const path = `background ${x.id}`;
-  if (!shape(r, path, x, ['id', 'n', 'book', 'skills', 'feats'], [...BASE, 'tools', 'langs', 'choose', 'equip', 'gold', 'alt', 'kit'])) return;
+  if (!shape(r, path, x, ['id', 'n', 'book', 'skills', 'feats'], [...BASE, 'tools', 'langs', 'choose', 'equip', 'gold', 'alt', 'kit', 'asi'])) return;
   base(r, path, x, { book: true });
   for (const s of x.skills) oneOf(r, path + '.skills', s, D.SKILLS, 'навык');
   for (const t of x.tools || []) ctx.needItem(r, path + '.tools', t, 'tool');
   for (const l of x.langs || []) oneOf(r, path + '.langs', l, D.LANGS, 'язык');
   (x.choose || []).forEach((/** @type {any} */ c, /** @type {number} */ i) => choice(r, `${path}.choose[${i}]`, c, ctx));
+  // три характеристики, которые поднимает предыстория (когда прибавки даёт она: play.origin)
+  if (x.asi !== undefined && (!Array.isArray(x.asi) || x.asi.length !== 3 || new Set(x.asi).size !== 3 || x.asi.some((/** @type {string} */ a) => !(a in D.ABILITY_NAMES)))) r.add(path + '.asi', 'три разные характеристики');
   if (x.kit !== undefined && (x.kit !== 'any' || x.equip || x.gold)) r.add(path + '.kit', "только 'any' и без своих вещей и денег");
   if (x.equip !== undefined) equipList(r, path + '.equip', x.equip, ctx);
   if (x.gold !== undefined && !MONEY.test(x.gold)) r.add(path + '.gold', "деньги строкой: '15 gp'");
@@ -2286,6 +2310,8 @@ export const PLAY_SHAPE = {
   shieldNoProf: ['as-armor', 'no-ac'],
   toolSkill: ['none', 'adv'],
   profTwice: ['other', 'none'],
+  origin: ['race', 'bg'],
+  feats: ['ask', 'always'],
 };
 
 /** Проверка play по PLAY_SHAPE. @param {Report} r @param {any} p */

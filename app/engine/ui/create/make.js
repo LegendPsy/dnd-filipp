@@ -22,7 +22,7 @@ import { raised, pack } from '../../create/raise.js';
 import { heroCard as cardOf } from './hero-card.js';
 import { mountRaise, plan } from './raise.js';
 import { shrink } from '../portrait.js';
-import { aboutOf, gistOf, lookOf, raceFacts } from './about.js';
+import { aboutOf, factsOf, gistOf, lookOf } from './about.js';
 import { raceGroups } from '../../../texts/ru/create.js';
 import { deskNote } from './desks.js';
 import { numTile } from '../nums.js';
@@ -462,7 +462,7 @@ export function mountCreate(root, opts) {
         return;
       }
       say.replaceChildren(!x ? sayCard({ hint: 'Нажмите на вариант: здесь будет сказано, что он даёт.' })
-        : sayCard({ n: nameOf(x.o), ...(races ? { facts: raceFacts(known().races.get(x.o.id)) } : {}), s: [stopWords(x.o), x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
+        : sayCard({ n: nameOf(x.o), ...(factsOf(known(), q, x.o) ? { facts: factsOf(known(), q, x.o) } : {}), s: [stopWords(x.o), x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
     };
     mark(q);
     fresh = { id: q.id, mark };
@@ -537,7 +537,7 @@ export function mountCreate(root, opts) {
     } else if (!manual) {
       box.append(el('p', 'mk-hint', swapA ? `Выбрано: ${D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (swapA)]}. Теперь нажмите ту, с которой поменять.` : 'Нажмите две характеристики, чтобы поменять их числа местами.'));
     } else box.append(el('p', 'mk-hint', 'Числа, которые назвал мастер: от 3 до 20.'));
-    const bonus = manual ? c.preview({ ...d, base: null }) : null; // лист при всех десятках: видно, что прибавила раса
+    const bonus = manual ? c.preview({ ...d, base: null }) : null; // лист при всех десятках: видно, что прибавила раса или предыстория
     const grid = el('div', 'mk-abs' + (buy || manual ? ' is-steps' : ''));
     for (const a of D.ABILITIES) {
       const v = base[a];
@@ -546,9 +546,9 @@ export function mountCreate(root, opts) {
       const abN = D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)];
       const num = el('b', 'num-n mk-ab-v', v === undefined ? '—' : String(v));
       const mod = typeof fin === 'number' && v !== undefined ? signed(Math.floor((fin - 10) / 2)) : '';
-      // прибавка расы упёрлась в 20: сказать, куда она делась
+      // прибавка упёрлась в 20: сказать, куда она делась
       const lost = manual && typeof v === 'number' && typeof fin === 'number' && v + (bonus?.scores?.[a] ?? 10) - 10 > fin;
-      const race = lost ? `${fin} это предел` : plus ? `${signed(plus)} от расы: ${fin}` : '';
+      const race = lost ? `${fin} это предел` : plus ? `${signed(plus)} от ${known().play?.origin === 'bg' ? 'предыстории' : 'расы'}: ${fin}` : '';
       /** @type {HTMLElement} */
       let tile;
       if (buy || manual) {
@@ -586,7 +586,7 @@ export function mountCreate(root, opts) {
     }
   }
 
-  /** +1 к характеристикам от расы или черты. @param {any} q */
+  /** Прибавки к характеристикам от расы, предыстории или черты. @param {any} q */
   function drawPlus(q) {
     const v = q.value && typeof q.value === 'object' ? q.value : {};
     const box = el('div', 'mk-scores');

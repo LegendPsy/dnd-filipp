@@ -22,7 +22,7 @@ test('робот видит сломанного героя: лишний зап
   /** @type {any} */
   let h;
   const log = new Log();
-  grow({ opt: { feats: true } }, { id: 'champion', cls: 'fighter' }, 'проба', log, (x) => { h = x; }, 3);
+  grow({ house: { opt: { feats: true } } }, { id: 'champion', cls: 'fighter' }, 'проба', log, (x) => { h = x; }, 3);
   assert.equal(log.found.size, 0);
   assert.deepEqual(sound(h), []);
   const broken = (/** @type {(x: any) => void} */ f) => { const x = structuredClone(h); f(x); return sound(x).join('\n'); };

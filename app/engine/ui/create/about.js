@@ -145,7 +145,7 @@ export function gistOf(rules, d, q, o) {
     }
     case 'class': return classHints[o.id] || '';
     case 'sub': return subHints[o.id] || '';
-    case 'race': return lookOf(o.id)[1] || asiWords(rules.races.get(o.id)) || 'прибавка от разновидности';
+    case 'race': return lookOf(o.id)[1] || asiWords(rules.races.get(o.id)) || (rules.play?.origin === 'bg' ? '' : 'прибавка от разновидности');
     case 'race-sub': return asiWords(rules.races.get(d.race)?.subs?.find((/** @type {any} */ x) => x.id === o.id));
     case 'bg': {
       const g = rules.backgrounds.get(o.id);
@@ -171,5 +171,28 @@ export function gistOf(rules, d, q, o) {
  * @param {string} id @returns {[string, string, string]}
  */
 export const lookOf = (id) => raceLooks[id] || raceLooks[id.replace(/-2022$/, '')] || [id.includes('-mark-') ? 'mark' : 'rare', '', ''];
-/** Что даёт раса числами: слова под списком. @param {any} r */
-export const raceFacts = (r) => asiWords(r) || 'Прибавка зависит от разновидности';
+/** Черта, которую даёт предыстория: имя названной или «на выбор». @param {any} rules @param {any} g */
+function bgFeatWords(rules, g) {
+  const c = [g, ...(g?.feats || [])].flatMap((/** @type {any} */ x) => x?.choose || []).find((/** @type {any} */ x) => x.from?.feats);
+  if (!c) return '';
+  const own = Array.isArray(c.from.feats) ? c.from.feats : [];
+  if (own.length !== 1) return 'черта на выбор';
+  // «Посвящённый в магию» бывает чей-то: жреца, волшебника
+  const set = Object.entries(c.from.set || {}).map(([id, v]) => rules.choices.get(id)?.c.from?.opts?.find((/** @type {any} */ o) => o.id === v)?.n).filter(Boolean);
+  return `черта «${rules.feats.get(own[0])?.n || own[0]}»${set.length ? ` (${set.join(', ').toLowerCase()})` : ''}`;
+}
+
+/**
+ * Что вариант даёт числами: слова под списком рас и предысторий. Прибавки даёт кто-то один: раса или предыстория (play.origin), и
+ * карточка другого говорит, где их искать.
+ * @param {any} rules @param {any} q @param {any} o @returns {string}
+ */
+export function factsOf(rules, q, o) {
+  const bg = rules.play?.origin === 'bg';
+  if (q.kind === 'race') return bg ? 'Прибавки к характеристикам даёт предыстория' : asiWords(rules.races.get(o.id)) || 'Прибавка зависит от разновидности';
+  if (q.kind !== 'bg' || q.id !== 'bg') return '';
+  const g = rules.backgrounds.get(o.id);
+  if (!bg) return g?.asi ? 'Прибавки к характеристикам даёт раса' : '';
+  const from = (g?.feats || []).find((/** @type {any} */ f) => f.asi)?.asi.from || [];
+  return [`+2 и +1: ${from.length === 6 ? 'любые характеристики' : from.map(abN).join(', ')}`, bgFeatWords(rules, g)].filter(Boolean).join(' · ');
+}

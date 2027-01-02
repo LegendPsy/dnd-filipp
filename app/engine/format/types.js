@@ -602,6 +602,8 @@ export {};
  * @property {'as-armor'|'no-ac'} shieldNoProf  щит без владения: мешает, как чужой доспех, или просто не даёт КД
  * @property {'none'|'adv'} toolSkill  проверка инструментом, когда герой владеет и навыком к месту: ничего или преимущество
  * @property {'other'|'none'} profTwice  одно и то же владение из двух источников: берут другое того же рода или повтор пропадает
+ * @property {'race'|'bg'} origin  что даёт прибавки к характеристикам при создании: раса или предыстория (она же даёт черту)
+ * @property {'ask'|'always'} feats  черты вместо увеличения характеристик: с согласия мастера или всегда
  */
 
 /**
@@ -634,7 +636,7 @@ export {};
  * @typedef {Object} Hero
  * @property {1} fmt
  * @property {string} id
- * @property {'2014'} edition
+ * @property {string} edition  основа: год правил, по которым играют
  * @property {string[]|'all'} books
  * @property {string} [camp]   мир или приключение, выбранное при создании (rules.campaigns): прячет лишнее в выборах
  * @property {{name:string, portrait?:string, align?:string, look?:Record<string,string>, about?:Record<string,string>, notes?:{id:string, cat:string, n:string, t:string}[]}} who
@@ -649,8 +651,9 @@ export {};
  * @property {HeroState} state
  * @property {{items: BagItem[], money: Record<string, number>}} bag
  * @property {Record<string, any>} [prefs]     привычки игрока: плитки «Боя», закреплённое, loved — любимые звери Дикого облика
- * @property {{opt?: Record<string, boolean>, rules?: Record<string, any>, mix?: Record<string, string>}} [house]  mix — правила стола:
- *   исключения из основы (edition), ключ 'feat:lucky' → '2024' | '2014' | 'yes' | 'no' (rules/table.js)
+ * @property {{opt?: Record<string, boolean>, rules?: Record<string, any>, mix?: Record<string, string>, kept?: Record<string, string>}} [house]  mix — правила стола:
+ *   исключения из основы (edition), ключ 'feat:lucky' → '2024' | '2014' | 'yes' | 'no' (rules/table.js); kept — что у героя осталось от
+ *   прежней основы: 'cls:monk' → '2014'
  * @property {Array<Mod & {note?:string}>} [over]
  * @property {any[]} [log]
  */

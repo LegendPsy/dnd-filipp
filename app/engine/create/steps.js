@@ -19,5 +19,15 @@ export const STEPS = [
   { id: 'name', n: 'Имя', q: 'Как вас зовут?' },
 ];
 
+/**
+ * Порядок шагов. Прибавки и черту даёт предыстория (play.origin 'bg') — о прошлом спрашивают до рода: после класса важнее всего она.
+ * @param {any} rules собранные правила
+ */
+export const stepsOf = (rules) => {
+  if (rules?.play?.origin !== 'bg') return STEPS;
+  const past = STEPS.filter((s) => s.id === 'past'), rest = STEPS.filter((s) => s.id !== 'past');
+  return rest.flatMap((s) => (s.id === 'race' ? [...past, s] : [s]));
+};
+
 /** Номер шага по id (0–9). @param {StepId} id */
 export const stepIndex = (id) => STEPS.findIndex((s) => s.id === id);
