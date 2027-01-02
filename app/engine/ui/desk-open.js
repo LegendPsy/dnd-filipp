@@ -6,15 +6,15 @@
 // Плитки те же, что в окнах (stocksGrid, basicTiles, condTile): своего вида здесь нет, только сетка (wide.css, .op-*).
 import { CONDITIONS } from '../format/dict.js';
 import { condCheck } from './cond-check.js';
-import { el, btn } from './tabs/parts.js';
+import { el } from './tabs/parts.js';
 import { soft } from './foot.js';
 import { partHead } from './heads.js';
-import { condTile } from './kit.js';
+import { condGo, condTile } from './kit.js';
 import { settle } from './picks.js';
 import { onName } from './desc.js';
 import { condSheet } from './tabs/character.js';
 import { stocksGrid } from './tabs/character2.js';
-import { basicTiles } from './tabs/fight.js';
+import { basicNotes, basicTiles } from './tabs/fight.js';
 import { illsSheet } from './tabs/ills.js';
 
 /** @typedef {'stocks' | 'basics' | 'conds'} OpenId */
@@ -40,20 +40,26 @@ function condsGrid(ctx) {
     }, { on: now.has(id) || held, held, n: soft(CONDITIONS[id]) });
     grid.append(t);
   }
-  const more = (/** @type {string} */ n, /** @type {boolean} */ on, /** @type {() => void} */ go) => {
-    const b = btn('cond-tile op-go' + (on ? ' is-on' : ''), go);
-    b.append(el('b', 'cond-tile-n', n));
-    grid.append(b);
-  };
-  more(exh ? `Истощение ${exh}` : 'Истощение', !!exh, () => condSheet(ctx));
-  more('Яды и болезни', !!ctx.hero.state?.ills?.length, () => illsSheet(ctx));
+  grid.append(
+    condGo(exh ? `Истощение ${exh}` : 'Истощение', !!exh, () => condSheet(ctx)),
+    condGo('Яды и болезни', !!ctx.hero.state?.ills?.length, () => illsSheet(ctx)),
+  );
   return grid;
+}
+
+/** «Общие действия»: над плитками то же, что в их окне. @param {any} ctx */
+function basicsOf(ctx) {
+  const box = el('div', 'op-note'), g = el('div', 'ft-acts op-basics');
+  basicNotes(ctx, box);
+  g.append(...basicTiles(ctx));
+  box.append(settle(g));
+  return box;
 }
 
 /** @type {Record<OpenId, {n: string, foot: string, make: (ctx: any) => HTMLElement}>} */
 const BLOCKS = {
   stocks: { n: 'Запасы', foot: '.foot-stocks', make: (ctx) => stocksGrid(ctx) },
-  basics: { n: 'Общие действия', foot: '', make: (ctx) => { const g = el('div', 'ft-acts op-basics'); g.append(...basicTiles(ctx)); return settle(g); } },
+  basics: { n: 'Общие действия', foot: '', make: basicsOf },
   conds: { n: 'Состояния', foot: '.foot-cond', make: condsGrid },
 };
 

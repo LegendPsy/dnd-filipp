@@ -790,8 +790,8 @@ export function surgeOpen(ctx, ask) {
   const a = (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === SURGE_ACT);
   if (!a) return;
   forgetTap();
-  // плитка волны живёт в «Запасах»: карточка выходит из их кнопки
-  const at = [...document.querySelectorAll('.foot-stocks')].find((x) => /** @type {HTMLElement} */ (x).offsetHeight);
+  // плитка волны живёт в «Запасах»: карточка выходит из их кнопки, а открыты они на листе (компьютер) — из самой плитки
+  const at = [...document.querySelectorAll('.foot-stocks, .op [data-res="surge"]')].find((x) => /** @type {HTMLElement} */ (x).offsetHeight);
   if (at) anchorNext(at);
   ctx.drawer.push({
     title: actN(a), sub: !ask ? 'после заклинания' : surgeTable(ctx)?.slot ? 'Бросать необязательно: не хотите, просто закройте' : 'Мастер попросил бросок? Если нет, просто закройте',
@@ -5386,12 +5386,7 @@ export function basicSheet(ctx, note, open) {
       const wrap = el('div', 'ft-acts');
       wrap.append(costLegend());
       if (note) wrap.append(el('p', 'ft-note', note));
-      const rd = readyNow(ctx);
-      if (rd) wrap.append(readyCard(ctx, rd));
-      // первый ход, и ещё ничего не сделано: мастер может сказать о внезапности (PHB гл. 9)
-      if (ts?.me && surpOpen(ctx.hero.state.turn) && ctx.rules.play?.surprise === 'skip-turn') wrap.append(softBtn('Меня застали врасплох', () => surprised(ctx)));
-      remind(ctx, wrap, 'act');
-      if (!ts?.me) { remind(ctx, wrap, 'ally', undefined, { pre: 'если ранили союзника, ' }); remind(ctx, wrap, 'other'); }
+      basicNotes(ctx, wrap);
       const grid = el('div', 'ft-bgroups');
       for (const g of groups) {
         const ids = g.ids.filter((id) => id !== 'escape' || grappled);
@@ -5413,6 +5408,16 @@ export function basicSheet(ctx, note, open) {
       settle(grid);
     },
   });
+}
+
+/** Над общими действиями, в окне и на листе компьютера: подготовленное, внезапность, напоминания. @param {any} ctx @param {HTMLElement} wrap */
+export function basicNotes(ctx, wrap) {
+  const ts = turnState(ctx), rd = readyNow(ctx);
+  if (rd) wrap.append(readyCard(ctx, rd));
+  // первый ход, и ещё ничего не сделано: мастер может сказать о внезапности (PHB гл. 9)
+  if (ts?.me && surpOpen(ctx.hero.state.turn) && ctx.rules.play?.surprise === 'skip-turn') wrap.append(softBtn('Меня застали врасплох', () => surprised(ctx)));
+  remind(ctx, wrap, 'act');
+  if (!ts?.me) { remind(ctx, wrap, 'ally', undefined, { pre: 'если ранили союзника, ' }); remind(ctx, wrap, 'other'); }
 }
 
 /** Строка-подсказка: какая рамка что тратит. */

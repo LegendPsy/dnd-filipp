@@ -12,7 +12,7 @@
 import { stage, part, mix, inn, out, both, warm, press, shove, seen, oldParts, holdParts, hpLook, hpHold } from './kit.js';
 import { moonSign, moonNest, MOON } from '../moon-sign.js';
 
-const WHAT = '.tk-slot, .ft-card, .ft-cls-g, .ft-now, .foot-cond, .foot-onme, .foot-stocks, .p2-cell, .exh, .pip-row';
+const WHAT = '.tk-slot, .ft-card, .ft-cls-g, .ft-now, .foot-cond, .foot-onme, .foot-stocks, .p2-st, .op-conds > .cond-tile, .p2-cell, .exh, .pip-row';
 
 /** @param {string} t */
 const byCmd = (t) => (/** @type {import('./live.js').News} */ { cmds }) => cmds.some((c) => c.t === t);
