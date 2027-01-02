@@ -80,9 +80,11 @@ export function mountSide(app, ctx) {
     let played = false;
     let docked = false;
     const close = () => {
+        var _a;
         if (!open || docked)
             return;
         open = false;
+        (_a = ctx.advSweep) === null || _a === void 0 ? void 0 : _a.call(ctx);
         if (played) {
             played = false;
             ctx.redraw();
@@ -120,6 +122,7 @@ export function mountSide(app, ctx) {
         clearOut();
     };
     const dock = (on) => {
+        var _a;
         if (on) {
             docked = true;
             open = true;
@@ -136,6 +139,7 @@ export function mountSide(app, ctx) {
             return;
         docked = false;
         open = false;
+        (_a = ctx.advSweep) === null || _a === void 0 ? void 0 : _a.call(ctx);
         layer.classList.remove('is-open', 'is-docked');
         layer.hidden = true;
         body.replaceChildren();
