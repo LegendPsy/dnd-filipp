@@ -2,7 +2,7 @@
 // Исходник: engine/format/hero.js
 import * as D from './dict.js';
 import { evaluate } from './formula.js';
-import { Report, isObj, isInt, shape, checkModList } from './check.js';
+import { Report, isObj, isInt, shape, checkModList, rowsOf } from './check.js';
 import { gmBad, gmKey, gmTook } from './gm.js';
 import { offered, stops, tableOf, wasOnList } from './allow.js';
 export function classSlots(kind, k) {
@@ -1375,7 +1375,7 @@ function effActSpells(rules) {
     return list;
 }
 function state(r, hero, rules, w) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5;
     const s = hero.state;
     if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'did', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks', 'rest', 'shots', 'nock', 'thrown']))
         return;
@@ -1460,15 +1460,15 @@ function state(r, hero, rules, w) {
         for (const m of o.f.modes || [])
             modes.set(m.id, m);
         scan(o.f.acts);
-        scan((_f = o.f.table) === null || _f === void 0 ? void 0 : _f.rows);
+        scan(rowsOf(o.f.table));
     }
-    for (const it of ((_g = hero.bag) === null || _g === void 0 ? void 0 : _g.items) || [])
-        scan((_h = rules.items.get(it.id)) === null || _h === void 0 ? void 0 : _h.acts);
+    for (const it of ((_f = hero.bag) === null || _f === void 0 ? void 0 : _f.items) || [])
+        scan((_g = rules.items.get(it.id)) === null || _g === void 0 ? void 0 : _g.acts);
     for (const sp of effActSpells(rules))
         scan(sp.eff.acts);
     for (const a of s.act || [])
         if (a.src === 'item')
-            scan((_m = (_l = (_k = (_j = rules.acts) === null || _j === void 0 ? void 0 : _j.get(a.id)) === null || _k === void 0 ? void 0 : _k.a) === null || _l === void 0 ? void 0 : _l.eff) === null || _m === void 0 ? void 0 : _m.acts);
+            scan((_l = (_k = (_j = (_h = rules.acts) === null || _h === void 0 ? void 0 : _h.get(a.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.eff) === null || _l === void 0 ? void 0 : _l.acts);
     const body = s.form ? rules.creatures.get(s.form.id) : undefined;
     for (const k of ['actions', 'bonus', 'reactions'])
         scan(body === null || body === void 0 ? void 0 : body[k]);
@@ -1484,7 +1484,7 @@ function state(r, hero, rules, w) {
             r.add('state.pick', 'ждал {выбор: ответ}');
         else
             for (const id of Object.keys(s.pick))
-                if (![].concat((_p = (_o = rules.choices.get(id)) === null || _o === void 0 ? void 0 : _o.c.swap) !== null && _p !== void 0 ? _p : []).some((x) => x === 'long' || x === 'act') || !w.picked.has(id))
+                if (![].concat((_o = (_m = rules.choices.get(id)) === null || _m === void 0 ? void 0 : _m.c.swap) !== null && _o !== void 0 ? _o : []).some((x) => x === 'long' || x === 'act') || !w.picked.has(id))
                     r.add(`state.pick.${id}`, 'такого выбора после отдыха у героя нет');
     }
     if (s.pickOpen !== undefined && !(Array.isArray(s.pickOpen) && s.pickOpen.every((id) => rules.choices.has(id))))
@@ -1565,7 +1565,7 @@ function state(r, hero, rules, w) {
         const y = s.rays;
         if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.left) || !Number.isInteger(y.n) || y.left < 1 || y.left > y.n)
             r.add('state.rays', 'ждал {spell, left, n}: лучи заклинания, которые ещё не бросили');
-        else if (rules && !((_r = (_q = rules.spells) === null || _q === void 0 ? void 0 : _q.get) === null || _r === void 0 ? void 0 : _r.call(_q, y.spell)))
+        else if (rules && !((_q = (_p = rules.spells) === null || _p === void 0 ? void 0 : _p.get) === null || _q === void 0 ? void 0 : _q.call(_p, y.spell)))
             r.add('state.rays.spell', `заклинания «${y.spell}» нет в правилах`);
     }
     if (s.foes !== undefined) {
@@ -1632,17 +1632,17 @@ function state(r, hero, rules, w) {
         }
     }
     for (const [j, a] of (s.act || []).entries()) {
-        if (((_s = a === null || a === void 0 ? void 0 : a.opts) === null || _s === void 0 ? void 0 : _s.part) !== undefined && !(a.opts.part in D.ARMOR_PARTS && typeof a.opts.uid === 'string'))
+        if (((_r = a === null || a === void 0 ? void 0 : a.opts) === null || _r === void 0 ? void 0 : _r.part) !== undefined && !(a.opts.part in D.ARMOR_PARTS && typeof a.opts.uid === 'string'))
             r.add(`state.act[${j}].opts.part`, 'часть доспеха, вместе с uid');
-        if (((_t = a === null || a === void 0 ? void 0 : a.opts) === null || _t === void 0 ? void 0 : _t.foe) !== undefined && !foeIds.has(a.opts.foe))
+        if (((_s = a === null || a === void 0 ? void 0 : a.opts) === null || _s === void 0 ? void 0 : _s.foe) !== undefined && !foeIds.has(a.opts.foe))
             r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
-        if (((_u = a === null || a === void 0 ? void 0 : a.opts) === null || _u === void 0 ? void 0 : _u.foe2) !== undefined && !(foeIds.has(a.opts.foe2) && a.opts.foe && a.opts.foe2 !== a.opts.foe))
+        if (((_t = a === null || a === void 0 ? void 0 : a.opts) === null || _t === void 0 ? void 0 : _t.foe2) !== undefined && !(foeIds.has(a.opts.foe2) && a.opts.foe && a.opts.foe2 !== a.opts.foe))
             r.add(`state.act[${j}].opts.foe2`, 'вторая цель метки: другая цель из state.foes, вместе с foe');
-        if (((_v = a === null || a === void 0 ? void 0 : a.opts) === null || _v === void 0 ? void 0 : _v.foes) !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x))))
+        if (((_u = a === null || a === void 0 ? void 0 : a.opts) === null || _u === void 0 ? void 0 : _u.foes) !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x))))
             r.add(`state.act[${j}].opts.foes`, 'цели эффекта: f1, f2 …');
-        if (((_w = a === null || a === void 0 ? void 0 : a.opts) === null || _w === void 0 ? void 0 : _w.fcond) !== undefined && !(Array.isArray(a.opts.fcond) && a.opts.fcond.every((x) => x in D.CONDITIONS)))
+        if (((_v = a === null || a === void 0 ? void 0 : a.opts) === null || _v === void 0 ? void 0 : _v.fcond) !== undefined && !(Array.isArray(a.opts.fcond) && a.opts.fcond.every((x) => x in D.CONDITIONS)))
             r.add(`state.act[${j}].opts.fcond`, 'состояния эффекта на целях');
-        if (((_x = a === null || a === void 0 ? void 0 : a.opts) === null || _x === void 0 ? void 0 : _x.allies) !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((x) => allyIds.has(x))))
+        if (((_w = a === null || a === void 0 ? void 0 : a.opts) === null || _w === void 0 ? void 0 : _w.allies) !== undefined && !(Array.isArray(a.opts.allies) && a.opts.allies.every((x) => allyIds.has(x))))
             r.add(`state.act[${j}].opts.allies`, 'союзники эффекта — из state.allies');
     }
     let concActs = 0;
@@ -1685,7 +1685,7 @@ function state(r, hero, rules, w) {
             r.add(p, "src: 'spell', 'act', 'item', 'basic' или 'other'");
         if (a.conc) {
             concActs++;
-            if (((_y = s.conc) === null || _y === void 0 ? void 0 : _y.id) !== a.id)
+            if (((_x = s.conc) === null || _x === void 0 ? void 0 : _x.id) !== a.id)
                 r.add(p, 'эффект с концентрацией, а state.conc о другом');
         }
     }
@@ -1699,8 +1699,8 @@ function state(r, hero, rules, w) {
     }
     if (s.insp !== undefined)
         count('state.insp', s.insp);
-    if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again', 'due'])) {
-        const t = (_z = rules.tables.get(s.surge.table)) === null || _z === void 0 ? void 0 : _z.t;
+    if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again', 'due', 'auto'])) {
+        const t = (_y = rules.tables.get(s.surge.table)) === null || _y === void 0 ? void 0 : _y.t;
         if (!t)
             r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
         if (!Array.isArray(s.surge.rolls) || (!s.surge.rolls.length && s.surge.due !== true) || s.surge.rolls.length > 2 || !s.surge.rolls.every((v) => { var _a; return isInt(v) && v >= 1 && v <= ((_a = t === null || t === void 0 ? void 0 : t.die) !== null && _a !== void 0 ? _a : 100); })) {
@@ -1718,7 +1718,7 @@ function state(r, hero, rules, w) {
             r.add('state.form.gear', 'on (надето) или melt (слилось)');
         if (s.form.rc !== undefined && !(Array.isArray(s.form.rc) && s.form.rc.every((x) => rules.acts.has(x))))
             r.add('state.form.rc', 'список действий существа, что перезаряжаются');
-        if (!acts.has(s.form.via) && !rules.spells.has(s.form.via) && ((_2 = (_1 = (_0 = rules.acts) === null || _0 === void 0 ? void 0 : _0.get(s.form.via)) === null || _1 === void 0 ? void 0 : _1.owner) === null || _2 === void 0 ? void 0 : _2.kind) !== 'item')
+        if (!acts.has(s.form.via) && !rules.spells.has(s.form.via) && ((_1 = (_0 = (_z = rules.acts) === null || _z === void 0 ? void 0 : _z.get(s.form.via)) === null || _0 === void 0 ? void 0 : _0.owner) === null || _1 === void 0 ? void 0 : _1.kind) !== 'item')
             r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
         hpOk('state.form.hp', s.form.hp);
     }
@@ -1765,7 +1765,7 @@ function state(r, hero, rules, w) {
         uids.add(x.uid);
         if (!rules.creatures.has(x.id))
             r.add(p, `существа «${x.id}» нет`);
-        if (!acts.has(x.via) && !rules.spells.has(x.via) && !['item', 'spell'].includes((_5 = (_4 = (_3 = rules.acts) === null || _3 === void 0 ? void 0 : _3.get(x.via)) === null || _4 === void 0 ? void 0 : _4.owner) === null || _5 === void 0 ? void 0 : _5.kind))
+        if (!acts.has(x.via) && !rules.spells.has(x.via) && !['item', 'spell'].includes((_4 = (_3 = (_2 = rules.acts) === null || _2 === void 0 ? void 0 : _2.get(x.via)) === null || _3 === void 0 ? void 0 : _3.owner) === null || _4 === void 0 ? void 0 : _4.kind))
             r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
         if (x.left !== undefined && !/^\d+ (round|min|h)$/.test(String(x.left)))
             r.add(p + '.left', 'срок: «3 round», «10 min», «1 h»');
@@ -1789,7 +1789,7 @@ function state(r, hero, rules, w) {
     }
     if (s.turn != null && shape(r, 'state.turn', s.turn, ['round'], ['init', 'used', 'me', 'surp', 'second', 'was', 'fury']) && !(isInt(s.turn.round) && s.turn.round >= 0))
         r.add('state.turn.round', 'раунд с 0');
-    const fury = (_6 = s.turn) === null || _6 === void 0 ? void 0 : _6.fury;
+    const fury = (_5 = s.turn) === null || _5 === void 0 ? void 0 : _5.fury;
     if (fury !== undefined && !(isObj(fury) && Object.keys(fury).length && Object.keys(fury).every((k) => k === 'atk' || k === 'hurt') && (fury.atk === undefined || typeof fury.atk === 'string') && (fury.hurt === undefined || fury.hurt === true)))
         r.add('state.turn.fury', 'ждал {atk?, hurt?}');
     const tomes = s.book ? tomesOf(w) : {};

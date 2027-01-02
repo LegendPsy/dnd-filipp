@@ -13,8 +13,29 @@ function tableOf(c) {
 }
 const rowOf = (t, v) => t.rows.find((r) => v >= r.lo && v <= r.hi);
 const needsN = (row) => typeof row.heal === 'string' && /\bn\b/.test(row.heal);
-export function surge(c, cmd) {
+function askN(c, row, opts) {
     var _a, _b, _c, _d;
+    const max = (_b = (_a = row.upTo) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : 20;
+    if (!needsN(row) || (Number.isInteger(opts.n) && opts.n >= 0 && opts.n <= max))
+        return;
+    const ask = (_d = (_c = row.upTo) === null || _c === void 0 ? void 0 : _c.ask) !== null && _d !== void 0 ? _d : 'Сколько существ в 30 футах получили урон?';
+    c.no('need', ask, { need: { field: 'n', n: 'Сколько существ', from: Array.from({ length: max + 1 }, (_, i) => i) } });
+}
+export function surgeAfter(c, rec, paid) {
+    var _a, _b, _c, _d, _e, _f;
+    const sh = c.sheet(), t = (_b = c.rules.features.get((_a = sh.hooks) === null || _a === void 0 ? void 0 : _a['wild-surge'])) === null || _b === void 0 ? void 0 : _b.f.table;
+    if (!t || rec.lvl < 1 || (t.slot && !paid))
+        return false;
+    if (t.auto && !c.st.surge && ((_c = sh.res[t.auto]) === null || _c === void 0 ? void 0 : _c.left) < ((_d = sh.res[t.auto]) === null || _d === void 0 ? void 0 : _d.max)) {
+        recharge(c, ['surge']);
+        c.st.surge = { table: t.id, rolls: [], due: true, auto: true };
+        c.dirty();
+        return true;
+    }
+    return !(c.fight && ((_f = (_e = c.st.turn) === null || _e === void 0 ? void 0 : _e.used) === null || _f === void 0 ? void 0 : _f.surge));
+}
+export function surge(c, cmd) {
+    var _a, _b, _c, _d, _e;
     const how = (_a = cmd.how) !== null && _a !== void 0 ? _a : 'd20';
     if (how !== 'd20' && how !== 'table' && how !== 'due')
         c.no('bad', 'Выберите, что бросать: к20 на волну или таблицу волны');
@@ -42,9 +63,10 @@ export function surge(c, cmd) {
             c.no('once', 'В этот ход к20 на волну уже бросали: мастер просит не больше раза за ход');
         u.surge = 1;
     }
-    const e = c.dice('1d20', { kind: 'surge', of: 'wild-magic-surge' });
+    const at = (_e = t.at) !== null && _e !== void 0 ? _e : 1;
+    const e = c.dice('1d20', { kind: 'surge', of: 'wild-magic-surge', at: t.at });
     c.out.surge = { d20: e.total, roll: e.id };
-    if (e.total !== 1)
+    if (e.total !== at)
         return;
     if (!cmd.step) {
         rollTable(c, t, false);
@@ -100,13 +122,27 @@ export function pick(c, cmd) {
     const t = (_a = c.rules.tables.get(w.table)) === null || _a === void 0 ? void 0 : _a.t;
     const row = rowOf(t, cmd.roll);
     const opts = cmd.opts || {};
-    if (needsN(row) && !(Number.isInteger(opts.n) && opts.n >= 0)) {
-        c.no('need', 'Сколько существ в 30 футах получили урон?', { need: { field: 'n', n: 'Сколько существ', from: Array.from({ length: 21 }, (_, i) => i) } });
-    }
+    askN(c, row, opts);
     const was = snap(c);
     delete c.st.surge;
     c.dirty();
     runRow(c, t, row, cmd.roll, opts, !!w.again);
+    count(c, was);
+}
+export function tameCheck(c, opts) {
+    const t = tableOf(c), free = t.rows.slice(0, -1), row = free.find((r) => r.id === opts.row);
+    if (c.st.surge && !c.st.surge.due)
+        c.no('wait', 'По таблице уже бросили: выберите, какой бросок взять', { go: 'surge.pick' });
+    if (!row)
+        c.no('need', 'Какой исход случится?', { need: { field: 'row', n: 'Исход', from: free.map((r) => r.id) } });
+    askN(c, row, opts);
+}
+export function tame(c, opts) {
+    const t = tableOf(c), was = snap(c);
+    delete c.st.surge;
+    c.dirty();
+    c.out.surge = { tame: true };
+    runRow(c, t, t.rows.find((r) => r.id === opts.row), undefined, opts, false);
     count(c, was);
 }
 function snap(c) {
@@ -137,16 +173,23 @@ function count(c, was) {
         c.out.surge.lost = true;
 }
 function runRow(c, t, row, v, opts, again) {
-    var _a, _b, _c;
-    c.emit('surge', { roll: v, row: row.id });
-    const out = { roll: v, row: row.id };
+    var _a, _b, _c, _d;
+    const own = (_a = c.rules.tables.get(t.id)) === null || _a === void 0 ? void 0 : _a.owner;
+    const owner = { cls: own === null || own === void 0 ? void 0 : own.cls };
+    if (row.sub) {
+        const e = c.dice(`1d${row.sub.die}`, { kind: 'die', of: row.id, owner });
+        c.out.surge = { ...(c.out.surge || {}), up: row.id, die2: e.total };
+        return runRow(c, t, rowOf(row.sub, e.total), v, opts, false);
+    }
+    c.emit('surge', { ...(v === undefined ? {} : { roll: v }), row: row.id });
+    const out = { ...(v === undefined ? {} : { roll: v }), row: row.id };
     c.out.surge = { ...(c.out.surge || {}), ...out };
     if (again && row.lo === 1) {
         c.out.surge.skip = true;
         return;
     }
-    const own = (_a = c.rules.tables.get(t.id)) === null || _a === void 0 ? void 0 : _a.owner;
-    const owner = { cls: own === null || own === void 0 ? void 0 : own.cls };
+    for (const x of ((_b = t.rows.find((r) => r.id === row.every)) === null || _b === void 0 ? void 0 : _b.sub.rows) || [])
+        addAct(c, { id: x.id, src: 'act', left: x.eff.dur, opts: { self: true } });
     if (row.roll !== undefined)
         out.die = c.dice(String(row.roll), { kind: 'die', of: row.id, owner }).total;
     let dealt;
@@ -157,7 +200,7 @@ function runRow(c, t, row, v, opts, again) {
     }
     if (row.heal !== undefined) {
         if (/\bdmg\b/.test(String(row.heal))) {
-            const n = c.num(row.heal, owner, { dmg: dealt !== null && dealt !== void 0 ? dealt : 0, n: (_b = opts.n) !== null && _b !== void 0 ? _b : 0 });
+            const n = c.num(row.heal, owner, { dmg: dealt !== null && dealt !== void 0 ? dealt : 0, n: (_c = opts.n) !== null && _c !== void 0 ? _c : 0 });
             out.heal = n;
             healBy(c, n);
         }
@@ -183,7 +226,7 @@ function runRow(c, t, row, v, opts, again) {
             breakConc(c, 'incapacitated');
     }
     if (row.hook)
-        (_c = SURGE_HOOKS[row.hook]) === null || _c === void 0 ? void 0 : _c.call(SURGE_HOOKS, c, out);
+        (_d = SURGE_HOOKS[row.hook]) === null || _d === void 0 ? void 0 : _d.call(SURGE_HOOKS, c, out);
     c.out.surge = { ...(c.out.surge || {}), ...out };
 }
 function surgeCast(c, row, opts, owner) {

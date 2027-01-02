@@ -643,6 +643,7 @@ export const ROWS = {
   'surge-01': chaos, 'surge-03': unseen, 'surge-05': visitor, 'surge-11': size, 'surge-15': mend, 'surge-17': beard, 'surge-21': weighted,
   'surge-23': blue, 'surge-25': third, 'surge-27': quick, 'surge-29': leap, 'surge-31': astral, 'surge-33': maxed, 'surge-35': age,
   'surge-37': guests, 'surge-39': flare, 'surge-41': potted, 'surge-43': steps, 'surge-47': horn, 'surge-49': bubbles,
+  'surge-duodrone': visitor, 'surge-monodrone': visitor, 'surge-flumph': guests,
 };
 
 // ── ТЕЛЕПОРТ НА 20 ФУТОВ ──

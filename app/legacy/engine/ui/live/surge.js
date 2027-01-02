@@ -6,17 +6,20 @@ import { PART_ROWS } from './parts/index.js';
 import { HUES, cardOf } from './parts/surge-draw.js';
 const NOW = '.ft-now', PARTS = `${NOW}, .foot-cond, .vit-ac, .ps-bar, .tk-slot, .sheet-pane .ft-card`;
 export function rowNow({ a, b, cmds, rules }) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     if ((_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.surge)
         return null;
     const was = new Set((a.hero.log || []).map((x) => x.id)), fresh = (b.hero.log || []).filter((x) => !was.has(x.id));
     const cmd = cmds.find((c) => c.t === 'surge.pick'), roll = (_b = cmd === null || cmd === void 0 ? void 0 : cmd.roll) !== null && _b !== void 0 ? _b : (_c = fresh.find((x) => x.kind === 'surge-table')) === null || _c === void 0 ? void 0 : _c.total;
-    if (roll === undefined)
+    const named = (_e = (_d = cmds.find((c) => { var _a, _b, _c; return c.t === 'use' && ((_c = (_b = (_a = rules.acts) === null || _a === void 0 ? void 0 : _a.get(c.act)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.hook) === 'tamed-surge'; })) === null || _d === void 0 ? void 0 : _d.opts) === null || _e === void 0 ? void 0 : _e.row;
+    if (roll === undefined && !named)
         return null;
-    const row = (_e = (_d = rules.tables) === null || _d === void 0 ? void 0 : _d.get('wild-surge')) === null || _e === void 0 ? void 0 : _e.t.rows.find((r) => roll >= r.lo && roll <= r.hi);
-    if (!row || (row.lo === 1 && (((_f = a.hero.state) === null || _f === void 0 ? void 0 : _f.act) || []).some((x) => x.id === row.id)))
+    const at = (l, v) => l.find((r) => v >= r.lo && v <= r.hi), all = ((_g = (_f = rules.tables) === null || _f === void 0 ? void 0 : _f.get('wild-surge')) === null || _g === void 0 ? void 0 : _g.t.rows) || [];
+    const top = named ? all.find((r) => r.id === named) : at(all, roll);
+    const row = (top === null || top === void 0 ? void 0 : top.sub) ? at(top.sub.rows, (_h = fresh.find((x) => x.kind === 'die' && x.of === top.id)) === null || _h === void 0 ? void 0 : _h.total) : top;
+    if (!row || (!named && row.lo === 1 && row === top && (((_j = a.hero.state) === null || _j === void 0 ? void 0 : _j.act) || []).some((x) => x.id === row.id)))
         return null;
-    return { id: row.id, die: (_h = (_g = fresh.find((x) => x.kind === 'die' && x.of === row.id)) === null || _g === void 0 ? void 0 : _g.total) !== null && _h !== void 0 ? _h : 1, spent: ((_k = (_j = a.hero.state) === null || _j === void 0 ? void 0 : _j.res) === null || _k === void 0 ? void 0 : _k['sorcery-points']) || 0 };
+    return { id: row.id, die: (_l = (_k = fresh.find((x) => x.kind === 'die' && x.of === row.id)) === null || _k === void 0 ? void 0 : _k.total) !== null && _l !== void 0 ? _l : 1, spent: ((_o = (_m = a.hero.state) === null || _m === void 0 ? void 0 : _m.res) === null || _o === void 0 ? void 0 : _o['sorcery-points']) || 0 };
 }
 export const surgeRow = {
     id: 'surge.row',

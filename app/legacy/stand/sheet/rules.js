@@ -1,10 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: stand/sheet/rules.js
-import { rules2014 } from '../../rules/2014/index.js';
+import { tableRules } from '../../rules/table.js';
 import { makeRules } from '../../engine/format/check.js';
 import { FIXTURE } from './fixture.js';
-export function standRules() {
-    const real = rules2014();
+export function standRules(hero) {
+    const real = tableRules(hero);
     const join = (have, add) => [...have, ...add.filter((x) => !have.some((h) => h.id === x.id))];
     return makeRules({
         ...real,

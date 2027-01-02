@@ -5,7 +5,7 @@
 
 import * as D from './dict.js';
 import { evaluate } from './formula.js';
-import { Report, isObj, isInt, shape, checkModList } from './check.js';
+import { Report, isObj, isInt, shape, checkModList, rowsOf } from './check.js';
 import { gmBad, gmKey, gmTook } from './gm.js';
 import { offered, stops, tableOf, wasOnList } from './allow.js';
 
@@ -1486,7 +1486,7 @@ function state(r, hero, rules, w) {
     for (const ch of o.f.choose || []) if (ch.use && ch.from?.spells) for (const id of w.picked.get(ch.id) || []) res.add(id).add(`${id}@${o.f.id}`);
     for (const m of o.f.modes || []) modes.set(m.id, m);
     scan(o.f.acts);
-    scan(o.f.table?.rows);
+    scan(rowsOf(o.f.table));
   }
   for (const it of hero.bag?.items || []) scan(rules.items.get(it.id)?.acts);
   // действия внутри эффекта заклинания (Рывок «Поспешного отступления»): их свой эффект может пережить само заклинание до конца хода
@@ -1662,7 +1662,7 @@ function state(r, hero, rules, w) {
   }
   if (s.insp !== undefined) count('state.insp', s.insp);
   // волна дикой магии ждёт выбора: выпавшее на к100 (одно или два при «Контролируемом хаосе»); due — ждёт самого броска к100
-  if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again', 'due'])) {
+  if (s.surge != null && shape(r, 'state.surge', s.surge, ['table', 'rolls'], ['again', 'due', 'auto'])) {
     const t = rules.tables.get(s.surge.table)?.t;
     if (!t) r.add('state.surge.table', `таблицы «${s.surge.table}» нет`);
     if (!Array.isArray(s.surge.rolls) || (!s.surge.rolls.length && s.surge.due !== true) || s.surge.rolls.length > 2 || !s.surge.rolls.every((/** @type {any} */ v) => isInt(v) && v >= 1 && v <= (t?.die ?? 100))) {

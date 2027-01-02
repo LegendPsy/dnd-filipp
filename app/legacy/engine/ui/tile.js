@@ -3,6 +3,7 @@
 import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
 import { textsOf } from './texts.js';
 import { surgeWay } from './surge-way.js';
+import { surgeTable } from './surge-result.js';
 import { kinOf } from './live/kin-way.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
@@ -11,6 +12,7 @@ import { slotOwn } from '../core/ritual.js';
 import { cellKind } from '../core/slots.js';
 import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
+import { itemCast } from '../core/ready.js';
 import { sumFree } from '../core/summons.js';
 import { roman, signed, spellFacts, spellTime, plural, costShort, num, leftSay, MOVE_WORDS } from './words.js';
 import { pane } from './live/glass.js';
@@ -181,7 +183,7 @@ export function itemVerb(a) {
 }
 export function actHint(ctx, a) {
     var _a, _b, _c;
-    if (a.item && a.spell) {
+    if (itemCast(a)) {
         const ch = (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.item];
         return [(_b = a.src) === null || _b === void 0 ? void 0 : _b.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? leftOf(ch.left) : ''].filter(Boolean).join(' · ');
     }
@@ -285,17 +287,17 @@ export function payMarks(pay) {
     return out;
 }
 export function actGist(ctx, a) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
     if (ACT_WHEN[a.id])
         return ACT_WHEN[a.id];
     if (a.id === 'wild-magic-surge') {
         const w = (_d = ctx.hero.state) === null || _d === void 0 ? void 0 : _d.surge;
-        return w ? (w.due ? 'ждёт броска к100' : 'ждёт выбора') : { self: 'когда просит мастер', ask: 'спросит сама', auto: 'к20 летит сам' }[surgeWay()];
+        return w ? (w.due ? 'ждёт броска к100' : 'ждёт выбора') : { self: ((_e = surgeTable(ctx)) === null || _e === void 0 ? void 0 : _e.slot) ? 'после заклинания' : 'когда просит мастер', ask: 'спросит сама', auto: 'к20 летит сам' }[surgeWay()];
     }
     const verb = itemVerb(a);
     if (verb) {
-        const what = a.heal ? `лечение ${dice(a.heal)}` : effWords((_e = def === null || def === void 0 ? void 0 : def.eff) !== null && _e !== void 0 ? _e : a.eff)[0] || '';
+        const what = a.heal ? `лечение ${dice(a.heal)}` : effWords((_f = def === null || def === void 0 ? void 0 : def.eff) !== null && _f !== void 0 ? _f : a.eff)[0] || '';
         return [/^(Использовать|Применить)$/.test(verb) && !what ? '' : verb.toLowerCase(), what].filter(Boolean).join(' · ');
     }
     if (def === null || def === void 0 ? void 0 : def.summon) {
@@ -307,12 +309,12 @@ export function actGist(ctx, a) {
     const g = sp ? spellGist(ctx, sp) : '';
     if (g)
         return g;
-    if (a.item && a.spell)
+    if (itemCast(a))
         return actHint(ctx, a);
     const own = tileRes(ctx, a);
     if (own && own.price === undefined && !own.r.left)
         return spentWords(own.r);
-    const w = effWords((_f = def === null || def === void 0 ? void 0 : def.eff) !== null && _f !== void 0 ? _f : a.eff)[0];
+    const w = effWords((_g = def === null || def === void 0 ? void 0 : def.eff) !== null && _g !== void 0 ? _g : a.eff)[0];
     if (w)
         return w;
     if (own && own.price === undefined)
@@ -442,7 +444,7 @@ function tileWhat(ctx, x) {
         res = null;
     const alt = !a.item && altOpen(ctx.sheet, (_t = ctx.rules.acts.get(a.id)) === null || _t === void 0 ? void 0 : _t.a, (_u = a.src) === null || _u === void 0 ? void 0 : _u.cls);
     const out = (!alt && !!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
-        || (!!a.item && !!a.spell && !spellReady(ctx, a));
+        || (itemCast(a) && !spellReady(ctx, a));
     if (res && res.price === undefined && res.id === head)
         res = null;
     const auto = isAuto(ctx, a);

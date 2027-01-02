@@ -93,6 +93,8 @@ html:root body .r3-go { min-height: 48px; }
 html:root .drawer-acts:has(.r3-row) { max-height: 62vh; max-height: 62svh; }
 .drawer-acts :is(.r3-row, .r3-pre .tb-desc-go) { position: sticky; bottom: 0; z-index: 1; margin: 2px -2px 0; padding: 6px 2px 2px; background: linear-gradient(transparent, var(--drawer-flat) 7px); }
 html:root body .r3-row > .go { flex: 1 1 auto; width: auto; margin: 0; }
+/* карточка волны: кнопка под строкой или под другой кнопкой не липнет к ней */
+.drawer-acts :is(.sg-own, .sg-own-ask, .sgn.is-peek) > * + .go { margin-top: 8px !important; }
 html:root body .r3-row > .r3-all { flex: 0 0 auto; padding-inline: 14px; }
 html:root body .r3 .r2-foot > .r3-go.r3-go { flex: 1 1 auto; }
 /* способов бывает девять (круги III–IX, посох, свой запас): все на виду, рядами, за край ничего не прячется */

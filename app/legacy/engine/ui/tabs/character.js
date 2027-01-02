@@ -4,6 +4,7 @@ import { ABILITY_NAMES, CONDITIONS, DAMAGE, SIZES } from '../../format/dict.js';
 import { rollInfo } from '../../core/rolls.js';
 import { condsText } from '../../core/when.js';
 import { textsOf } from '../texts.js';
+import { surgeTable } from '../surge-result.js';
 import { signed, plural } from '../words.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
 import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
@@ -283,7 +284,7 @@ export function resSheet(ctx, id) {
     });
 }
 export function resList(ctx) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const { sheet: s, hero } = ctx;
     const out = [];
     const sp = (_a = s.res) === null || _a === void 0 ? void 0 : _a['sorcery-points'];
@@ -293,13 +294,13 @@ export function resList(ctx) {
     const tc = (_b = s.res) === null || _b === void 0 ? void 0 : _b['tides-of-chaos'];
     if (tc)
         out.push({ id: 'tides-of-chaos', n: 'Поток хаоса', sub: tc.left ? 'готов' : 'потрачен', icon: 'chaos', pip: 'star', max: tc.max, left: tc.left,
-            text: 'Один раз дать себе преимущество на бросок атаки, проверку или спасбросок. Вернётся после долгого отдыха или раньше, если мастер бросит за вас волну дикой магии.' });
+            text: `Один раз дать себе преимущество на бросок атаки, проверку или спасбросок. ${((_c = surgeTable(ctx)) === null || _c === void 0 ? void 0 : _c.auto) ? 'Вернётся после долгого отдыха или раньше, с вашим заклинанием чародея на ячейке: тогда волна придёт сама.' : 'Вернётся после долгого отдыха или раньше, если мастер бросит за вас волну дикой магии.'}` });
     for (const [die, h] of Object.entries(s.hd || {})) {
         const left = h.max - h.used;
         out.push({ id: 'hd' + die, n: 'Кости хитов', sub: `к${die} · ${leftOf(left, h.max)}`, icon: 'hd', pip: 'gem', max: h.max, left,
-            text: `Во время короткого отдыха бросьте кость к${die} и прибавьте Телосложение: столько хитов вернётся. После долгого отдыха ${((_d = (_c = ctx.rules.play) === null || _c === void 0 ? void 0 : _c.longRest) === null || _d === void 0 ? void 0 : _d.hd) === 'all' ? 'возвращаются все кости' : 'возвращается половина костей, не меньше одной'}.` });
+            text: `Во время короткого отдыха бросьте кость к${die} и прибавьте Телосложение: столько хитов вернётся. После долгого отдыха ${((_e = (_d = ctx.rules.play) === null || _d === void 0 ? void 0 : _d.longRest) === null || _e === void 0 ? void 0 : _e.hd) === 'all' ? 'возвращаются все кости' : 'возвращается половина костей, не меньше одной'}.` });
     }
-    const insp = ((_e = hero.state) === null || _e === void 0 ? void 0 : _e.insp) ? 1 : 0;
+    const insp = ((_f = hero.state) === null || _f === void 0 ? void 0 : _f.insp) ? 1 : 0;
     out.push({ id: 'insp', n: 'Вдохновение', sub: insp ? 'есть' : 'нет', icon: 'insp', pip: 'gem', max: 1, left: insp,
         text: s.inspReroll
             ? 'Даёт мастер. По правилам вашего стола можно перебросить один любой уже брошенный кубик.'

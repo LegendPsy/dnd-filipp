@@ -10,6 +10,7 @@
 import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
 import { textsOf } from './texts.js';
 import { surgeWay } from './surge-way.js';
+import { surgeTable } from './surge-result.js';
 import { kinOf } from './live/kin-way.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
@@ -18,6 +19,7 @@ import { slotOwn } from '../core/ritual.js';
 import { cellKind } from '../core/slots.js';
 import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
+import { itemCast } from '../core/ready.js';
 import { sumFree } from '../core/summons.js';
 import { roman, signed, spellFacts, spellTime, plural, costWords, num, leftSay, MOVE_WORDS } from './words.js';
 import { pane } from './live/glass.js';
@@ -197,7 +199,7 @@ export function itemVerb(a) {
 /** Подпись умения: ресурс и сколько осталось. @param {any} ctx @param {any} a */
 export function actHint(ctx, a) {
   // заклинание из вещи: чем платит и сколько осталось; имя вещи — первым
-  if (a.item && a.spell) {
+  if (itemCast(a)) {
     const ch = ctx.sheet.charges?.[a.item];
     return [a.src?.n, spellCost(ctx, a).replace(/ · осталось .*/, ''), ch ? leftOf(ch.left) : ''].filter(Boolean).join(' · ');
   }
@@ -345,7 +347,7 @@ export function actGist(ctx, a) {
   // одноимённые умения одного источника (три кнопки «Везунчика»): чем они различаются
   if (ACT_WHEN[a.id]) return ACT_WHEN[a.id];
   // волну просит мастер; случилась и не доиграна — плитка помнит, что осталось
-  if (a.id === 'wild-magic-surge') { const w = ctx.hero.state?.surge; return w ? (w.due ? 'ждёт броска к100' : 'ждёт выбора') : { self: 'когда просит мастер', ask: 'спросит сама', auto: 'к20 летит сам' }[surgeWay()]; }
+  if (a.id === 'wild-magic-surge') { const w = ctx.hero.state?.surge; return w ? (w.due ? 'ждёт броска к100' : 'ждёт выбора') : { self: surgeTable(ctx)?.slot ? 'после заклинания' : 'когда просит мастер', ask: 'спросит сама', auto: 'к20 летит сам' }[surgeWay()]; }
   const verb = itemVerb(a);
   // вещь с кнопкой-глаголом: «выпить · лечение 2к4 + 2», «выпить · +к4 к спасброскам»
   if (verb) {
@@ -358,7 +360,7 @@ export function actGist(ctx, a) {
   const sp = a.spell ? ctx.rules.spells.get(a.spell) : null;
   const g = sp ? spellGist(ctx, sp) : '';
   if (g) return g;
-  if (a.item && a.spell) return actHint(ctx, a);
+  if (itemCast(a)) return actHint(ctx, a);
   const own = tileRes(ctx, a);
   if (own && own.price === undefined && !own.r.left) return spentWords(own.r);
   const w = effWords(def?.eff ?? a.eff)[0];
@@ -543,7 +545,7 @@ function tileWhat(ctx, x) {
   // бесплатный раз потрачен, но можно заплатить другим (кость псионики, ци): умение не кончилось
   const alt = !a.item && altOpen(ctx.sheet, ctx.rules.acts.get(a.id)?.a, a.src?.cls);
   const out = (!alt && !!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
-    || (!!a.item && !!a.spell && !spellReady(ctx, a));
+    || (itemCast(a) && !spellReady(ctx, a));
   // остаток запаса уже в шапке карточки запаса — на плитке только цена
   if (res && res.price === undefined && res.id === head) res = null;
   const auto = isAuto(ctx, a);

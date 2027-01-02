@@ -2,6 +2,7 @@
 // Исходник: engine/core/level-fit.js
 import { walkHero, castOf, maxSpellLvl, bookOf, alwaysPrepared, classAdds } from '../format/hero.js';
 import { wasOnList } from '../format/allow.js';
+import { rowsOf } from '../format/check.js';
 import { attunedCount } from './derive.js';
 import { endAct } from './life.js';
 import { summonEnd, summonsGrown } from './summons.js';
@@ -11,7 +12,7 @@ const PARTS = ['slots', 'res', 'hd', 'prep', 'pick', 'pickOpen', 'modes', 'modes
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
 const same = (a, b) => JSON.stringify(a !== null && a !== void 0 ? a : null) === JSON.stringify(b !== null && b !== void 0 ? b : null);
 function ownActs(c, w) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const out = new Set();
     const scan = (list) => { var _a; for (const a of list || []) {
         out.add(a.id);
@@ -19,12 +20,12 @@ function ownActs(c, w) {
     } };
     for (const o of w.owned) {
         scan(o.f.acts);
-        scan((_a = o.f.table) === null || _a === void 0 ? void 0 : _a.rows);
+        scan(rowsOf(o.f.table));
     }
-    for (const it of ((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || [])
-        scan((_c = c.rules.items.get(it.id)) === null || _c === void 0 ? void 0 : _c.acts);
+    for (const it of ((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || [])
+        scan((_b = c.rules.items.get(it.id)) === null || _b === void 0 ? void 0 : _b.acts);
     for (const sp of c.rules.spells.values())
-        if ((_d = sp.eff) === null || _d === void 0 ? void 0 : _d.acts)
+        if ((_c = sp.eff) === null || _c === void 0 ? void 0 : _c.acts)
             scan(sp.eff.acts);
     return out;
 }

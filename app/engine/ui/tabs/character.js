@@ -5,6 +5,7 @@ import { ABILITY_NAMES, CONDITIONS, DAMAGE, SIZES } from '../../format/dict.js';
 import { rollInfo } from '../../core/rolls.js';
 import { condsText } from '../../core/when.js';
 import { textsOf } from '../texts.js';
+import { surgeTable } from '../surge-result.js';
 import { signed, plural } from '../words.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
 import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
@@ -366,7 +367,7 @@ export function resList(ctx) {
     text: 'Тратятся на метамагию и на новые ячейки заклинаний; ячейку можно и разменять на единицы. Все возвращаются после долгого отдыха.' });
   const tc = s.res?.['tides-of-chaos'];
   if (tc) out.push({ id: 'tides-of-chaos', n: 'Поток хаоса', sub: tc.left ? 'готов' : 'потрачен', icon: 'chaos', pip: 'star', max: tc.max, left: tc.left,
-    text: 'Один раз дать себе преимущество на бросок атаки, проверку или спасбросок. Вернётся после долгого отдыха или раньше, если мастер бросит за вас волну дикой магии.' });
+    text: `Один раз дать себе преимущество на бросок атаки, проверку или спасбросок. ${surgeTable(ctx)?.auto ? 'Вернётся после долгого отдыха или раньше, с вашим заклинанием чародея на ячейке: тогда волна придёт сама.' : 'Вернётся после долгого отдыха или раньше, если мастер бросит за вас волну дикой магии.'}` });
   for (const [die, h] of Object.entries(s.hd || {})) {
     const left = h.max - h.used;
     out.push({ id: 'hd' + die, n: 'Кости хитов', sub: `к${die} · ${leftOf(left, h.max)}`, icon: 'hd', pip: 'gem', max: h.max, left,
