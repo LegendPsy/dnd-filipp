@@ -268,7 +268,7 @@ export function armedRolls(ctx) {
     }
     return out;
 }
-export function setMode(ctx, v) {
+export function setMode(ctx, v, from) {
     const armed = armedRolls(ctx);
     const auto = armed.reduce((s, a) => (a.adv && !s ? a.adv : s), 0);
     if (auto > 0 && v < 1) {
@@ -278,7 +278,7 @@ export function setMode(ctx, v) {
         if (did)
             ctx.redraw();
     }
-    ctx.setAdv(v);
+    ctx.setAdv(v, from);
 }
 const MODE_MAKE = new WeakMap();
 export function modeRefresh(root) {
@@ -302,7 +302,7 @@ export function modeRow(ctx, redo, o = {}) {
                 descSheet(ctx, a.ref);
             return;
         }
-        setMode(ctx, v);
+        setMode(ctx, v, o.compact ? 'side' : undefined);
         redo();
     }));
     MODE_MAKE.set(wrap, () => modeRow(ctx, redo, o));
