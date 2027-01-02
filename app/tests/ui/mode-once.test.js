@@ -6,6 +6,7 @@
 //  — так во всех окнах, где есть этот ряд: левая шторка, окно броска с листа, карточка атаки;
 //  — выбрали и закрыли окно, не бросив, — выбора больше нет: на броски из других окон он не переходит (Алексей
 //    2027-01-02: «Помеха» из «Огненного снаряда» осталась и стояла «с помехой» у Харизмы);
+//  — окно характеристики называет причину: «Отравленный: помеха. Летят два кубика…» («Да, ставить» 2027-01-02);
 //  — помеха от состояния (отравлен) держится, пока состояние действует: это считает ядро, рука тут ни при чём.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -180,4 +181,28 @@ test('выбрали и закрыли, не бросив: выбор не пе�
   await plainCheck(o.page, 'Помеха из левой шторки');
   assert.deepEqual(o.errors, []);
   await o.ctx.close();
+});
+
+/** Строки окна, откуда помеха или преимущество. @param {import('playwright').Page} page */
+const why = (page) => page.locator('.drawer .say-line[data-say="mode"]').allInnerTexts();
+
+test('окно характеристики говорит, откуда помеха и сколько летит кубиков', async () => {
+  const { ctx, page, errors } = await open('?tab=char');
+  const cha = page.locator('.p2-abs .p2-cell').last();
+  await cha.click();
+  assert.deepEqual(await why(page), [], 'обычный бросок: строки нет');
+  await closeCard(page);
+  await page.tap('.foot-cond');
+  await page.tap('.cond-tile[data-cond="poisoned"]');
+  await page.tap('.cond-tile[data-cond="frightened"]');
+  await page.tap('.cond-apply');
+  await page.locator('.drawer-close').last().click({ timeout: 2000 }).catch(() => {});
+  await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+  await cha.click();
+  assert.deepEqual(await why(page), ['Испуганный, Отравленный: помеха. Летят два кубика, считается меньший.'], 'причин две, строка одна: помеха не складывается');
+  // имя причины открывает её описание
+  await page.locator('.drawer .say-line[data-say="mode"] .desc-link, .drawer .say-line[data-say="mode"] button, .drawer .say-line[data-say="mode"] [role="button"]').first().click();
+  await page.waitForFunction(() => /отравлен/i.test([...document.querySelectorAll('.drawer-title, .hint, .d-hint, .word-hint, [role="dialog"], [role="tooltip"]')].map((n) => n.textContent).join(' ')));
+  await ctx.close();
+  assert.deepEqual(errors, []);
 });

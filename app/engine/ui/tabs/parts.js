@@ -91,7 +91,8 @@ export function sayMarked(box, text, o) {
   markInto(box, text, o);
 }
 
-const MODE_HOW = { '-1': 'помеха. Летят два кубика, считается меньший', 1: 'преимущество. Летят два кубика, считается больший' };
+/** @type {Record<number, string>} */
+const MODE_HOW = { [-1]: 'помеха. Летят два кубика, считается меньший', 1: 'преимущество. Летят два кубика, считается больший' };
 /** О каком броске спросить ядро. @param {any} cmd */
 const askOf = (cmd) => ({ kind: cmd.t === 'roll.init' ? 'init' : cmd.t === 'roll.save' ? 'save' : cmd.skill ? 'skill' : 'check', ab: cmd.ab, skill: cmd.skill, tool: cmd.tool });
 
@@ -102,22 +103,21 @@ const askOf = (cmd) => ({ kind: cmd.t === 'roll.init' ? 'init' : cmd.t === 'roll
  */
 function modeWhy(ctx, box, rows) {
   box.replaceChildren();
-  /** @type {Map<string, {src: any, v: string, rows: string[]}>} */
+  const hand = ctx.adv;
+  /** Одна строка на исход: причин бывает несколько, а кубиков всё равно два. @type {Map<string, {src: any[], rows: string[]}>} */
   const by = new Map();
-  const put = (/** @type {any} */ src, /** @type {string} */ n, /** @type {string} */ v, /** @type {string} */ row) => {
-    const k = n + v, e = by.get(k) || { src, v, rows: [] };
-    if (!e.rows.includes(row)) e.rows.push(row);
-    by.set(k, e);
-  };
   for (const r of rows) {
     const i = rollInfo(ctx.sheet, /** @type {any} */ (askOf(r.cmd)));
-    const both = i.why.adv.length && i.why.dis.length;
-    for (const [list, v] of /** @type {[any[], 1 | -1][]} */ ([[i.why.dis, -1], [i.why.adv, 1]])) {
-      for (const x of list) put(x.src, x.src?.n || '', both ? (v < 0 ? 'помеха' : 'преимущество, вместе с помехой они гасят друг друга. Летит один кубик') : MODE_HOW[v], r.n);
+    const mine = [{ src: { n: 'Ваш выбор', kind: 'over' } }];
+    const dis = [...i.why.dis, ...(hand < 0 ? mine : [])], adv = [...(i.why.noadv?.length ? [] : i.why.adv), ...(hand > 0 ? mine : [])];
+    const both = dis.length && adv.length;
+    for (const [list, v] of /** @type {[any[], string][]} */ ([[dis, both ? 'помеха' : MODE_HOW[-1]], [adv, both ? 'преимущество. Вместе с помехой они гасят друг друга: летит один кубик' : MODE_HOW[1]]])) {
+      const e = by.get(v) || { src: [], rows: [] };
+      for (const x of list) if (x.src && !e.src.some((y) => y.n === x.src.n)) e.src.push(x.src);
+      if (list.length) by.set(v, { ...e, rows: [...e.rows, r.n] });
     }
   }
-  if (ctx.adv) put(null, 'Вы выбрали', MODE_HOW[/** @type {1 | -1} */ (ctx.adv)], '');
-  for (const e of by.values()) box.append(sayLine(ctx, 'mode', e.src, (e.src && e.rows.length < rows.length ? e.rows.join(', ') + ': ' : '') + e.v, e.src ? '' : 'Вы выбрали'));
+  for (const [v, e] of by) box.append(sayLine(ctx, 'mode', e.src, (e.rows.length < rows.length ? e.rows.join(', ') + ', ' : '') + v));
 }
 
 /**
