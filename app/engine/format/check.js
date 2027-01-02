@@ -1749,7 +1749,7 @@ function backgroundRec(r, x, ctx) {
   (x.alt || []).forEach((/** @type {any} */ f, /** @type {number} */ i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
 
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'if', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'zoneAt', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'rangeUp', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'if', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'zoneAt', 'on', 'grant', 'twin', 'saveLater', 'later', 'less', 'durUp', 'freeAt', 'critAt', 'rangeUp', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
 
 /** Что заклинание делает с тем, на кого его наложили (rules/…/spells/on-me.js). */
 const ON_GO = ['heal', 'cure', 'revive'];
@@ -1797,6 +1797,8 @@ function spellRec(r, s, ctx) {
     if (L.heal !== undefined && typeof L.heal !== 'string') r.add(path + '.later.heal', 'формула лечения');
     if (L.atk !== undefined && !['melee-spell', 'ranged-spell'].includes(L.atk)) r.add(path + '.later.atk', "'melee-spell' или 'ranged-spell'");
   }
+  // less — заклинание-реакция уменьшает урон по вам на итог своего roll; отмечают его в «Меня ранили» (Ответный удар)
+  if (s.less !== undefined && !(s.less === 'roll' && s.roll !== undefined && s.time === 'reaction' && [].concat(s.when ?? []).includes(/** @type {never} */ ('damage')))) r.add(path + '.less', "только 'roll', вместе с roll, time: 'reaction' и when: 'damage'");
   // область с уроном каждый ход: true — урон при входе и в начале хода (при накладывании не бросается); 'cast' — ещё и при накладывании
   if (s.zone !== undefined && s.zone !== true && s.zone !== 'cast') r.add(path + '.zone', "true или 'cast'");
   if (s.zone !== undefined && (!s.dmg || s.dur === 'inst')) r.add(path + '.zone', 'область с уроном — у заклинания с уроном и длительностью');

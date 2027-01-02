@@ -39,6 +39,7 @@ test('слова: коротко и целиком, кости те же, что
 const ONLY_DMG = new Set([
   'acid-splash', 'inflict-wounds', 'shatter', 'wither-and-bloom', // круги 0–2
   'conjure-animals', 'conjure-barrage', 'glyph-of-warding', 'wind-wall', 'spirit-guardians', 'hunger-of-hadar', // круг 3
+  'blight', 'conjure-woodland-beings', 'ice-storm', 'control-water', 'spellfire-storm', 'mordenkainens-faithful-hound', // круг 4
 ]);
 test('после броска: лист знает, что при провале; фраза без точки, попадание с точкой', () => {
   for (const s of all) {
@@ -60,7 +61,7 @@ test('плитка: подпись не длиннее 16 знаков, длин
 });
 
 test('атака со сроком: сказано, что с заклинанием после промаха', () => {
-  const fine = new Set(['produce-flame', 'starry-wisp', 'melfs-acid-arrow', 'spiritual-weapon', 'witch-bolt']);
+  const fine = new Set(['produce-flame', 'starry-wisp', 'melfs-acid-arrow', 'spiritual-weapon', 'grasping-vine', 'witch-bolt']);
   for (const s of all) {
     if (!s.atk || (s.dur === 'inst' && !s.eff?.dur) || fine.has(s.id)) continue;
     assert.ok([].concat(s.eff?.endBy ?? []).includes(/** @type {never} */ ('miss')), `${s.id}: впишите eff.endBy: 'miss' или добавьте в список повторяемых`);
@@ -111,7 +112,8 @@ test('каждое накладывается своей и старшей яч�
         const o = offers(h, { t: 'my-hit', with: 'w0' }, R14).list.filter((x) => x.kind === 'spell' && x.id.split(':')[0] === s.id);
         assert.ok(o.length && o.every((x) => x.can), `${s.id}: после попадания не предлагается`);
         h = go(h, { t: 'attack', with: 'w0', mode: 'dmg', add: [{ ...o[0].cmd, ...cell }] }).hero;
-      } else h = ask(h, { ...cast(s.id), ...cell }, s.id).hero;
+      } else if (s.less) h = ask(h, { t: 'hp.damage', n: 60, dodge: true, by: s.id, ...(cell.slot ? { opts: cell } : {}) }, s.id).hero; // вычитает сама запись урона
+      else h = ask(h, { ...cast(s.id), ...cell }, s.id).hero;
       n++;
       if (!calm) for (const c of NEXT) h = go(h, c).hero;
       const sh = /** @type {any} */ (derive(h, R14));

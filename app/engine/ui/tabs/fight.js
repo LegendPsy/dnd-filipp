@@ -1790,7 +1790,8 @@ function hurtPart(ctx, box, done) {
   // реакции «по вам попали» (до урона): Щит, Парирование… — только если у героя такие есть
   const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
   // Невероятное уклонение делит урон в самой записи: переключатель ниже, а не кнопка «до урона»
-  const rawOf = (/** @type {string} */ id) => ctx.rules.acts.get(id)?.a;
+  // заклинание, которое уменьшает урон (Ответный удар), стоит в том же ряду, что Парирование
+  const rawOf = (/** @type {string} */ id) => ctx.rules.acts.get(id)?.a ?? (ctx.rules.spells.get(id)?.less !== undefined ? ctx.rules.spells.get(id) : undefined);
   const halves = (/** @type {string} */ id) => withDamage(rawOf(id));
   // «урон меньше на выпавшее» (Парирование, Отражение снарядов, Медленное падение): вычитает сама запись урона.
   // Можно ли сейчас (кость, ячейка, реакция) и при каком ударе, говорит ядро теми же предложениями
@@ -1801,7 +1802,8 @@ function hurtPart(ctx, box, done) {
   }
   // щит «Бастиона закона» бывает и на другом: тогда он гасит чужой урон
   const onMe = (/** @type {any} */ a) => !a.from || (ctx.hero.state.act || []).find((/** @type {any} */ x) => x.id === a.from)?.opts?.self !== false;
-  const dodgeActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && halves(a.id) && (rawOf(a.id)?.less !== undefined ? lessNow.has(a.id) && onMe(a) : (ctx.sheet.res[a.id]?.left ?? 1) > 0 && (a.cost !== 'reaction' || rawOf(a.id)?.cost === 'free' || costOpen(ctx, 'reaction'))));
+  const dodgeActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && halves(a.id) && (rawOf(a.id)?.less !== undefined ? lessNow.has(a.id) && onMe(a) : (ctx.sheet.res[a.id]?.left ?? 1) > 0 && (a.cost !== 'reaction' || rawOf(a.id)?.cost === 'free' || costOpen(ctx, 'reaction'))))
+    .concat([...lessNow.values()].filter((o) => o.kind === 'spell'));
   const halfSave = ctx.sheet.acts.some((/** @type {any} */ a) => a.ok !== false && /** @type {string[]} */ ([]).concat(rawOf(a.id)?.when).includes('half-save'));
   // «Увёртливость» и щит: Ловкость, половина или ноль. Одна «Круг силы»: любой спасбросок от магии, успех убирает урон, провал весь
   const halfActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && /** @type {string[]} */ ([]).concat(rawOf(a.id)?.when).includes('half-save'));

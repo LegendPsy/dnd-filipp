@@ -142,3 +142,134 @@ test('Серебряное копьё 3к10 и ничком, булавка ну
   assert.equal(spell('silver-lance').mat.eat, undefined);
   assert.deepEqual(spell('inflict-doubt').on.eff.mods[0], { k: 'dis.d20' });
 });
+
+// ——— 4 круг ———
+
+const HIT = (/** @type {number} */ n, /** @type {any} */ more = {}) => ({ t: 'hp.damage', n, ...more });
+const lastFor = (/** @type {any} */ r, /** @type {string} */ of) => (r.hero.log || []).filter((/** @type {any} */ e) => e.of === of).at(-1);
+
+test('Ответный удар: урон меньше на 4к6 + 3 прямо в «Меня ранили», потом ответ 4к6 силовым полем; вне урона не накладывают', () => {
+  const h = caster('sorcerer', 9, ['backlash']);
+  assert.equal(no(h, cast('backlash')).code, 'in-damage');
+  const o = offers(h, { t: 'damage' }, R14).list.find((x) => x.id === 'backlash');
+  assert.ok(o?.can && o.cmd.t === 'hp.damage' && o.cmd.by === 'backlash');
+  assert.match(String(o.roll), /^4.6 ?\+ ?3$/);
+  // ячеек старше две: спрашивает, какой
+  assert.deepEqual(no(h, HIT(30, { dodge: true, by: 'backlash' })).need.from, [4, 5]);
+  const r = play(h, [...FIGHT, { t: 'turn.end' }, HIT(30, { dodge: true, by: 'backlash', opts: { slot: 4 } })], [1, 2, 3, 4]);
+  assert.equal(r.out.taken, 17); // 30 − (10 + 3)
+  assert.deepEqual([r.out.less[0].n, r.out.less[0].cut], ['Ответный удар', 13]);
+  assert.equal(left(r.hero, 4), left(h, 4) - 1);
+  assert.ok(r.hero.state.turn.used.reaction);
+  const back = offers(r.hero, { t: 'damage', n: 17 }, R14).list.find((x) => x.id === 'backlash-burn');
+  assert.ok(back?.can);
+  assert.equal(play(r.hero, [back.cmd], [6, 6, 6, 6]).last().total, 24);
+  // урон меньше защиты: в минус не уходит
+  assert.equal(play(h, [HIT(5, { dodge: true, by: 'backlash', opts: { slot: 5 } })], [1, 1, 1, 1, 1]).out.taken, 0);
+});
+
+test('Призыв малых элементалей: действием, существ нет, каждая своя атака ещё 2к8 на выбор, и оружием, и лучом', () => {
+  const h = caster('druid', 9, ['conjure-minor-elementals', 'produce-flame'], MACE);
+  const r = play(h, [...FIGHT, cast('conjure-minor-elementals', undefined, 5), ...NEXT, hit('w0')], [15]);
+  assert.equal(r.hero.state.sum, undefined);
+  const o = offers(r.hero, { t: 'my-hit', with: 'w0' }, R14).list.find((x) => x.id === 'conjure-minor-elementals-hit');
+  assert.ok(o, JSON.stringify(offers(r.hero, { t: 'my-hit', with: 'w0' }, R14).list.map((x) => x.id)));
+  const d = play(r.hero, [dmg('w0', { add: [{ act: 'conjure-minor-elementals-hit', opts: { type: 'cold' } }] })], [4, 1, 2, 3]);
+  assert.deepEqual(d.out.sum.by, { blunt: 6, cold: 6 });
+});
+
+test('Призыв лесных обитателей: 5к8 силовым полем, при успехе половина; Отход бонусным действием', () => {
+  const r = play(caster('druid', 9, ['conjure-woodland-beings']), [...FIGHT, cast('conjure-woodland-beings', undefined, 4)]);
+  assert.equal(r.hero.state.sum, undefined);
+  assert.equal(play(r.hero, [zone('conjure-woodland-beings', 'ok')], [8, 8, 8, 8, 8]).out.zone.total, 20);
+  assert.ok(play(r.hero, [use('conjure-woodland-beings-disengage')]).hero.state.turn.used.bonus);
+});
+
+test('Чёрные щупальца: спасбросок Силы, 3к6 сразу и в конце хода; Град 2к10 + 4к6; Усыхание ячейкой 5 круга 9к8', () => {
+  const r = play(caster('wizard', 9, ['evards-black-tentacles']), [...FIGHT, cast('evards-black-tentacles', undefined, 4)], [1, 2, 3]);
+  assert.equal(r.last().total, 6);
+  assert.equal(r.out.cast.save, 'str');
+  assert.match(moments(r.hero, R14).find((x) => x.t === 'zone')?.n || '', /закончило в ней ход/);
+  assert.equal(play(r.hero, [zone('evards-black-tentacles', 'fail')], [2, 2, 2]).out.zone.total, 6);
+  const ice = play(caster('druid', 9, ['ice-storm', 'blight']), [cast('ice-storm', undefined, 4)], [10, 10, 1, 1, 1, 1]);
+  assert.deepEqual(ice.hero.log.slice(-2).map((/** @type {any} */ e) => e.total), [20, 4]);
+  assert.equal(play(caster('druid', 9, ['blight']), [cast('blight', undefined, 5)], Array(9).fill(1)).last().total, 9);
+});
+
+test('Воображаемый убийца: 4к10 сразу и в конце каждого хода цели; Гнилостный взрыв без концентрации, яд отдельно', () => {
+  const r = play(caster('wizard', 9, ['phantasmal-killer']), [...FIGHT, cast('phantasmal-killer', undefined, 4)], [1, 2, 3, 4]);
+  assert.equal(r.last().total, 10);
+  assert.equal(play(r.hero, [use('phantasmal-killer-end')], [5, 5, 5, 5]).last().total, 20);
+  const f = play(caster('sorcerer', 9, ['festering-blast']), [...FIGHT, cast('festering-blast', undefined, 5)], [1, 1, 1, 1, 1]);
+  assert.equal(f.last().total, 5);
+  assert.equal(f.hero.state.conc, undefined);
+  assert.equal(play(f.hero, [use('festering-blast-rot')], [10, 10]).last().total, 20);
+});
+
+test('Хватающая лоза: атака 4к8 и захват, промах её не убирает, дальше бонусным действием', () => {
+  const r = play(caster('druid', 9, ['grasping-vine']), [...FIGHT, cast('grasping-vine', undefined, 4), miss('grasping-vine')], [2]);
+  assert.ok(on(r.hero, 'grasping-vine'));
+  const b = play(r.hero, [...NEXT, use('grasping-vine-more', undefined, { mode: 'hit' }), use('grasping-vine-more', undefined, { mode: 'dmg', hits: [false] })], [15, 1, 2, 3, 4]);
+  assert.equal(b.last().total, 10);
+  assert.ok(b.hero.state.turn.used.bonus);
+});
+
+test('Ошеломляющая кара: 4к6 в тот же удар, спасбросок Мудрости, без концентрации', () => {
+  const r = play(caster('paladin', 17, ['staggering-smite'], MACE), [...FIGHT, hit('w0'), dmg('w0', { add: [{ spell: 'staggering-smite', slot: 5 }] })], [15, 4, 8, 1, 1, 1, 1, 1]); // 8 — своя добавка паладина 11 уровня
+  assert.equal(r.out.sum.by.psy, 5);
+  assert.equal(r.out.adds.at(-1).save.ab, 'wis');
+  assert.equal(r.hero.state.conc, undefined);
+});
+
+test('Каменная кожа гасит и волшебный меч; Свобода перемещения даёт плавание; Источник лунного света бьёт и слепит', () => {
+  const s = play(caster('druid', 9, ['stoneskin']), [cast('stoneskin', { self: true, comp: 'gm' })]);
+  assert.equal(play(s.hero, [HIT(10, { type: 'slash', magic: true })], [20]).out.taken, 5);
+  const f = play(caster('druid', 9, ['freedom-of-movement']), [cast('freedom-of-movement', { self: true }, 4)]);
+  assert.equal(f.sheet.speed.swim, f.sheet.speed.walk);
+  const m = play(caster('druid', 9, ['fount-of-moonlight'], MACE), [...FIGHT, cast('fount-of-moonlight'), ...NEXT, hit('w0'), dmg('w0')], [15, 4, 3, 3]);
+  assert.equal(m.out.sum.by.rad, 6);
+  assert.equal(play(m.hero, [HIT(10, { type: 'rad' })], [20]).out.taken, 5);
+  const o = offers(play(m.hero, [{ t: 'turn.end' }, HIT(4)], [20]).hero, { t: 'damage', n: 4 }, R14).list.find((x) => x.id === 'fount-of-moonlight-blind');
+  assert.ok(o?.can && o.save.ab === 'con');
+});
+
+test('Превращение: хиты свои, хиты зверя временными; вышли они, и заклинания нет', () => {
+  const h = caster('druid', 9, ['polymorph']);
+  const r = play(h, [cast('polymorph', { self: true, creature: 'brown-bear' })]);
+  assert.equal(r.hero.state.hp.temp, 34);
+  assert.ok(!no(h, cast('polymorph', { self: true })).need.from.some((/** @type {string} */ x) => x.startsWith('giant-insect')), 'призванное насекомое облика не даёт');
+  assert.equal(on(play(r.hero, [HIT(34, { type: 'fire' })]).hero, 'polymorph'), undefined);
+});
+
+test('Гигантское насекомое: паук с КД 15 и 30 хитами, укол 1к6 + 7 и 1к4 ядом; с ячейкой 5 круга крепче', () => {
+  const h = caster('druid', 9, ['giant-insect']);
+  const r = play(h, [...FIGHT, cast('giant-insect', { creature: 'giant-insect-spider' }, 4)]);
+  const s = r.sheet.sum[0];
+  assert.deepEqual([s.ac, s.hp.max, s.speed.climb], [15, 30, 40]);
+  const b = play(h, [...FIGHT, cast('giant-insect', { creature: 'giant-insect-wasp' }, 5)]).sheet.sum[0];
+  assert.deepEqual([b.ac, b.hp.max, b.speed.fly], [16, 40, 40]);
+});
+
+test('Верный пёс: в 2024 кусает со спасброском 4к8 силовым полем, в 2014 по-прежнему атакой', () => {
+  const r = play(caster('wizard', 9, ['mordenkainens-faithful-hound']), [...FIGHT, cast('mordenkainens-faithful-hound')]);
+  const bite = r.sheet.sum[0].acts.find((/** @type {any} */ a) => a.id === 'faithful-hound-bite');
+  assert.equal(bite.atk, undefined);
+  assert.equal(bite.save.ab, 'dex');
+});
+
+test('Искажённое расстояние: себе +20 футов скорости; Прилив гибели 5к6, Буря чародейского огня 4к10 сразу и в конце хода', () => {
+  const r = play(caster('bard', 9, ['distorted-distance']), [...FIGHT, cast('distorted-distance'), use('distorted-distance-short', { self: true })], [1, 1]);
+  assert.equal(r.sheet.speed.walk, play(caster('bard', 9, []), []).sheet.speed.walk + 20);
+  const d = play(caster('warlock', 9, ['doomtide']), [...FIGHT, cast('doomtide')], [1, 1, 1, 1, 1]);
+  assert.equal(d.last().total, 5);
+  assert.equal(play(d.hero, [zone('doomtide', 'ok')], [2, 2, 2, 2, 2]).out.zone.total, 5);
+  const s = play(caster('wizard', 9, ['spellfire-storm']), [...FIGHT, cast('spellfire-storm', undefined, 5)], [1, 1, 1, 1, 1]);
+  assert.equal(s.last().total, 5);
+});
+
+test('Зона дружелюбия: Убеждение не ниже 10 по тому, кто в 60 футах; Анализ не меняется', () => {
+  const r = play(caster('bard', 9, ['zone-of-amicability']), [cast('zone-of-amicability')]);
+  assert.equal(r.hero.state.conc, undefined);
+  const t = JSON.stringify(r.sheet);
+  assert.ok(t.includes('roll.min.skill-persuasion') && !t.includes('roll.min.skill-investigation'));
+});

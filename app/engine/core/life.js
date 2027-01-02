@@ -5,7 +5,7 @@
 
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
-import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use, didNote } from './actions.js';
+import { addAct, cast, wayOf, spellFormPick, spellFormEnter, advFrom, use, didNote } from './actions.js';
 import { hpMaxOf, propsOf, revived, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
@@ -18,6 +18,7 @@ import { concPlus } from './rolls.js';
 import { rageSaw } from './rage.js';
 import { hpIn } from './forms.js';
 import { wardTakes } from './ward.js';
+import { payWith } from './slots.js';
 import { itemDrop } from './things.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -425,14 +426,20 @@ function halved(c, sh, cmd) {
   if (!cmd.dodge) return n;
   const by = /** @type {(string|undefined)[]} */ ([cmd.by, ...(cmd.also || [])]);
   const picked = by.map((id) => {
+    const sp = id !== undefined && !c.rules.acts.get(id) && c.rules.spells.get(id);
+    if (sp && sp.less !== undefined) return { id, spell: sp };
     const a = acts((raw) => (id === undefined ? HALVES.has(raw.hook) : withDamage(raw) && raw.id === id))[0];
     if (!a) c.no('none', 'У героя нет умения, которое уменьшает этот урон');
     return a;
   });
-  const isLess = (/** @type {any} */ a) => c.rules.acts.get(a.id)?.a?.less !== undefined;
+  const isLess = (/** @type {any} */ a) => !!a.spell || c.rules.acts.get(a.id)?.a?.less !== undefined;
   // сначала вычеты, потом «вдвое»: сопротивление и половина считаются от уже уменьшенного урона (PHB гл. 9)
   picked.sort((a, b) => Number(isLess(b)) - Number(isLess(a)));
   for (const a of picked) {
+    if (a.spell) {
+      n -= lessSpell(c, a.spell, n, cmd.opts || {});
+      continue;
+    }
     const raw = c.rules.acts.get(a.id)?.a || a;
     // только к урону своего вида («Дар цветного дракона»: стихии и яд)
     if (raw.if && cmd.type && !fitIf(String(c.subst()(raw.if)), { type: [cmd.type] }).ok) c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
@@ -506,6 +513,28 @@ function lessen(c, raw, n, o) {
   c.out.less = [...(c.out.less || []), { act: raw.id, v, cut, from: n }];
   // урона не осталось: снаряд пойман, и его можно бросить обратно (Отражение снарядов)
   if (raw.eff?.onZero && n > 0 && cut === n) addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur });
+  return cut;
+}
+
+/**
+ * То же у заклинания-реакции (less у заклинания: Ответный удар): ячейку, реакцию и бросок ведёт обычное накладывание.
+ * @param {Ctx} c @param {any} rec @param {number} n сколько урона пришло @param {any} o ответы: slot
+ * @returns {number} сколько урона снято
+ */
+function lessSpell(c, rec, n, o) {
+  const pay = payWith(c.sheet(), c.rules, rec);
+  if (o.slot === undefined && (pay.slots?.length ?? 0) > 1) c.no('need', 'Какой ячейкой?', { need: { field: 'slot', n: 'Круг ячейки', from: pay.slots } });
+  const was = c.out.cast;
+  c.inDmg = true;
+  try {
+    cast(c, { t: 'cast', spell: rec.id, ...pay.cmd, ...(o.slot ? { slot: o.slot } : {}) });
+  } finally {
+    c.inDmg = false;
+  }
+  if (was) c.out.cast = was; else delete c.out.cast;
+  const v = (c.h.log || []).filter((/** @type {any} */ e) => e.of === rec.id && e.kind === 'die').at(-1)?.total ?? 0;
+  const cut = Math.min(n, Math.max(0, v));
+  c.out.less = [...(c.out.less || []), { act: rec.id, n: rec.n, v, cut, from: n }];
   return cut;
 }
 

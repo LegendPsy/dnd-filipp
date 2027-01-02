@@ -310,8 +310,13 @@ export function offers(hero, ev, rulesIn) {
     const pay = payWith(sh, rules, rec);
     if (pay.slots) o.slots = pay.slots;
     Object.assign(cmd, pay.cmd);
-    judge(o, dry((c) => cast(c, cmd)));
+    judge(o, dry((c) => { c.inDmg = rec.less !== undefined; return cast(c, cmd); }));
     o.cmd = cmd;
+    // уменьшает урон: отмечают вместе с самим уроном
+    if (rec.less !== undefined) {
+      if (rec.roll) o.roll = diceText(toDice(sub(rec.roll), base.vars({ cls: s.cls }, { slot: pay.lvl })));
+      o.cmd = { t: 'hp.damage', ...(ev.n !== undefined ? { n: ev.n } : {}), ...(ev.type ? { type: ev.type } : {}), dodge: true, by: s.id };
+    }
     list.push(o);
   }
 

@@ -54,6 +54,26 @@ function battle(v) {
   };
 }
 
+/** Гигантское насекомое (Книга игрока 2024, с. 279): вид выбирают при накладывании. @param {'centipede'|'spider'|'wasp'} v */
+function insect(v) {
+  const id = `giant-insect-${v}`;
+  const n = { centipede: 'сороконожка', spider: 'паук', wasp: 'оса' }[v];
+  const jab = `${id}-jab`, bolt = `${id}-web`;
+  return {
+    id, n: `Гигантское насекомое (${n})`, en: `Giant Insect (${v[0].toUpperCase() + v.slice(1)})`, book: 'phb', page: 279, size: 'large', type: 'beast', align: 'none',
+    ac: '11 + slot', hp: '30 + 10 * (slot - 4)', speed: { walk: 40, climb: 40, ...(v === 'wasp' ? { fly: 40 } : {}) },
+    ab: { str: 17, dex: 13, con: 15, int: 4, wis: 14, cha: 3 }, senses: { darkvision: 60, pp: 12 }, cr: null, pb: 'pb',
+    traits: [{ id: `${id}-climb`, n: 'Паучье лазание', note: 'ползёт по любой поверхности, и по потолку, без проверок' }],
+    actions: [
+      HALF(`${id}-multi`, jab),
+      { id: jab, n: 'Ядовитый укол', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 10, dmg: [{ d: '1d6 + 3 + slot', t: 'pierce' }, { d: '1d4', t: 'poi' }] },
+      ...(v === 'spider' ? [{ id: bolt, n: 'Выстрел паутиной', cost: 'action', atk: 'ranged-weapon', hit: 'spell.atk', range: 60, dmg: [{ d: '1d10 + 3 + slot', t: 'blunt' }], note: 'скорость цели 0 до начала следующего хода паука; выстрелом можно заменить любой укол Мультиатаки' }] : []),
+    ],
+    ...(v === 'centipede' ? { bonus: [{ id: `${id}-spew`, n: 'Плевок ядом', cost: 'bonus', range: 10, save: { ab: 'con', dc: 'spell' }, cond: [{ id: 'poisoned', dur: '1 round' }], note: 'одно существо в 10 футах, которое сороконожка видит; отравлено до начала её следующего хода' }] } : {}),
+    note: 'ходит сразу после вас и слушается без затрат; без приказа только Уклоняется',
+  };
+}
+
 /** @type {Record<string, any>} */
 export const creatures = {
   ...Object.fromEntries(/** @type {const} */ (['celestial', 'fey', 'fiend']).map((v) => [`otherworldly-steed-${v}`, steed(v)])),
@@ -78,5 +98,23 @@ export const creatures = {
   'spiritual-weapon': {
     by: 'spell:spiritual-weapon',
     edit: (/** @type {any} */ r) => edit(r, { page: 319, actions: [{ ...r.actions[0], dmg: [{ d: '(slot - 1)d8 + spell.mod', t: 'force' }] }] }),
+  },
+  // ——— круги 3–5 ———
+  ...Object.fromEntries(/** @type {const} */ (['centipede', 'spider', 'wasp']).map((v) => [`giant-insect-${v}`, insect(v)])),
+  // дух аберрации вошёл в Книгу игрока: два облика прежние, вместо звёздного порождения щупальцеликий с теми же числами
+  'aberrant-spirit-eyes': { by: 'spell:summon-aberration', edit: (/** @type {any} */ r) => edit(r, { book: 'phb', page: 322 }) },
+  'aberrant-spirit-leaper': { by: 'spell:summon-aberration', edit: (/** @type {any} */ r) => edit(r, { book: 'phb', page: 322 }) },
+  'aberrant-spirit-starborn': { by: 'spell:summon-aberration', edit: (/** @type {any} */ r) => edit(r, { book: 'phb', page: 322, n: 'Дух аберрации (щупальцеликий)', en: 'Aberrant Spirit (Mind Flayer)' }) },
+  // пёс кусает со спасброском, а не атакой, и ходит за вашим приказом
+  'faithful-hound': {
+    by: 'spell:mordenkainens-faithful-hound',
+    edit: (/** @type {any} */ r) => edit(r, {
+      page: 300,
+      traits: [{ ...r.traits[0], note: 'видите его только вы; громко лает, когда существо Маленького размера или больше подходит на 30 футов, не сказав пароль; невидимое и иллюзии видит как есть; исчезает, если вы дальше 300 футов' }],
+      actions: [
+        { id: 'faithful-hound-bite', n: 'Укус', cost: 'auto', save: { ab: 'dex', dc: 'spell' }, dmg: [{ d: '4d8', t: 'force' }], note: 'в начале вашего хода: один враг в 5 футах от пса; успех — урона нет' },
+        { id: 'faithful-hound-move', n: 'Сдвинуть пса', cost: 'action', note: 'вашим действием, до 30 футов' },
+      ],
+    }),
   },
 };
