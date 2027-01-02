@@ -1,7 +1,7 @@
 // Ночная полная проверка: нужна ли она сегодня и чем кончилась прошлая (.github/workflows/app.yml).
 //
 //   node tools/night.js --needed   для GitHub: true, если приложение в main изменилось после последней зелёной полной
-//   node tools/night.js --status   чем кончилась последняя полная проверка main, словами
+//   node tools/night.js --status   чем кончилась последняя полная проверка main и ночной обход робота «Новичок», словами
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -32,6 +32,14 @@ export function status(runs) {
   return { red, text: red ? `Последняя полная проверка main КРАСНАЯ (${when}): ${last.html_url} — сначала починить её, потом вливать новое.` : `Последняя полная проверка main зелёная (${when}).` };
 }
 
+/** Ночной обход робота «Новичок» (.github/workflows/robots.yml): вливать не мешает, но находку надо прочесть. @param {Run[]} runs */
+export function robots(runs) {
+  const last = fullRuns(runs)[0];
+  if (!last) return { red: false, text: 'Робот «Новичок» ночью ещё не ходил.' };
+  const red = last.conclusion !== 'success', when = last.created_at.slice(0, 16).replace('T', ' ') + ' UTC';
+  return { red, text: red ? `Робот «Новичок» ночью что-то нашёл (${when}): ${last.html_url} — слова и путь в записи, снимки там же внизу` : `Робот «Новичок» ночью прошёл чисто (${when}).` };
+}
+
 /** Приложение в том коммите такое же, как сейчас. Не нашли коммит — считаем, что другое. @param {string} sha */
 function same(sha) {
   try {
@@ -40,10 +48,10 @@ function same(sha) {
   } catch { return false; }
 }
 
-/** @returns {Promise<Run[]>} */
-async function load() {
+/** @param {string} [flow] @returns {Promise<Run[]>} */
+async function load(flow = 'app.yml') {
   const repo = process.env.GITHUB_REPOSITORY || 'LegendPsy/dnd-filipp', token = process.env.GITHUB_TOKEN;
-  const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/app.yml/runs?branch=main&per_page=50`, { headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${flow}/runs?branch=main&per_page=50`, { headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
   if (!r.ok) throw new Error(`GitHub ответил ${r.status}`);
   return /** @type {{workflow_runs: Run[]}} */ (await r.json()).workflow_runs;
 }
@@ -55,5 +63,7 @@ if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).
   else if (arg === '--status') {
     const s = await load().then(status, (e) => ({ red: false, text: `Не удалось узнать про полную проверку: ${e.message}` }));
     console.log((s.red && process.env.GITHUB_ACTIONS ? '::warning title=Ночная проверка::' : '') + s.text);
+    const r = await load('robots.yml').then(robots, () => ({ red: false, text: '' }));
+    if (r.text) console.log((r.red && process.env.GITHUB_ACTIONS ? '::warning title=Робот «Новичок»::' : '') + r.text);
   } else { console.error('Как запускать: --needed или --status'); process.exit(1); }
 }

@@ -47,12 +47,13 @@ const wordsOf = (s) => s.split(/[^а-яa-z0-9]+/).filter(Boolean);
 
 /**
  * Сколько описок в набранном: 0–2, а если слово совсем другое — Infinity. Прощается одна описка с четырёх букв, две с шести;
- * недописанное слово тоже годится.
- * @param {string} a набрали @param {string} b слово записи
+ * в трёх буквах одна, только когда рядом есть ещё слова («тре-крин», «мог высшего»). Первая буква обязана совпасть, но «е» и «э»
+ * на слух одно («ельф»). Недописанное слово тоже годится.
+ * @param {string} a набрали @param {string} b слово записи @param {boolean} [near] рядом есть ещё слова
  */
-function slips(a, b) {
-  const max = a.length < 4 ? 0 : a.length < 6 ? 1 : 2;
-  if (!max || a[0] !== b[0]) return Infinity;
+function slips(a, b, near) {
+  const max = a.length < 3 || (a.length === 3 && !near) ? 0 : a.length < 6 ? 1 : 2;
+  if (!max || a[0].replace('э', 'е') !== b[0].replace('э', 'е')) return Infinity;
   let row = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
@@ -85,12 +86,15 @@ export function findPicks(picks, v) {
     if (ok) out.set(i, say);
   });
   if (out.size || !words.length) return out;
+  // составное имя прощаем по частям: «шодар-кай» — это «шодар» и «кай»
+  const bits = wordsOf(plain(v)), near = bits.length > 1;
+  if (!bits.length) return out;
   let best = Infinity;
   picks.forEach((x, i) => {
     let sum = 0, say = '';
-    for (const w of words) {
-      let d = n0(plain(x.n), w);
-      for (const y of x.more || []) { const e = n0(plain(y.w), w); if (e < d) { d = e; say = y.say || ''; } }
+    for (const w of bits) {
+      let d = n0(plain(x.n), w, near);
+      for (const y of x.more || []) { const e = n0(plain(y.w), w, near); if (e < d) { d = e; say = y.say || ''; } }
       sum += d;
     }
     if (sum === Infinity || sum > best) return;
@@ -99,8 +103,8 @@ export function findPicks(picks, v) {
   });
   return out;
 }
-/** Наименьшее число описок среди слов строки. @param {string} s @param {string} w */
-const n0 = (s, w) => (s.includes(w) ? 0 : Math.min(Infinity, ...wordsOf(s).map((z) => slips(w, z))));
+/** Наименьшее число описок среди слов строки. @param {string} s @param {string} w @param {boolean} near рядом с w набрали ещё слова */
+const n0 = (s, w, near) => (s.includes(w) ? 0 : Math.min(Infinity, ...wordsOf(s).map((z) => slips(w, z, near))));
 
 /** Чего мир героя не предлагает: последняя группа, свёрнута; поиск её раскрывает. Слова одни на все окна. */
 export const OUT_GROUP = { key: 'out', title: 'Не из этого мира', fold: true };

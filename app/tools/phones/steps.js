@@ -22,7 +22,7 @@ export function point(s) {
 
 /**
  * @param {any} phone
- * @param {{base: string, dir: string, log: (s: string) => void, net: (on: boolean) => Promise<void>, eyes?: string, realServer?: boolean}} o
+ * @param {{base: string, dir: string, log: (s: string) => void, net: (on: boolean) => Promise<void>, renew?: () => Promise<void>, eyes?: string, realServer?: boolean}} o
  */
 export function makeSteps(phone, o) {
   let off = { x: 0, y: 0 };
@@ -88,6 +88,8 @@ export function makeSteps(phone, o) {
     else if (r.menu) s += ', открылось меню долгого нажатия';
     else if (ms <= 100 && r.touch.clicky) s += ', КНОПКА ПРОМОЛЧАЛА: касание было, нажатия нет';
     s += r.changes ? `, экран ответил (${r.changes} перемен)` : ', НА ЭКРАНЕ НИЧЕГО НЕ ИЗМЕНИЛОСЬ';
+    if (r.swapped) s += '; ' + r.swapped;
+    if (r.stuck.length) s += '; ' + r.stuck.join('; ');
     if (r.errors.length) s += '; ОШИБКИ: ' + r.errors.join(' | ');
     return (aim && r.touch.on !== aim ? `целился в ${aim}, ` : '') + s;
   };
@@ -279,7 +281,37 @@ export function makeSteps(phone, o) {
     look: async () => (await inPage('look')).map((/** @type {any} */ b) => `${b.x},${b.y}  ${b.w}×${b.h}  ${b.text}${b.off ? '  (выключена)' : ''}`).join('\n'),
     read: async () => (await inPage('read')).join('\n'),
     env: async () => JSON.stringify(await inPage('env')),
-    audit: async () => (await inPage('audit')).join('\n') || 'осмотр: замечаний нет',
+    audit: async () => [...(await inPage('audit')), ...(await inPage('stuck', 20))].join('\n') || 'осмотр: замечаний нет',
+    /**
+     * Обновление, как у игрока: приложение открыто, на сайт выложили новую версию, человек нажал на стрелки. Обязано прийти новое.
+     * Айфон 2027-01-01 писал «Загружаю…» вечно, а в Chrome всё обновлялось: видно это только здесь.
+     */
+    update: async () => {
+      if (!o.renew) return 'НЕ ВЫШЛО: обновлять нечего, телефон смотрит не код из папки';
+      const ask = async () => {
+        await phone.js(`function() { window.__ver = ''; fetch('engine/shell/version.js').then(function(r) { return r.text(); }).then(function(t) { window.__ver = (/VERSION = '(\\w+)'/.exec(t) || [])[1] || '?'; }, function() { window.__ver = 'нет связи'; }); }`);
+        for (let i = 0; i < 20; i++) { await wait(200); const v = await phone.js('function() { return window.__ver; }'); if (v) return String(v); }
+        return '?';
+      };
+      const keeps = () => phone.js('function() { return !!(navigator.serviceWorker && navigator.serviceWorker.controller); }');
+      // сначала прежняя версия обязана целиком лечь на телефон, как у того, кто уже играл
+      await go('');
+      for (const end = Date.now() + 90000; Date.now() < end && !(await keeps().catch(() => false));) await wait(1000);
+      if (!(await keeps())) return 'НЕ ВЫШЛО: приложение за 90 с не запомнилось на телефоне';
+      await wait(3000);
+      const was = await ask(), t = Date.now(), sec = () => Math.round((Date.now() - t) / 1000);
+      await o.renew();
+      const b = await inPage('find', '.fresh-b');
+      const how = b.ok ? await press(b.x, b.y, 60) : await go('');
+      let now = was;
+      while (sec() < 90) {
+        await wait(1500);
+        now = await ask().catch(() => was); // страница как раз перезагружается
+        if (/^\w{6,}$/.test(now) && now !== was) { await ready(); return `обновилось за ${sec()} с: ${was} → ${now}`; }
+      }
+      const says = await inPage('read').catch(() => []);
+      return `НЕ ОБНОВИЛОСЬ за ${sec()} с, всё ещё ${was} (${how}). На экране: ${says.filter((/** @type {string} */ x) => /верс|загруж|обнов/i.test(x)).join(' / ') || 'ни слова об этом'}`;
+    },
     // порт 9 — наш же замок на сервере героев, а счётчики повторов Safari шлёт без слов: это не ошибки приложения
     errors: async () => [...(await inPage('errors').catch(() => [])), ...(await phone.logs())].filter((l) => !/127\.0\.0\.1:9\b|^\{"count":/.test(l)).join('\n') || 'ошибок нет',
     js: async (_a, line) => JSON.stringify(await phone.js(`function() { return (${line.replace(/^\s*js\s+/, '')}); }`)),

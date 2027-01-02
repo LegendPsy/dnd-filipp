@@ -156,3 +156,7 @@ html:root body .mk-top > .go { width: auto; margin: 0; padding-inline: max(12px,
 .sheet.is-raise[data-wide] .lv { right: calc(50% + var(--g) / 2); border-radius: 18px; }
 .sheet.is-raise[data-wide] .lv-side { position: absolute; inset: 0 0 0 calc(50% + var(--g) / 2); display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .12); }
 .sheet.is-raise[data-wide] .lv-side > * { flex: none; }
+/* карточка броска ждёт справа: окно уровня слева гаснет и молчит, как соседи на листе (wide.css). Иначе «Бросить» нажато,
+   а «Взять 6 уровень» рядом берёт среднее, и бросок повисает до другого уровня (нашёл робот «Новичок», 2027-01-02) */
+.sheet.is-raise[data-wide]:has(> .r2-layer:not([hidden])) .lv { pointer-events: none; }
+.sheet.is-raise[data-wide]:has(> .r2-layer.is-open) .lv > * { opacity: .34; }

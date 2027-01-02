@@ -1,7 +1,8 @@
 // Работает на машине GitHub рядом с телефоном: включает телефон, раздаёт ему приложение,
 // ждёт команд из ветки phones-cmd/<имя> и кладёт ответы в ветку phones-out/<имя>/<телефон>.
-import { mkdirSync, rmSync, writeFileSync, readdirSync, readFileSync, existsSync } from 'node:fs';
+import { appendFileSync, mkdirSync, rmSync, writeFileSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DEVICES } from './devices.js';
 import { makeSteps } from './steps.js';
 import { makeIos } from './ios.js';
@@ -80,7 +81,13 @@ try {
   const make = dev.kind === 'ios' ? makeIos : makeAndroid;
   const base = site === 'live' ? 'https://legendpsy.github.io/dnd-filipp/app/' : `http://127.0.0.1:${PORT}/dnd-filipp/app/`;
   phone = await make(dev, { dir, base, log, realServer });
-  const steps = makeSteps(phone, { base, dir, log, net, realServer, eyes: `http://127.0.0.1:${PORT}/dnd-filipp/app/tools/phones/eyes.html` });
+  /** «Выложить новую версию»: код меняется на одну строку и собирается заново. Машина одноразовая, в репозиторий ничего не уходит. */
+  const renew = site === 'live' ? undefined : async () => {
+    const app = (/** @type {string} */ f) => fileURLToPath(new URL(`../../${f}`, import.meta.url));
+    appendFileSync(app('engine/ui/make.css'), `\n/* новая версия для проверки обновления ${Date.now()} */\n`);
+    await run('node', [app('tools/stamp.js')], { ms: 120000 });
+  };
+  const steps = makeSteps(phone, { base, dir, log, net, renew, realServer, eyes: `http://127.0.0.1:${PORT}/dnd-filipp/app/tools/phones/eyes.html` });
   /** Шаг включения: завис — рассказать и идти дальше, телефон всё равно нужен включённым. @param {string} cmd @param {number} min */
   const boot = async (cmd, min) => { log(`${cmd}: ${await Promise.race([steps.one(cmd), wait(min * 60000).then(() => `НЕ ВЫШЛО за ${min} мин`)])}`); };
   await boot('open', 4);
