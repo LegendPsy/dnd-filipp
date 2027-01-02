@@ -8,6 +8,8 @@ import { tipRow } from '../tips.js';
 import { descLink, descSheet, actRef, nameTag } from '../desc.js';
 import { actRec } from '../../core/ctx.js';
 import { inspReroll } from '../../core/derive.js';
+import { rollInfo } from '../../core/rolls.js';
+import { sayLine } from '../remind.js';
 import { explainTap } from '../roll-explain.js';
 import { advSwitch } from '../kit.js';
 import { deedBtn, linkBtn } from '../buttons.js';
@@ -62,17 +64,43 @@ export function say(box, text) {
 export function sayMarked(box, text, o) {
     markInto(box, text, o);
 }
+const MODE_HOW = { [-1]: 'помеха. Летят два кубика, считается меньший', 1: 'преимущество. Летят два кубика, считается больший' };
+const askOf = (cmd) => ({ kind: cmd.t === 'roll.init' ? 'init' : cmd.t === 'roll.save' ? 'save' : cmd.skill ? 'skill' : 'check', ab: cmd.ab, skill: cmd.skill, tool: cmd.tool });
+function modeWhy(ctx, box, rows) {
+    var _a;
+    box.replaceChildren();
+    const hand = ctx.adv;
+    const by = new Map();
+    for (const r of rows) {
+        const i = rollInfo(ctx.sheet, (askOf(r.cmd)));
+        const mine = [{ src: { n: 'Ваш выбор', kind: 'over' } }];
+        const dis = [...i.why.dis, ...(hand < 0 ? mine : [])], adv = [...(((_a = i.why.noadv) === null || _a === void 0 ? void 0 : _a.length) ? [] : i.why.adv), ...(hand > 0 ? mine : [])];
+        const both = dis.length && adv.length;
+        for (const [list, v] of ([[dis, both ? 'помеха' : MODE_HOW[-1]], [adv, both ? 'преимущество. Вместе с помехой они гасят друг друга: летит один кубик' : MODE_HOW[1]]])) {
+            const e = by.get(v) || { src: [], rows: [] };
+            for (const x of list)
+                if (x.src && !e.src.some((y) => y.n === x.src.n))
+                    e.src.push(x.src);
+            if (list.length)
+                by.set(v, { ...e, rows: [...e.rows, r.n] });
+        }
+    }
+    for (const [v, e] of by)
+        box.append(sayLine(ctx, 'mode', e.src, (e.rows.length < rows.length ? e.rows.join(', ') + ', ' : '') + v));
+}
 export function rollSheet(ctx, spec) {
     const subOf = () => {
-        const mode = [ctx.adv === 1 ? 'с преимуществом' : ctx.adv === -1 ? 'с помехой' : '', ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
+        const mode = [ctx.ui.insp && !inspReroll(ctx.hero, ctx.rules) ? 'с вдохновением' : ''].filter(Boolean).join(', ');
         return [spec.sub, mode].filter(Boolean).join(' · ');
     };
     ctx.drawer.show({
         title: spec.title, sub: subOf(),
         body: (box) => {
             var _a;
+            const why = el('div', '');
             const subFix = () => {
                 var _a;
+                modeWhy(ctx, why, spec.rows);
                 const head = ((_a = box.closest('.drawer')) === null || _a === void 0 ? void 0 : _a.querySelector('.drawer-sub'));
                 if (!head)
                     return;
@@ -85,6 +113,8 @@ export function rollSheet(ctx, spec) {
                 box.append(numTop(spec.tile, spec.from || ''));
             if (spec.text)
                 say(box, spec.text);
+            modeWhy(ctx, why, spec.rows);
+            box.append(why);
             const list = el('div', 'rolls');
             for (const r of spec.rows) {
                 const { b, out } = rollRow(r.n, signed(r.v), () => {
