@@ -139,3 +139,50 @@ html:root .sheet[data-wide] > .sheet-pane.sheet-pane:has(> .sd-box) { position: 
 /* ── новый уровень: на месте описаний, лист рядом остаётся виден ── */
 .sheet[data-wide] > .lv-layer { inset: auto; left: var(--hx); width: var(--hw); top: var(--g); bottom: var(--hb); border-radius: 18px; overflow: clip; }
 .sheet[data-wide] .lv-two.lv-two { grid-template-columns: repeat(2, calc(50% - 17px)); }
+
+/* ── компьютер: открытое в середине (open.js, Алексей 2027-01-02). «Бой»: поля, под ними запасы, общие действия и
+   состояния. «Герой»: числа с запасами и состояниями | «Отыгрыш» с записями, одной страницей ── */
+.op { flex: none; display: grid; gap: 8px; min-width: 0; }
+.op[hidden], .op-b[hidden], .foot-row > [hidden], .ft-top3 > [hidden] { display: none; }
+.op-b { min-width: 0; display: grid; gap: 5px; }
+.op-b > .part-h { margin: 0; }
+.op .p2-stocks { margin: 0; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); --p2-h: 46px; }
+.op .p2-stocks > .p2-st { height: var(--p2-h); min-height: var(--p2-h); }
+.op-basics { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.op .op-basics > .ft-card { min-height: 46px; height: 46px; }
+.op-conds { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 6px; }
+.op-conds .cond-tile { padding-inline: max(11px, var(--cx, 0px) + 6px) max(24px, var(--cx, 0px) + 20px); }
+.op-conds .cond-tile.is-on { padding-left: max(19px, var(--cx, 0px) + 15px); }
+.op-conds .cond-tile-n { font-size: 12px; overflow-wrap: normal; }
+.op-conds .op-go { padding-right: 8px; }
+.sheet[data-wide='desk'] .fight.has-open { gap: 8px; }
+.sheet[data-wide='desk'] .fight > .ft-side.ft-fields.is-hug { flex: 0 1 auto; }
+.sheet[data-wide='desk'] .fight.has-open > .foot-row { margin-top: auto; }
+.sheet[data-wide='desk'] .foot-row.is-open.is-hero { display: flex; justify-content: space-between; }
+.sheet[data-wide='desk'] .foot-row.is-open > .foot-b { flex: 0 1 380px; margin-inline: auto; }
+.sheet[data-wide='desk'] .foot-row.is-open > :is(:first-child, :last-child) { flex: 0 0 48px; }
+.sheet.sheet[data-wide='desk'] .fight .ft-side > .ft-pair.is-row { display: flex; flex-direction: row; gap: 8px; }
+.sheet.sheet[data-wide='desk'] .fight .ft-top3:has(> .foot-b[hidden]) { display: flex; }
+.sheet.sheet[data-wide='desk'] .fight .ft-top3:has(> .foot-b[hidden]) > .ft-now { flex: 1 1 0; }
+.sheet[data-wide='desk'] .ft-pair.is-row > :first-child { flex: none; }
+.sheet[data-wide='desk'] .ft-pair.is-row > :last-child { flex: 1 1 0; min-width: 0; }
+.sheet.sheet[data-wide='desk'] .sheet-pane .ft-pair.is-row .ft-grid { grid-template-columns: repeat(var(--ft-cols), var(--ft-tile)); }
+
+.sheet[data-wide='desk'][data-duo='1'] > .sheet-pane[data-tab='char']:not(.w-p2) { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, var(--duo, 1.28fr)) minmax(0, 1fr); gap: 10px 29px; overflow: hidden; }
+.sheet[data-wide='desk'][data-duo='1'] > .sheet-pane[data-tab='char'] > .p2:not(.rl) > .p2-top { grid-area: 1 / 1; overflow: hidden auto; }
+.sheet[data-wide='desk'][data-duo='1'] > .sheet-pane[data-tab='char'] > .p2:not(.rl) > .p2-now { grid-area: 2 / 1 / auto / span 2; position: static; }
+.sheet[data-wide='desk'][data-duo='1'] > .sheet-pane[data-tab='char'] > .p2.rl { grid-area: 1 / 2; display: flex; min-height: 0; position: relative; }
+.sheet[data-wide='desk'][data-duo='1'] > .sheet-pane[data-tab='char'] > .p2.rl::before { content: ''; position: absolute; left: -15px; top: 0; bottom: 0; width: 1px; background: var(--c-line); }
+.sheet[data-wide='desk'][data-duo='1'] > .sheet-pane[data-tab='char'] > .p2.rl > .p2-top { flex: 1 1 auto; overflow: hidden auto; }
+.sheet[data-wide='desk'][data-duo='1'] > .sheet-pane[data-tab='char'] .rl-nav { position: static; }
+.sheet[data-wide='desk'][data-duo='1'] > .sheet-pane[data-tab='char'] .rl-nav::before { display: none; }
+.sheet[data-wide='desk'][data-duo='1'] .op { margin-top: 6px; }
+.sheet[data-wide='desk'] .p2-top > .op :is(.p2-stocks, .op-conds) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sheet[data-wide='desk'] .p2-top > .op .p2-stocks { --p2-h: 46px; gap: 6px 5px; }
+@media (min-width: 1660px) { .sheet[data-wide='desk'] { --duo: 1fr; } }
+/* ноутбук: столбец чисел узкий, подпись остаётся одной строкой */
+@media (max-width: 1659px) {
+  .sheet[data-wide='desk'][data-duo='1'] .p2-top > .p2-grid .num-l { letter-spacing: -.035em; white-space: nowrap; }
+  html:root body .sheet[data-wide='desk'][data-duo='1'] .p2-top > .p2-grid .num-t { padding-inline: 2px; }
+  .sheet[data-wide='desk'][data-duo='1'] .rl-way::after, .sheet[data-wide='desk'][data-duo='1'] .rl-way > :is(.chev, svg) { display: none; }
+}

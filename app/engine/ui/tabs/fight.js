@@ -71,6 +71,7 @@ import { tipRow } from '../tips.js';
 import { nowSheet } from '../now.js';
 import { prepSheet } from '../prep.js';
 import { heroRow, footBtn } from '../foot.js';
+import { openBlocks } from '../open.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { ownFoot } from '../table.js';
 
@@ -155,9 +156,12 @@ export function mountFight(pane, ctx) {
   // ячейки заклинаний одной полосой над всеми блоками (схема В, Алексей 2026-12-19)
   const bar = slotBar(ctx);
   side.append(...(bar ? [bar] : []), f.action.field, f.pair, ...(f.cls ? [f.cls.field] : []));
-  box.append(main, side, heroRow(ctx));
+  // компьютер: что раньше пряталось за кнопками, лежит под полями открытым, сколько войдёт (open.js)
+  const open = wide() === 'desk' ? openBlocks(ctx, ['stocks', 'basics', 'conds']) : null;
+  if (open) { box.classList.add('has-open'); box.append(main, side, open.box, open.foot(heroRow(ctx))); open.hide('basics', /** @type {HTMLElement} */ (main.querySelector('.ft-basic'))); }
+  else box.append(main, side, heroRow(ctx));
   // Сколько плиток влезает, решает высота экрана (fitFields): лишние уходят в «ещё N · все ›». Страница не прокручивается.
-  fitFields(side, f, ctx.ui);
+  fitFields(side, f, ctx.ui, open);
 }
 
 // ——— поля по цене хода и блок класса ———
@@ -1277,16 +1281,18 @@ function nowTile(ctx) {
   if (!names.length) return null;
   // в сосуде действует только он: сразу его карточка с выходом; есть и другое — общее окно, сосуд в нём первым шагом
   const only = names.length === 1 && inVessel(ctx);
+  // компьютер: строка длинная, и на ней названо всё, что действует, а не одно и «+3»
+  const say = wide() === 'desk' ? names.splice(0, 4) : names.splice(0, 1);
   const b = btn('tile ft-now', () => (only ? vesselSheet(ctx) : nowSheet(ctx)));
   if (st.conc) {
     b.classList.add('is-conc');
-    b.append(concRings(), el('span', 'ft-now-v', soft(`Держу: ${names[0]}`)));
+    b.append(concRings(), el('span', 'ft-now-v', soft(`Держу: ${say.join(' · ')}`)));
     const dc = heldDc(ctx);
     if (dc) b.append(el('span', 'ft-now-dc', dc));
   } else {
-    b.append(el('span', 'tile-l', 'Действует'), el('span', 'ft-now-v', inVessel(ctx) ? 'Вы в сосуде' : soft(names[0])));
+    b.append(el('span', 'tile-l', 'Действует'), el('span', 'ft-now-v', inVessel(ctx) ? 'Вы в сосуде' : soft(say.join(' · '))));
   }
-  if (names.length > 1) b.append(el('span', 'ft-now-h', `+${names.length - 1}`));
+  if (names.length) b.append(el('span', 'ft-now-h', `+${names.length}`));
   if (conds.length) b.classList.add('is-cond');
   return b;
 }
@@ -5425,6 +5431,12 @@ function costLegend() {
   return row;
 }
 
+/** Все общие действия подряд, в порядке смысла: для места, где они лежат открытыми (open.js). @param {any} ctx */
+export function basicTiles(ctx) {
+  const held = (ctx.sheet.cond || []).includes('grappled');
+  return BASIC_MEANING.flatMap((g) => g.ids).filter((id) => id !== 'escape' || held).map((id) => basicTile(ctx, BASIC_ACTS.find((x) => x.id === id)));
+}
+
 /** Плитка общего действия (kit.js, одна на «Бой», «Призванные» и «Класс доспеха»); нажатие — описание. @param {any} ctx @param {any} a */
 function basicTile(ctx, a) {
   const cost = BASIC_COST[a.id] || 'action';
@@ -5711,8 +5723,9 @@ function readyCard(ctx, rd) {
  * @param {HTMLElement} side
  * @param {{action: Field, bonus: Field, reaction: Field, pair?: HTMLElement, shared: boolean, cls: Field | null}} f
  * @param {any} [ui] ctx.ui — сколько мест у каждого поля
+ * @param {ReturnType<typeof openBlocks> | null} [open] блоки под полями (компьютер): лишний уходит обратно за свою кнопку
  */
-export function fitFields(side, f, ui) {
+export function fitFields(side, f, ui, open) {
   const cls = f.cls;
   /** @type {Field[]} */
   const blocks = [f.action, f.bonus, f.reaction, ...(cls ? [cls] : [])];
@@ -5735,6 +5748,19 @@ export function fitFields(side, f, ui) {
   };
   const fit = () => {
     if (!side.isConnected) { removeEventListener('resize', fit); return; }
+    // блоки под полями: сначала все; полям стало тесно — последний блок уходит обратно за свою кнопку
+    side.classList.remove('is-hug');
+    for (let k = open ? open.all : 0; ; k--) {
+      open?.show(k);
+      once();
+      if (!k || roomy(k)) break;
+    }
+    if (open) side.classList.add('is-hug');
+  };
+  /** Полям хватает места рядом с k открытыми блоками: выбранное игроком целиком, у прочих привычное число рядов. @param {number} k */
+  const roomy = (k) => !side.classList.contains('is-short') && !side.classList.contains('is-tight')
+    && blocks.every((b) => rowsOf(b) >= Math.min(need(b), b.picked ? 99 : b === f.action ? (k > 1 ? 3 : 2) : 1));
+  const once = () => {
     delete side.dataset.fit;
     side.style.removeProperty('--ft-grow');
     side.classList.remove('is-short');
@@ -5743,6 +5769,18 @@ export function fitFields(side, f, ui) {
       const n = wideCols(f.action.grid);
       side.style.setProperty('--ft-cols', String(n));
       for (const b of blocks) b.cols = n;
+      // бонусное и реакция делят строку, если плитки обоих входят в неё, не меняя ширины (рамка второго поля занимает место одной)
+      const nb = f.bonus.items.length || 2, nr = f.reaction.items.length || 2, row = !!open && nb + nr < n;
+      f.pair?.classList.toggle('is-row', row);
+      if (row && f.pair) {
+        const cs = getComputedStyle(f.action.grid), gap = parseFloat(cs.columnGap) || 0;
+        const in_ = f.action.grid.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+        f.pair.style.setProperty('--ft-tile', `${(in_ - gap * (n - 1)) / n}px`);
+        f.bonus.cols = nb;
+        f.reaction.cols = n - nb - 1;
+        f.bonus.field.style.setProperty('--ft-cols', String(nb));
+        f.reaction.field.style.setProperty('--ft-cols', String(n - nb - 1));
+      } else for (const b of [f.bonus, f.reaction]) b.field.style.removeProperty('--ft-cols');
     }
     fill(f.action, f.action.picked ? need(f.action) : Math.min(3, need(f.action)));
     for (const b of [f.bonus, f.reaction]) fill(b, b.picked ? need(b) : 1);

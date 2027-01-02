@@ -418,16 +418,21 @@ function fitStockNames(box) {
  * @param {any} ctx
  */
 export function stocksSheet(ctx) {
-  const deep = deeper(ctx), foes = foeStock(ctx);
+  const deep = deeper(ctx);
   ctx.drawer.show({
     title: 'Запасы', sub: 'кости хитов и умения героя',
     body: (box) => {
-      const grid = el('div', 'p2-grid p2-stocks');
-      // кости хитов есть у каждого и стоят первыми всегда, за ними волна и то, что читают и раскладывают вне боя
-      const list = stockList(ctx), hd = list.filter((r) => /^hd/.test(r.id));
-      for (const r of [...hd, ...surgeStock(ctx), ...ownStocks(ctx), ...list.filter((r) => !hd.includes(r)), ...(foes ? [foes] : [])]) grid.append(stockCell(r, () => r.open(deep)));
-      box.append(grid);
-      fitStockNames(grid);
+      box.append(stocksGrid(ctx, deep));
     },
   });
+}
+
+/** Сетка запасов: одна в окне «Запасы» и открытой в середине листа на компьютере. @param {any} ctx @param {any} [to] куда открывать окно запаса */
+export function stocksGrid(ctx, to = ctx) {
+  const grid = el('div', 'p2-grid p2-stocks'), foes = foeStock(ctx);
+  // кости хитов есть у каждого и стоят первыми всегда, за ними волна и то, что читают и раскладывают вне боя
+  const list = stockList(ctx), hd = list.filter((r) => /^hd/.test(r.id));
+  for (const r of [...hd, ...surgeStock(ctx), ...ownStocks(ctx), ...list.filter((r) => !hd.includes(r)), ...(foes ? [foes] : [])]) grid.append(stockCell(r, () => r.open(to)));
+  fitStockNames(grid);
+  return grid;
 }

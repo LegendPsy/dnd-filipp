@@ -28,6 +28,7 @@ import { placesOf } from './tabs/gear.js';
 import { tryOn } from './tryon.js';
 import { apply } from '../core/apply.js';
 import { wide, wideOf, setWide } from './wide-mode.js';
+import { openUnder } from './open.js';
 import { closeTop } from './win-back.js';
 import { enterIsTabbed } from './tabbed.js';
 
@@ -37,6 +38,8 @@ const BOTH = { char: 'Герой', bag: 'Вещи' };
 const NEXT = { char: 'talk', bag: 'bag' };
 /** На мониторе такой ширины «Персонаж» и «Отыгрыш» лежат двумя страницами, а броски видны и на «Вещах». */
 const ROOMY = 1720;
+/** С такой ширины середина «Героя» делится на два столбца. */
+const DUO = 1340;
 const HANDS = ['main', 'off', 'both', 'shield'];
 
 const fold = (/** @type {string} */ t) => t.toLowerCase().replace(/ё/g, 'е').replace(/\u00ad/g, '');
@@ -133,7 +136,7 @@ export function mountWide(app, ctx, o) {
     // «Персонаж» с «Отыгрышем» на обычном мониторе лежат одной страницей, на «Вещах» место бросков у второй страницы
     // вещи слились с телом облика: сумки нет, об этом уже сказано на первой странице
     const melted = t.id === 'bag' && ctx.sheet.form && !ctx.sheet.shows.gear && !ctx.sheet.shows.worn;
-    const other = NEXT[t.id] && !melted && !(t.id === 'char' && M === 'desk' && !roomy) ? NEXT[t.id] : '';
+    const other = NEXT[t.id] && !melted && !(t.id === 'char' && M === 'desk') ? NEXT[t.id] : '';
     // на компьютере обе шторки стоят по бокам на любой вкладке
     const rolls = M === 'desk' || !other;
     app.dataset.rolls = rolls ? '1' : '0';
@@ -156,7 +159,12 @@ export function mountWide(app, ctx, o) {
     ctx.ui.onHero = null;
     if (t.id === 'bag') page(pane, by('gear'), !apart);
     else page(pane, t, !apart || !!t.head);
-    if (t.id === 'char' && !other) by('talk').mount(pane, ctx);
+    // компьютер: «Персонаж» и «Отыгрыш» одной страницей в два столбца, под числами запасы и состояния (open.js)
+    app.dataset.duo = t.id === 'char' && M === 'desk' && app.clientWidth >= DUO ? '1' : '0';
+    if (t.id === 'char' && !other) {
+      by('talk').mount(pane, ctx);
+      if (app.dataset.duo === '1') openUnder(ctx, pane);
+    }
     // вещь лежит в одном месте: что на герое, в сумке рядом не повторяется
     if (t.id === 'bag') ctx.ui.onHero = new Set([.../** @type {NodeListOf<HTMLElement>} */ (pane.querySelectorAll('.ft-card[data-uid]'))].map((n) => n.dataset.uid));
     if (other) page(p2, by(other), false);
@@ -196,7 +204,7 @@ export function mountWide(app, ctx, o) {
   /** Лист снова телефонный: убрать страницы. */
   function off() {
     if (!app.dataset.wide) return;
-    for (const k of ['wide', 'hand', 'rolls', 'two']) delete app.dataset[k];
+    for (const k of ['wide', 'hand', 'rolls', 'two', 'duo']) delete app.dataset[k];
     for (const n of [hero, p2, right]) { if (n !== right) n.replaceChildren(); n.hidden = true; n.remove(); }
     ctx.ui.onHero = null;
     app.style.removeProperty('--split');
