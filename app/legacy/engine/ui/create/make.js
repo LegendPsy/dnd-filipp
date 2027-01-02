@@ -14,11 +14,12 @@ import { raised, pack } from '../../create/raise.js';
 import { heroCard as cardOf } from './hero-card.js';
 import { mountRaise, plan } from './raise.js';
 import { shrink } from '../portrait.js';
-import { aboutOf, gistOf } from './about.js';
+import { aboutOf, gistOf, lookOf, raceFacts } from './about.js';
+import { raceGroups } from '../../../texts/ru/create.js';
 import { deskNote } from './desks.js';
 import { numTile } from '../nums.js';
 import { partHead, stepHead } from '../heads.js';
-import { lvlTitle, pickList, sayCard, setPicked } from '../picks.js';
+import { lvlTitle, pickList, sayCard, setPicked, OUT_GROUP, OUT_SAY } from '../picks.js';
 import { tileEl, tileOf } from '../tile.js';
 import { pickRow } from '../rows.js';
 import { stepRow, textField } from '../fields.js';
@@ -33,8 +34,8 @@ const LONG_NAME = 40;
 const CAMP_GROUP = { world: 'Миры', adv: 'Приключения' };
 export const ruDice = (s) => String(s).replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const BOOK_ORDER = Object.keys(D.BOOKS);
-const bookRank = (b) => (b === 'phb' ? -1 : b && BOOK_ORDER.includes(b) ? BOOK_ORDER.indexOf(b) : 999);
+const KNOWN = 'Самые известные', REST = 'Остальные';
+const isMain = (b) => b === 'phb' || b === 'phb24';
 const bookName = (b) => { var _a; return (b && ((_a = (D.BOOKS)[b]) === null || _a === void 0 ? void 0 : _a.n)) || ''; };
 export function mountCreate(root, opts) {
     var _a, _b, _c;
@@ -299,7 +300,10 @@ export function mountCreate(root, opts) {
     function showAbout(o, a) {
         drawer.show({ title: o.n, sub: whereOf(a) || undefined, body: (box) => aboutText(box, a) });
     }
-    const whereOf = (a) => [bookName(a.book), a.page ? `стр. ${a.page}` : ''].filter(Boolean).join(', ');
+    const whereOf = (a) => {
+        const n = bookName(a.book);
+        return n ? `Источник описания: книга ${n.includes('«') ? n : `«${n}»`}${a.page ? `, стр. ${a.page}` : ''}` : '';
+    };
     function aboutText(box, a) {
         if (a.f)
             sayMarked(box, a.f);
@@ -311,22 +315,49 @@ export function mountCreate(root, opts) {
                 sayMarked(box, (p.f || p.s));
         }
     }
+    function moreWords(q, o) {
+        var _a, _b;
+        const R = known();
+        const from = { race: R.races, bg: R.backgrounds, class: R.classes, sub: R.subclasses }[(q.kind)]
+            || (q.kind === 'pick' ? [R.feats, R.spells, R.options].find((m) => m === null || m === void 0 ? void 0 : m.has(o.id)) : null);
+        const r = q.kind === 'race-sub' ? (_b = (_a = R.races.get(d.race)) === null || _a === void 0 ? void 0 : _a.subs) === null || _b === void 0 ? void 0 : _b.find((s) => s.id === o.id) : from === null || from === void 0 ? void 0 : from.get(o.id);
+        const look = q.kind === 'race' ? lookOf(o.id) : null;
+        return [
+            ...((r === null || r === void 0 ? void 0 : r.en) ? [{ w: r.en }] : []),
+            ...(look ? [{ w: `${look[1]} ${look[2]}` }] : []),
+            ...(q.kind === 'race' ? ((r === null || r === void 0 ? void 0 : r.subs) || []).filter((s) => !s.archive).map((s) => ({ w: `${s.n} ${s.en || ''}`, say: `есть: ${s.n}` })) : []),
+        ];
+    }
     function drawOptions(q) {
         var _a;
         const multi = q.n > 1;
         const rec = (Array.isArray(q.rec) ? q.rec : [q.rec]).map(idOf);
-        const items = q.options.map((o, i) => ({ o, a: aboutOf(known(), d, q, o), i }));
+        const items = [...q.options, ...c.outside(d, q.id).map((o) => ({ ...o, out: true }))]
+            .map((o, i) => ({ o, a: aboutOf(known(), d, q, o), i }));
         const spells = items.some((x) => x.o.lvl !== undefined);
-        const byBook = ['race', 'bg'].includes(q.kind) || (q.kind === 'pick' && items.some((x) => known().feats.get(x.o.id)));
-        if (byBook)
-            items.sort((x, y) => bookRank(x.a.book) - bookRank(y.a.book) || x.i - y.i);
-        if (spells)
-            items.sort((x, y) => x.o.lvl - y.o.lvl);
-        const groupOf = (x) => {
+        const races = q.kind === 'race';
+        const byFame = q.kind === 'bg' || (q.kind === 'pick' && items.some((x) => known().feats.get(x.o.id)));
+        const placeOf = (x) => {
             var _a, _b;
-            return (spells ? lvlTitle(x.o.lvl) : byBook ? bookName(x.a.book) || 'Другие книги'
-                : q.kind === 'camp' ? CAMP_GROUP[(_b = (_a = known().campaigns) === null || _a === void 0 ? void 0 : _a.get(x.o.id)) === null || _b === void 0 ? void 0 : _b.kind] || '' : '');
+            if (x.o.out)
+                return [OUT_GROUP.key, 99];
+            if (races) {
+                const k = lookOf(x.o.id)[0];
+                return [k, raceGroups.findIndex((g) => g.key === k)];
+            }
+            if (spells)
+                return [lvlTitle(x.o.lvl), x.o.lvl];
+            if (byFame)
+                return isMain(x.a.book) ? [KNOWN, 0] : [REST, 1];
+            return [q.kind === 'camp' ? CAMP_GROUP[(_b = (_a = known().campaigns) === null || _a === void 0 ? void 0 : _a.get(x.o.id)) === null || _b === void 0 ? void 0 : _b.kind] || '' : '', 0];
         };
+        const groupOf = (x) => placeOf(x)[0];
+        const byName = (x) => (byFame && groupOf(x) === REST) || x.o.out;
+        items.sort((x, y) => {
+            var _a, _b;
+            return placeOf(x)[1] - placeOf(y)[1] || ((_a = x.o.lvl) !== null && _a !== void 0 ? _a : 0) - ((_b = y.o.lvl) !== null && _b !== void 0 ? _b : 0)
+                || (byName(x) ? x.o.n.localeCompare(y.o.n, 'ru') : 0) || x.i - y.i;
+        });
         const nameOf = (o) => cap(q.kind === 'gear-mode' ? o.n.replace(/ \(.*\)$/, '') : ruDice(o.n));
         const rows = q.kind === 'table' || items.some((x) => nameOf(x.o).length > LONG_NAME);
         const ctx = spells ? { rules: known(), sheet: c.preview(d), hero: { state: {} } } : { rules: known() };
@@ -365,8 +396,10 @@ export function mountCreate(root, opts) {
                 b.setAttribute('aria-disabled', 'true');
             return { b, x };
         });
-        const pk = pickList(`mk.${q.kind}`, tiles.map(({ b, x }) => ({ el: b, n: x.o.n, g: groupOf(x) })), {
-            rows, findFrom: SEARCH_FROM, groups: [...new Set(items.map(groupOf))].map((g) => ({ key: g, title: g })),
+        const openOut = items.every((x) => x.o.out) || items.some((x) => x.o.out && chosenOf(q).includes(x.o.id));
+        const pk = pickList(`mk.${q.kind}`, tiles.map(({ b, x }) => ({ el: b, n: x.o.n, g: groupOf(x), more: moreWords(q, x.o) })), {
+            rows, findFrom: SEARCH_FROM, ...(races ? { find: 'Имя или облик: кот, лягушка' } : {}),
+            groups: [...new Set(items.map(groupOf))].map((g) => { var _a; return (g === OUT_GROUP.key ? { ...OUT_GROUP, fold: !openOut } : { key: g, title: races ? (_a = raceGroups.find((x) => x.key === g)) === null || _a === void 0 ? void 0 : _a.title : g }); }),
         });
         const listEl = el('div', 'mk-list');
         listEl.setAttribute('role', 'group');
@@ -389,7 +422,7 @@ export function mountCreate(root, opts) {
         listEl.addEventListener('click', () => { if (document.activeElement === inp)
             inp === null || inp === void 0 ? void 0 : inp.blur(); });
         listEl.addEventListener('scroll', () => { scrollAt[q.id] = listEl.scrollTop; }, { passive: true });
-        const stopWords = (o) => (!o.ok ? `Сейчас нельзя: ${o.why}.` : o.why && q.kind === 'pick' ? `${cap(o.why)}.` : '');
+        const stopWords = (o) => (o.out ? OUT_SAY : !o.ok ? `Сейчас нельзя: ${o.why}.` : o.why && q.kind === 'pick' ? `${cap(o.why)}.` : '');
         const mark = (now) => {
             var _a;
             const have = chosenOf(now);
@@ -420,7 +453,7 @@ export function mountCreate(root, opts) {
                 return;
             }
             say.replaceChildren(!x ? sayCard({ hint: 'Нажмите на вариант: здесь будет сказано, что он даёт.' })
-                : sayCard({ n: nameOf(x.o), s: [stopWords(x.o), x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
+                : sayCard({ n: nameOf(x.o), ...(races ? { facts: raceFacts(known().races.get(x.o.id)) } : {}), s: [stopWords(x.o), x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
         };
         mark(q);
         fresh = { id: q.id, mark };
