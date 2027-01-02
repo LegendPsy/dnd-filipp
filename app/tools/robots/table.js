@@ -34,13 +34,14 @@ export function dice(seed) {
   };
 }
 
-/** Герой словами: «ranger@1», «fighter/champion@5»; «ranger@1+multi» — за столом берут второй класс. @param {string} s @returns {Promise<any>} */
+/** Герой словами: «ranger@1», «fighter/champion@5»; «ranger@1+multi» — за столом берут второй класс, «+24» — стол играет по правилам 2024. @param {string} s @returns {Promise<any>} */
 export async function heroOf(s) {
   if (s.endsWith('+multi')) {
     const h = await heroOf(s.slice(0, -6)), { newHero } = await from('tests/helpers/new-hero.js');
     const rule = newHero('fighter', { house: { opt: { multi: true } } }).house;
     return { ...h, house: { ...h.house, ...rule } };
   }
+  if (s.endsWith('+24')) return { ...await heroOf(s.slice(0, -3)), edition: '2024' };
   const m = /^([a-z]+)(?:\/([a-z0-9-]+))?@(\d+)$/.exec(s);
   if (!m) throw new Error('герой: класс@уровень или класс/подкласс@уровень, а не ' + s);
   const { newHero, grownHero, C } = await from('tests/helpers/new-hero.js');

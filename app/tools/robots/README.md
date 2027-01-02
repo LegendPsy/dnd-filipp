@@ -14,6 +14,7 @@ node tools/robots/novice.js find race,bg world=any,greyhawk            кажд�
 node tools/robots/novice.js night 1                                    то, что идёт ночью (части 1, 2, 3)
 ```
 
+Герой: `класс@уровень` или `класс/подкласс@уровень`, `+multi` стол со вторым классом, `+24` стол по правилам 2024.
 Добавки: `size=iphone` (и другие из `table.js`), `skin=carnival`, `hands=2` браузеров сразу. Другая версия приложения: `APP=/папка/app`.
 Снимки мига находки и путь словами: `/tmp/novice`. Сервер героев закрыт: браузер только через `closed-browser.js`.
 

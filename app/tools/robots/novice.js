@@ -300,7 +300,7 @@ if (cmd === 'night') {
   const CLS = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard', 'artificer'];
   // у каждого класса своя ступень, и каждую ночь следующая; на 1 уровне новичков больше всего
   const at = (/** @type {number} */ k) => 1 + ((today * 5 + k * 7) % 19);
-  if (what[0] === '1') CLS.forEach((c, k) => { addLevel(`${c}@${at(k)}`, today + k); addLevel(`${c}@1`, today + k + 1); });
+  if (what[0] === '1') CLS.forEach((c, k) => { addLevel(`${c}@${at(k)}`, today + k); addLevel(`${c}@1${(today + k) % 2 ? '+24' : ''}`, today + k + 1); }); // стол по правилам 2014 и 2024 по очереди
   else if (what[0] === '2') for (let k = 0; k < 16; k++) addMake(today * 16 + k);
   else if (what[0] === '3') { addFind('race,bg', 'any,greyhawk'); for (const k of [0, 4, 8]) addGm(`${CLS[(today + k) % CLS.length]}@${1 + (today + k) % 8}+multi`, today + k); }
   else throw new Error('часть ночи: 1, 2 или 3');
