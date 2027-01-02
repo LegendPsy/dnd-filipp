@@ -137,26 +137,36 @@ function ruleOf(mix, kind, id, book) {
   for (const k of [`${kind}:${id}`, ...(book ? [`book:${book}/${kind}`, `book:${book}`] : [])]) if (mix[k]) return mix[k] === 'no' ? 'no' : 'yes';
   return undefined;
 }
+/**
+ * Вещь, которую открывает хозяин из той же книги (вливания изобретателя, руны): раздел книги о ней не решает, только её собственное
+ * слово. Хозяев робот ищет сам, по вопросам «выберите из группы».
+ */
+const OWN = (() => {
+  const homes = new Set();
+  const look = (/** @type {Any} */ f, /** @type {string} */ book) => { for (const c of f.choose || []) { if (c.from?.grp) homes.add(`${c.from.grp}@${book}`); for (const o of c.from?.opts || []) look(o, book); } };
+  for (const r of [...BUNDLE.classes, ...BUNDLE.subclasses, ...BUNDLE.feats]) { look(r, r.book); for (const f of Array.isArray(r.feats) ? r.feats : []) if (typeof f === 'object') look(f, r.book); }
+  return new Set(BUNDLE.options.filter((/** @type {Any} */ o) => !o.opt && homes.has(`${o.grp}@${o.book}`)).map((/** @type {Any} */ o) => `opt:${o.id}`));
+})();
 const BASE_JSON = new Map(Object.entries(KINDS).flatMap(([kind, list]) => BUNDLE[list].map((/** @type {Any} */ r) => [`${kind}:${r.id}`, J(r)])));
 
 /** Записи по видам: что из названного стол берёт. @type {WeakMap<object, Map<string, Any>>} */
 const byId = new WeakMap();
 const mapOf = (/** @type {Any[]} */ l) => { let m = byId.get(l); if (!m) byId.set(l, (m = new Map(l.map((x) => [x.id, x])))); return m; };
 /**
- * Вопрос, на который за этим столом нечем ответить: вещь берут, а всё, из чего она велит выбрать, «Не берём».
- * @param {Any} r @param {Any} set @param {(s: string) => void} bad
+ * Предыстория или раса велит выбрать из названного, а стол этого не берёт: создание обязано дать ответить и сказать об этом словами.
+ * @param {'bg'|'race'} kind @param {Any} r @param {Any} set @param {Any} house @param {(s: string) => void} bad
  */
-function deadEnds(r, set, bad) {
-  const see = (/** @type {Any} */ f) => {
-    if (f.off) return;
-    for (const c of f.choose || []) {
-      const from = c.from || {}, ids = Array.isArray(from.feats) ? from.feats.map((/** @type {string} */ x) => mapOf(set.feats).get(x)) : from.spells?.ids ? from.spells.ids.map((/** @type {string} */ x) => mapOf(set.spells).get(x)) : from.opts;
-      if (!ids) continue;
-      const left = ids.filter((/** @type {Any} */ x) => x && !x.off).length, n = Number(c.count ?? 1) || 1;
-      if (left < n && ids.length >= n) bad(`спрашивает «${c.n || f.n}» (${c.id}), а стол не берёт ни одного ответа: есть ${left}, нужно ${n}`);
-    }
-  };
-  for (const own of [r, ...(r.subs || [])]) { see(own); for (const f of Array.isArray(own.feats) ? own.feats : []) if (typeof f === 'object') see(f); }
+function deadEnds(kind, r, set, house, bad) {
+  const short = [r, ...(Array.isArray(r.feats) ? r.feats : [])].flatMap((/** @type {Any} */ f) => (f.off ? [] : f.choose || [])).filter((/** @type {Any} */ c) => {
+    const ids = Array.isArray(c.from?.feats) ? c.from.feats.map((/** @type {string} */ x) => mapOf(set.feats).get(x)) : c.from?.opts;
+    return ids && ids.filter((/** @type {Any} */ x) => x && !x.off).length < (Number(c.count ?? 1) || 1);
+  });
+  if (!short.length) return;
+  const C = creator(PLAIN, { quick: advice }), qs = C.questions(C.answer(C.start({ house }), kind, r.id));
+  for (const c of short) {
+    const q = /** @type {Any} */ (qs.find((x) => x.id === c.id));
+    if (q && q.options.filter((/** @type {Any} */ o) => o.ok).length < q.n) bad(`спрашивает «${c.n || r.n}» (${c.id}), а ответить нечем`);
+  }
 }
 
 /** Набор этого стола против решений. @param {Any} house @param {Table} t @param {Log} log */
@@ -167,7 +177,7 @@ function checkSet(house, t, log) {
   const innerSaid = said.some((k) => k.startsWith('cf:')) || [...bookSaid].some((b) => LIST.books[b]?.cf);
   for (const [kind, list] of Object.entries(KINDS)) {
     for (const r of set[list]) {
-      const key = `${kind}:${r.id}`, was = JSON.parse(BASE_JSON.get(key)), year = mix[key] === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, was.book);
+      const key = `${kind}:${r.id}`, was = JSON.parse(BASE_JSON.get(key)), year = mix[key] === '2024' ? '2024' : undefined, say = ruleOf(mix, kind, r.id, OWN.has(key) ? undefined : was.book);
       if (r.year !== year) log.add(`${key}: год ${r.year || '2014'}, а решено ${year || '2014'}`, at);
       if (say === 'no' ? r.off !== 'new' : r.off) log.add(`${key}: решено «${say || 'как в основе'}», а метка ${r.off}`, at);
       if (say === 'yes' && r.opt) log.add(`${key}: стол берёт, а умение всё ещё ждёт согласия`, at);
@@ -175,7 +185,7 @@ function checkSet(house, t, log) {
       // о вещи не сказано ничего — она слово в слово прежняя
       if (!year && !say && !innerSaid && !(kind === 'race' && bookSaid.size) && !said.some((k) => k.startsWith(`${key}/`)) && !(kind === 'sub' && mix[`cls:${was.cls}`]) && J(r) !== BASE_JSON.get(key)) log.add(`${key}: о ней не решали, а запись другая`, at);
     }
-    for (const r of set[list]) if (!r.off && !r.archive) deadEnds(r, set, (w) => log.add(`${kind}:${r.id}: ${w}`, at));
+    if (kind === 'bg' || kind === 'race') for (const r of set[list]) if (!r.off && !r.archive) deadEnds(kind, r, set, house, (w) => log.add(`${kind}:${r.id}: ${w}`, at));
     if (set[list].length !== BUNDLE[list].length) log.add(`${list}: записей ${set[list].length} вместо ${BUNDLE[list].length}`, at);
   }
 }
@@ -183,13 +193,13 @@ function checkSet(house, t, log) {
 // ————— 2. герой за столом —————
 
 const MAPS = /** @type {Any} */ ({ grp: 'options', feats: 'feats', spells: 'spells', tools: 'items' });
-/** Предлагают ли то, чего стол не берёт. @param {Any} R @param {Any} q @param {(s: string) => void} bad */
+/** Предлагают ли то, чего стол не берёт. Можно, только если иначе на обязательный вопрос ответить нечем, и об этом сказано. @param {Any} R @param {Any} q @param {(s: string) => void} bad */
 function offeredOff(R, q, bad) {
   const from = q.from || {}, map = { class: 'classes', sub: 'subclasses', race: 'races', bg: 'backgrounds' }[/** @type {'class'} */ (q.kind)] || Object.keys(MAPS).filter((k) => from[k]).map((k) => MAPS[k])[0];
-  const see = (/** @type {string} */ m, /** @type {Any[]} */ l) => { for (const o of l || []) if (o.ok && R[m].get(o.id)?.off) bad(`предложено то, чего стол не берёт: ${m} ${o.id}`); };
-  if (map) see(map, q.options);
-  if (from.opts) for (const o of q.options) if (o.ok && from.opts.find((/** @type {Any} */ x) => x.id === o.id)?.off) bad(`предложен вариант, которого стол не берёт: ${o.id}`);
-  if (q.kind === 'asi') see('feats', q.feats);
+  const offOf = (/** @type {Any} */ o) => (from.opts ? from.opts.find((/** @type {Any} */ x) => x.id === o.id) : map && R[map].get(o.id))?.off;
+  const ok = (q.options || []).filter((/** @type {Any} */ o) => o.ok), no = ok.filter(offOf);
+  if (no.length && !(q.need && ok.length - no.length < q.n && /не берёт/.test(q.about || ''))) bad(`предложено то, чего стол не берёт: ${map || 'вариант'} ${no[0].id}`);
+  if (q.kind === 'asi') for (const o of q.feats || []) if (o.ok && R.feats.get(o.id)?.off) bad(`предложено то, чего стол не берёт: черта ${o.id}`);
 }
 const TWO = (/** @type {Any[]} */ ok, /** @type {number} */ n) => Object.fromEntries(ok.slice(0, n).map((x) => [x.id, 1]));
 
