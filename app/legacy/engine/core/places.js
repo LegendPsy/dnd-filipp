@@ -228,6 +228,16 @@ export function poolOf(sheet, rules, a) {
     return a.res && ((_a = sheet.res) === null || _a === void 0 ? void 0 : _a[a.res]) ? 'own' : 'none';
 }
 export const fightPrefs = (hero, look) => { var _a, _b, _c; return (look ? (_b = (_a = hero.prefs) === null || _a === void 0 ? void 0 : _a.forms) === null || _b === void 0 ? void 0 : _b[look.key] : (_c = hero.prefs) === null || _c === void 0 ? void 0 : _c.fight) || {}; };
+export function fightNew(mine, was, now, max) {
+    const names = (x) => [x.key, ...(x.also || [])];
+    return Object.fromEntries(Object.entries(mine).map(([k, list]) => {
+        const f = (k);
+        if (!list.length || !now[f])
+            return [k, list];
+        const had = new Set([...was[f].all.flatMap(names), ...list]);
+        return [k, [...list, ...now[f].items.filter((x) => x.kind !== 'basic' && !names(x).some((n) => had.has(n))).map((x) => x.key)].slice(0, Math.max(max, list.length))];
+    }));
+}
 function picked(keys, all, auto = all) {
     if (!keys)
         return { items: auto, picked: false };

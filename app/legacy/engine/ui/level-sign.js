@@ -42,8 +42,8 @@ export function medal(n, o = {}) {
     return draw(defs(id) + stone(id)
         + `<text class="lv-m-n${two ? ' is-2' : ''}" x="${CX}" y="${CY + (two ? 5.6 : 6.3)}" text-anchor="middle">${Number(n)}</text>` + (o.up ? crown(id) : ''), ('lv-m ' + (o.cls || '')).trim());
 }
-export function takeWords(b, lvl) {
-    b.append(plusSign('lv-go-s'), `Взять ${lvl} уровень`);
+export function takeWords(b, lvl, cls = '') {
+    b.append(plusSign('lv-go-s'), `Взять ${lvl} уровень${cls ? `: ${cls}` : ''}`);
     return b;
 }
 export function levelPlus(ctx) {
