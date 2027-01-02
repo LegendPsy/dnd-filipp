@@ -120,3 +120,17 @@ test('«Действует сейчас»: одно действующее — �
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// Учебная тревога 2027-01-02: «Снять» у состояния могла не снять ничего, и ни одна проверка этого не замечала
+test('«Действует сейчас»: испуган двумя, «Снять» убирает ровно тот страх, на котором нажали', async () => {
+  const hero = withActs(DRUID14, [{ t: 'cond.on', id: 'frightened', by: 'Дракон' }, { t: 'cond.on', id: 'frightened', by: 'Призрак' }]);
+  const { ctx, page, errors } = await open(browser, PHONES[1], hero);
+  const left = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.cond.map((/** @type {any} */ c) => c.by));
+  assert.deepEqual(await left(), ['Дракон', 'Призрак']);
+  await page.locator('[data-now="cond:frightened:Призрак"]').click();
+  await page.locator('.nw-pane:not(.is-off) .nw-b').getByText('Снять', { exact: true }).click();
+  await closedItself(page);
+  assert.deepEqual(await left(), ['Дракон']);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

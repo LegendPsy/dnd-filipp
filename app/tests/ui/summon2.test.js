@@ -365,3 +365,18 @@ test('существо рядом ничего не меняет на остал
     now.forEach((n, i) => assert.deepEqual(n, was, `призыв ${i + 1}${cmds.length ? ' в бою' : ''} изменил чужой лист`));
   }
 });
+
+// Учебная тревога 2027-01-02: вид урона мог не дойти до стаи, и ни одна проверка этого не замечала
+test('урон по стае: выбранный вид доходит до каждого, сопротивление делит вдвое', async () => {
+  await open(withThem(['boggle', 'boggle', 'boggle']), async (page) => {
+    const hits = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.sum.map((/** @type {any} */ s) => s.hp.cur));
+    await tap(page, '.sm2-head .vit-hp');
+    await page.waitForSelector('.drawer [data-modes="hit"]');
+    await tap(page, '.drawer [data-modes="hit"] button:not(:disabled)', 0);
+    await tap(page, '.drawer [data-dmg="fire"]');
+    await page.locator('.drawer input').first().fill('6');
+    await page.locator('.drawer .go', { hasText: 'Записать урон' }).evaluate((/** @type {HTMLElement} */ e) => e.click());
+    await page.waitForFunction(() => /Урон \d/.test(document.querySelector('.sm2-now')?.textContent || ''));
+    assert.deepEqual((await hits()).sort(), [4, 4, 7], 'двое задеты огнём 6: сопротивление оставляет 3');
+  });
+});
