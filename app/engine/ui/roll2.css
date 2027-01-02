@@ -146,7 +146,7 @@ html:root body .r3 .r2-dock .r3-rest > button.go.go-soft { display: flex; align-
 .r3 .r2-track.is-lots { flex: 1 1 auto; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .r3 .ray-of { font: 700 18px/1.1 var(--f-num, var(--f-text)); color: rgb(var(--t-sand-96)); white-space: nowrap; }
 .r3 .ray-of-t { order: -1; font: 500 12px/1.2 var(--f-win-text, var(--f-text)); color: rgb(var(--t-sand-82)); }
-@media (max-width: 374px) { .r3 .r2-track.is-four .st-seg { flex-basis: 3px; } .r3 .r2-track.is-four .st-node { width: 24px; height: 24px; } }
+@media (max-width: 374px), (min-width: 1240px) and (max-width: 1614px) { .r3 .r2-track.is-four .st-seg { flex-basis: 3px; } .r3 .r2-track.is-four .st-node { width: 24px; height: 24px; } }
 .r3 .r2-row.is-mini .r2-row-d { display: none; }
 .r3 .r2-row.is-mini .r2-row-h { display: grid; justify-items: start; gap: 0; }
 

@@ -114,6 +114,13 @@ export function condTile(id, onTap, o = {}) {
   return t;
 }
 
+/** Плитка в ряду состояний, которая открывает своё окно: «Истощение», «Яды и болезни». @param {string} n @param {boolean} on @param {() => void} onTap */
+export function condGo(n, on, onTap) {
+  const t = btn('cond-tile op-go' + (on ? ' is-on' : ''), onTap);
+  t.append(el('b', 'cond-tile-n', n));
+  return t;
+}
+
 /** Монеты по порядку показа: золото первым, его ищут глазами. @type {[string, string][]} */
 const PURSE = [['gp', 'Золото'], ['pp', 'Платина'], ['ep', 'Электрум'], ['sp', 'Серебро'], ['cp', 'Медь']];
 

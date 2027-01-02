@@ -11,6 +11,7 @@ import { warmPics } from '../../body/gl/pics.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
 import { wardHeart } from './ward.js';
+import { byScreen } from '../wide-mode.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
     return (s.acParts || []).map((p) => `${(what)[p.what] || p.n || p.what} ${p.v}`).join(', ') || `${s.ac}`;
@@ -116,7 +117,8 @@ export function heroTop(ctx, o = {}) {
     let hint = null;
     if (s.hp.cur <= 0) {
         hint = el('span', 'hp-hint');
-        hint.append(deathPips(s.death), ` ${ZERO_HINT[zeroState(s)]}`);
+        const words = ZERO_HINT[zeroState(s)];
+        hint.append(deathPips(s.death), ` ${byScreen(words, words, words.replace('спасбросок ', ''))}`);
     }
     return wardHeart(ctx, sheetTop(ctx, {
         pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: lvlLine(ctx),

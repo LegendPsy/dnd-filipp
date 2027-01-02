@@ -202,7 +202,7 @@ html:root .it-care-row[data-n] > button { grid-column: span 2; }
 html:root .it-care-row[data-n='2'] > button:nth-last-child(-n + 2), html:root .it-care-row[data-n='1'] > button:nth-last-child(-n + 4) { grid-column: span 3; }
 /* узкий телефон: четыре кнопки остаются в одну строку без уголков (раскрытая и так подсвечена). Мера: с уголками
    строке нужно 333 точки, без них 292; у карточки на экране 390 их 344, на экране 360 — 314 */
-@media (max-width: 389px) {
+@media (max-width: 389px), (min-width: 1240px) and (max-width: 1674px) {
   html:root .it-care-f::after { display: none; }
 }
 

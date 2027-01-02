@@ -407,7 +407,7 @@ export function rollPart(ctx, box, x, st) {
     const advOpt = adv ? { adv } : {};
     box.append(partHead('Спасброски', { s: true, cls: 'sm-rh' }));
     if ((_b = s.props) === null || _b === void 0 ? void 0 : _b.magicRes) {
-        const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => sumSheet(ctx, s.uid, { mode: 'roll', adv, magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
+        const m = manySwitch([{ v: 'magic', n: 'Против заклинания или магии', on: magic }], () => again('', { magic: !magic }), { label: 'Против заклинания или магии', hide: true, key: 'magic' });
         box.append(m, el('p', 'drawer-foot', 'Сопротивление магии: против заклинаний и магии спасается с преимуществом.'));
     }
     const own = (v, ab) => { var _a, _b; return ((v !== null && v !== void 0 ? v : 0) > ((_b = (_a = s.mod) === null || _a === void 0 ? void 0 : _a[ab]) !== null && _b !== void 0 ? _b : 0) ? 1 : 0); };
@@ -532,7 +532,7 @@ function condPart(ctx, box, x) {
     draw();
     box.append(grid, hint, stick);
 }
-function infoPart(ctx, box, x) {
+export function infoPart(ctx, box, x) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const s = x.s;
     const facts = factBox();
@@ -592,7 +592,7 @@ function infoPart(ctx, box, x) {
     }
 }
 const SAVE_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
-function loosePart(ctx, box, x) {
+export function loosePart(ctx, box, x) {
     var _a, _b, _c, _d, _e, _f;
     const s = x.s;
     const loose = (_c = (_b = (_a = ctx.rules.spells.get(s.via)) === null || _a === void 0 ? void 0 : _a.summon) === null || _b === void 0 ? void 0 : _b.loose) !== null && _c !== void 0 ? _c : (_f = (_e = (_d = ctx.rules.acts.get(s.via)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.summon) === null || _f === void 0 ? void 0 : _f.loose;
