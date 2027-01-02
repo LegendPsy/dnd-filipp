@@ -113,7 +113,9 @@ html:root body .lv-jump.is-find > .fld-find { display: flex; flex: 1; min-width:
 
 /* характеристики: шесть мест, у каждого «сколько есть → сколько станет» */
 .lv-abs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+/* место под третью строку («главная», «было 16, +1») держит высота: плитка не дёргается, а слова стоят посередине */
 html:root body .lv-ab { position: relative; }
+html:root body .lv-abs > .lv-ab { min-height: 68px; }
 html:root body .lv-ab.is-full { opacity: .5; }
 
 /* ── НИЗ: что выбрано, что это, что дальше ── */

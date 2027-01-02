@@ -9,6 +9,18 @@
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
 .lk-wizard {
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  --live-cut: none;
+  --live-bed: none;
+  --live-rim: 0 0 0 transparent;
+  --live-lift: 1.7;
+  --live-spot: .45;
+  --live-edge: 0 0 0 transparent;
+  --live-mask: url('../../skins/wizard/img/live.webp') center / 100% 100% no-repeat;
+  --live-glass: linear-gradient(transparent, transparent);
+  --live-mask-b: url('../../skins/wizard/img/live.webp') center / 100% 100% no-repeat;
+  --live-glass-b: linear-gradient(transparent, transparent);
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   --t-ink: 239, 231, 214;
   --t-gold: 243, 218, 154;
   --t-gold-61: 162, 125, 34;
@@ -196,7 +208,9 @@
   --close-out: rgb(14, 28, 58);
   --m-ring: url('../../skins/wizard/img/blank.webp') center / 112% no-repeat;
   --ring-glow: 0 0 0 transparent;
-  --bar-ring: 0 0 0 transparent;
+  --hp-rim: linear-gradient(transparent, transparent);
+  --hp-edge: 0 0 0 transparent;
+  --p-hp: url('../../skins/wizard/img/hp-rim.webp') 60 40 / 14px 9px / 6px 4px;
   --panel-ring: 0 0 0 transparent;
   --pic-edge: rgb(8, 16, 33);
   --pic-rim: transparent;
@@ -221,6 +235,8 @@
   --m-ab-on: radial-gradient(closest-side, rgba(120, 176, 255, .5), rgba(90, 150, 255, .18) 60%, transparent);
   --m-field: transparent;
   --panel-art: none;
+  --scene: url('../../skins/wizard/img/scene.webp');
+  --scene-fit: whole;
   --num-b-bg: none;
   --half-hi: rgb(104, 88, 56);
   --half-lo: rgb(54, 57, 64);
@@ -295,7 +311,8 @@
   --tab-line: transparent;
   --tab-ear: 0;
   --tab-well: linear-gradient(180deg, rgba(4, 8, 20, 0), rgba(4, 8, 20, .55));
-  --tab-war: radial-gradient(60% 52% at 50% 50%, rgba(214, 44, 54, .55), transparent);
+  --tab-war: none; --m-tab-war-leaf: none; --tab-war-leaf-line: transparent; --tab-war-rest: brightness(.72);
+  --p-tab-war: url('../../skins/wizard/img/tab-war.webp') 54 90 fill / 18px 24px / 3px 2px 5px;
   --tab-war-line: transparent;
   --c-tab-on: rgb(250, 246, 234);
   --leaf-fill: none;
@@ -303,14 +320,10 @@
   --p-win: url('../../skins/wizard/img/win.webp') 90 / 30px / 3px;
   --drawer-flat: rgb(5, 12, 30);
   --m-stick: linear-gradient(transparent, rgb(5, 12, 30) 8px);
-  --live-cut: inset(0 1px 1px);
-  --live-mask: url('../../skins/wizard/img/live.webp') center / 100% 100% no-repeat;
-  --live-bed: none;
-  --live-rim: 0 0 0 transparent;
   --spot-line: transparent;
   --num-line: transparent;
   --p-card: url('../../skins/wizard/img/ruled.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
-  --p-card-act: url('../../skins/wizard/img/ruled.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
+  --p-card-act: url('../../skins/wizard/img/ruled-act.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
   --p-card-bon: url('../../skins/wizard/img/ruled-bon.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
   --p-card-rea: url('../../skins/wizard/img/ruled-rea.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
   --p-card-on: url('../../skins/wizard/img/ruled-on.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
@@ -322,7 +335,7 @@
   --p-fld: url('../../skins/wizard/img/ruled-low.webp') 54 90 fill / 14px 22px / 2px 0 5px;
   --p-groove: url('../../skins/wizard/img/ruled-low.webp') 54 90 fill / 14px 22px / 2px 0 5px;
   --p-start: url('../../skins/wizard/img/ruled.webp') 54 90 fill / 14px 22px / 2px 0 5px;
-  --p-box: url('../../skins/wizard/img/box.webp') 60 / 20px / 5px;
+  --p-box: url('../../skins/wizard/img/box.webp') 60 / 20px / 5px; --p-box-act: url('../../skins/wizard/img/box-act.webp') 60 / 20px / 5px;
   --p-box-bon: url('../../skins/wizard/img/box-bon.webp') 60 / 20px / 5px;
   --p-box-rea: url('../../skins/wizard/img/box-rea.webp') 60 / 20px / 5px;
   --p-foot-mid: url('../../skins/wizard/img/ruled.webp') 54 90 fill / 18px 28px / 4px 4px 8px;
@@ -370,7 +383,8 @@
   --art-tab-party: url('../../skins/wizard/img/tab-party.webp');
   --die-mat: 1;
   --art-roll: url('../../skins/wizard/img/limb.webp');
-  --p-total: url('../../skins/wizard/img/total.webp') 0 fill / 0 / 22px 46px 4px;
+  --roll-top: block;
+  --p-total: url('../../skins/wizard/img/total.webp') 0 fill / 0 / 11px 4px 0; --safe-x-total: 42px; --safe-y-total: 10px;
   --c-total: rgb(250, 246, 234);
   --c-total-crit: rgb(255, 214, 130);
   --c-total-fumble: rgb(255, 140, 140);

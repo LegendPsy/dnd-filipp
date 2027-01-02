@@ -144,6 +144,26 @@ function paintPhoto(ctx, el, cs, r, a) {
 }
 
 /**
+ * Один слой фона: картинка или переход.
+ * @param {CanvasRenderingContext2D} ctx @param {string} css @param {string} size @param {string} spot @param {string} rep @param {DOMRect} r @param {number} bw
+ */
+function paintLayer(ctx, css, size, spot, rep, r, bw) {
+  if (/^url/.test(css)) {
+    const pic = picOf(urlOf(css));
+    if (!pic) return;
+    const q = place(r, bw, size, spot, pic);
+    if (/^repeat\b/.test(rep) && (q.width < r.width - 1 || q.height < r.height - 1)) tiled(ctx, pic, r, q);
+    else ctx.drawImage(pic, q.left, q.top, q.width, q.height);
+    return;
+  }
+  const q = place(r, bw, size, spot);
+  const g = gradient(ctx, css, q);
+  if (!g) return;
+  ctx.fillStyle = g;
+  ctx.fillRect(q.left, q.top, q.width, q.height);
+}
+
+/**
  * Фон, светлая кромка, рамка. Берёт и ui/live/shot.js: для вырезанных фигур.
  * @param {CanvasRenderingContext2D} ctx @param {CSSStyleDeclaration} cs @param {DOMRect} r @param {number} a
  */
@@ -154,8 +174,9 @@ export function paintBox(ctx, cs, r, a) {
   const sizes = splitTop(cs.backgroundSize);
   const spots = splitTop(cs.backgroundPosition);
   const reps = splitTop(cs.backgroundRepeat);
+  const clips = splitTop(cs.backgroundClip);
   const layers = splitTop(cs.backgroundImage)
-    .map((css, i) => ({ css, size: sizes[i % sizes.length], spot: spots[i % spots.length], rep: reps[i % reps.length] }))
+    .map((css, i) => ({ css, size: sizes[i % sizes.length], spot: spots[i % spots.length], rep: reps[i % reps.length], clip: clips[i % clips.length] }))
     .filter((l) => /gradient\(/.test(l.css) || /^url\((["']?)(?!data:)/.test(l.css));
   const bw = parseFloat(cs.borderTopWidth) || 0;
   const bc = cs.borderTopColor;
@@ -178,26 +199,19 @@ export function paintBox(ctx, cs, r, a) {
   rr(ctx, r.left, r.top, r.width, r.height, rad);
   ctx.save();
   ctx.clip();
+  // внутри рамки: дно полосы хитов лежит в окантовке и металл не закрывает
+  const inner = new DOMRect(r.left + bw, r.top + bw, Math.max(0, r.width - 2 * bw), Math.max(0, r.height - 2 * bw)), inRad = Math.max(0, rad - bw);
   if (visible(bg)) {
     ctx.fillStyle = bg;
     ctx.fillRect(r.left, r.top, r.width, r.height);
   }
   // слои фона: первый в CSS — верхний
   for (let i = layers.length - 1; i >= 0; i--) {
-    const { css, size, spot, rep } = layers[i];
-    if (/^url/.test(css)) {
-      const pic = picOf(urlOf(css));
-      if (!pic) continue;
-      const q = place(r, bw, size, spot, pic);
-      if (/^repeat\b/.test(rep) && (q.width < r.width - 1 || q.height < r.height - 1)) tiled(ctx, pic, r, q);
-      else ctx.drawImage(pic, q.left, q.top, q.width, q.height);
-      continue;
-    }
-    const q = place(r, bw, size, spot);
-    const g = gradient(ctx, css, q);
-    if (!g) continue;
-    ctx.fillStyle = g;
-    ctx.fillRect(q.left, q.top, q.width, q.height);
+    const { css, size, spot, rep, clip } = layers[i];
+    ctx.save();
+    if (bw && clip === 'padding-box') { ctx.beginPath(); rr(ctx, inner.left, inner.top, inner.width, inner.height, inRad); ctx.clip(); }
+    paintLayer(ctx, css, size, spot, rep, r, bw);
+    ctx.restore();
   }
   // светлая кромка внутри (inset 0 1px 0 цвет): полоска сверху
   for (const sh of splitTop(shadow)) {
@@ -206,11 +220,16 @@ export function paintBox(ctx, cs, r, a) {
     const nums = sh.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g)?.map(parseFloat) ?? [];
     const dy = nums[1] ?? 0;
     if (!col || dy <= 0) continue;
+    ctx.save();
+    ctx.beginPath();
+    rr(ctx, inner.left, inner.top, inner.width, inner.height, inRad);
+    ctx.clip();
     ctx.fillStyle = col;
     ctx.beginPath();
-    rr(ctx, r.left, r.top, r.width, r.height, rad);
-    rr(ctx, r.left, r.top + dy, r.width, r.height, rad);
+    rr(ctx, inner.left, inner.top, inner.width, inner.height, inRad);
+    rr(ctx, inner.left, inner.top + dy, inner.width, inner.height, inRad);
     ctx.fill('evenodd');
+    ctx.restore();
   }
   ctx.restore();
   const edge = bi && picOf(bi);

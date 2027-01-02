@@ -22,9 +22,9 @@ html:root body .mode-sw-b {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; color: var(--c-ink-soft); font: 500 14px/1.1 var(--f-text);
 }
 html:root body .mode-sw-b[hidden], .mode-sw[hidden] { display: none; }
+/* слово на пластинке светлое всегда, и на красной, и на зелёной: цвет несёт сама пластинка */
 html:root body .mode-sw-b.is-on { color: var(--c-accent); }
-html:root body .mode-sw-k.is-adv ~ .mode-sw-b.is-on { color: var(--adv-ink); }
-html:root body .mode-sw-k.is-dis ~ .mode-sw-b.is-on { color: var(--dis-ink); }
+html:root body .mode-sw-k:is(.is-adv, .is-dis) ~ .mode-sw-b.is-on { text-shadow: 0 1px 2px rgba(var(--g-word), .7); }
 html:root body .is-rows .mode-sw-b { font-size: 13.5px; }
 html:root body .is-tight .mode-sw-b { padding: calc(var(--fy) * 1.2 + 2px) max(3px, var(--fx)); font-size: 12.5px; letter-spacing: -.01em; }
 html:root body .is-tight .mode-sw-b.is-long { padding: calc(var(--fy) * 1.2 + 2px) max(0px, var(--fx) - 2px); font-size: 11.5px; letter-spacing: -.02em; }

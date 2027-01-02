@@ -180,6 +180,8 @@ html:root body .num-t.is-under { border-color: color-mix(in srgb, var(--mk-dis) 
 .num-was { font-size: .84em; color: var(--c-ink-soft); }
 .num-arr { font: 400 max(.72em, 11px)/1 var(--f-text); color: var(--c-ink-soft); }
 .num-v .is-up, .num-m.is-up { color: var(--mk-adv); }
+/* на плитке характеристики зелёный свой: у «Карнавала» она из светлой бумаги, и общий светлый на ней не читался */
+.num-t.is-ab > .num-v :is(.num-n, .num-m).is-up { color: var(--c-ab-adv, var(--mk-adv)); }
 .num-v .is-low { color: var(--mk-dis); }
 /* знак владения: кружок у навыка, щиток у спасброска; двойной бонус — в кольце */
 .num-l > .prof { width: 8px; height: 8px; border-width: 1.2px; }
@@ -221,6 +223,7 @@ html:root body .purse { flex-flow: row wrap; align-items: center; justify-conten
 html:root body .drawer-acts .mode-sw.mode-sw { margin-bottom: 8px; }
 .bar-b.is-top { height: 6px; margin: 2px 0 10px; }
 .bar-b > i { display: block; height: 100%; border-radius: 3px; background: var(--m-bar); }
+.bar-p.is-hp .bar-b { --hp-w: 1px; box-sizing: border-box; height: 6px; }
 .bar-p.is-hp .bar-b > i { background: var(--m-bar-hp); }
 .bar-p.is-over .bar-n { color: var(--c-warn); }
 .bar-p.is-over .bar-b > i { background: var(--c-warn); }
@@ -275,15 +278,15 @@ html:root body .ft-start {
 /* ОБЩЕЕ ДЕЙСТВИЕ, ЧУЖОЙ ЭФФЕКТ: главная плитка со значком слева (tile.js signTile), по две в ряд. Рамка — цена хода */
 .k-act { min-width: 0; border: 0; }
 html:root body .k-act > .ft-card { width: 100%; }
-html:root .ft-new .ft-card[data-tile] .ft-kind.tk-sign { background: none; -webkit-mask: none; mask: none; color: var(--c-accent); width: 20px; height: 20px; left: 5px; }
+html:root .ft-new .ft-card[data-tile] .ft-kind.tk-sign { background: none; -webkit-mask: none; mask: none; color: var(--c-accent); width: 20px; height: 20px; left: max(5px, var(--cx, 0px)); }
 .k-act .ft-bact-ic { display: block; width: 20px; height: 20px; opacity: .92; }
-html:root body .ft-new .ft-card[data-tile='sign'].has-lvl { padding-left: 30px; }
+html:root body .ft-new .ft-card[data-tile='sign'].has-lvl { padding-left: max(30px, var(--fx) + 24px); }
 .k-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 
 /* ВИД УРОНА плиткой (tile.js dmgTile): знак и имя цветом вида, как в описаниях */
-html:root .ft-new .ft-card[data-tile] .ft-kind.tk-dmg { background: none; -webkit-mask: none; mask: none; color: var(--dm); width: 20px; height: 20px; left: 5px; }
+html:root .ft-new .ft-card[data-tile] .ft-kind.tk-dmg { background: none; -webkit-mask: none; mask: none; color: var(--dm); width: 20px; height: 20px; left: max(5px, var(--cx, 0px)); }
 .tk-dmg > .mk-g { display: block; width: 100%; height: 100%; margin: 0; }
-html:root body .ft-new .ft-card.is-dmg.has-lvl { padding-left: 31px; }
+html:root body .ft-new .ft-card.is-dmg.has-lvl { padding-left: max(31px, var(--fx) + 25px); }
 html:root body .ft-card.is-dmg .ft-card-nm { color: var(--dm); }
 
 /* СВОБОДНОЕ МЕСТО (tile.js freeTile): та же плитка пунктиром — чего нет и что сделать */
@@ -303,6 +306,13 @@ html:root body .mode-sw[data-modes='adv'] .mode-sw-k { width: calc((100% - 6px) 
 html:root body .mode-sw[data-modes='adv'] .mode-sw-k.is-adv { width: calc((100% - 6px) * .6); transform: translateX(66.667%); }
 html:root body .mode-sw[data-modes='adv'] .mode-sw-b { padding: 2px; font-size: 13px; }
 .mode-sw[data-modes='adv'] .mode-sw-n { white-space: nowrap; }
+/* место есть: половины равны. Узко (левая шторка): длинному слову больше */
+.mode-sw[data-modes='adv'] { container-type: inline-size; }
+@container (min-width: 250px) {
+  html:root body .mode-sw[data-modes='adv'] .mode-sw-r { grid-template-columns: 1fr 1fr; }
+  html:root body .mode-sw[data-modes='adv'] .mode-sw-k.mode-sw-k { width: calc((100% - 6px) / 2); }
+  html:root body .mode-sw[data-modes='adv'] .mode-sw-k.mode-sw-k.is-adv { transform: translateX(100%); }
+}
 .mode-sw[data-modes='adv'] .mode-sw-by { padding: 0 6px; box-sizing: border-box; }
 
 /* ВКЛАДКИ ЛИСТА (leaf-tabs.js): полоса темнее листа, открытая — из материала листа (--tb-page), край листа обходит её */

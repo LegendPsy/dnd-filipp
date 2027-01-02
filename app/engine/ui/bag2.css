@@ -8,7 +8,7 @@
   -webkit-mask-size: 100%; mask-size: 100%; background-color: var(--art-tint, var(--c-ink-soft));
 }
 .sheet .ft-new .ft-card.is-worn .ft-kind { background-color: var(--art-tint, var(--c-accent)); }
-.sheet .ft-new .ft-card.is-worn::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 2px; border-radius: 0 2px 2px 0; background: var(--c-accent); }
+.sheet .ft-new .ft-card.is-worn::before { content: ''; position: absolute; left: var(--worn-x, 0); top: var(--worn-y, 9px); bottom: var(--worn-y, 9px); width: 2px; border-radius: 0 2px 2px 0; background: var(--c-accent); }
 .sheet .ft-new .ft-card.is-hid .ft-card-nm { color: var(--c-ink-soft); }
 .ft-new .ft-card[data-tile] .tk-q { font-weight: 600; color: var(--c-accent); white-space: nowrap; }
 /* знак «настроено»: ромб, один на плитке вещи и в ряду «Настройка» */

@@ -65,8 +65,13 @@
 /* сердце хитов: маска-сердце (ниже), цвет стенда */
 .skin-on .hp-seal { background: rgb(var(--s-red-78)); -webkit-mask-size: 78% auto; mask-size: 78% auto; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
 /* полоса хитов: тонкое стекло, заливка тёплая */
-.skin-on .hp-bar, .skin-on .fd-hp { background: var(--hp-track); box-shadow: var(--bar-ring); border-radius: 99px; overflow: hidden; }
-.skin-on .hp-fill, .skin-on .fd-hp-fill { background: var(--c-hp); border-radius: 99px; }
+/* ОКАНТОВКА ПОЛОСЫ ХИТОВ (Алексей 2027-01-02: «чтобы полоска здоровья жила в окантовке… ощущение встроенности»).
+   Кромка это настоящий край детали (border), дно с красным лежит внутри неё, поэтому красное кромку закрыть не может,
+   сколько бы хитов ни было. Металл кромки `--hp-rim`; у нарисованного скина вместо него рама `--p-hp` (в шапке) и `--p-hp-s`
+   (мелкие полоски; обычно та же `--p-tube`). `--hp-deep`: тень кромки, падающая на красное. Ширину кромки `--hp-w` даёт сама деталь. */
+.skin-on :is(.hp-bar, .fd-hp, .party-hp, .sm2-bar, .bar-p.is-hp .bar-b) { border: var(--hp-w, 2px) solid transparent; background: var(--hp-track) padding-box, var(--hp-rim) border-box; box-shadow: var(--hp-edge); }
+.skin-on .hp-rim { position: absolute; box-sizing: border-box; inset: calc(0px - var(--hp-w, 2px)); border: var(--hp-w, 2px) solid transparent; border-image: var(--p-hp); border-radius: inherit; box-shadow: var(--hp-deep); pointer-events: none; }
+.skin-on .hp-fill, .skin-on .fd-hp-fill { background: var(--c-hp); }
 .skin-on .vit-hp .tile-v, .skin-on .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(var(--g-word), .7); }
 .skin-on .vit-hp .tile-v b { color: rgb(var(--t-sand-97c)); font-family: var(--f-num); }
 .skin-on .vit-hp .tile-v :is(.tile-l, small) { color: var(--c-hp-word); }
@@ -97,6 +102,16 @@
 .skin-on[data-tab-edit] > .sheet-pane { --tab-a: 50% + 14px !important; --tab-b: 50% - 14px !important; }
 .skin-on[data-tab-edge='l']:not([data-tab-edit]) > .sheet-pane { border-image: var(--p-pane-l); }
 .skin-on[data-tab-edge='r']:not([data-tab-edit]) > .sheet-pane { border-image: var(--p-pane-r); }
+/* РИСУНОК НА ПУСТОМ МЕСТЕ (scene.js): под плитками страница ровная, рисунок виден от низа последней плитки до низа экрана.
+   Место, силу и --room (сколько пусто), --under (сколько до низа под пустым местом) ставит scene.js, рисунок даёт скин: --scene */
+.skin-on.has-scene { isolation: isolate; }
+.scene { position: absolute; z-index: -1; opacity: 0; pointer-events: none; background: var(--scene) 50% var(--at, 100%) / 100% auto no-repeat; transition: opacity .35s ease;
+  -webkit-mask: linear-gradient(transparent, #000 min(96px, 60%)); mask: linear-gradient(transparent, #000 min(96px, 60%)); }
+.scene.is-col { border-radius: 0 0 18px 18px; -webkit-mask: linear-gradient(transparent, #000 min(96px, 60%)), linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 min(96px, 60%)) intersect, linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+/* рисунок с фигурой не режется, а ужимается под пустое место целиком (--scene-fit: whole) */
+.scene.is-whole { background-size: auto min(420px, 48vh, var(--room) + 60px); background-position: 50% calc(100% - var(--under) + 46px); }
+/* меньше движения: рисунок появляется сразу */
+@media (prefers-reduced-motion: reduce) { .scene { transition: none; } }
 /* рисунок скина на пустом месте «Персонажа»: ниже плиток, выше нижнего ряда знаков; под плотными рядами других вкладок его нет */
 .skin-on > .sheet-pane[data-tab='char'] { background: var(--pane-foot), var(--panel-art), var(--panel-bg); }
 
@@ -335,6 +350,7 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 /* метка, цена словом, поле «Боя», круг заклинания */
 .skin-on :is(.tag, .mk-ta, .mk-tb, .mk-tr) { --pf: var(--p-tag); --fx: var(--safe-x-tag); --fy: var(--safe-y-tag); }
 .skin-on :is(.ft-field, .ft-cls) { --pf: var(--p-box); --fx: var(--safe-x-box); --fy: var(--safe-y-box); }
+.skin-on .ft-field:not(.is-bonus, .is-reaction, .is-cls) { --pf: var(--p-box-act); }
 .skin-on .ft-field.is-bonus { --pf: var(--p-box-bon); --fx: var(--safe-x-box-bon); --fy: var(--safe-y-box-bon); }
 .skin-on .ft-field.is-reaction { --pf: var(--p-box-rea); --fx: var(--safe-x-box-rea); --fy: var(--safe-y-box-rea); }
 .skin-on :is(.tk-lvl, .tk-slot b, .sb-row > b) { --pf: var(--p-lvl); --fx: var(--safe-x-lvl); --fy: var(--safe-y-lvl); }
@@ -342,6 +358,7 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on .tk-slot.is-none b { --pf: none; --fx: 0px; --fy: 0px; }
 /* полоски: груз, хиты соратника, дорожка шагов */
 .skin-on :is(.bar-b, .st-seg, .fd-hp, .party-hp, .lr-door-bar, .sm2-bar, .ft-row-b) { --pf: var(--p-tube); --fx: 0px; --fy: 0px; }
+.skin-on :is(.fd-hp, .party-hp, .sm2-bar, .bar-p.is-hp .bar-b) { --pf: var(--p-hp-s); } /* мелкие полоски хитов */
 /* крестик, «i», «!» */
 .skin-on .x-b::before, .skin-on .x-b::after { opacity: var(--vec-x); }
 html:root body .skin-on .i-b { border-image: var(--p-i); color: var(--c-i, var(--c-ink)); }
@@ -380,6 +397,11 @@ html:root .skin-on :is(.mk-dis, .num-t.is-under > .num-v, .tag.is-under b)::befo
 .skin-on .ft-field:not(.is-bonus, .is-reaction, .is-cls) .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-act); --fx: var(--safe-x-card-act); --fy: var(--safe-y-card-act); }
 .skin-on .ft-field.is-bonus .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-bon); --fx: var(--safe-x-card-bon); --fy: var(--safe-y-card-bon); }
 .skin-on .ft-field.is-reaction .ft-card:not(.is-free, .is-on) { --pf: var(--p-card-rea); --fx: var(--safe-x-card-rea); --fy: var(--safe-y-card-rea); }
+/* у материала плитки может быть второй рисунок, `--p-card…-b`: соседние плитки не одинаковы. Порядок тот же, что у трещин живых плиток (glass.css); нет второго, стоит первый */
+.skin-on .ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad) { --pf: var(--p-card-b, var(--p-card)); }
+.skin-on :is(button.ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad):has(.cost-action), .ft-field:not(.is-bonus, .is-reaction, .is-cls) .ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad)) { --pf: var(--p-card-act-b, var(--p-card-act)); }
+.skin-on :is(button.ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad):has(.cost-bonus), .ft-field.is-bonus .ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad)) { --pf: var(--p-card-bon-b, var(--p-card-bon)); }
+.skin-on :is(button.ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad):has(.cost-reaction), .ft-field.is-reaction .ft-card:is(:nth-child(4n + 2), :nth-child(4n + 3)):not(.is-free, .is-on, .is-bad)) { --pf: var(--p-card-rea-b, var(--p-card-rea)); }
 /* пушка изобретателя и камень руны: рисунок вместо линий, сама руна поверх камня остаётся */
 .skin-on .ow-gun { background: center / contain no-repeat; }
 .skin-on .ow-gun.is-flamethrower { background-image: var(--art-gun-fire); }

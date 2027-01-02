@@ -57,7 +57,7 @@ html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/
 .party-m-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .party-m-n { display: flex; align-items: baseline; gap: 6px; font: 600 15.5px/1.15 var(--f-text); color: var(--c-ink); }
 .party-m-s { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.party-hp { height: 8px; border-radius: 4px; background: var(--hp-track); overflow: hidden; margin-top: 2px; }
+.party-hp { --hp-w: 2px; box-sizing: border-box; height: 11px; border-radius: 5px; background: var(--hp-track); overflow: hidden; margin-top: 2px; }
 .party-hp-f { display: block; height: 100%; border-radius: inherit; background: var(--c-hp); }
 .party-hp-v { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .party-hp-v b { font: var(--w-num) 15px/1 var(--f-num); color: var(--c-ink); }

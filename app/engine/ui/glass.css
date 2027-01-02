@@ -4,22 +4,28 @@ html:root body .ft-card.is-lv { isolation: isolate; opacity: 1; filter: none; ba
 html:root body .ft-card.is-lv > .ft-card-n { opacity: 1; filter: none; }
 .ft-card.lv-gone, .ps-bar.lv-gone { isolation: isolate; position: relative; }
 .lv-gl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: 5px; pointer-events: none; }
-/* плитка не прямоугольная: вещество и стекло обрезаны по её форме (--live-cut) или тают к краям по рисунку (--live-mask), форму задаёт скин */
-.lv-gl, :is(.ft-card, .foot-b, .ps-bar).is-lv::after { clip-path: var(--live-cut); -webkit-mask: var(--live-mask); mask: var(--live-mask); }
+/* ВЕЩЕСТВО ВНУТРИ МАТЕРИАЛА СКИНА (Алексей 2027-01-02: «ощущение, что они прям внутри камня, что не видна граница»). Плитка скина не
+   закрашивается: --live-mask говорит, сколько вещества видно в каждой точке (в трещинах всё, под зерном меньше, у кромки ничего),
+   --live-lift насколько ярче оно светит изнутри (glass.js), --live-glass что лежит сверху (стекло «Огранки» или стенки трещин), --live-edge кромка стекла.
+   Рисунков трещин два, через одну, чтобы соседние плитки не треснули одинаково. --live-cut обрезает по форме */
+.lv-gl { clip-path: var(--live-cut); -webkit-mask: var(--live-mask); mask: var(--live-mask); }
+:is(.ft-card, .foot-b, .ps-bar).is-lv::after { clip-path: var(--live-cut); }
+.ft-card.is-lv:is(:nth-child(4n + 2), :nth-child(4n + 3)) > .lv-gl { -webkit-mask: var(--live-mask-b); mask: var(--live-mask-b); }
+.ft-card.is-lv:is(:nth-child(4n + 2), :nth-child(4n + 3)) { --live-top: var(--live-glass-b); }
 .lv-sky { position: fixed; z-index: 40; pointer-events: none; }
 /* толщина стекла по краю, верхняя кромка ловит свет; стекло неподвижно */
 :is(.ft-card, .foot-b, .ps-bar).is-lv::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; pointer-events: none;
-  background: radial-gradient(17px var(--lv-lh, 16px) at 13.5px 50%, var(--lv-l, transparent) 55%, transparent), radial-gradient(12px var(--lv-rh, 12px) at calc(100% - 10.5px) 50%, var(--lv-r, transparent) 40%, transparent), linear-gradient(rgba(var(--s-white), .13), rgba(var(--s-white), .02) 38%, transparent 60%), var(--lv-frost, none) 0 0 / 48px 48px;
-  box-shadow: inset 0 1px 0 rgba(var(--l-white), .34), inset 0 0 0 1px rgba(var(--l-white), .1), inset 0 -2px 4px rgba(var(--g-black), .45), inset 0 3px 6px rgba(var(--g-black), .3); }
+  background: radial-gradient(17px var(--lv-lh, 16px) at 13.5px 50%, var(--lv-l, transparent) 55%, transparent), radial-gradient(12px var(--lv-rh, 12px) at calc(100% - 10.5px) 50%, var(--lv-r, transparent) 40%, transparent), var(--live-top, var(--live-glass));
+  box-shadow: var(--live-edge); }
 html:root body .ft-card.is-lv .ft-card-nm { color: rgb(var(--t-white)); text-shadow: 0 0 2px rgba(var(--g-black), .7); }
 html:root body .ft-card.is-lv .ft-card-h { color: rgb(var(--t-white)); font-weight: 600; text-shadow: 0 0 2px rgba(var(--g-black), .7); }
 html:root body .ft-card.is-lv .ft-card-h.is-thin { font-weight: 400; }
 /* знаки те же рисунком и цветом, что везде (закон одного знака); чтобы их было видно на любом материале, стекло под ними
    темнее мягким пятном: слева под кругом и концентрацией, справа под ресурсом */
 .ft-card.is-lv .tk-lvl { animation: none; opacity: 1; }
-.ft-card.is-lv.has-lvl { --lv-l: rgba(var(--s-night-13), .7); }
+.ft-card.is-lv.has-lvl { --lv-l: rgba(var(--s-night-13), calc(.7 * var(--live-spot))); }
 .ft-card.is-lv.has-conc { --lv-lh: 28px; }
-.ft-card.is-lv.has-res { --lv-r: rgba(var(--s-night-13), .62); }
+.ft-card.is-lv.has-res { --lv-r: rgba(var(--s-night-13), calc(.62 * var(--live-spot))); }
 .ft-card.is-lv.has-res:has(.ft-res [data-at="1"]) { --lv-rh: 30px; }
 /* «Общие действия», пока подготовленное ждёт: то же стекло на самой кнопке */
 html:root body .foot-b.is-lv { position: relative; isolation: isolate; opacity: 1; background: var(--live-bed, rgb(var(--s-night-18))); }

@@ -179,6 +179,20 @@ test('телефону раздаётся код без адреса насто�
   } finally { await s.close(); }
 });
 
+test('посадка: цифры посередине плиток; съехавшую называет, а расчёту без снимка не верит', async () => {
+  const f = await fake();
+  await f.steps.one('open stand/sheet/?tab=char&skin=druid');
+  await f.page.waitForTimeout(800);
+  const good = await f.steps.one('seat');
+  assert.match(good, /всё посередине; сверено со снимком чисел: [1-9]\d*$/, good);
+  await f.page.addStyleTag({ content: '.num-t .num-v { position: relative; top: 7px }' });
+  assert.match(await f.steps.one('seat'), /МИМО СЕРЕДИНЫ/);
+  // экран показывает не то, что посчитала страница
+  f.before(() => f.page.addStyleTag({ content: '.sheet { transform: translateY(5px) }' }));
+  assert.match(await f.steps.one('seat'), /НЕ СОШЛОСЬ|НЕ СВЕРЕНА/);
+  await f.close();
+});
+
 test('замок сервера героев: адрес уходит из файлов до сборки, чужое не тронуто', () => {
   const dir = mkdtempSync(join(tmpdir(), 'lock-')), host = new URL(SERVER.url).hostname;
   try {

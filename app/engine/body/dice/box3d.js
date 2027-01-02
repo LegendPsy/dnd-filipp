@@ -80,6 +80,7 @@
 import { SHAPES, shapeFor, splitD100 } from './shapes.js';
 import { Planner, plan as planFlight, poseAt, quatToMat, matToQuat, matMul, axisAngle, downFace, DT, REC } from './sim.js';
 import { DEFAULT_PALETTE } from './draw.js';
+import { createAlive, SHARDS, ROOTS, ALIVE_MOVE, ALIVE_PAINT, MOVE_NAMES, PAINT_NAMES } from './alive.js';
 import { rollDie } from '../../core/dice.js';
 
 /** @typedef {import('./shapes.js').Shape} Shape */
@@ -134,6 +135,7 @@ const HEFT = {
  * @property {(sides: number) => number} [roll]  значение от ядра (по умолчанию rollDie)
  * @property {boolean} [lock]      лист героя: лёгший кубик пальцем не берётся (его число уже решило ядро);
  *                                 палец бросает только кубики в руке (hold)
+ * @property {() => number} [top]  сколько px сверху холста занято полосой скина: её нижний край — верхняя стенка
  * @property {() => number} [bottom]  сколько px снизу холста занято панелью (её верхняя кромка — нижняя стенка)
  * @property {number} [home]       где рука держит горсть, доля высоты поля (по умолчанию 0,76)
  * @property {number} [size]       радиус одного кубика, доля ширины холста (по умолчанию 0,125)
@@ -207,10 +209,11 @@ export function createTray3d(canvas, opts = {}) {
   layout(location=2) in vec2 aUv;
   layout(location=3) in float aEdge;
   uniform mat4 uVP; uniform mat4 uModel; uniform mat4 uLVP; uniform mat3 uNM;
-  out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vL; out float vE; out vec3 vO;
+  layout(location=4) in vec4 aBase;
+  out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vL; out float vE; out vec3 vO;${ALIVE_MOVE}
   void main(){
     vO = aPos;
-    vec4 w = uModel * vec4(aPos,1.0);
+    vec4 w = uModel * vec4(alive(aPos, aUv, aEdge, aBase),1.0);
     vW = w.xyz; vN = normalize(uNM * aNor); vUv = aUv; vE = aEdge;
     vL = uLVP * w;
     gl_Position = uVP * w;
@@ -222,7 +225,7 @@ export function createTray3d(canvas, opts = {}) {
   uniform vec3 uSkA; uniform vec3 uSkB; uniform vec4 uSk; // вещество на кубике (skin): корка, жар, (сколько, сколько жара, рисунок, время)
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
-  uniform vec4 uRim; uniform mat3 uNM; // камень скина (look): металл рёбер и сам рисунок (w: 0 — аметист «Огранки», 1 — болотное стекло, 2 — осколок камня)
+  uniform vec4 uRim; uniform mat3 uNM; // камень скина (look): металл рёбер и сам рисунок (w: 0 — аметист «Огранки», 1 — болотное стекло, 2 — осколки, 3 — корни и листья; последние два в alive.js)
   uniform float uTexel; uniform float uShade; uniform highp sampler2D uDepth; uniform float uSoft; uniform float uInkA;
   out vec4 o;
   float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
@@ -274,24 +277,7 @@ export function createTray3d(canvas, opts = {}) {
     col *= 1.0 - 0.45 * (1.0 - smoothstep(rim, rim + 0.03, vE)) - 0.4 * (1.0 - smoothstep(R, R + 0.035, c));
     return mix(max(col, 0.0), br, metal);
   }
-  // осколок («Чародей»): тёмный сколотый камень, а свет идёт ИЗНУТРИ через трещины: они лежат в глубине, поэтому при
-  // вращении сдвигаются за гранью. Сами собой не мигают: всё движение от вращения кубика.
-  vec3 stone(vec3 N, vec3 V, vec3 Hv, float d, float sh){
-    vec3 Vo = normalize(transpose(uNM) * V); float l = d * mix(0.35, 1.0, sh), lum = dot(uBase, vec3(0.3, 0.6, 0.1));
-    vec3 p = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * vO;
-    float n = ns(p * 5.0 + 2.3) * 0.6 + ns(p * 13.0 + 7.1) * 0.4, fw = fwidth(vE) + 1e-4;
-    // сколы: широкая фаска неровной ширины, у каждой своя светлота
-    float w = 0.050 + 0.055 * ns(p * 7.0 + 4.0), bev = 1.0 - smoothstep(w - fw, w + fw, vE);
-    vec3 col = mix(vec3(0.125, 0.142, 0.225), vec3(0.195, 0.218, 0.325), n) * (0.50 + 0.95 * l);
-    col = mix(col, vec3(0.34, 0.38, 0.55) * (0.30 + 0.95 * l) * (0.66 + 0.55 * ns(p * 9.0)), bev);
-    col += vec3(0.72, 0.77, 1.0) * (1.0 - smoothstep(0.0, 0.012 + fw, vE)) * (0.25 + 0.5 * l);
-    // трещины: от рёбер к середине гаснут, под цифрой камень целый
-    vec3 q = p - (mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * Vo) * 0.10; float a = ns(q * 1.55 + 11.3) * 0.78 + ns(q * 5.1 + 3.9) * 0.22, r = abs(2.0 * a - 1.0), cw = fwidth(r) + 1e-4;
-    float near = 1.0 - smoothstep(0.08, 0.24, vE), c = (1.0 - smoothstep(0.010, 0.010 + cw * 1.3, r)) * near, halo = pow(1.0 - smoothstep(0.0, 0.15, r), 2.0) * near;
-    vec3 g = uBase * mix(1.35, 1.0, smoothstep(0.30, 0.6, lum));
-    col += g * halo * 0.42 + (g * 0.55 + 0.16) * c;
-    return col + vec3(0.85, 0.88, 1.0) * pow(max(dot(N, Hv), 0.0), 34.0) * 0.16 * sh * (0.4 + n);
-  }
+${ALIVE_PAINT}
   float shadow(){
     vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
     if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;
@@ -336,9 +322,11 @@ export function createTray3d(canvas, opts = {}) {
       float sp = pow(max(dot(N, Hv), 0.0), 60.0) * 0.55 * sh;
       col += vec3(1.0, 0.94, 0.84) * sp + vec3(0.85, 0.78, 1.0) * fr;
       col = mix(col, vec3(0.96, 0.87, 0.67) * (0.55 + 0.5 * d * mix(0.5, 1.0, sh)), edge * 0.6);
-      if (uRim.w > 1.5) { col = stone(N, V, Hv, d, sh); edge = 0.0; }
+      if (uRim.w > 2.5) { col = grove(N, V, Hv, d, sh); edge = 0.0; }
+      else if (uRim.w > 1.5) { col = shards(N, V, Hv, d, sh); edge = 0.0; }
       else if (uRim.w > 0.5) col = bog(N, V, Hv, d, sh, edge);
-      if (uSk.x > 0.0) col = skin(col, edge, d * mix(0.35, 1.0, sh));
+      if (uSk.x > 0.0 && (uPart == 0 || uPart == 5 || uPart == 1 && vUv.y < 0.001)) col = skin(col, edge, d * mix(0.35, 1.0, sh));
+      if (uPart == 1 && vUv.y < 0.001) col += uSkB * uSk.x * pow(1.0 - smoothstep(0.0, 0.11, vE), 2.0) * 0.5; // швы осколков светят стихией
       o = vec4(col, 1.0);
     } else if (uMode == 2) {
       // цифры: золотая краска на грани
@@ -353,9 +341,9 @@ export function createTray3d(canvas, opts = {}) {
     }
   }`;
   const SVS = `#version 300 es
-  layout(location=0) in vec3 aPos;
-  uniform mat4 uLVP; uniform mat4 uModel;
-  void main(){ gl_Position = uLVP * uModel * vec4(aPos,1.0); }`;
+  layout(location=0) in vec3 aPos; layout(location=2) in vec2 aUv; layout(location=3) in float aEdge; layout(location=4) in vec4 aBase;
+  uniform mat4 uLVP; uniform mat4 uModel;${ALIVE_MOVE}
+  void main(){ gl_Position = uLVP * uModel * vec4(alive(aPos, aUv, aEdge, aBase),1.0); }`;
   const SFS = `#version 300 es
   precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }`;
 
@@ -396,8 +384,8 @@ export function createTray3d(canvas, opts = {}) {
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     const sprog = link(gl, SVS, SFS);
-    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uDepth', 'uSoft', 'uInkA', 'uSkA', 'uSkB', 'uSk', 'uRim']);
-    const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
+    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uDepth', 'uSoft', 'uInkA', 'uSkA', 'uSkB', 'uSk', 'uRim', ...MOVE_NAMES, ...PAINT_NAMES]);
+    const SU = uniforms(gl, sprog, ['uLVP', 'uModel', ...MOVE_NAMES]);
     // тень: карта глубины от лампы
     const shTex = /** @type {WebGLTexture} */ (gl.createTexture());
     gl.bindTexture(gl.TEXTURE_2D, shTex);
@@ -438,6 +426,12 @@ export function createTray3d(canvas, opts = {}) {
     floorMesh = mesh(gl, q, floorMesh);
   }
 
+  /** Живые кубики скинов (alive.js): осколки, корни и листья. */
+  const alive = createAlive(gl, (data) => mesh(gl, data, null), rand);
+  const isAlive = () => look.mat === SHARDS || look.mat === ROOTS;
+  /** Потухший кубик («не в счёт») темнеет целиком, с корнями и листьями. @param {Die3} d */
+  const dimOf = (d) => (d.col ? Math.min(1, (Math.max(...d.col.b) * 255) / Math.max(...look.lit)) : 1);
+
   // ───────────── геометрия кубиков ─────────────
   /** @type {Map<string, {body: {vao: WebGLVertexArrayObject, n: number}, labels: {vao: WebGLVertexArrayObject, n: number}}>} */
   const dieMesh = new Map();
@@ -462,6 +456,7 @@ export function createTray3d(canvas, opts = {}) {
         pushV(b, q, f.n, [L, L], 0);
       }
     }
+    // последнее число у цифры — номер грани: у осколков цифра едет вместе со своим куском
     const l = [];
     for (const lab of s.labels) {
       const key = lab.text + (lab.mark ? '_' : '');
@@ -480,12 +475,12 @@ export function createTray3d(canvas, opts = {}) {
       const p10 = P(h, -h);
       const p11 = P(h, h);
       const p01 = P(-h, h);
-      pushV(l, p00, n, [cell.u0, cell.v0]);
-      pushV(l, p10, n, [cell.u1, cell.v0]);
-      pushV(l, p11, n, [cell.u1, cell.v1]);
-      pushV(l, p00, n, [cell.u0, cell.v0]);
-      pushV(l, p11, n, [cell.u1, cell.v1]);
-      pushV(l, p01, n, [cell.u0, cell.v1]);
+      pushV(l, p00, n, [cell.u0, cell.v0], lab.face);
+      pushV(l, p10, n, [cell.u1, cell.v0], lab.face);
+      pushV(l, p11, n, [cell.u1, cell.v1], lab.face);
+      pushV(l, p00, n, [cell.u0, cell.v0], lab.face);
+      pushV(l, p11, n, [cell.u1, cell.v1], lab.face);
+      pushV(l, p01, n, [cell.u0, cell.v1], lab.face);
     }
     m = { body: mesh(gl, b, null), labels: mesh(gl, l, null) };
     dieMesh.set(s.id, m);
@@ -493,7 +488,7 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   /**
-   * Камень кубика из скина: краска, цифры, металл рёбер, рисунок (0 — аметист, 1 — болотное стекло, 2 — осколок камня) и буквы граней.
+   * Камень кубика из скина: краска, цифры, металл рёбер, рисунок (0 — аметист, 1 — болотное стекло, 2 — осколки, 3 — корни и листья) и буквы граней.
    * Меняется между бросками; буквы к этому времени уже загружены (roll2.js).
    * @param {DieLook} [v]  пусто — как в «Огранке»
    */
@@ -506,6 +501,16 @@ export function createTray3d(canvas, opts = {}) {
       gl.deleteFramebuffer(atlas.fb);
       atlas = buildAtlas();
     }
+    alive.clear();
+    // сетки живых кубиков собираются заранее, по одному виду за раз: первый бросок не ждёт
+    const own = look, list = isAlive() ? Object.values(SHAPES) : [];
+    const next = () => {
+      const s = list.shift();
+      if (!s || look !== own || gone || lost) return;
+      alive.ready(s, own.mat);
+      setTimeout(next, 40);
+    };
+    if (list.length) setTimeout(next, 40);
     wake();
   }
 
@@ -841,7 +846,7 @@ export function createTray3d(canvas, opts = {}) {
     const goal = todo.map((p) => {
       const d = p.die;
       const [x, y] = screenToWorld(p.sx, p.sy, d.zRest);
-      return { d, x: clamp(x, A.x0 + d.r, A.x1 - d.r), y: clamp(y, A.y0 + d.r, A.y1 - d.r) };
+      return { d, x: clamp(x, A.x0 + d.r, A.x1 - d.r), y: clamp(y, d.r, A.y1 - d.r) };
     });
     // кто лежит на чужом месте, тот уходит первым, иначе принесённый кубик сел бы на него
     const blocks = (/** @type {typeof goal[number]} */ g) => goal.some((o) => o !== g && Math.hypot(o.x - g.d.x, o.y - g.d.y) < (o.d.r + g.d.r) * 1.1);
@@ -1978,6 +1983,10 @@ export function createTray3d(canvas, opts = {}) {
       }
       moving = true;
     }
+    if (isAlive()) {
+      for (const d of dice) if (d.state !== 'wait' && alive.step(d, dieModel(d), look.mat, dt, dimOf(d))) moving = true;
+      if (alive.stepLoose(dt)) moving = true;
+    }
     if (stepJolt(dt)) moving = true;
     if (stepDust(dt)) moving = true;
     return moving;
@@ -1999,6 +2008,7 @@ export function createTray3d(canvas, opts = {}) {
     const d = fl.dice[im.die];
     if (!d || d.fl !== fl) return;
     const j = im.j;
+    if (isAlive() && j > 200) alive.hit(d, dieModel(d), look.mat, clamp((j - 120) / 900, 0, 1), dimOf(d));
     // где и как сильно кубик ударил о лист: плитки на нём подскакивают сами (roll2.js, hop)
     if (opts.hit && j > 260) { const [hx, hy] = worldToScreen([d.x, d.y, 0]); opts.hit(hx, hy, clamp((j - 200) / 1300, 0, 1) * (0.35 + 0.65 * (HEFT[d.shape.id]?.shake ?? 0)) * Math.min(1.15, d.r / 44), d, clamp((j - 200) / 1300, 0, 1)); }
     // доска: тяжёлый удар сверху вдавливает её вниз и чуть толкает по ходу кубика (трение);
@@ -2121,9 +2131,12 @@ export function createTray3d(canvas, opts = {}) {
   const NM = new Float32Array(9);
   const MODEL = new Float32Array(16);
   const TRAY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const WORLD = Float32Array.from(TRAY);
   const ID3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
-  /** @param {Die3} d */
+  /** @type {import('./alive.js').Seen} */
+  const SEEN = { M: ID3, x: 0, y: 0, z: 0, r: 1 };
+  /** Где и как кубик виден сейчас: в MODEL и NM для видеокарты и в ответе для живых кубиков. @param {Die3} d */
   function dieModel(d) {
     let M = d.M;
     const vs = d.vs ?? 1;
@@ -2148,6 +2161,8 @@ export function createTray3d(canvas, opts = {}) {
     NM[0] = M[0]; NM[1] = M[3]; NM[2] = M[6];
     NM[3] = M[1]; NM[4] = M[4]; NM[5] = M[7];
     NM[6] = M[2]; NM[7] = M[5]; NM[8] = M[8];
+    SEEN.M = M; SEEN.r = r; SEEN.x = d.x + bx; SEEN.y = d.y + by; SEEN.z = d.z * vs + bz;
+    return SEEN;
   }
 
   /**
@@ -2171,6 +2186,13 @@ export function createTray3d(canvas, opts = {}) {
       x1 = Math.max(x1, d.x + m, sx + m);
       y1 = Math.max(y1, d.y + m, sy + m);
     }
+    const lv = alive.box;
+    if (lv) {
+      x0 = Math.min(x0, lv[0] - 12);
+      y0 = Math.min(y0, lv[1] - 12);
+      x1 = Math.max(x1, lv[2] + 40);
+      y1 = Math.max(y1, lv[3] + 40);
+    }
     if (x0 > x1) return null;
     const a = worldToScreen([x0, y0, 0]);
     const b = worldToScreen([x1, y1, 0]);
@@ -2184,6 +2206,8 @@ export function createTray3d(canvas, opts = {}) {
 
   function draw() {
     if (lost || !floorMesh) return;
+    const live = isAlive();
+    if (live) alive.gather();
     // 1. глубина от лампы
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
     gl.viewport(0, 0, SM, SM);
@@ -2203,9 +2227,14 @@ export function createTray3d(canvas, opts = {}) {
     gl.uniformMatrix4fv(SU.uModel, false, TRAY);
     for (const d of dice) {
       if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
-      dieModel(d);
+      const at = dieModel(d);
       gl.uniformMatrix4fv(SU.uModel, false, MODEL);
-      drawMesh(meshFor(d.shape).body);
+      if (live) alive.body(d, at, look.mat, SU, meshFor(d.shape).body, drawMesh);
+      else drawMesh(meshFor(d.shape).body);
+    }
+    if (live) {
+      gl.uniformMatrix4fv(SU.uModel, false, WORLD);
+      alive.leaves(SU, drawMesh);
     }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.colorMask(true, true, true, true);
@@ -2251,7 +2280,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.uniform3f(U.uBase, pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255);
     for (const d of dice) {
       if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
-      dieModel(d);
+      const at = dieModel(d);
       gl.uniformMatrix4fv(U.uModel, false, MODEL);
       gl.uniformMatrix3fv(U.uNM, false, NM);
       if (d.col) gl.uniform3f(U.uBase, d.col.b[0], d.col.b[1], d.col.b[2]);
@@ -2260,8 +2289,15 @@ export function createTray3d(canvas, opts = {}) {
         gl.uniform3f(U.uSkB, d.skin.b[0], d.skin.b[1], d.skin.b[2]);
         gl.uniform4f(U.uSk, d.skin.k, d.skin.g, d.skin.p, (clockMs / 1000) % 100);
       } else gl.uniform4f(U.uSk, 0, 0, 0, 0);
-      drawMesh(meshFor(d.shape).body);
+      if (live) alive.body(d, at, look.mat, U, meshFor(d.shape).body, drawMesh, dimOf(d));
+      else drawMesh(meshFor(d.shape).body);
       if (d.col) gl.uniform3f(U.uBase, pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255);
+    }
+    if (live) {
+      gl.uniformMatrix4fv(U.uModel, false, WORLD);
+      gl.uniformMatrix3fv(U.uNM, false, ID3);
+      gl.uniform4f(U.uSk, 0, 0, 0, 0);
+      alive.leaves(U, drawMesh);
     }
     // цифры поверх граней
     gl.uniform1i(U.uMode, 2);
@@ -2279,7 +2315,12 @@ export function createTray3d(canvas, opts = {}) {
       gl.uniformMatrix4fv(U.uModel, false, MODEL);
       gl.uniformMatrix3fv(U.uNM, false, NM);
       if (d.col) gl.uniform3f(U.uInk, d.col.i[0], d.col.i[1], d.col.i[2]);
+      if (look.mat === SHARDS) {
+        alive.spread(d, U);
+        gl.uniform1i(U.uPart, 2);
+      }
       drawMesh(meshFor(d.shape).labels);
+      gl.uniform1i(U.uPart, 0);
       if (d.col) gl.uniform3f(U.uInk, pal.ink[0] / 255, pal.ink[1] / 255, pal.ink[2] / 255);
     }
     // пыль: за кубиками (глубина проверяется), сама глубину не пишет
@@ -2338,12 +2379,15 @@ export function createTray3d(canvas, opts = {}) {
     if (canvas.height !== ch) canvas.height = ch;
     // стенки — края экрана, снизу — верхняя кромка панели под полем (не выше 28% высоты)
     A.x0 = 0;
-    A.y0 = 0;
     A.x1 = W;
     A.y1 = Math.max(Hh * 0.28, Hh - Math.max(0, opts.bottom?.() ?? 0));
+    // сверху — край экрана или низ полосы скина; на низком экране полю остаётся хотя бы три кубика в высоту.
+    // Летящий кубик ближе к глазу и на экране выше, чем над листом: стенка стоит ниже полосы с запасом на это
+    const lid = opts.top?.() ?? 0;
+    A.y0 = clamp(lid && lid + r0() * 0.6, 0, Math.max(0, A.y1 - r0() * 6));
     H = clamp(r0() * 1.5, 34, 64);
     // дно, борта и камера зависят только от этих чисел: те же числа — та же сцена, строить заново нечего
-    const key = [W, Hh, dpr, A.y1, H, tiltDeg].join();
+    const key = [W, Hh, dpr, A.y0, A.y1, H, tiltDeg].join();
     if (key !== built) {
       camera();
       // сетки дна и бортов живут в видеокарте: пока рисование отнято, строить их негде (вернут — построятся)
@@ -2378,6 +2422,7 @@ export function createTray3d(canvas, opts = {}) {
     try {
       ({ prog, dprog, DU, dustBuf, dustVao, sprog, U, SU, shTex, shFb, atlas } = initGL());
       dieMesh.clear();
+      alive.lost();
       floorMesh = null;
       lost = false;
       built = '';
@@ -2517,6 +2562,7 @@ export function createTray3d(canvas, opts = {}) {
       for (const d of dice) d.mv?.done();
       dice = [];
       dustN = 0;
+      alive.clear();
       jolt.x = jolt.y = jolt.z = jolt.vx = jolt.vy = jolt.vz = 0;
       jolt.on = false;
       jolt.peak = 0;

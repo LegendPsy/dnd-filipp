@@ -21,14 +21,14 @@
 .sheet[data-wide='land'][data-rolls='1'][data-hand='r'] { --hx: calc(var(--x0) + var(--g) * 2 + var(--pl)); --hw: var(--pr); }
 .sheet[data-wide='land'][data-rolls='1'][data-hand='l'] { --hx: calc(var(--x0) + var(--g)); --hw: var(--pl); }
 html:root .sheet[data-wide='port'] > .tabbar { left: 0; right: 0; bottom: 0; height: 58px; padding: 0 40px 4px; }
-html:root .sheet[data-wide='port'] .tabbar .tab.is-on::before { inset: var(--tab-port) 0 0; border-image: var(--p-tab-w); border-radius: var(--tab-rp); }
+html:root .sheet[data-wide='port'] .tabbar .tab.is-on::before { inset: var(--tab-port) 0 0; --pt: var(--p-tab-w); border-image: var(--p-war, var(--pt)); border-radius: var(--tab-rp); }
 html:root .sheet[data-wide='port'] .tabbar .tab.is-on::after { display: none; }
 
 /* ── полоса вкладок сбоку: под большим пальцем левой руки, на компьютере у края ── */
 html:root .sheet:is([data-wide='land'], [data-wide='desk']) > .tabbar { left: 0; top: 0; bottom: 0; width: calc(var(--x0) + var(--g)); padding: var(--g) 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; }
 html:root .sheet[data-wide='land'] > .tabbar { justify-content: center; }
 html:root .sheet:is([data-wide='land'], [data-wide='desk']) .tabbar .tab.tab { flex: none; width: auto; height: 72px; margin: 0 0 0 var(--g); border-radius: 14px 0 0 14px; }
-html:root .sheet:is([data-wide='land'], [data-wide='desk']) .tabbar .tab.is-on::before { inset: 0 var(--tab-side) 0 0; border: 1px solid var(--tab-line); border-right: 0; border-image: var(--p-tab-w); border-radius: var(--tab-rs); }
+html:root .sheet:is([data-wide='land'], [data-wide='desk']) .tabbar .tab.is-on::before { inset: 0 var(--tab-side) 0 0; border: 1px solid var(--tab-line); border-right: 0; --pt: var(--p-tab-w); border-image: var(--p-war, var(--pt)); border-radius: var(--tab-rs); }
 html:root .sheet:is([data-wide='land'], [data-wide='desk']) .tabbar .tab.is-on::after { display: none; }
 html:root .sheet[data-wide] .tabbar .tab.tab .tab-n { font-size: 12px; line-height: 14px; }
 html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
@@ -144,8 +144,8 @@ html:root .sheet[data-wide] > .sheet-pane.sheet-pane:has(> .sd-box) { position: 
 .op-b { min-width: 0; display: grid; gap: 7px; }
 .op-b > .part-h { margin: 0; }
 .op .p2-stocks { margin: 0; }
-.op-basics { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px; }
-.op-conds { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px; }
+.op-basics { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px 10px; }
+.op-conds { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px 10px; }
 .op-conds .cond-tile { padding-inline: max(11px, var(--cx, 0px) + 6px) max(24px, var(--cx, 0px) + 20px); }
 .op-conds .cond-tile.is-on { padding-left: max(19px, var(--cx, 0px) + 15px); }
 .op-conds .cond-tile-n { font-size: 12px; overflow-wrap: normal; }

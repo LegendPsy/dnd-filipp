@@ -155,7 +155,18 @@ html:root body .r3 .r2-dock .r3-rest > button.go.go-soft { display: flex; align-
 .r2-layer.is-bare .r2-fx { visibility: hidden; }
 
 /* ── убранство скина: над столом его рисунок (гирлянда), число лежит на своей табличке. У «Огранки» их нет ── */
-.r3 .r2-stage:not(.is-rows)::before { content: ''; position: absolute; left: 6px; right: 6px; top: calc(2px + env(safe-area-inset-top)); height: 62px; background: var(--art-roll) 50% 0 / contain no-repeat; pointer-events: none; }
-.r3 .r2-stage:not(.is-rows) .r2-total { border: 0 solid transparent; border-image: var(--p-total); color: var(--c-total); }
+.r2-top { display: none; }
+/* под полосой темно: шапка героя за ней не видна; ниже темнота плавно сходит (выбор владельца, 2027-01-02) */
+.r3 .r2-top { --in: env(safe-area-inset-top); display: var(--roll-top); position: absolute; left: 0; right: 0; top: 0; height: calc(128px + var(--in)); opacity: 0; transition: opacity .16s ease; pointer-events: none; background: linear-gradient(180deg, rgb(var(--g-black)) calc(66px + var(--in)), rgba(var(--g-black), .78) calc(88px + var(--in)), rgba(var(--g-black), .32) calc(110px + var(--in)), transparent); }
+.r3.is-open .r2-top { opacity: 1; }
+.r3:has(.r2-stage.is-rows) > .r2-top, .r3.is-idle:not(.has-lying) > .r2-top { visibility: hidden; }
+.r2-top::before { content: ''; position: absolute; left: 0; right: 0; top: calc(2px + var(--in)); height: 62px; background: var(--art-roll) 50% 0 / contain no-repeat; }
+.r3 .r2-stage:not(.is-rows) .r2-total {
+  /* табличка отступает от числа сама (--safe-*-total, как у всех рам), поэтому не садится ни на кубик, ни на слова под ней */
+  --fx: var(--safe-x-total); --fy: var(--safe-y-total); padding: var(--fy) var(--fx);
+  border: 0 solid transparent; border-image: var(--p-total); color: var(--c-total);
+}
+.skin-on .r3 .r2-stage:not(.is-rows) .r2-line { gap: 8px; }
+.skin-on .r3 .r2-stage:not(.is-rows) .r2-res { margin-top: 12px; }
 .r3 .r2-stage:not(.is-rows) .r2-total.is-crit { color: var(--c-total-crit); }
 .r3 .r2-stage:not(.is-rows) .r2-total.is-fumble { color: var(--c-total-fumble); }

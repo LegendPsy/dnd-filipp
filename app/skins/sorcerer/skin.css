@@ -9,6 +9,25 @@
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
 .lk-sorcerer {
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  --live-cut: none;
+  --live-bed: none;
+  --live-rim: 0 0 0 transparent;
+  --live-lift: 2.6;
+  --live-spot: .45;
+  --live-edge: 0 0 0 transparent;
+  --live-mask: url('../../skins/sorcerer/img/live.webp') center / 100% 100% no-repeat;
+  --live-glass: url('../../skins/sorcerer/img/live-wall.webp') center / 100% 100% no-repeat;
+  --live-mask-b: url('../../skins/sorcerer/img/live-b.webp') center / 100% 100% no-repeat;
+  --live-glass-b: url('../../skins/sorcerer/img/live-wall-b.webp') center / 100% 100% no-repeat;
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   --t-ink: 232, 231, 239;
   --t-gold: 234, 218, 190;
   --t-gold-61: 164, 123, 52;
@@ -178,8 +197,8 @@
   --m-heart-rim: url('../../skins/sorcerer/img/heart-rim.webp') center / 100% 100% no-repeat;
   --m-heart: url('../../skins/sorcerer/img/heart.webp') center / 100% 100% no-repeat;
   --m-heart-low: rgba(14, 12, 24, .84);
-  --p-main: url('../../skins/sorcerer/img/btn-main.webp') 63 72 fill / 21px 24px / 0 4px;
-  --p-gold: url('../../skins/sorcerer/img/btn-gold.webp') 63 72 fill / 21px 24px / 0 4px;
+  --p-main: url('../../skins/sorcerer/img/btn-main.webp') 63 72 fill / 21px 24px / 2px 4px 0;
+  --p-gold: url('../../skins/sorcerer/img/btn-gold.webp') 63 72 fill / 21px 24px / 2px 4px 0;
   --p-soft: url('../../skins/sorcerer/img/btn-soft.webp') 63 72 fill / 21px 24px / 0 4px;
   --m-heart-ic: url('../../skins/sorcerer/img/heart.webp');
   --m-ward: url('../../skins/sorcerer/img/k-ward.webp');
@@ -196,7 +215,9 @@
   --close-out: rgb(23, 28, 50);
   --m-ring: url('../../skins/sorcerer/img/ring.webp') center / 116% no-repeat;
   --ring-glow: 0 0 0 transparent;
-  --bar-ring: inset 0 0 0 1px rgba(180, 174, 212, .5), 0 1px 0 rgba(255, 255, 255, .06);
+  --hp-rim: linear-gradient(transparent, transparent);
+  --hp-edge: 0 0 0 transparent;
+  --p-hp: url('../../skins/sorcerer/img/hp-rim.webp') 60 69 / 15px 17px / 3px 4px;
   --panel-ring: 0 0 0 transparent;
   --pic-edge: rgb(13, 15, 28);
   --pic-rim: rgb(162, 157, 195);
@@ -221,7 +242,9 @@
   --ab-light: none;
   --m-ab-on: none;
   --m-field: rgba(6, 7, 14, .6);
-  --panel-art: url('../../skins/sorcerer/img/storm.webp') 50% 100% / auto min(420px, 48vh, max(0px, (900px - 100vw) * 9)) no-repeat;
+  --panel-art: none;
+  --scene: url('../../skins/sorcerer/img/storm.webp');
+  --scene-fit: whole;
   --num-b-bg: linear-gradient(180deg, rgb(54, 60, 92), rgb(36, 40, 64) 48%, rgb(26, 29, 48));
   --half-hi: rgb(84, 74, 150);
   --half-lo: rgb(50, 44, 96);
@@ -260,13 +283,13 @@
   --sheet-bg: url('../../skins/sorcerer/img/bg.webp') 50% 0 / cover no-repeat, rgb(17, 18, 31);
   --m-grain: url('../../skins/sorcerer/img/grain.webp') 0 0 / 210px;
   --panel-glow: linear-gradient(transparent, transparent);
-  --panel-fill: radial-gradient(50% 50% at 50% 50%, rgba(13, 15, 27, 0.42) 62%, rgba(13, 15, 27, 0.24) 84%, rgba(13, 15, 27, 0));
+  --panel-fill: linear-gradient(transparent, transparent);
   --drawer-bg: linear-gradient(180deg, rgba(70, 76, 120, .16), rgba(8, 9, 18, .34)), url('../../skins/sorcerer/img/slab.webp') 50% 0 / 210px;
   --i-hp-seal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M89.7 50.0L88.7 52.0L88.0 54.0L87.3 55.9L86.7 57.8L85.7 59.6L85.0 61.4L83.9 63.0L82.5 64.5L80.8 65.7L79.5 67.0L78.2 68.3L76.8 69.4L75.7 70.8L74.4 72.0L72.9 72.9L71.8 74.2L70.5 75.3L69.2 76.4L67.9 77.5L66.5 78.7L65.1 79.7L63.9 81.1L62.4 82.3L60.2 81.5L58.8 82.9L57.5 85.2L55.9 87.3L54.2 90.0L52.2 92.8L50.0 95.6L47.7 94.1L45.7 90.5L44.0 87.8L42.4 85.7L41.1 83.4L39.8 81.5L38.4 80.2L37.2 78.7L36.5 76.4L35.5 75.0L34.2 74.3L32.4 74.2L31.2 73.2L30.2 72.0L29.0 71.0L28.0 69.8L26.8 68.8L25.8 67.6L24.5 66.6L23.5 65.3L22.3 64.1L20.7 63.1L19.3 61.8L17.4 60.6L15.4 59.3L13.6 57.7L13.0 55.9L12.2 54.0L11.1 52.0L10.3 50.0L9.9 47.9L7.8 45.6L5.5 42.9L4.0 40.2L2.7 37.3L1.5 34.2L0.8 31.1L0.3 27.9L0.4 24.7L1.8 22.2L3.7 20.0L5.8 17.9L7.7 15.8L9.9 13.9L11.9 11.9L14.4 10.5L16.7 8.9L19.2 7.6L21.7 6.4L24.3 5.4L26.7 4.4L29.4 3.7L32.7 4.9L35.8 6.2L38.7 7.9L41.4 9.7L43.8 11.0L46.1 12.9L48.2 15.0L50.0 16.7L51.8 15.2L54.0 12.2L56.3 10.1L58.9 8.3L61.7 6.4L64.6 5.0L67.8 3.5L70.2 4.5L72.5 5.9L73.8 8.8L75.2 11.1L80.0 8.8L83.0 9.2L85.9 10.1L88.6 11.4L91.5 12.6L94.2 14.2L95.2 17.2L96.7 19.7L98.2 22.2L99.4 24.9L99.7 27.9L99.2 31.1L98.7 34.2L97.6 37.2L96.7 40.1L95.5 42.8L93.4 45.4L92.1 47.8Z'/%3E%3C/svg%3E");
   --ab-on-look: brightness(1.3) saturate(1.3);
   --die-mat: 2;
   --die-font: 700 64px 'Скин Чародей число', Georgia, serif;
-  --p-total: url('../../skins/sorcerer/img/ab-6.webp') 0 30% fill / 0 28px / 3px 30px 4px;
+  --p-total: url('../../skins/sorcerer/img/ab-6.webp') 0 30% fill / 0 28px / 0; --safe-x-total: 32px; --safe-y-total: 9px;
   --c-total: rgb(255, 238, 206);
   --c-total-crit: rgb(255, 214, 120);
   --c-total-fumble: rgb(255, 150, 150);
@@ -287,7 +310,8 @@
   --tab-rs: 0;
   --tab-port: 0px;
   --tab-side: 4px;
-  --tab-war: radial-gradient(60% 52% at 50% 50%, rgba(220, 40, 50, .62), transparent);
+  --tab-war: none; --m-tab-war-leaf: none; --tab-war-leaf-line: transparent; --tab-war-rest: brightness(.72);
+  --p-tab-war: url('../../skins/sorcerer/img/tab-war.webp') 0 fill / 0 / 0 5px 2px;
   --tab-war-line: transparent;
   --tab-well: linear-gradient(180deg, rgba(5, 6, 13, .30), rgba(5, 6, 13, .62));
   --leaf-fill: none;
@@ -313,9 +337,6 @@
   --go-gold-light: 0 0 0 transparent;
   --m-main-gold: none;
   --k-jade-ink: rgb(255, 242, 228);
-  --live-cut: polygon(4px 13px, 13px 4px, calc(100% - 13px) 4px, calc(100% - 4px) 13px, calc(100% - 4px) calc(100% - 14px), calc(100% - 13px) calc(100% - 5px), 13px calc(100% - 5px), 4px calc(100% - 14px));
-  --live-bed: none;
-  --live-rim: 0 0 0 transparent;
   --spot-line: transparent;
   --mono-ink: .8;
   --pic-low: .1em;
@@ -392,21 +413,21 @@
   --ask-bg: var(--drawer-bg);
   --c-step-done: rgb(255, 244, 222);
   --step-edge: 0 0 2px rgb(14, 8, 40), 0 0 3px rgb(14, 8, 40), 0 1px 1px rgb(14, 8, 40);
-  --p-ab-1: url('../../skins/sorcerer/img/ab-1.webp') 0 fill / 0 / 1px 3px 3px;
-  --p-ab-2: url('../../skins/sorcerer/img/ab-2.webp') 0 fill / 0 / 1px 3px 3px;
-  --p-ab-3: url('../../skins/sorcerer/img/ab-3.webp') 0 fill / 0 / 1px 3px 3px;
-  --p-ab-4: url('../../skins/sorcerer/img/ab-4.webp') 0 fill / 0 / 1px 3px 3px;
-  --p-ab-5: url('../../skins/sorcerer/img/ab-5.webp') 0 fill / 0 / 1px 3px 3px;
-  --p-ab-6: url('../../skins/sorcerer/img/ab-6.webp') 0 fill / 0 / 1px 3px 3px;
+  --p-ab-1: url('../../skins/sorcerer/img/ab-1.webp') 0 fill / 0 / 2px 3px 2px;
+  --p-ab-2: url('../../skins/sorcerer/img/ab-2.webp') 0 fill / 0 / 2px 3px 2px;
+  --p-ab-3: url('../../skins/sorcerer/img/ab-3.webp') 0 fill / 0 / 2px 3px 2px;
+  --p-ab-4: url('../../skins/sorcerer/img/ab-4.webp') 0 fill / 0 / 2px 3px 2px;
+  --p-ab-5: url('../../skins/sorcerer/img/ab-5.webp') 0 fill / 0 / 2px 3px 2px;
+  --p-ab-6: url('../../skins/sorcerer/img/ab-6.webp') 0 fill / 0 / 2px 3px 2px;
   --p-soft-on: url('../../skins/sorcerer/img/btn-soft-on.webp') 63 72 fill / 21px 24px / 0 4px;
   --p-wait: url('../../skins/sorcerer/img/btn-wait.webp') 63 72 fill / 21px 24px / 0 4px;
-  --p-card: url('../../skins/sorcerer/img/card.webp') 54 66 fill / 13px 15.8px / 2px 3px;
-  --p-card-act: url('../../skins/sorcerer/img/card-act.webp') 54 66 fill / 13px 15.8px / 2px 3px;
-  --p-card-bon: url('../../skins/sorcerer/img/card-bon.webp') 54 66 fill / 13px 15.8px / 2px 3px;
-  --p-card-rea: url('../../skins/sorcerer/img/card-rea.webp') 54 66 fill / 13px 15.8px / 2px 3px;
+  --p-card: url('../../skins/sorcerer/img/card.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-act: url('../../skins/sorcerer/img/card-act.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-bon: url('../../skins/sorcerer/img/card-bon.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-rea: url('../../skins/sorcerer/img/card-rea.webp') 39 47 fill / 13px 15.7px / 2px 3px;
   --p-warn: url('../../skins/sorcerer/img/card-warn.webp') 54 66 fill / 13px 15.8px / 2px 3px;
-  --p-card-on: url('../../skins/sorcerer/img/card-on.webp') 54 66 fill / 13px 15.8px / 2px 3px;
-  --p-free: url('../../skins/sorcerer/img/free.webp') 51 72 / 17px 24px / 1px;
+  --p-card-on: url('../../skins/sorcerer/img/card-on.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-free: url('../../skins/sorcerer/img/free.webp') 22 24 fill / 7.3px 8px / 1px round;
   --p-num: url('../../skins/sorcerer/img/num.webp') 42 51 fill / 10.1px 12.2px / 2px 2px;
   --p-num-on: url('../../skins/sorcerer/img/num-on.webp') 42 51 fill / 10.1px 12.2px / 2px 2px;
   --p-fld: url('../../skins/sorcerer/img/fld.webp') 60 69 fill / 20px 23px / 0 3px;
@@ -419,9 +440,10 @@
   --p-foot-on: url('../../skins/sorcerer/img/foot-on.webp') 57 57 fill / 19px 19px / 0 2px;
   --p-foot-off: url('../../skins/sorcerer/img/foot-off.webp') 57 57 fill / 19px 19px / 0 2px;
   --p-tag: url('../../skins/sorcerer/img/tag.webp') 24 30 fill / 8px 10px / 1px 2px;
-  --p-box: url('../../skins/sorcerer/img/box.webp') 72 90 / 19.2px 24px / 2px;
-  --p-box-bon: url('../../skins/sorcerer/img/box-bon.webp') 72 90 / 19.2px 24px / 2px;
-  --p-box-rea: url('../../skins/sorcerer/img/box-rea.webp') 72 90 / 19.2px 24px / 2px;
+  --p-box: url('../../skins/sorcerer/img/box.webp') 20 / 6.7px / 1px;
+  --p-box-act: url('../../skins/sorcerer/img/box-act.webp') 20 / 6.7px / 1px;
+  --p-box-bon: url('../../skins/sorcerer/img/box-bon.webp') 20 / 6.7px / 1px;
+  --p-box-rea: url('../../skins/sorcerer/img/box-rea.webp') 20 / 6.7px / 1px;
   --p-tube: url('../../skins/sorcerer/img/tube.webp') 21 36 fill / 7px 12px / 3px 4px;
   --m-bar-hp: url('../../skins/sorcerer/img/drape.webp') 0 50% / auto 100%;
   --p-win: url('../../skins/sorcerer/img/win.webp') 132 156 / 30px 35px / 3px 7px 6px;
@@ -435,6 +457,7 @@
   --p-leaf-r: url('../../skins/sorcerer/img/tab.webp') 0 fill / 0 / 0 0 1px 2px;
   --p-line: url('../../skins/sorcerer/img/line.webp') 0 0 0 126 fill / 0 0 0 36px / 7px 0 6px;
   --art-roll: url('../../skins/sorcerer/img/stones.webp');
+  --roll-top: block;
   --p-step: url('../../skins/sorcerer/img/step.webp') 36 36 fill / 12px 12px / 0;
   --p-step-off: url('../../skins/sorcerer/img/step-off.webp') 36 36 fill / 12px 12px / 0;
   --p-start: url('../../skins/sorcerer/img/start.webp') 60 60 fill / 20px 20px / 0;
@@ -486,17 +509,17 @@
   --safe-y-wait: 6px;
   --safe-x-now: 13px;
   --safe-y-now: 6px;
-  --safe-x-card: 6px;
-  --safe-y-card: 4px;
-  --safe-x-card-act: 6px;
+  --safe-x-card: 9px;
+  --safe-y-card: 4px; --card-lip: 3px;
+  --safe-x-card-act: 9px;
   --safe-y-card-act: 4px;
-  --safe-x-card-bon: 6px;
+  --safe-x-card-bon: 9px;
   --safe-y-card-bon: 4px;
-  --safe-x-card-rea: 6px;
+  --safe-x-card-rea: 9px;
   --safe-y-card-rea: 4px;
-  --safe-x-card-on: 6px;
+  --safe-x-card-on: 9px;
   --safe-y-card-on: 4px;
-  --safe-x-warn: 6px;
+  --safe-x-warn: 9px;
   --safe-y-warn: 4px;
   --safe-x-free: 8px;
   --safe-y-free: 6px;
@@ -544,4 +567,9 @@
   --safe-y-start: 6px;
   --safe-x-tag: 5px;
   --safe-y-tag: 2px;
+  --under: none;
+  --p-card-b: url('../../skins/sorcerer/img/card-b.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-act-b: url('../../skins/sorcerer/img/card-act-b.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-bon-b: url('../../skins/sorcerer/img/card-bon-b.webp') 39 47 fill / 13px 15.7px / 2px 3px;
+  --p-card-rea-b: url('../../skins/sorcerer/img/card-rea-b.webp') 39 47 fill / 13px 15.7px / 2px 3px;
 }

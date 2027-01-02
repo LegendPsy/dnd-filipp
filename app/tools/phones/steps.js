@@ -3,7 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { probe } from './probe.js';
 import { wait } from './sys.js';
 import { SERVER } from '../../engine/store/cloud.js';
-import { differ, missing, pixels, wrong } from './eyes.js';
+import { differ, inkOf, missing, pixels, wrong } from './eyes.js';
+import { crooked, scanSeats } from '../../tests/helpers/frame-safe.js';
 
 /** Слова строки, «в кавычках» целиком. @param {string} line */
 export function words(line) {
@@ -285,6 +286,35 @@ export function makeSteps(phone, o) {
     look: async () => (await inPage('look')).map((/** @type {any} */ b) => `${b.x},${b.y}  ${b.w}×${b.h}  ${b.text}${b.off ? '  (выключена)' : ''}`).join('\n'),
     read: async () => (await inPage('read')).join('\n'),
     env: async () => JSON.stringify(await inPage('env')),
+    /**
+     * Посередине ли стоят слова и цифры на плитках этого экрана. Место букв страница считает сама, поэтому числам не верим на слово:
+     * снимаем экран с цифрами и без них и смотрим, где буквы на самом деле.
+     */
+    seat: async () => {
+      if (!off.y) await calibrate();
+      await phone.js(`function() { window.__seats = null; (${scanSeats.toString()})().then(function(r) { window.__seats = r; }, function(e) { window.__seats = { fail: String(e) }; }); }`);
+      /** @type {any} */ let r = null;
+      for (const end = Date.now() + 60000; Date.now() < end && !r;) { await wait(400); r = await phone.js('function() { return window.__seats; }'); }
+      if (!r || r.fail) return 'ПОСАДКА НЕ ИЗМЕРЕНА: ' + (r ? r.fail : 'страница не ответила за минуту');
+      if (!r.seen) return 'ПОСАДКА НЕ ИЗМЕРЕНА: на экране нет плиток с рисунком';
+      const m = await inPage('mark'), size = await phone.size(), ext = phone.kind === 'ios' ? 'jpg' : 'png';
+      const hide = (/** @type {boolean} */ on) => phone.js(`function(on) { var s = document.getElementById('seat-hide'); if (s) s.remove(); if (on) { s = document.createElement('style'); s.id = 'seat-hide'; s.textContent = 'body [data-seat]:not(#a#b#c#d) { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; }'; document.head.append(s); } }`, on);
+      const a = `${o.dir}/seat-a.${ext}`, b = `${o.dir}/seat-b.${ext}`;
+      /** @type {any} */ let on, bare;
+      // отметка «экран догнал страницу» стоит и на том, и на другом снимке
+      try { const x = await fresh(a); on = await look(a); await hide(true); const y = await fresh(b); bare = await look(b); if (x.why || y.why) return 'ПОСАДКА НЕ СВЕРЕНА: ' + (x.why || y.why); } finally { await hide(false); await phone.js(`function() { document.querySelectorAll('[data-seat]').forEach(function(e) { e.removeAttribute('data-seat'); }); }`); }
+      const k = on.width / size.w, X = (/** @type {number} */ v) => (v - m.zx) * m.zoom + off.x, Y = (/** @type {number} */ v) => (v - m.zy) * m.zoom + off.y;
+      let same = 0; /** @type {string[]} */ const lie = [];
+      // у слов хвостики и заглавные разной высоты, точно сверяются только цифры
+      for (const s of r.digits) {
+        const [l, t, rt, bt] = s.ink, got = inkOf(on, bare, { x: X(l), y: Y(t) - 8, w: (rt - l) * m.zoom, h: (bt - t) * m.zoom + 16 }, k);
+        if (!got) { lie.push(`«${s.text}» на снимке не видно`); continue; }
+        const slip = ((got.top + got.bottom) - (Y(t) + Y(bt))) / 2;
+        if (Math.abs(slip) <= 1.2) same++; else lie.push(`«${s.text}» на снимке ${slip > 0 ? 'ниже' : 'выше'} расчёта на ${Math.abs(slip).toFixed(1)}`);
+      }
+      const bad = crooked(r.seats);
+      return `посадка: измерено ${r.seen}, ${bad.length ? 'МИМО СЕРЕДИНЫ ' + bad.length + ':\n' + bad.join('\n') : 'всё посередине'}; сверено со снимком чисел: ${same}${lie.length ? '; НЕ СОШЛОСЬ: ' + lie.join(', ') : ''}`;
+    },
     audit: async () => [...(await inPage('audit')), ...(await inPage('stuck', 20))].join('\n') || 'осмотр: замечаний нет',
     /**
      * Обновление, как у игрока: приложение открыто, на сайт выложили новую версию, человек нажал на стрелки. Обязано прийти новое.

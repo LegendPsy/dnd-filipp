@@ -220,9 +220,9 @@ export function itemNames(n) {
 export function fitTall(cards) {
   const say = cards.flatMap((b) => {
     const nm = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-nm')), h = /** @type {HTMLElement | null} */ (b.querySelector('.ft-card-h:not(.is-gone)'));
-    const fy = nm && h ? parseFloat(getComputedStyle(b).getPropertyValue('--fy')) || 0 : 0;
-    // две точки: буквы не заполняют свою строку до краёв
-    return nm && h && fy && b.clientHeight ? [{ b, nm, h, room: b.clientHeight - 2 * fy + 2 }] : [];
+    const cs = nm && h ? getComputedStyle(b) : null, fy = parseFloat(cs?.getPropertyValue('--fy') || '') || 0;
+    // две точки: буквы не заполняют свою строку до краёв; --card-lip: светящаяся губа снизу (чародей), строка на неё не ложится
+    return nm && h && fy && b.clientHeight ? [{ b, nm, h, room: b.clientHeight - 2 * fy + 2 - (parseFloat(cs?.getPropertyValue('--card-lip') || '') || 0) }] : [];
   });
   const over = (/** @type {typeof say[0]} */ x) => x.h.offsetHeight > 0 && x.h.getBoundingClientRect().bottom - x.nm.getBoundingClientRect().top > x.room + 0.5;
   for (const x of say.filter(over)) {
