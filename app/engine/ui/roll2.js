@@ -1252,6 +1252,8 @@ export function mountRoll2(app, opts = {}) {
         lock: true, tilt: 0, size: 0.0925, sizeMax: 38, many: [0.92, 0.84, 0.76, 0.7], shade: 0.55, speed: 1.28,
         hit: (x, y, k, die) => { hop(x, y, k); fx.hit(x, y, k, die); },
         drawn: (now) => fx.beat(now),
+        // верхняя стенка — низ полосы скина: темнота под ней длиннее самой полосы на 62 (roll2.css); полосы нет — край экрана
+        top: () => Math.max(0, top.offsetHeight - 62),
         // нижняя стенка — верхняя кромка панели
         bottom: () => ui.clientHeight - stage.offsetHeight,
         home: 0.7,

@@ -134,6 +134,7 @@ const HEFT = {
  * @property {(sides: number) => number} [roll]  значение от ядра (по умолчанию rollDie)
  * @property {boolean} [lock]      лист героя: лёгший кубик пальцем не берётся (его число уже решило ядро);
  *                                 палец бросает только кубики в руке (hold)
+ * @property {() => number} [top]  сколько px сверху холста занято полосой скина: её нижний край — верхняя стенка
  * @property {() => number} [bottom]  сколько px снизу холста занято панелью (её верхняя кромка — нижняя стенка)
  * @property {number} [home]       где рука держит горсть, доля высоты поля (по умолчанию 0,76)
  * @property {number} [size]       радиус одного кубика, доля ширины холста (по умолчанию 0,125)
@@ -841,7 +842,7 @@ export function createTray3d(canvas, opts = {}) {
     const goal = todo.map((p) => {
       const d = p.die;
       const [x, y] = screenToWorld(p.sx, p.sy, d.zRest);
-      return { d, x: clamp(x, A.x0 + d.r, A.x1 - d.r), y: clamp(y, A.y0 + d.r, A.y1 - d.r) };
+      return { d, x: clamp(x, A.x0 + d.r, A.x1 - d.r), y: clamp(y, d.r, A.y1 - d.r) };
     });
     // кто лежит на чужом месте, тот уходит первым, иначе принесённый кубик сел бы на него
     const blocks = (/** @type {typeof goal[number]} */ g) => goal.some((o) => o !== g && Math.hypot(o.x - g.d.x, o.y - g.d.y) < (o.d.r + g.d.r) * 1.1);
@@ -2338,12 +2339,15 @@ export function createTray3d(canvas, opts = {}) {
     if (canvas.height !== ch) canvas.height = ch;
     // стенки — края экрана, снизу — верхняя кромка панели под полем (не выше 28% высоты)
     A.x0 = 0;
-    A.y0 = 0;
     A.x1 = W;
     A.y1 = Math.max(Hh * 0.28, Hh - Math.max(0, opts.bottom?.() ?? 0));
+    // сверху — край экрана или низ полосы скина; на низком экране полю остаётся хотя бы три кубика в высоту.
+    // Летящий кубик ближе к глазу и на экране выше, чем над листом: стенка стоит ниже полосы с запасом на это
+    const lid = opts.top?.() ?? 0;
+    A.y0 = clamp(lid && lid + r0() * 0.6, 0, Math.max(0, A.y1 - r0() * 6));
     H = clamp(r0() * 1.5, 34, 64);
     // дно, борта и камера зависят только от этих чисел: те же числа — та же сцена, строить заново нечего
-    const key = [W, Hh, dpr, A.y1, H, tiltDeg].join();
+    const key = [W, Hh, dpr, A.y0, A.y1, H, tiltDeg].join();
     if (key !== built) {
       camera();
       // сетки дна и бортов живут в видеокарте: пока рисование отнято, строить их негде (вернут — построятся)
