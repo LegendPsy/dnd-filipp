@@ -485,14 +485,20 @@ function swap(h, to, d, bad, log, fresh) {
 
 /** Есть ли у героя вещь темы: выбрал сам или, если это заклинание, подготовил либо получил от класса. @param {Any} h @param {string} topic @param {Set<string>} spells */
 const holds = (h, topic, spells) => topic.startsWith('rule:') || J(h.build).includes(`"${topic.slice(topic.lastIndexOf(':') + 1)}"`) || (topic.startsWith('spell:') && spells.has(topic.slice(6)));
-/** @param {Any} h герой за столом 2014 @param {(s: string) => void} bad */
+/**
+ * Сначала все чужие темы разом: лист прежний — значит, ни одна его не трогает. По одной они идут, только если что-то изменилось: тем уже
+ * сотни, и по листу на каждую полный обход длился бы часами. @param {Any} h герой за столом 2014 @param {(s: string) => void} bad
+ */
 function strangers(h, bad) {
-  const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id));
-  for (const k of TOPICS) {
-    if (holds(h, k, spells)) continue;
-    const diff = apart(h, { ...h, house: T.set(h, { k, v: '2024' }) });
-    if (diff.length) bad(`${k} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`);
+  const spells = new Set(derive(h, PLAIN).spells.map((/** @type {Any} */ s) => s.id)), alien = TOPICS.filter((k) => !holds(h, k, spells));
+  const taken = (/** @type {string[]} */ list) => list.reduce((x, k) => ({ ...x, house: T.set(x, { k, v: '2024' }) }), h), all = taken(alien);
+  if (face(h) === face(all)) return;
+  let found = false;
+  for (const k of alien) {
+    const diff = apart(h, taken([k]));
+    if (diff.length) { found = true; bad(`${k} из 2024 меняет лист героя, у которого её нет: ${diff.join(', ')}`); }
   }
+  if (!found) bad(`чужие темы 2024 по одной лист не меняют, а все вместе меняют: ${apart(h, all).join(', ')}`);
 }
 
 // ————— обход —————
