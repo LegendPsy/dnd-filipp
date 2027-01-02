@@ -36,11 +36,14 @@ export function makeSteps(phone, o) {
     return phone.js(`function(name, args) { return window.__phone[name].apply(null, args); }`, name, args);
   };
   const ready = async (ms = 60000) => {
-    const end = Date.now() + ms;
+    const start = Date.now();
+    let end = start + ms;
+    const last = end + 140000; // первое открытие скачивает приложение целиком: пока качается, это не «не открылось»
     for (;;) {
-      const s = await phone.js('function() { var d = document.documentElement.dataset; return (d.ready || "") + "|" + (document.getElementById("boot") ? "грузится" : ""); }').catch(() => '');
+      const s = await phone.js('function() { var d = document.documentElement.dataset; return (d.ready || "") + "|" + (document.getElementById("boot") ? (/Скачиваю/.test(document.getElementById("boot").textContent) ? "качает" : "") + "грузится" : ""); }').catch(() => '');
       if (s && s !== '|' && !s.endsWith('грузится')) { await inPage('mark'); return s; }
-      if (Date.now() > end) return 'не открылось за ' + ms / 1000 + ' с';
+      if (s.endsWith('качаетгрузится')) end = Math.min(last, Math.max(end, Date.now() + 20000));
+      if (Date.now() > end) return `не открылось за ${Math.round((Date.now() - start) / 1000)} с`;
       await wait(400);
     }
   };
