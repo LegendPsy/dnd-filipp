@@ -38,7 +38,7 @@ button:not(.ft-gem):has(.cost-reaction) { --cost-e: var(--cost-rea); }
 button:not(.ft-gem):is(:has(.cost-action), :has(.cost-bonus), :has(.cost-reaction)) { border: 1.5px solid var(--cost-e) !important; }
 button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 /* в тексте описаний: слово «действием» / «бонусным действием» / «реакцией» в тонкой рамке того же цвета */
-.mk-ta, .mk-tb, .mk-tr { border: 1px solid var(--cost-e); border-radius: 4px; padding: 0 3px; }
+.mk-ta, .mk-tb, .mk-tr { border: 1px solid var(--cost-e); border-radius: 4px; padding: 0 max(3px, var(--fx, 0px) - 1px); }
 .mk-ta { --cost-e: var(--cost-act); } .mk-tb { --cost-e: var(--cost-bon); } .mk-tr { --cost-e: var(--cost-rea); }
 :is(.mk-ta, .mk-tb, .mk-tr) > .cost { display: none; }
 /* монеты хода: обод того же цвета (у лицевой стороны) */
