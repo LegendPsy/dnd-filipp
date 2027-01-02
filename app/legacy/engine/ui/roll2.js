@@ -1165,7 +1165,7 @@ export function mountRoll2(app, opts = {}) {
         document.fonts.load(font, '0123456789').then(put, put);
     }
     let because = '', shown = '';
-    const fx = mountRollFx({ layer, cube: () => cv, tray: () => t3, rules: opts.rules, hop, calm, name: (e) => { var _a; return ((_a = opts.name) === null || _a === void 0 ? void 0 : _a.call(opts, e)) || ''; }, active: opts.active });
+    const fx = mountRollFx({ layer, cube: () => cv, tray: () => t3, get rules() { return opts.rules; }, hop, calm, name: (e) => { var _a; return ((_a = opts.name) === null || _a === void 0 ? void 0 : _a.call(opts, e)) || ''; }, active: opts.active });
     let warmed = false;
     let parked = false;
     const unpark = () => {

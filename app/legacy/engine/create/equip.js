@@ -3,7 +3,7 @@
 import { evaluate } from '../format/formula.js';
 import { rollDice, cryptoSource } from '../core/dice.js';
 import { isUse } from '../core/ready.js';
-import { offered } from '../format/hero.js';
+import { offered } from '../format/allow.js';
 export const CON_TOOLS = [
     'Десять запечатанных бутылочек с цветной жидкостью',
     'Набор утяжелённых костей',

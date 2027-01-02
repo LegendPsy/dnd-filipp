@@ -62,7 +62,7 @@ export function eachFeature(b, fn) {
                 deep(o, { kind: 'creature', id: c.id });
     }
 }
-function collectChoices(b) {
+export function collectChoices(b) {
     const out = new Map();
     const dup = [];
     const add = (list, owner) => {
@@ -192,6 +192,7 @@ export function makeRules(b) {
         xvars,
         groups,
         tables,
+        table: (undefined),
     };
 }
 class Report {
@@ -1717,7 +1718,16 @@ function prereq(r, path, p, ctx) {
             p.or.forEach((x, i) => prereq(r, `${path}.or[${i}]`, x, ctx));
     }
 }
-const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note', 'archive'];
+const BASE = ['id', 'n', 'en', 'book', 'page', 'srd', 'opt', 'tags', 'fx', 'note', 'archive', 'year', 'off', 'text'];
+export const YEAR = /^\d{4}$/;
+function words(r, path, t) {
+    if (t === undefined)
+        return;
+    if (shape(r, path + '.text', t, ['s'], ['f', 'about']))
+        for (const [k, v] of Object.entries(t))
+            if (typeof v !== 'string' || !v.trim())
+                r.add(`${path}.text.${k}`, 'слова строкой');
+}
 function base(r, path, o, want = {}) {
     if (typeof o.id !== 'string' || !ID.test(o.id))
         r.add(path, `id «${o.id}» не по форме (латиница через дефис)`);
@@ -1737,12 +1747,18 @@ function base(r, path, o, want = {}) {
         r.add(path + '.archive', 'причина, почему в архиве, словами');
     if (o.opt !== undefined)
         oneOf(r, path + '.opt', o.opt, D.OPTIONAL, 'необязательное правило');
+    if (o.year !== undefined && !YEAR.test(o.year))
+        r.add(path + '.year', 'год издания четырьмя цифрами');
+    if (o.off !== undefined)
+        oneOf(r, path + '.off', o.off, { new: 1, all: 1 }, 'решение стола');
+    words(r, path, o.text);
     tags(r, path, o.tags);
     if (o.fx !== undefined && !ID.test(o.fx))
         r.add(path + '.fx', 'id эффекта');
 }
-const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies', 'lifts'];
+const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'say', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies', 'lifts'];
 function feature(r, path, f, ctx, want = {}) {
+    var _a;
     if (!shape(r, path, f, ['id', 'n'], want.option ? [...FEATURE_FIELDS, 'data'] : FEATURE_FIELDS))
         return;
     base(r, path, f, { book: want.book });
@@ -1801,6 +1817,10 @@ function feature(r, path, f, ctx, want = {}) {
     }
     if (f.steps !== undefined)
         f.steps.forEach((s, i) => mods(r, `${path}.steps[${i}]`, s, ctx));
+    if (f.say !== undefined && shape(r, path + '.say', f.say, ['steps', 'rest'], [])) {
+        if (!Array.isArray(f.say.steps) || f.say.steps.length !== ((_a = f.steps) === null || _a === void 0 ? void 0 : _a.length) || [...f.say.steps, f.say.rest].some((x) => typeof x !== 'string' || !x.trim()))
+            r.add(path + '.say', 'слова на каждую ступень steps и строка rest');
+    }
     for (const c of f.implies || [])
         oneOf(r, path + '.implies', c, D.CONDITIONS, 'состояние');
     if (f.hook !== undefined)
@@ -2178,7 +2198,7 @@ function backgroundRec(r, x, ctx) {
     (x.feats || []).forEach((f, i) => feature(r, `${path}.feats[${i}] ${f.id}`, f, ctx));
     (x.alt || []).forEach((f, i) => feature(r, `${path}.alt[${i}] ${f.id}`, f, ctx));
 }
-const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
+const SPELL_FIELDS = [...BASE, 'lvl', 'school', 'ritual', 'time', 'when', 'comp', 'mat', 'royal', 'dur', 'conc', 'lists', 'listsOpt', 'listsWas', 'where', 'zone', 'on', 'grant', 'twin', 'saveLater', 'later', 'durUp', 'freeAt', 'critAt', 'hurts', 'drain', 'one', 'cureOne', ...DO_FIELDS];
 const ON_GO = ['heal', 'cure', 'revive'];
 function onMeRec(r, path, o, ctx) {
     var _a;
@@ -2297,6 +2317,8 @@ function spellRec(r, s, ctx) {
             oneOf(r, path + '.lists', l, D.CLASS_IDS, 'класс');
     for (const l of s.listsOpt || [])
         oneOf(r, path + '.listsOpt', l, D.CLASS_IDS, 'класс');
+    for (const l of s.listsWas || [])
+        oneOf(r, path + '.listsWas', l, D.CLASS_IDS, 'класс');
     for (const w of s.where || [])
         oneOf(r, path + '.where', w, ['fight', 'talk', 'road'], 'где показывать');
     doPart(r, path, s, ctx);
@@ -2874,8 +2896,8 @@ export function checkRules(bundle) {
     const r = new Report();
     const rules = makeRules(bundle);
     const ctx = new Ctx(rules);
-    if (bundle.edition !== '2014')
-        r.add('rules', 'редакция только 2014');
+    if (!YEAR.test(bundle.edition))
+        r.add('rules', 'edition — год основы');
     playRec(r, bundle.play);
     formsRec(r, bundle.forms, rules);
     for (const id of rules.choiceDup)

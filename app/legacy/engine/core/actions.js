@@ -4,7 +4,8 @@ import { ammoFire, ammoNock } from './ammo.js';
 import { compFor } from './comp.js';
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
-import { alwaysPrepared, castOf, maxSpellLvl, offered, onClassList, walkHero } from '../format/hero.js';
+import { alwaysPrepared, castOf, maxSpellLvl, walkHero } from '../format/hero.js';
+import { offered, onList } from '../format/allow.js';
 import { Report } from '../format/check.js';
 import { slotOwn, ritualsOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { defaultWay, hdWays, slotsBack, BACK_WORDS } from './slots.js';
@@ -1537,7 +1538,7 @@ export function cast(c, cmd) {
             const prepGo = c.st.prepOpen ? 'prep.set' : 'rest.long';
             if (bookCls)
                 c.no('not-prepared', `«${rec.n}» в книге, но не подготовлено. ${prepNow}${rec.ritual ? ' или наложите ритуалом' : ''}`, { go: prepGo });
-            const prepCls = sh.spellcasting.find((x) => { var _b, _c, _e; return x.prep && onClassList(rec, (_b = castOf(rules, x.cls, sh.subs[x.cls])) === null || _b === void 0 ? void 0 : _b.list, ((_e = (_c = c.h.house) === null || _c === void 0 ? void 0 : _c.opt) === null || _e === void 0 ? void 0 : _e.tce) === true, x.adds); });
+            const prepCls = sh.spellcasting.find((x) => { var _b; return x.prep && onList(c.h, rec, (_b = castOf(rules, x.cls, sh.subs[x.cls])) === null || _b === void 0 ? void 0 : _b.list, x.adds); });
             if (prepCls && ((_p = sh.book) === null || _p === void 0 ? void 0 : _p[prepCls.cls]) && rec.lvl > 0)
                 c.no('not-in-book', `«${rec.n}» нет в книге заклинаний. Перепишите его в книгу, потом подготовьте`, { go: 'book.copy' });
             if (prepCls && rec.lvl > 0)
@@ -4562,7 +4563,7 @@ function scrollPlan(c, raw, view, opts) {
     const rec = rules.spells.get(id);
     if (!rec || rec.lvl !== raw.scroll)
         c.no('bad', raw.scroll ? `На этом свитке заклинание ${raw.scroll} круга` : 'На этом свитке заговор');
-    const mine = sh.spellcasting.filter((x) => { var _b, _c, _e; return onClassList(rec, (_b = castOf(rules, x.cls, sh.subs[x.cls])) === null || _b === void 0 ? void 0 : _b.list, ((_e = (_c = c.h.house) === null || _c === void 0 ? void 0 : _c.opt) === null || _e === void 0 ? void 0 : _e.tce) === true, x.adds); });
+    const mine = sh.spellcasting.filter((x) => { var _b; return onList(c.h, rec, (_b = castOf(rules, x.cls, sh.subs[x.cls])) === null || _b === void 0 ? void 0 : _b.list, x.adds); });
     if (!mine.length && ((_e = sh.x) === null || _e === void 0 ? void 0 : _e.anyitem))
         mine.push(...(sh.spellcasting.length ? sh.spellcasting : [{ mod: 0 }]));
     if (!mine.length)

@@ -561,6 +561,8 @@ export const ALTERS = {
     'dmg.max': 'урон по максимуму: каждая кость считается наибольшей',
     bead: 'заклинание не срабатывает, а ложится в бусину',
 };
+export const TABLE_KEY = /^[a-z]+(:[a-z0-9/-]+)+$/i;
+export const TABLE_SAY = /^(\d{4}|yes|no)$/;
 export const HOUSE_RULES = {
     comp_no_gold: 'платный компонент нужен в сумке, золото не списывается; тратится, только если заклинание его расходует',
     insp_any: 'вдохновение — переброс одного любого кубика',
@@ -846,6 +848,7 @@ export const COMMANDS = {
     'insp.set': { n: 'вдохновение', f: { n: 'int' } },
     'store.set': { n: 'заклинание в хранящем предмете', f: { spell: 'id?', uid: 'str?' } },
     'elixir.give': { n: 'отдать эликсир', f: { row: 'id', back: 'bool?' } },
+    'table.set': { n: 'правила стола', f: { k: 'str?', v: 'str?', list: 'list?', picks: 'obj?' } },
     'house.set': { n: 'правило мастера', f: { opt: 'str?', rule: 'str?', on: 'bool' } },
     'gm.set': { n: 'решение мастера', f: { k: 'str', id: 'str', v: 'int' } },
     'gm.reset': { n: 'вернуть всё по правилам', f: {} },

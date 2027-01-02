@@ -4,6 +4,7 @@ import * as D from './dict.js';
 import { evaluate } from './formula.js';
 import { Report, isObj, isInt, shape, checkModList } from './check.js';
 import { gmBad, gmKey, gmTook } from './gm.js';
+import { offered, stops, tableOf, wasOnList } from './allow.js';
 export function classSlots(kind, k) {
     if (kind === 'full')
         return D.FULL_SLOTS[k - 1] || [];
@@ -94,10 +95,6 @@ export function classAdds(owned, list) {
                 out.add(g.id);
     return out;
 }
-export function onClassList(s, list, tce, adds) {
-    var _a, _b;
-    return !!(((_a = s.lists) === null || _a === void 0 ? void 0 : _a.includes(list)) || (tce && ((_b = s.listsOpt) === null || _b === void 0 ? void 0 : _b.includes(list))) || adds.has(s.id));
-}
 const TAKEN = new WeakMap();
 function takenSpells(rules) {
     var _a;
@@ -112,7 +109,6 @@ function takenSpells(rules) {
     }
     return out;
 }
-export const offered = (map) => [...map.values()].filter((x) => !((x)).archive);
 export const raceLangs = (race, sub) => [...new Set([...((race === null || race === void 0 ? void 0 : race.langs) || []), ...((sub === null || sub === void 0 ? void 0 : sub.langs) || [])])].filter((l) => { var _a; return !((_a = sub === null || sub === void 0 ? void 0 : sub.langsNot) === null || _a === void 0 ? void 0 : _a.includes(l)); });
 const PREP_TOP = { score: 30, more: 3 };
 export function prepLimit(rules, w, cid) {
@@ -138,7 +134,8 @@ export function alwaysPrepared(w, cls) {
     }
     return out;
 }
-export function walkHero(hero, rules, r) {
+export function walkHero(hero, rulesIn, r) {
+    const rules = tableOf(rulesIn, hero);
     const key = walkKey(hero);
     if (key === null)
         return walkRaw(hero, rules, r);
@@ -262,16 +259,16 @@ function walkRaw(hero, rules, r) {
     var _a, _b, _c, _d, _e, _f, _g;
     const b = hero.build || {};
     const opt = (o) => D.optOn(hero.house, o);
-    const books = hero.books;
     const useRec = (path, rec, inherit) => {
-        if (!rec)
+        const no = rec && stops(hero, rec, inherit);
+        if (!no)
             return;
-        const bk = rec.book || inherit;
-        if (Array.isArray(books) && bk && !books.includes(bk))
-            r.add(path, `«${rec.id}» из книги «${bk}», а она выключена (hero.books)`);
+        if ('book' in no)
+            r.add(path, `«${rec.id}» из книги «${no.book}», а она выключена (hero.books)`);
         if (rec.opt && !opt(rec.opt))
             r.add(path, `«${rec.id}» — необязательное правило «${rec.opt}», а мастер его не включил (house.opt)`);
     };
+    const rests = (id) => { var _a; return !!((_a = rules.table) === null || _a === void 0 ? void 0 : _a.asked(id)); };
     const scores = {};
     for (const a of D.ABILITIES)
         scores[a] = isInt((_a = b.base) === null || _a === void 0 ? void 0 : _a[a]) ? b.base[a] : 10;
@@ -320,8 +317,7 @@ function walkRaw(hero, rules, r) {
             if (g.swap.schools && !g.swap.schools.includes(s.school))
                 r.add(p, `«${sw.in}» не той школы (можно: ${g.swap.schools.join(', ')})`);
             const lists = g.swap.lists;
-            const onList = !lists || s.lists.some((l) => lists.includes(l)) || (opt('tce') && (s.listsOpt || []).some((l) => lists.includes(l)));
-            if (!onList)
+            if (lists && !wasOnList(hero, rules, s, lists))
                 r.add(p, `«${sw.in}» нет в списках ${lists.join(', ')}`);
             if (gs.some((x) => { var _a; return ((_a = x.at) !== null && _a !== void 0 ? _a : 1) <= k && now(x.id) === sw.in; }))
                 r.add(p, `«${sw.in}» это умение уже даёт`);
@@ -413,7 +409,7 @@ function walkRaw(hero, rules, r) {
         var _a, _b, _c, _d, _e, _f;
         if (c.opt && !opt(c.opt))
             return 0;
-        if ((f === null || f === void 0 ? void 0 : f.opt) && !opt(f.opt))
+        if ((f === null || f === void 0 ? void 0 : f.off) === 'all' || ((f === null || f === void 0 ? void 0 : f.opt) && !opt(f.opt)))
             return 0;
         if (c.have && k === k0) {
             if (!already(c.have, f))
@@ -620,9 +616,8 @@ function walkRaw(hero, rules, r) {
                     for (const m of o.f.mods || [])
                         if (m.k === `pool.${d.id}`)
                             lists.add(m.v);
-                const onList = s.lists.some((l) => lists.has(l)) || (opt('tce') && (s.listsOpt || []).some((l) => lists.has(l)));
                 const added = owned.some((o) => (o.f.spells || []).some((g) => g.id === x && g.how === 'list' && (!g.cls || lists.has(g.cls))));
-                if (!onList && !added)
+                if (!added && !wasOnList(hero, rules, s, lists))
                     return bad(`— нет в списке ${[...lists].join(', ')}`);
             }
             if (f.spells.ritual && !s.ritual)
@@ -919,10 +914,11 @@ function walkRaw(hero, rules, r) {
         if (fresh && i > 0) {
             if (!opt('multi'))
                 r.add(path, 'мультикласс выключен (house.opt.multi)');
-            for (const id of [...Object.keys(levels), e.cls]) {
-                if (!meets((_b = (_a = rules.classes.get(id)) === null || _a === void 0 ? void 0 : _a.multi) === null || _b === void 0 ? void 0 : _b.need))
-                    r.add(path, `мультикласс: не хватает характеристик для «${id}»`);
-            }
+            if (!gave(`cls.${e.cls}`))
+                for (const id of [...Object.keys(levels), e.cls]) {
+                    if (!gave(`cls.${id}`) && !meets((_b = (_a = rules.classes.get(id)) === null || _a === void 0 ? void 0 : _a.multi) === null || _b === void 0 ? void 0 : _b.need))
+                        r.add(path, `мультикласс: не хватает характеристик для «${id}»`);
+                }
         }
         const k = (levels[e.cls] = (levels[e.cls] || 0) + 1);
         if (i === 0) {
@@ -1087,7 +1083,7 @@ function walkRaw(hero, rules, r) {
                 q.push(d);
             }
         for (const key of Object.keys(picks))
-            if (!used.has(key))
+            if (!used.has(key) && !rests(key))
                 r.add(`${path}.picks.${key}`, 'лишний ответ: такого выбора на этом уровне нет');
         gmStep((at) => at === charLvl);
         look();
@@ -1164,7 +1160,7 @@ function walkRaw(hero, rules, r) {
             r.add(`build.picks.dup-${kind}`, `повторов владения ${kind === 'skill' ? 'навыками' : 'инструментами'} ${max}, а замен ${list.length}`);
     }
     for (const key of Object.keys(picks0))
-        if (!used0.has(key))
+        if (!used0.has(key) && !rests(key))
             r.add(`build.picks.${key}`, 'лишний ответ: такого выбора при создании нет');
     const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre)).map((o) => o.f) : [];
     const unfit = owned.filter((o) => o.kind === 'option' && o.ch && o.f.pre && !meets(o.f.pre)).map((o) => ({ ch: String(o.ch), id: o.id }));
@@ -1193,9 +1189,10 @@ export function heroPlan(hero, rules) {
 export function grpFits(f, id, levels) {
     return !f.only || f.only.includes(id) || !!(f.onlyNot && levels[f.onlyNot] > 0);
 }
-export function checkHero(hero, rules) {
+export function checkHero(hero, rulesIn) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const r = new Report();
+    const rules = tableOf(rulesIn, hero);
     if (!shape(r, 'hero', hero, ['fmt', 'id', 'edition', 'books', 'who', 'build', 'state', 'bag'], ['prefs', 'house', 'over', 'log', 'camp']))
         return r.errs;
     if (hero.camp !== undefined && (typeof hero.camp !== 'string' || (((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.size) && !rules.campaigns.has(hero.camp))))
@@ -1204,8 +1201,8 @@ export function checkHero(hero, rules) {
         r.add('hero.fmt', 'формат записи 1');
     if (typeof hero.id !== 'string' || !hero.id)
         r.add('hero.id', 'нет id');
-    if (hero.edition !== '2014')
-        r.add('hero.edition', 'редакция только 2014');
+    if (hero.edition !== rules.edition)
+        r.add('hero.edition', `основа «${hero.edition}», а набор правил собран для «${rules.edition}»`);
     if (hero.books !== 'all' && !(Array.isArray(hero.books) && hero.books.length && hero.books.every((x) => x in D.BOOKS)))
         r.add('hero.books', "'all' или список книг из dict.BOOKS");
     if (shape(r, 'hero.who', hero.who, ['name'], ['portrait', 'align', 'look', 'about', 'notes']) && (typeof hero.who.name !== 'string' || !hero.who.name.trim()))
@@ -1228,13 +1225,24 @@ export function checkHero(hero, rules) {
             }
         }
     }
-    if (hero.house !== undefined && shape(r, 'hero.house', hero.house, [], ['opt', 'rules'])) {
+    if (hero.house !== undefined && shape(r, 'hero.house', hero.house, [], ['opt', 'rules', 'mix'])) {
         for (const [k, v] of Object.entries(hero.house.opt || {}))
             if (!(k in D.OPTIONAL) || typeof v !== 'boolean')
                 r.add('hero.house.opt', `«${k}» — нет такого необязательного правила или не да/нет`);
         for (const k of Object.keys(hero.house.rules || {}))
             if (!(k in D.HOUSE_RULES))
                 r.add('hero.house.rules', `домашнего правила «${k}» нет в dict.HOUSE_RULES`);
+        const mix = hero.house.mix;
+        if (mix !== undefined) {
+            if (!isObj(mix) || !Object.keys(mix).length)
+                r.add('hero.house.mix', 'решения стола: запись {что: «год», «yes» или «no»}, пустую не хранят');
+            else
+                for (const [k, v] of Object.entries(mix))
+                    if (!D.TABLE_KEY.test(k) || typeof v !== 'string' || !D.TABLE_SAY.test(v))
+                        r.add('hero.house.mix', `«${k}»: «${v}» — не решение стола`);
+            if (!rules.table)
+                r.add('hero.house.mix', 'у этого набора правил нет справочника столов (rules/table.js)');
+        }
     }
     const b = hero.build;
     if (!shape(r, 'build', b, ['gen', 'base', 'race', 'bg', 'picks', 'lv'], ['sub', 'gain', 'gm']))
@@ -1367,7 +1375,7 @@ function effActSpells(rules) {
     return list;
 }
 function state(r, hero, rules, w) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6;
     const s = hero.state;
     if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'did', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks', 'rest', 'shots', 'nock', 'thrown']))
         return;
@@ -1799,10 +1807,9 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = tome ? tome.max : maxSpellLvl(cast, rules.classes.get(cid), k);
-        const tce = ((_8 = (_7 = hero.house) === null || _7 === void 0 ? void 0 : _7.opt) === null || _8 === void 0 ? void 0 : _8.tce) === true;
         const fromLevels = new Set(tome ? tome.base : bookOf(w, cid));
         const adds = tome ? new Set() : classAdds(w.owned, cast.list);
-        const fits = tome ? (sp) => !!sp.ritual && (tome.lists === 'any' || tome.lists.some((l) => onClassList(sp, l, tce, adds))) : (sp) => onClassList(sp, cast.list, tce, adds) || (cid === 'wizard' && takenSpells(rules).has(sp.id));
+        const fits = tome ? (sp) => !!sp.ritual && (tome.lists === 'any' || wasOnList(hero, rules, sp, tome.lists, adds)) : (sp) => wasOnList(hero, rules, sp, cast.list, adds) || (cid === 'wizard' && takenSpells(rules).has(sp.id));
         const once = new Set();
         const twice = new Set();
         for (const id of list)
@@ -1834,7 +1841,6 @@ function state(r, hero, rules, w) {
             continue;
         }
         const max = maxSpellLvl(cast, cls, k);
-        const tce = ((_10 = (_9 = hero.house) === null || _9 === void 0 ? void 0 : _9.opt) === null || _10 === void 0 ? void 0 : _10.tce) === true;
         const book = cast.kind === 'book' ? new Set(bookOf(w, cid, s)) : null;
         const adds = classAdds(w.owned, cast.list);
         for (const id of list) {
@@ -1849,7 +1855,7 @@ function state(r, hero, rules, w) {
             }
             else if (!sp)
                 r.add(p, `заклинания «${id}» нет`);
-            else if (!onClassList(sp, cast.list, tce, adds))
+            else if (!wasOnList(hero, rules, sp, cast.list, adds))
                 r.add(p, `«${id}» нет в списке «${cast.list}»`);
             else if (sp.lvl < 1 || sp.lvl > max)
                 r.add(p, `«${id}» ${sp.lvl} круга, а готовить можно 1–${max}`);

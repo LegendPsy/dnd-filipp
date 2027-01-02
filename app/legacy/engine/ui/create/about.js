@@ -3,80 +3,74 @@
 import * as D from '../../format/dict.js';
 import { equipName } from '../../create/equip.js';
 import { costShort } from '../words.js';
-import { raceTexts, raceFeatText } from '../../../texts/ru/races/index.js';
-import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
-import { featText } from '../../../texts/ru/features/index.js';
-import { pickText, featureText } from '../../../texts/ru/describe.js';
-import { classAboutTexts } from '../../../texts/ru/words.js';
-import { charFeatTexts } from '../../../texts/ru/feats/index.js';
-import { itemText } from '../../../texts/ru/items/index.js';
-import { spellTexts } from '../../../texts/ru/spells/index.js';
+import { textsOf } from '../texts.js';
 import { campHints, classHints, subHints, optHints } from '../../../texts/ru/create.js';
 function kitWords(g, rules) {
     const one = (e) => (e.or ? e.or.map((alt) => alt.map((x) => equipName(x, rules)).join(' и ')).join(' или ') : equipName(e, rules));
     const list = ((g === null || g === void 0 ? void 0 : g.equip) || []).flatMap((e) => (Array.isArray(e) ? e.map(one) : [one(e)]));
     return `${[...list, costShort(g === null || g === void 0 ? void 0 : g.gold)].filter(Boolean).join('; ')}.`;
 }
-function raceParts(r, top) {
-    return ((r === null || r === void 0 ? void 0 : r.feats) || []).map((f) => ({ n: f.n, ...(raceFeatText(top, f.id) || {}) }));
+function raceParts(W, r, top) {
+    return ((r === null || r === void 0 ? void 0 : r.feats) || []).map((f) => ({ n: f.n, ...(W.raceFeat(top, f.id) || {}) }));
 }
 export function aboutOf(rules, d, q, o) {
     var _a, _b, _c, _d, _e;
+    const W = textsOf(rules);
     if (q.kind === 'class') {
         const cls = rules.classes.get(o.id);
         const feats = (((_a = cls.levels) === null || _a === void 0 ? void 0 : _a[1]) || []).map((id) => cls.feats.find((f) => f.id === id)).filter(Boolean);
         const saves = cls.saves.map((a) => D.ABILITY_NAMES[(a)]).join(' и ');
-        const t = classAboutTexts[o.id];
+        const t = W.cls(o.id);
         return {
             s: (t === null || t === void 0 ? void 0 : t.s) || `Кость хитов к${cls.hd}, спасброски ${saves}.`, f: t === null || t === void 0 ? void 0 : t.f, book: cls.book, page: cls.page,
-            parts: feats.map((f) => ({ n: f.n, ...(featureText({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
+            parts: feats.map((f) => ({ n: f.n, ...(W.feature({ id: f.id, kind: 'class', cls: o.id }) || {}) })),
         };
     }
     if (q.kind === 'sub') {
         const s = rules.subclasses.get(o.id);
-        const t = featText(o.id, s === null || s === void 0 ? void 0 : s.cls) || {};
+        const t = W.sub(o.id, s === null || s === void 0 ? void 0 : s.cls) || {};
         const feats = ((s === null || s === void 0 ? void 0 : s.feats) || []).filter((f) => !f.lvl || f.lvl === 1);
-        return { ...t, book: s === null || s === void 0 ? void 0 : s.book, page: s === null || s === void 0 ? void 0 : s.page, parts: feats.map((f) => ({ n: f.n, ...(featText(f.id, o.id) || {}) })) };
+        return { ...t, book: s === null || s === void 0 ? void 0 : s.book, page: s === null || s === void 0 ? void 0 : s.page, parts: feats.map((f) => ({ n: f.n, ...(W.subFeat(o.id, f.id) || {}) })) };
     }
     if (q.kind === 'race') {
         const r = rules.races.get(o.id);
-        const t = raceTexts[o.id] || {};
-        return { ...t, book: r === null || r === void 0 ? void 0 : r.book, page: r === null || r === void 0 ? void 0 : r.page, parts: raceParts(r, o.id) };
+        const t = W.race(o.id) || {};
+        return { ...t, book: r === null || r === void 0 ? void 0 : r.book, page: r === null || r === void 0 ? void 0 : r.page, parts: raceParts(W, r, o.id) };
     }
     if (q.kind === 'race-sub') {
         const r = rules.races.get(d.race);
         const s = (_b = r === null || r === void 0 ? void 0 : r.subs) === null || _b === void 0 ? void 0 : _b.find((x) => x.id === o.id);
-        const t = raceTexts[`${d.race}/${o.id}`] || {};
-        return { ...t, book: (s === null || s === void 0 ? void 0 : s.book) || (r === null || r === void 0 ? void 0 : r.book), page: s === null || s === void 0 ? void 0 : s.page, parts: raceParts(s, d.race) };
+        const t = W.race(`${d.race}/${o.id}`) || {};
+        return { ...t, book: (s === null || s === void 0 ? void 0 : s.book) || (r === null || r === void 0 ? void 0 : r.book), page: s === null || s === void 0 ? void 0 : s.page, parts: raceParts(W, s, d.race) };
     }
     if (q.kind === 'bg') {
         const g = rules.backgrounds.get(o.id);
         if (q.id === 'gear:kit')
             return { book: g === null || g === void 0 ? void 0 : g.book, page: g === null || g === void 0 ? void 0 : g.page, s: kitWords(g, rules) };
-        const t = backgroundTexts[o.id] || {};
+        const t = W.bg(o.id) || {};
         const parts = [];
         if ((_c = g === null || g === void 0 ? void 0 : g.skills) === null || _c === void 0 ? void 0 : _c.length)
             parts.push({ n: 'Навыки', s: g.skills.map((k) => { var _a; return ((_a = D.SKILLS[(k)]) === null || _a === void 0 ? void 0 : _a.n) || k; }).join(', ') });
         for (const f of (g === null || g === void 0 ? void 0 : g.feats) || [])
-            parts.push({ n: f.n, ...(backgroundTexts[f.id] || {}) });
+            parts.push({ n: f.n, ...(W.bgFeat(o.id, f.id) || {}) });
         return { ...t, book: g === null || g === void 0 ? void 0 : g.book, page: g === null || g === void 0 ? void 0 : g.page, parts };
     }
     if (q.kind === 'pick') {
         const sp = rules.spells.get(o.id);
         if (sp && (q).options.some((x) => x.lvl !== undefined)) {
-            const t = spellTexts[o.id] || {};
-            return { s: t.s, f: t.f, book: sp.book, page: sp.page };
+            const t = W.spell(o.id);
+            return { s: t === null || t === void 0 ? void 0 : t.s, f: t === null || t === void 0 ? void 0 : t.f, book: sp.book, page: sp.page };
         }
         const ft = rules.feats.get(o.id);
         if (ft) {
-            const t = charFeatTexts[o.id];
+            const t = W.feat(o.id);
             return { book: ft.book, page: ft.page, s: t === null || t === void 0 ? void 0 : t.s, f: [t === null || t === void 0 ? void 0 : t.f, ft.pre ? 'Есть требование: проверяется вместе с классом.' : ''].filter(Boolean).join('\n') || undefined };
         }
-        const own = pickText(q.id, o, q.from);
+        const own = W.pick(q.id, o, q.from);
         return own ? { s: own.s, f: own.f } : {};
     }
     if (q.kind === 'gear-any') {
-        const t = itemText(o.id);
+        const t = W.item(o.id);
         return t ? { s: t.s, f: t.f } : {};
     }
     if (q.kind === 'gen')
@@ -127,6 +121,9 @@ export function gistOf(rules, d, q, o) {
         case 'gear-mode': return o.id === 'gold' ? (((_e = o.n.match(/\((.+)\)/)) === null || _e === void 0 ? void 0 : _e[1]) || '').replace(/(\d*)d(\d+)/g, '$1к$2').replace(/\s*\*\s*/g, ' × ') + ' зм' : 'вещи уже собраны';
         default: break;
     }
+    const ft = q.kind === 'pick' ? rules.feats.get(o.id) : null;
+    if (ft === null || ft === void 0 ? void 0 : ft.text)
+        return ft.text.g || '';
     if (optHints[o.id])
         return optHints[o.id];
     if (q.kind === 'pick' && q.options.every((x) => skillN(x.id)))

@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tile.js
 import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
-import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
+import { textsOf } from './texts.js';
 import { surgeWay } from './surge-way.js';
 import { kinOf } from './live/kin-way.js';
 import { evaluate } from '../format/formula.js';
@@ -154,8 +154,9 @@ export function spellGist(ctx, rec) {
         return `защита: КД +${ac.v}`;
     if (mods.some((m) => /^(atk|save)/.test(m.k)))
         return 'усиление бросков';
-    if (SPELL_GIST[rec.id])
-        return SPELL_GIST[rec.id];
+    const own = textsOf(ctx.rules).spellGist(rec);
+    if (own)
+        return own;
     const later = ((_c = (_b = rec.later) === null || _b === void 0 ? void 0 : _b.dmg) === null || _c === void 0 ? void 0 : _c[0]) || ((_g = (_f = (_e = (_d = rec.eff) === null || _d === void 0 ? void 0 : _d.acts) === null || _e === void 0 ? void 0 : _e.find((a) => a.dmg)) === null || _f === void 0 ? void 0 : _f.dmg) === null || _g === void 0 ? void 0 : _g[0]) || rec.hurts;
     if (later) {
         const d = gistDice(later.d, slot, lvl);

@@ -2,7 +2,7 @@
 // Исходник: engine/ui/level-words.js
 import { ABILITY_NAMES, SKILLS, LANGS, DAMAGE, CONDITIONS } from '../format/dict.js';
 import { moved } from '../create/grown.js';
-import { featureText } from '../../texts/ru/describe.js';
+import { textsOf } from './texts.js';
 import { shortStock } from '../../texts/ru/short-names.js';
 import { signed, plural, ABILITY_OF } from './words.js';
 import { SPEED_N, SENSES, PROF_CAT, IMMUNE_N } from './tabs/character.js';
@@ -143,7 +143,7 @@ export function gainFeats(rules, g, asks = new Set()) {
     return g.feats.filter((f) => f.kind !== 'common').map((f) => {
         var _a;
         return ({
-            id: f.id, n: f.n, s: ((_a = featureText((f))) === null || _a === void 0 ? void 0 : _a.s) || '', ref: featRef(f), ask: asks.has(f.id), ...(f.cls ? { cls: f.cls } : {}),
+            id: f.id, n: f.n, s: ((_a = textsOf(rules).feature(f)) === null || _a === void 0 ? void 0 : _a.s) || '', ref: featRef(f), ask: asks.has(f.id), ...(f.cls ? { cls: f.cls } : {}),
         });
     });
 }

@@ -2,11 +2,12 @@
 // Исходник: engine/create/levelup.js
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
-import { walkHero, checkHero, slotTop, sharedSwap, grpFits, offered } from '../format/hero.js';
+import { gmNow } from '../format/gm.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits } from '../format/hero.js';
 import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
-import { campaignOf, campAllows } from './campaign.js';
+import { mayTake, offered, onList, tableOf } from '../format/allow.js';
 import { grown } from './grown.js';
 import { uselessOf, wantsProf } from './useless.js';
 class Sink {
@@ -35,16 +36,7 @@ export function leveler(rules) {
         m.set(key, v);
         return v;
     };
-    const allowed = (hero, rec, inherit) => {
-        if (!campAllows(campaignOf(R, hero.camp), rec, { inherit }))
-            return false;
-        const bk = (rec === null || rec === void 0 ? void 0 : rec.book) || inherit;
-        if (Array.isArray(hero.books) && bk && !hero.books.includes(bk))
-            return false;
-        if ((rec === null || rec === void 0 ? void 0 : rec.opt) && !D.optOn(hero.house, rec.opt))
-            return false;
-        return true;
-    };
+    const allowed = (hero, rec, inherit) => mayTake(hero, R, rec, { inherit });
     const opt = (hero, o) => D.optOn(hero.house, o);
     const entryOf = (dr) => {
         var _a;
@@ -104,7 +96,7 @@ export function leveler(rules) {
         return out;
     };
     const lackWords = (list) => list.map((x) => `${x.n} ${x.v} (у вас ${x.has.join(' и ')})`).join(', ');
-    const lackShort = (list) => (list.length === 1 && list[0].has.length === 1 ? `${list[0].n} ${list[0].v}, у вас ${list[0].has[0]}` : list.map((x) => `${x.n} ${x.v}`).join(' и '));
+    const lackShort = (list) => (list.length === 1 && list[0].has.length === 1 ? `${list[0].n} ${list[0].v}, у\u00a0вас\u00a0${list[0].has[0]}` : list.map((x) => `${x.n}\u00a0${x.v}`).join(' и '));
     const classes = (hero) => {
         var _a;
         const own = [...new Set(hero.build.lv.map((e) => e.cls))];
@@ -115,10 +107,12 @@ export function leveler(rules) {
                 out.push({ id, n: c.n, ok: true, v: nextK(hero, id) });
         }
         const { scores } = scoresNow(hero);
-        const short = own.map((id) => { var _a, _b; return ({ c: R.classes.get(id), lack: lackOf(scores, (_b = (_a = R.classes.get(id)) === null || _a === void 0 ? void 0 : _a.multi) === null || _b === void 0 ? void 0 : _b.need) }); }).filter((x) => x.lack.length);
+        const said = gmNow(hero.build.gm);
+        const free = (id) => { var _a, _b; return ((_b = (_a = said.get(`cls.${id}`)) === null || _a === void 0 ? void 0 : _a.v) !== null && _b !== void 0 ? _b : 0) > 0; };
+        const short = own.filter((id) => !free(id)).map((id) => { var _a, _b; return ({ c: R.classes.get(id), lack: lackOf(scores, (_b = (_a = R.classes.get(id)) === null || _a === void 0 ? void 0 : _a.multi) === null || _b === void 0 ? void 0 : _b.need) }); }).filter((x) => x.lack.length);
         const ownNeed = short.map((x) => `«${x.c.n}»: ${lackWords(x.lack)}`).join('; ');
         if (ownNeed)
-            out.ownWhy = `Второй класс пока нельзя: требование есть и у своего класса. ${ownNeed}.`;
+            out.ownWhy = `Требование есть и у своего класса. ${ownNeed}.`;
         if (hero.build.lv.length >= 20)
             out.off = 'max';
         else if (!opt(hero, 'multi'))
@@ -129,7 +123,12 @@ export function leveler(rules) {
             if (own.includes(c.id) || !allowed(hero, c))
                 continue;
             const lack = lackOf(scores, (_a = c.multi) === null || _a === void 0 ? void 0 : _a.need);
-            const o = { id: c.id, n: c.n, ok: !out.off && !lack.length, v: 1 };
+            const closed = out.off === 'max' || out.off === 'rule', few = lack.length > 0 || short.length > 0;
+            const o = { id: c.id, n: c.n, ok: !closed && (!few || free(c.id)), v: 1, ...(few && !closed ? { gm: free(c.id) ? 'gave' : 'may' } : {}) };
+            if (o.ok) {
+                out.push(o);
+                continue;
+            }
             if (out.off === 'max')
                 o.why = 'Уже 20 уровень: выше герой не растёт.';
             else if (out.off === 'rule')
@@ -138,7 +137,7 @@ export function leveler(rules) {
                 o.why = `Нужно: ${lackWords(lack)}${ownNeed ? `, а ещё требование своего класса. ${ownNeed}` : ''}.`;
                 o.lack = lackShort(lack);
             }
-            else if (out.off)
+            else
                 o.why = out.ownWhy;
             out.push(o);
         }
@@ -224,7 +223,6 @@ export function leveler(rules) {
                 if (sp.lvl === 'slot+0')
                     lvls.unshift(0);
             }
-            const tce = opt(hero, 'tce');
             const { owned } = walk(hero, dr).w;
             const lists = new Set(sp.lists || []);
             const more = new Set();
@@ -240,7 +238,7 @@ export function leveler(rules) {
             return [...R.spells.values()]
                 .filter((s) => (!lvls || lvls.includes(s.lvl)) && allowed(hero, s))
                 .filter((s) => !sp.ids || sp.ids.includes(s.id))
-                .filter((s) => { var _a, _b; return !sp.lists || more.has(s.id) || ((_a = s.lists) === null || _a === void 0 ? void 0 : _a.some((l) => lists.has(l))) || (tce && ((_b = s.listsOpt) === null || _b === void 0 ? void 0 : _b.some((l) => lists.has(l)))); })
+                .filter((s) => !sp.lists || onList(hero, s, lists, more))
                 .filter((s) => !sp.school || sp.school.includes(s.school))
                 .filter((s) => (!sp.ritual || s.ritual) && (!sp.atk || s.atk) && (!sp.time || s.time === sp.time))
                 .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'))
@@ -536,12 +534,11 @@ export function leveler(rules) {
                         .filter((c) => !now.includes(c.id)).map((c) => ({ ...c, ok: !know.has(c.id), ...(know.has(c.id) ? { why: 'уже знаете' } : {}) }));
                 }
                 const lvl = (_a = R.spells.get(outId)) === null || _a === void 0 ? void 0 : _a.lvl;
-                const tce = opt(hero, 'tce');
                 const know = new Set(before(hero).spells.map((s) => s.id));
                 return [...R.spells.values()]
                     .filter((s) => s.lvl === lvl && allowed(hero, s) && !now.includes(s.id))
                     .filter((s) => !g.swap.schools || g.swap.schools.includes(s.school))
-                    .filter((s) => !g.swap.lists || g.swap.lists.some((l) => { var _a, _b; return ((_a = s.lists) === null || _a === void 0 ? void 0 : _a.includes(l)) || (tce && ((_b = s.listsOpt) === null || _b === void 0 ? void 0 : _b.includes(l))); }))
+                    .filter((s) => !g.swap.lists || onList(hero, s, g.swap.lists))
                     .sort((a, b) => String(a.n).localeCompare(String(b.n), 'ru'))
                     .map((s) => ({ id: s.id, n: s.n, lvl: s.lvl, ok: !know.has(s.id), ...(know.has(s.id) ? { why: 'уже знаете' } : {}) }));
             });
@@ -843,5 +840,29 @@ export function leveler(rules) {
                 return `${(q === null || q === void 0 ? void 0 : q.title) || 'Новый уровень'}: ответ не сходится с правилами, выберите другой`;
             }), raw: errs };
     });
-    return { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, nameOf, nextK };
+    const late = (hero) => hero.build.lv.flatMap((e, i) => {
+        if (!i)
+            return [];
+        const then = { ...hero, build: { ...hero.build, lv: hero.build.lv.slice(0, i) } };
+        const qs = questions(then, start(then, e.cls, e)).filter((q) => q.need && !q.done && q.kind === 'pick');
+        return qs.length ? [{ lvl: i + 1, qs }] : [];
+    });
+    const L = { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, late, nameOf, nextK };
+    if (R.table)
+        for (const [k, f] of Object.entries(L)) {
+            if (typeof f !== 'function' || k === 'nameOf')
+                continue;
+            (L)[k] = (hero, ...a) => {
+                const own = tableOf(R, hero);
+                return own === R ? (f)(hero, ...a) : (tableLeveler(own))[k](hero, ...a);
+            };
+        }
+    return L;
+}
+const byTable = new WeakMap();
+export function tableLeveler(rules) {
+    let L = byTable.get(rules);
+    if (!L)
+        byTable.set(rules, (L = leveler(rules)));
+    return L;
 }

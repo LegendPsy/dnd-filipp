@@ -1,9 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/character.js
-import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
+import { ABILITY_NAMES, CONDITIONS, DAMAGE, SIZES } from '../../format/dict.js';
 import { rollInfo } from '../../core/rolls.js';
 import { condsText } from '../../core/when.js';
-import { conditionTexts } from '../../../texts/ru/features/conditions.js';
+import { textsOf } from '../texts.js';
 import { signed, plural } from '../words.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
 import { condTile, deedBtn, softBtn, stepBtn } from '../kit.js';
@@ -58,6 +58,8 @@ export function vitList(ctx) {
                 text: 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.',
                 more: (b) => {
                     var _a;
+                    const why = [...new Set([...s.changes.get('size'), ...s.changes.get('size.min')].filter((e) => e.src.kind !== 'race').map((e) => e.src.n).filter(Boolean))];
+                    b.append(el('p', 'drawer-foot', `Размер: ${SIZES[(s.size)]}${why.length ? ` (${why.join(', ')})` : ''}.`));
                     if ((s.warn || []).some((w) => w.startsWith('heavy-armor-str:'))) {
                         const p = el('p', 'fix', 'Сейчас скорость меньше на 10 футов: для вашего тяжёлого доспеха не хватает Силы. Наденьте доспех полегче на вкладке «Экипировка», и скорость вернётся.');
                         p.dataset.why = 'speed-armor';
@@ -281,7 +283,7 @@ export function resSheet(ctx, id) {
     });
 }
 export function resList(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e;
     const { sheet: s, hero } = ctx;
     const out = [];
     const sp = (_a = s.res) === null || _a === void 0 ? void 0 : _a['sorcery-points'];
@@ -299,17 +301,23 @@ export function resList(ctx) {
     }
     const insp = ((_e = hero.state) === null || _e === void 0 ? void 0 : _e.insp) ? 1 : 0;
     out.push({ id: 'insp', n: 'Вдохновение', sub: insp ? 'есть' : 'нет', icon: 'insp', pip: 'gem', max: 1, left: insp,
-        text: ((_g = (_f = hero.house) === null || _f === void 0 ? void 0 : _f.rules) === null || _g === void 0 ? void 0 : _g.insp_any)
-            ? 'Даёт мастер. По правилу вашего мастера можно перебросить один любой уже брошенный кубик.'
+        text: s.inspReroll
+            ? 'Даёт мастер. По правилам вашего стола можно перебросить один любой уже брошенный кубик.'
             : 'Даёт мастер. Можно бросить с преимуществом один бросок атаки, проверку или спасбросок.' });
     return out;
 }
-const condWords = (ctx, id) => { var _a; const t = ((_a = conditionTexts[id]) === null || _a === void 0 ? void 0 : _a.s) || ''; return id === 'prone' ? proneWords(ctx.sheet, t) : t; };
-export const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
-function exhRow(d, now, draw) {
+const condWords = (ctx, id) => { var _a; const t = ((_a = textsOf(ctx.rules).cond(id)) === null || _a === void 0 ? void 0 : _a.s) || ''; return id === 'prone' ? proneWords(ctx.sheet, t) : t; };
+const EXH_STEPS = ['помеха на проверки характеристик', 'скорость вдвое меньше', 'помеха на атаки и спасброски', 'максимум хитов вдвое меньше', 'скорость 0', 'смерть'];
+const EXH_SHORT = ['помеха проверкам', 'скорость пополам', 'помеха броскам', 'хиты пополам', 'скорость 0', 'смерть'];
+export function exhWords(rules, n) {
+    var _a, _b, _c, _d;
+    const say = (_c = (_b = (_a = rules.conditions) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, 'exhaustion')) === null || _c === void 0 ? void 0 : _c.say, own = say === null || say === void 0 ? void 0 : say.steps[n - 1];
+    return { all: own ? [own] : EXH_STEPS.slice(0, n), short: own !== null && own !== void 0 ? own : EXH_SHORT[n - 1], rest: (_d = say === null || say === void 0 ? void 0 : say.rest) !== null && _d !== void 0 ? _d : 'Долгий отдых с едой и водой снимает одну ступень.' };
+}
+function exhRow(rules, d, now, draw) {
     const n = d.exh;
     const row = el('div', `cond-b cond-exh${n ? ' is-on' : ''}`);
-    const list = n ? EXH_STEPS.slice(0, n).join(', ') : 'нет. Мастер скажет, когда получить ступень';
+    const list = n ? exhWords(rules, n).all.join(', ') : 'нет. Мастер скажет, когда получить ступень';
     const nm = linkDesc(condMark(el('b', '', n ? `${CONDITIONS.exhaustion}: ${n} из 6` : CONDITIONS.exhaustion)), 'cond:exhaustion');
     nm.dataset.small = 'название в плитке';
     const set = (v) => { d.exh = Math.max(0, Math.min(6, v)); draw(); };
@@ -381,7 +389,7 @@ export function condSheet(ctx) {
                 hint.textContent = !d.last ? 'Нажмите плитку, чтобы отметить. «i»: правило целиком, золотой «i»: что учесть.'
                     : ln && d.on.has(d.last) ? `${CONDITIONS[d.last]}: ${ln.lines[0].t}${ln.lines.length > 1 ? ' Ещё под золотым «i».' : ''}`
                         : `${CONDITIONS[d.last]}: ${condWords(ctx, d.last)}`;
-                exh.replaceChildren(exhRow(d, nowExh, draw));
+                exh.replaceChildren(exhRow(ctx.rules, d, nowExh, draw));
                 const add = ids.filter((id) => d.on.has(id) && !now.has(id) && !chk.skip.has(id)).map((id) => CONDITIONS[id]);
                 const off = ids.filter((id) => !d.on.has(id) && now.has(id)).map((id) => CONDITIONS[id]);
                 const no = [...chk.skip].map((id) => CONDITIONS[id]);

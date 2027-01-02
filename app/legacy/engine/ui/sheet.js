@@ -4,6 +4,7 @@ import { remindRoll } from './remind.js';
 import { skinClass } from './skin.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
+import { tableOf } from '../format/allow.js';
 import { journal, play } from '../core/journal.js';
 import { cryptoSource, uniform } from '../core/dice.js';
 import { mountRefuse } from './refuse.js';
@@ -80,7 +81,7 @@ export const slotOf = (id) => { var _a; return ((_a = TABS.find((t) => t.id === 
 export function mountSheet(root, opts) {
     var _a, _b, _c, _d;
     enablePress(document);
-    const rules = opts.rules;
+    let rules = opts.rules;
     let j = opts.journal || journal(opts.hero);
     let adv = 0;
     let tab = TABS.some((t) => t.id === opts.tab) ? (opts.tab) : 'char';
@@ -164,7 +165,7 @@ export function mountSheet(root, opts) {
     for (const t of ['pointerup', 'pointercancel'])
         addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
     const borning = () => app.dataset.live === born.id;
-    const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet, after: (box, e) => remindRoll(ctx, box, e) })));
+    const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, get rules() { return rules; }, name: rollTitle, quiet, after: (box, e) => remindRoll(ctx, box, e) })));
     if (!((globalThis).APP_TRAY_OFF)) {
         const idle = (f) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
         const step = () => {
@@ -384,7 +385,15 @@ export function mountSheet(root, opts) {
         const t = (n.parentElement);
         return t.hidden ? Infinity : t.clientWidth - 4;
     });
-    let sheet = derive(j.hero, rules);
+    let learnNames = () => { };
+    const know = () => {
+        const was = rules;
+        rules = tableOf(opts.rules, j.hero);
+        if (was !== rules)
+            learnNames();
+        return derive(j.hero, rules);
+    };
+    let sheet = know();
     let steps = [];
     const ui = {};
     const advAuto = (v) => {
@@ -420,7 +429,7 @@ export function mountSheet(root, opts) {
     const ctx = {
         get sheet() { return sheet; },
         get hero() { return j.hero; },
-        rules,
+        get rules() { return rules; },
         get adv() { return adv; },
         drawer,
         setAdv(v) { adv = v; draw(); },
@@ -461,7 +470,7 @@ export function mountSheet(root, opts) {
                 else if (r.step)
                     steps = [...steps, cmd].slice(-j.past.length);
                 const sheetWas = sheet;
-                sheet = derive(j.hero, rules);
+                sheet = know();
                 live.did(cmd, hasDice(r.events));
                 const rode = rider(cmd, hasDice(r.events), rules);
                 if (rode)
@@ -603,7 +612,8 @@ export function mountSheet(root, opts) {
         home: () => (opts.onHome ? opts.onHome() : location.assign(new URL('../../', import.meta.url).href)),
     };
     drawer.bind(ctx);
-    bindDesc(ctx);
+    learnNames = () => { bindDesc(ctx); };
+    learnNames();
     mountRefuse(app, ctx);
     app.addEventListener('click', (e) => {
         const t = e.target instanceof Element ? (e.target.closest('[data-tip], [data-desc]')) : null;
@@ -627,7 +637,7 @@ export function mountSheet(root, opts) {
         adopt(j2, cmds) {
             const before = { hero: j.hero, sheet };
             j = j2;
-            sheet = derive(j.hero, rules);
+            sheet = know();
             if (!app.isConnected)
                 return;
             for (const cmd of cmds) {
@@ -696,11 +706,11 @@ export function mountSheet(root, opts) {
     const over = turnOver(pane, free);
     warmPics();
     learnKin(rules);
-    const live = mountLive(app, { free, rules, effects: EFFECTS });
+    const live = mountLive(app, { free, rules: () => rules, effects: EFFECTS });
     const glass = mountGlass(app);
     const prepare = mountPrepare(app, free);
     const panelLive = mountPanelLive(app, {
-        rules, wide: () => !!wide(),
+        rules: () => rules, wide: () => !!wide(),
         panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
         busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
         big: (a, b, cmd, host) => {
@@ -723,7 +733,7 @@ export function mountSheet(root, opts) {
     let shownSet = '';
     function draw() {
         var _a, _b;
-        sheet = derive(j.hero, rules);
+        sheet = know();
         glass.take(j.hero);
         prepare(j.hero, sheet);
         if (hush) {
@@ -1062,7 +1072,7 @@ export function mountSheet(root, opts) {
             memo = s ? memoOf(s) : null;
             j = caught(u.base);
             steps = u.steps;
-            sheet = derive(j.hero, rules);
+            sheet = know();
             advAuto((_a = u.adv0) !== null && _a !== void 0 ? _a : adv);
             keep();
             magic === null || magic === void 0 ? void 0 : magic.refresh();
@@ -1093,7 +1103,7 @@ export function mountSheet(root, opts) {
         memo = memoOf(s);
         j = caught(s.base);
         steps = s.steps;
-        sheet = derive(j.hero, rules);
+        sheet = know();
         advAuto((_a = s.adv0) !== null && _a !== void 0 ? _a : adv);
         keep();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
@@ -1119,7 +1129,7 @@ export function mountSheet(root, opts) {
         }
         j = caught(p.base);
         steps = p.steps;
-        sheet = derive(j.hero, rules);
+        sheet = know();
         advAuto((_a = p.adv0) !== null && _a !== void 0 ? _a : adv);
         keep();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
@@ -1197,7 +1207,7 @@ export function mountSheet(root, opts) {
         }
         j = r.journal;
         steps = [...spec.steps, ...did, ...(r.step ? [cmd2] : [])].slice(-j.past.length);
-        sheet = derive(j.hero, rules);
+        sheet = know();
         const own = addedTo(change.add, spec);
         if (own) {
             live.did(own);
@@ -1226,7 +1236,7 @@ export function mountSheet(root, opts) {
             memo = new Map(x.facts);
             j = caught(x.base);
             steps = [];
-            sheet = derive(j.hero, rules);
+            sheet = know();
             advAuto(x.adv);
             keep();
             magic.refresh();
@@ -1250,7 +1260,7 @@ export function mountSheet(root, opts) {
         useRun = null;
         left === null || left === void 0 ? void 0 : left.clear();
         usedCard = false;
-        sheet = derive(j.hero, rules);
+        sheet = know();
         if (!app.isConnected)
             return;
         party.touch();

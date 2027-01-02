@@ -10,7 +10,7 @@ import { resLook, slotGems } from '../res.js';
 import { tray, settle } from '../picks.js';
 import { tile } from '../tile.js';
 import { soulCell } from '../souls.js';
-import { optionTexts } from '../../../texts/ru/features/index.js';
+import { textsOf } from '../texts.js';
 import { noLine, askNeed, openPinned, atkSheet } from './fight.js';
 export { el, btn, useBtn };
 export const p = (t, cls = 'so-p') => el('p', cls, t);
@@ -151,10 +151,10 @@ export function acts(ctx, place, ids) {
     g.dataset.stay = '';
     return settle(g);
 }
-export const optText = (id) => (optionTexts)[id] || {};
+export const optText = (ctx, id) => textsOf(ctx.rules).opt(id) || {};
 export function optSheet(ctx, o, sub) {
     win(ctx, o.n, sub || '', (box) => {
-        const t = optText(o.id);
+        const t = optText(ctx, o.id);
         sayMarked(box, t.f || t.s || o.note || '');
         if (t.up)
             sayMarked(box, t.up);
