@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { walkLevel } from '../helpers/level.js';
 import { PIC_MAX } from '../../engine/ui/portrait.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -61,7 +60,7 @@ async function create(page, name, lvl = 1) {
     else if (kind === 'portrait') {
       await page.locator('input[type=file]').setInputFiles(photo());
       await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.mk-portrait')).style.backgroundImage);
-    } else if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
+    } else while (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
     await page.locator('.mk-next').click();
   }
 }
@@ -127,24 +126,15 @@ test('места на телефоне нет совсем: герой не за
 test('начинают с 3 уровня: записан один герой, сразу 3 уровня и с портретом; без места всё взятое цело', async () => {
   const { ctx, page, errors } = await iphone();
   await create(page, 'Опытный', 3);
-  assert.equal(await page.locator('.mk-next').textContent(), 'Дальше: 2 уровень');
+  assert.equal(await page.locator('.mk-next').textContent(), 'Создать героя');
+  assert.equal((await heroes(page)).length, 0, 'пока не создан, героя в списке нет');
+  await fill(page);
   await page.locator('.mk-next').click();
-  for (const lvl of [2, 3]) {
-    await page.locator(`.lv[aria-label="${lvl} уровень"]`).waitFor();
-    await page.waitForFunction(() => !document.querySelector('.lv-layer.is-taking'));
-    assert.equal((await walkLevel(page, { keep: true })).no, '');
-    assert.equal((await heroes(page)).length, 0, 'пока уровни не взяты, героя в списке нет');
-    if (lvl === 3) await fill(page);
-    await page.locator('.lv-go').click();
-  }
-  // места нет: сказано об этом, уровни не пропали
+  // места нет: сказано об этом, выборы всех уровней не пропали
   await page.locator('.mk-todo').filter({ hasText: 'кончилось место, герой не записан' }).waitFor();
   assert.equal((await heroes(page)).length, 0);
   await page.evaluate(() => localStorage.removeItem('чужое'));
   await page.locator('.mk-next').click();
-  await page.locator('.lv[aria-label="3 уровень"]').waitFor();
-  assert.match(await page.locator('.lv-go').innerText(), /^Взять 3 уровень/, 'ответы на месте');
-  await page.locator('.lv-go').click();
   await page.locator('.ask-open').waitFor();
   assert.match(await page.locator('body').innerText(), /Герой 3 уровня готов и записан/);
   await page.locator('.ask-open').click();

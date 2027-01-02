@@ -29,6 +29,9 @@ const WINDOWS = [
   { sel: '.side-layer.is-open:not(.is-docked)', off: ['.side-dim'] },
   { sel: '.mg-layer.is-open:not(.is-docked)', off: ['.mg-dim'] },
   { sel: '.party-layer.is-open', off: ['.party-dim'] },
+  // создание героя: «назад» — та же кнопка «Назад», вопрос за вопросом; на первом её нет, и «назад» уходит в меню (ответы целы).
+  // Записи с запасом: экран остаётся, а новых без нажатия не добавить
+  { sel: '.mk-back:not([disabled])', off: (w) => w.click(), n: () => 5 },
 ];
 
 /** @param {Element} e */

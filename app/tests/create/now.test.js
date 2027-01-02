@@ -228,3 +228,14 @@ test('предлагают только заклинания из списка �
   }
   assert.ok(gone > 5, 'есть что не предлагать');
 });
+
+test('портрет: поставили, сменили, убрали — вопрос и готовый герой знают о нём сразу', () => {
+  for (const lvl of [1, 5]) {
+    let d = nowDraft(C, { cls: 'bard', lvl }).d;
+    for (const url of ['data:image/jpeg;base64,AAAA' + 'x'.repeat(900), 'data:image/jpeg;base64,BBBB' + 'y'.repeat(900), null]) {
+      d = C.answer(d, 'portrait', url);
+      assert.equal(ask(d, 'portrait').value, url, `${lvl} уровень`);
+      assert.equal(C.finish(d).hero.who.portrait ?? null, url, `${lvl} уровень`);
+    }
+  }
+});

@@ -52,6 +52,8 @@ const mixOf = (d) => (G(d).mix ? Math.max(1, Math.min(G(d).mixn || 1, aim(d) - 1
 const order = (d) => [...Array(aim(d) - mixOf(d)).fill(d.cls), ...Array(mixOf(d)).fill(G(d).mix)];
 /** Черновик без того, что на выборы не влияет. @param {NowDraft} d */
 const bare = ({ portrait: _p, adv: _a, name: _n, gear: _g, ...x }) => JSON.stringify(x);
+/** Какая картинка стоит: сама строка длинная, для памяти ответов хватает длины и знаков по всей длине. @param {NowDraft} d */
+const face = ({ portrait: p }) => (p ? p.length + Array.from({ length: 200 }, (_, i) => p[Math.floor((i + 1) * p.length / 200) - 1]).join('') : '');
 /** @param {NowDraft} d @returns {NowDraft} */
 const plainOf = ({ g: _g, ...d }) => /** @type {any} */ (d);
 
@@ -78,7 +80,7 @@ export function nowCreator(from, opt = {}) {
   /** Вопросы самого создания (1 уровень). @param {NowDraft} d @returns {any[]} */
   const born = (d) => {
     const { g: _g, portrait: _p, adv: _a, ...x } = d;
-    return keep('q' + JSON.stringify(x), () => C0.questions(d));
+    return keep('q' + JSON.stringify(x) + face(d), () => C0.questions(d));
   };
   /** Правила этого черновика и окно уровня по ним. @param {NowDraft} d */
   const at = (d) => {
@@ -281,7 +283,7 @@ export function nowCreator(from, opt = {}) {
   };
 
   /** @param {NowDraft} d @returns {any[]} */
-  const questions = (d) => (aim(d) < 2 || !d.cls ? born(d) : keep('n' + bare(d) + (d.name || '') + (d.portrait ? 1 : 0) + JSON.stringify(d.gear), () => asked(d)));
+  const questions = (d) => (aim(d) < 2 || !d.cls ? born(d) : keep('n' + bare(d) + (d.name || '') + face(d) + JSON.stringify(d.gear), () => asked(d)));
   /** @param {NowDraft} d @returns {any[]} */
   function asked(d) {
     const N = aim(d), base = born(d), { R } = at(d), g = G(d), cls = order(d), two = [...new Set(cls)];
@@ -435,7 +437,7 @@ export function nowCreator(from, opt = {}) {
     if (aim(d) < 2) return C0.finish(d);
     const todo = questions(d).filter((q) => q.need && !q.done);
     if (todo.length) return { hero: null, problems: todo.map((q) => `${q.title || q.ask || q.id}: ${q.todo || 'выберите ответ'}`) };
-    return keep('f' + bare(d) + d.name + (d.portrait ? d.portrait.length : 0) + JSON.stringify(d.gear), () => built(d));
+    return keep('f' + bare(d) + d.name + face(d) + JSON.stringify(d.gear), () => built(d));
   };
   /** @param {NowDraft} d @returns {{hero: any, problems: string[]}} */
   function built(d) {
